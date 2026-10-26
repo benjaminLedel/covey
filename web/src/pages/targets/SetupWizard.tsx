@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, patch, post, put, type ConfigVersion } from "../../api";
 import { Modal } from "../../components/Modal";
+import { secretValueInput } from "../../secretInput";
 
 /* The setup assistant of a target system.
  *
@@ -277,6 +278,7 @@ function CredentialStep({
           </label>
           <div className="flex gap-2">
             <input
+              {...secretValueInput}
               type={c.kind === "token" ? "password" : "text"}
               value={values[c.key] ?? ""}
               placeholder={c.kind === "url" ? "https://…" : "••••••"}

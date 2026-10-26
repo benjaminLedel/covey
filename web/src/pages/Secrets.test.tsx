@@ -94,3 +94,29 @@ describe("Secrets — mehrere Werte je Schlüssel", () => {
     expect(screen.queryByRole("button", { name: "Wert hinzufügen" })).not.toBeInTheDocument();
   });
 });
+
+// A browser's password manager reads "key, then a password field" as a login
+// form and refills the value with what it stored for the site — an older key,
+// behind dots (#665). The form has to say it sets a value, never fills one in.
+describe("Secrets — kein Ausfüllen durch den Passwort-Manager", () => {
+  beforeEach(() => useGerman());
+
+  it("markiert Schlüssel- und Wertfeld so, dass der Browser nichts einsetzt", async () => {
+    mockFetch(routen);
+    renderWithProviders(<Secrets me={testPrincipal()} />);
+    const keyField = await screen.findByPlaceholderText("zammad_token");
+    const form = keyField.closest("form")!;
+    const valueField = Array.from(form.querySelectorAll("input")).find(
+      (i) => i !== keyField && i.type !== "checkbox",
+    )!;
+
+    expect(keyField).toHaveAttribute("autocomplete", "off");
+    expect(valueField).toHaveAttribute("autocomplete", "new-password");
+
+    // Ticking "sensitive" turns the field into a password field — the moment the
+    // manager would fill it. The attribute has to survive that switch.
+    await userEvent.click(form.querySelector('input[type="checkbox"]')!);
+    expect(valueField).toHaveAttribute("type", "password");
+    expect(valueField).toHaveAttribute("autocomplete", "new-password");
+  });
+});

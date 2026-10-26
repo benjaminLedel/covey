@@ -10,6 +10,7 @@ import {
   type SecretPreview,
 } from "../../api";
 import { SecretLifetimeLine, SecretValue } from "../Secrets";
+import { secretKeyInput, secretValueInput } from "../../secretInput";
 
 export function AgentSecrets({ agentId }: { agentId: string }) {
   const { t } = useTranslation();
@@ -130,11 +131,11 @@ export function AgentSecrets({ agentId }: { agentId: string }) {
       >
         <div className="min-w-48">
           <label>{t("agent.secrets.key")}</label>
-          <input value={key} onChange={(e) => setKey(e.target.value)} className="mono" placeholder="zammad_token" required />
+          <input {...secretKeyInput} value={key} onChange={(e) => setKey(e.target.value)} className="mono" placeholder="zammad_token" required />
         </div>
         <div className="flex-1 min-w-52">
           <label>{t("agent.secrets.value")}</label>
-          <input type={sensitive ? "password" : "text"} value={value} onChange={(e) => setValue(e.target.value)} required />
+          <input {...secretValueInput} type={sensitive ? "password" : "text"} value={value} onChange={(e) => setValue(e.target.value)} required />
         </div>
         <label className="flex items-center gap-2 text-xs" style={{ marginBottom: 7 }}>
           <input type="checkbox" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} />
