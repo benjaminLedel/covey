@@ -54,7 +54,9 @@ Jede Nachricht des Agenten endet mit „— sent by <Agent> (covey)".
 ## 4. Grenzen des Proof of Concept
 
 - Eine Person pro Agent; erneutes Verbinden ersetzt die frühere Person.
-- Nur Teams – keine Mail, kein Kalender, keine Dateien über diese Delegation.
+- Eine Delegation an einen Agenten erreicht nur Teams. Mail, Kalender und
+  Dateien als Person gibt es für die Person, die **dem Bot schreibt** – siehe
+  [den Organisations-Bot](teams-app.md), Abschnitt 4.
 - Erneuert Microsoft das Token nicht mehr (Passwortwechsel, widerrufene
   Zustimmung), scheitern die Aktionen mit „Teams neu verbinden" – der Agent
   handelt nie als jemand anderes.

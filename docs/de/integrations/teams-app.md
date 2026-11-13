@@ -94,6 +94,17 @@ eine eigene App-Registrierung. An dieser Registrierung:
    `Channel.ReadBasic.All`, `ChannelMessage.Read.All`, `ChannelMessage.Send` –
    und *Administratorzustimmung erteilen*, damit nicht jede Person einzeln
    gefragt wird.
+   covey fragt nach dem, was hier zugestimmt ist (`.default`), nicht mehr:
+   diese Liste ist, was der Agent als die Person erreicht.
+   Für **Microsoft 365 als Person** (Mail, Kalender, Dateien) kommen
+   `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`,
+   `Files.ReadWrite.All` und `Sites.ReadWrite.All` dazu, und der Agent
+   bekommt neben `teamsuser` auch `- system: m365 scope: read,write`. Eine
+   Aufgabe, die eine Teams-Nachricht ausgelöst hat, arbeitet dann im eigenen
+   Postfach, Kalender, OneDrive und SharePoint der schreibenden Person, mit
+   deren Rechten; sie braucht kein `m365_url`/`m365_token`. Wer sich vor dem
+   Ergänzen der Berechtigungen angemeldet hat, meldet sich einmal neu an
+   (oder wartet die nächste Erneuerung ab).
 3. **Azure Bot → Konfiguration → OAuth-Verbindungseinstellungen:** eine
    Verbindung namens `covey` (oder der in covey eingetragene Name), Anbieter
    *Azure Active Directory v2*, ID und Geheimnis der Delegations-App,

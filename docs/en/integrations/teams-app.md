@@ -88,6 +88,16 @@ of its own. On that registration:
    `User.Read`, `Chat.ReadWrite`, `ChatMessage.Send`, `Team.ReadBasic.All`,
    `Channel.ReadBasic.All`, `ChannelMessage.Read.All`, `ChannelMessage.Send`
    — and *Grant admin consent*, so people are not asked one by one.
+   covey asks for whatever is consented here (`.default`), nothing more:
+   this list is what the agent can reach as the person.
+   For **Microsoft 365 as the person** (mail, calendar, files) add
+   `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`,
+   `Files.ReadWrite.All` and `Sites.ReadWrite.All`, and give the agent
+   `- system: m365 scope: read,write` beside `teamsuser`. A task a Teams
+   message started then works in the writer's own mailbox, calendar,
+   OneDrive and SharePoint, within the writer's rights; it needs no
+   `m365_url`/`m365_token`. People who signed in before the permissions
+   were added sign in again once (or wait for the next refresh).
 3. **Azure Bot → Configuration → OAuth connection settings:** a connection
    named `covey` (or the name entered in covey), provider *Azure Active
    Directory v2*, the delegation app's ID and secret, token exchange URL =

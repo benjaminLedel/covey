@@ -31,10 +31,13 @@ import (
 	"covey/internal/teamsapp"
 )
 
-// Scope is what a person grants: their chats, the teams and channels they
-// belong to, and sending in both. offline_access gives the refresh token.
-const Scope = "openid profile offline_access User.Read Chat.ReadWrite ChatMessage.Send " +
-	"Team.ReadBasic.All Channel.ReadBasic.All ChannelMessage.Read.All ChannelMessage.Send"
+// Scope is what a person grants: the delegated Graph permissions the
+// organisation's delegation app is configured with and its admin consented
+// to (#737). The app registration decides — Teams only (chats, channels,
+// sending in both) or Microsoft 365 as well (mail, calendar, files) — not a
+// list compiled in here, so a tenant that consented to Teams keeps exactly
+// that. offline_access gives the refresh token.
+const Scope = "openid profile offline_access https://graph.microsoft.com/.default"
 
 // Cookie carries the nonce of a delegation in progress.
 const Cookie = "covey_teamsuser_grant"

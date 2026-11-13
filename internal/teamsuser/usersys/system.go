@@ -41,7 +41,15 @@ func Register() {
 
 4. Messages the agent sends appear under the person's name, with a line
    naming the agent. A guard rail on teamsuser:send_chat and
-   teamsuser:post_channel can require approval for each one.`,
+   teamsuser:post_channel can require approval for each one.
+
+5. Microsoft 365 as the person (mail, calendar, files): give the
+   delegation app the delegated Graph permissions (Mail.ReadWrite,
+   Mail.Send, Calendars.ReadWrite, Files.ReadWrite.All,
+   Sites.ReadWrite.All) with admin consent, and the agent
+   - system: m365 scope: read,write
+   A task a Teams message started then works in the writer's own
+   mailbox, calendar and files; no m365 secrets are needed for it.`,
 	})
 }
 
@@ -75,5 +83,9 @@ sent it — write as their assistant, not as them.
 - read_channel {"team_id":"…","channel_id":"…","limit":20}
 - post_channel {"team_id":"…","channel_id":"…","text":"…","reply_to":"<message id, optional>"}
 
-Read before you write, and send only what the task asks for.`
+Read before you write, and send only what the task asks for.
+
+If you also hold m365: for a task a person started by writing to you in
+Teams, its mail, calendar, OneDrive and SharePoint are that person's own,
+with their rights — not a mailbox of yours.`
 }

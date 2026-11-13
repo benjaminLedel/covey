@@ -59,8 +59,12 @@ func newFakeEntra(t *testing.T) *fakeEntra {
 		}
 		body, _ := io.ReadAll(r.Body)
 		f.mu.Lock()
-		f.posts = append(f.posts, auth+" "+string(body))
+		f.posts = append(f.posts, auth+" "+r.URL.Path+" "+string(body))
 		f.mu.Unlock()
+		if strings.Contains(r.URL.Path, "/users/") {
+			_, _ = w.Write([]byte(`{"value":[]}`))
+			return
+		}
 		_, _ = w.Write([]byte(`{"id":"sent"}`))
 	}))
 	t.Cleanup(f.srv.Close)

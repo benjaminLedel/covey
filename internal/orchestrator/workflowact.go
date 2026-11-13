@@ -109,7 +109,7 @@ func (o *Orchestrator) ActAs(ctx context.Context, agent agents.Agent, system, ac
 			return g.ApprovalID, nil
 		}
 	}
-	cred := o.brokerCredential(ctx, agent, daemon.RequestCredential{RequestID: uuid.NewString(), System: system})
+	cred := o.brokerCredential(ctx, agent, uuid.Nil, daemon.RequestCredential{RequestID: uuid.NewString(), System: system})
 	if !cred.Granted {
 		return "", fmt.Errorf("no credential for %s as %s: %s", system, agent.Slug, cred.Reason)
 	}

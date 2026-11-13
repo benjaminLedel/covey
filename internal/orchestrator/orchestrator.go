@@ -153,6 +153,29 @@ type PlatformSystem interface {
 	Execute(ctx context.Context, agent agents.Agent, taskID uuid.UUID, action string, params json.RawMessage) (any, error)
 }
 
+// PersonCredentials is a platform system that can stand in for a target
+// system's credential with the access of the person a task works for (#737:
+// the writer of a Teams message, for the m365 plugin).
+//
+// It answers whether it applies to this agent and system at all. When it
+// applies, a returned credential replaces the stored secret; nil with no
+// error means the task works for nobody in particular (a heartbeat) and the
+// stored secret is brokered; an error denies — a task that works for a person
+// never falls back to another identity. Whatever the broker hands out while
+// it applies is not cached by the daemon: the next task in the same sandbox
+// may work for somebody else.
+type PersonCredentials interface {
+	PersonCredential(ctx context.Context, agent agents.Agent, taskID uuid.UUID, system string) (cred *PersonCred, applies bool, err error)
+}
+
+// PersonCred is a person's short-lived credential for a target system.
+// Who names the account, for the recording.
+type PersonCred struct {
+	Token   string
+	BaseURL string
+	Who     string
+}
+
 // Upstream is the one thing the orchestrator asks of the channel to the
 // project. An interface, because the orchestrator has no business knowing how
 // that channel works — and because a test stack wires none.
@@ -2681,7 +2704,10 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if err != nil {
 			return false, nil
 		}
-		resp := o.brokerCredential(ctx, agent, req)
+		// The task is the one this session was assigned, not whatever the
+		// sandbox names in its request: whose credential it gets follows
+		// from it (#737).
+		resp := o.brokerCredential(ctx, agent, taskID, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectCredentials, resp)
 
 	case daemon.TypeRequestSecret:
@@ -3426,7 +3452,7 @@ func truncateRunes(s string, n int) string {
 
 // brokerCredential is the broker decision (spec/04): authorization per
 // ACCESS.md, guard rails, then short-lived pass-through from the SecretStore.
-func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent, req daemon.RequestCredential) daemon.InjectCredentials {
+func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent, taskID uuid.UUID, req daemon.RequestCredential) daemon.InjectCredentials {
 	deny := func(reason string) daemon.InjectCredentials {
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": req.System, "granted": false, "reason": reason})
@@ -3454,6 +3480,22 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 			map[string]any{"rule": "deny_system", "system": req.System, "pattern": v.Rule.Pattern})
 		return deny("forbidden by guard rail")
 	}
+	// A person's access in place of the stored secret (#737). ttl is what
+	// the grants below carry: zero while a person broker applies, so the
+	// daemon asks again for the next task instead of serving this one's.
+	ttl := int(o.DaemonTokenTTL.Seconds())
+	if p, applies, err := o.personCredential(ctx, agent, taskID, req.System); applies {
+		ttl = 0
+		if err != nil {
+			return deny("the person this task works for has no usable access: " + err.Error())
+		}
+		if p != nil {
+			_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
+				map[string]any{"system": req.System, "granted": true, "as_person": p.Who})
+			return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System,
+				Granted: true, Token: p.Token, BaseURL: p.BaseURL, CA: o.brokerCA(ctx, agent, req.System)}
+		}
+	}
 	// Local systems (NoCredentials, e.g. the dev plugin) need no secrets — the
 	// actions run entirely inside the sandbox. The checks above (ACCESS.md,
 	// activation, guard rails) still apply; what is granted is an empty
@@ -3462,7 +3504,7 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": req.System, "granted": true, "local": true})
 		return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System,
-			Granted: true, TTLSecs: int(o.DaemonTokenTTL.Seconds())}
+			Granted: true, TTLSecs: ttl}
 	}
 	// Systems whose secret only RAISES what they may do (CredentialsOptional,
 	// e.g. an NVD API key that lifts the public rate limit): a missing secret
@@ -3474,9 +3516,9 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 		ca := o.brokerCA(ctx, agent, req.System)
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": req.System, "granted": true, "optional": true,
-				"authenticated": token != "", "ttl_secs": int(o.DaemonTokenTTL.Seconds())})
+				"authenticated": token != "", "ttl_secs": ttl})
 		return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System,
-			Granted: true, Token: token, BaseURL: baseURL, CA: ca, TTLSecs: int(o.DaemonTokenTTL.Seconds())}
+			Granted: true, Token: token, BaseURL: baseURL, CA: ca, TTLSecs: ttl}
 	}
 	// MCP servers carry their endpoint in the config; auth is optional. A
 	// missing token therefore does NOT deny — the server may be reachable
@@ -3487,9 +3529,9 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 		ca := o.brokerCA(ctx, agent, req.System)
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": req.System, "granted": true, "kind": "mcp",
-				"ttl_secs": int(o.DaemonTokenTTL.Seconds())})
+				"ttl_secs": ttl})
 		return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System,
-			Granted: true, Token: token, BaseURL: baseURL, CA: ca, TTLSecs: int(o.DaemonTokenTTL.Seconds())}
+			Granted: true, Token: token, BaseURL: baseURL, CA: ca, TTLSecs: ttl}
 	}
 	token, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, req.System+"_token")
 	if err != nil {
@@ -3507,10 +3549,24 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 		baseURL = ""
 	}
 	_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
-		map[string]any{"system": req.System, "granted": true, "ttl_secs": int(o.DaemonTokenTTL.Seconds())})
+		map[string]any{"system": req.System, "granted": true, "ttl_secs": ttl})
 	return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System,
 		Granted: true, Token: token, BaseURL: baseURL, CA: o.brokerCA(ctx, agent, req.System),
-		TTLSecs: int(o.DaemonTokenTTL.Seconds())}
+		TTLSecs: ttl}
+}
+
+// personCredential asks the platform systems that act for people.
+func (o *Orchestrator) personCredential(ctx context.Context, agent agents.Agent, taskID uuid.UUID, system string) (*PersonCred, bool, error) {
+	for _, p := range o.Platform {
+		pc, ok := p.(PersonCredentials)
+		if !ok {
+			continue
+		}
+		if cred, applies, err := pc.PersonCredential(ctx, agent, taskID, system); applies {
+			return cred, true, err
+		}
+	}
+	return nil, false, nil
 }
 
 // brokerCA resolves the optional trust anchor of a target system,

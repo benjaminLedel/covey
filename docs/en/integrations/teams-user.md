@@ -51,7 +51,9 @@ Every message the agent sends ends with "— sent by <agent> (covey)".
 ## 4. Limits of the proof of concept
 
 - One person per agent; connecting again replaces the earlier person.
-- Teams only — no mail, calendar or files through this delegation.
+- A per-agent delegation reaches Teams only. Mail, calendar and files as a
+  person work for the person who **writes to the bot** — see
+  [the organisation bot](teams-app.md), section 4.
 - If Microsoft stops refreshing the token (password change, revoked
   consent), the agent's actions fail with "connect your Teams again" — it
   never acts as anyone else.
