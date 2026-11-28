@@ -69,3 +69,20 @@ func TestCheckCredentialLive(t *testing.T) {
 		t.Errorf("unknown key was checked: %+v", c)
 	}
 }
+
+func TestCheckCredentialAtlassianCloudTokenNeedsItsAccount(t *testing.T) {
+	for _, key := range []string{"confluence_token", "jira_token"} {
+		c := checkCredential(context.Background(), key, "ATATT3xFfGF0example")
+		if !c.Checked || c.Valid || !strings.Contains(c.Hint, "e-mail") {
+			t.Errorf("%s: a bare Cloud token must be flagged: %+v", key, c)
+		}
+		c = checkCredential(context.Background(), key, "ada@example.org:ATATT3xFfGF0example")
+		if c.Checked || c.Hint != "" {
+			t.Errorf("%s: mail:token is the right shape: %+v", key, c)
+		}
+		c = checkCredential(context.Background(), key, "NjE0MzY1example")
+		if c.Checked || c.Hint != "" {
+			t.Errorf("%s: a Data Center PAT is stored bare: %+v", key, c)
+		}
+	}
+}

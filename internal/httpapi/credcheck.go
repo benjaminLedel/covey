@@ -39,6 +39,14 @@ func checkCredential(ctx context.Context, key, value string) CredCheck {
 				Hint: "This is an API key (sk-ant-api…) — it belongs under the key anthropic_api_key."}
 		}
 		return probeAnthropic(ctx, value, true)
+	case "confluence_token", "jira_token":
+		// An Atlassian Cloud API token (ATATT…) authenticates only together
+		// with the account's e-mail. Stored bare, it is sent as a bearer, and
+		// Cloud answers that as the anonymous user rather than with a 401.
+		if strings.HasPrefix(value, "ATATT") && !strings.Contains(value, ":") {
+			return CredCheck{Checked: true, Valid: false,
+				Hint: "This is an Atlassian Cloud API token without its account. Cloud needs the account's e-mail in front: user@example.org:ATATT… (a Server/Data Center personal access token is stored bare)."}
+		}
 	}
 	return CredCheck{}
 }

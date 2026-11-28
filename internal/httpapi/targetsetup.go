@@ -321,6 +321,9 @@ func (s *Server) handleTargetProbe(w http.ResponseWriter, r *http.Request) {
 	} else {
 		info.Identity, err = prober.Probe(ctx, cred)
 	}
+	if err == nil {
+		err = daemon.CheckProbeIdentity(info.Identity)
+	}
 	// What the test saw is kept beside the token — the same columns the
 	// daily check writes, so the wizard's button and the loop tell one
 	// story. A system without credentials has no row to write to.
