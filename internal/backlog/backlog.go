@@ -50,6 +50,9 @@ func transitionAllowed(from, to string) bool {
 var (
 	ErrNotFound          = errors.New("task not found")
 	ErrInvalidTransition = errors.New("invalid state transition")
+	// ErrStageContradictsState refuses a move into a default column that
+	// claims a different lifecycle than the task has (see stageContradicts).
+	ErrStageContradictsState = errors.New("stage contradicts the task's state")
 )
 
 type Task struct {
@@ -521,6 +524,48 @@ var stateStage = map[string]string{
 	StateDone:       "Erledigt",
 	StateFailed:     "Erledigt",
 	StateCancelled:  "Erledigt",
+}
+
+// stageContradicts says whether a manual move (human drag, agent set_stage)
+// would put a task into a default column that claims a lifecycle it does not
+// have: an unfinished task into "Erledigt", or a finished one back into
+// "Backlog"/"In Arbeit". A move only changes the column, never the state, so
+// either would leave the board saying something the task is not. Columns of
+// their own carry no state meaning and stay free.
+func stageContradicts(state, stageName string) bool {
+	if terminalState(state) {
+		return stageName == stateStage[StateOpen] || stageName == stateStage[StateInProgress]
+	}
+	return stageName == stateStage[StateDone]
+}
+
+// checkStageMove refuses a move that stageContradicts — inside the
+// transaction of the move, with the task row locked, so a state transition
+// cannot slip in between the check and the update.
+func checkStageMove(ctx context.Context, tx pgx.Tx, taskID uuid.UUID, stageID *uuid.UUID) error {
+	var state string
+	if err := tx.QueryRow(ctx,
+		"SELECT state FROM backlog_tasks WHERE id=$1 FOR UPDATE", taskID).Scan(&state); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if stageID == nil {
+		return nil
+	}
+	var name string
+	if err := tx.QueryRow(ctx,
+		"SELECT name FROM agent_stages WHERE id=$1", *stageID).Scan(&name); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // the foreign key answers for an unknown stage
+		}
+		return err
+	}
+	if stageContradicts(state, name) {
+		return fmt.Errorf("%w: a %s task does not belong in %q", ErrStageContradictsState, state, name)
+	}
+	return nil
 }
 
 // terminalState says whether a state is the end of the task.
@@ -1132,14 +1177,29 @@ func ensureStage(ctx context.Context, q querier, agentID uuid.UUID, name string)
 // SetTaskStage moves a task into a stage (nil = no stage). Purely a matter of
 // display — no lifecycle transition, no NOTIFY. Clears out empty agent columns
 // afterwards (the task might have been the last one in such a column).
+//
+// A move into a default column that contradicts the task's state is refused
+// with ErrStageContradictsState.
 func (s *Store) SetTaskStage(ctx context.Context, taskID uuid.UUID, stageID *uuid.UUID) (Task, error) {
-	t, err := scanTask(s.pool.QueryRow(ctx,
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Task{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := checkStageMove(ctx, tx, taskID, stageID); err != nil {
+		return Task{}, err
+	}
+	t, err := scanTask(tx.QueryRow(ctx,
 		"UPDATE backlog_tasks SET stage_id=$2, updated_at=now() WHERE id=$1 RETURNING "+taskCols,
 		taskID, stageID))
-	if err == nil {
-		_, _ = cleanupEmptyAgentStages(ctx, s.pool, t.AgentID)
+	if err != nil {
+		return Task{}, err
 	}
-	return t, err
+	if err := tx.Commit(ctx); err != nil {
+		return Task{}, err
+	}
+	_, _ = cleanupEmptyAgentStages(ctx, s.pool, t.AgentID)
+	return t, nil
 }
 
 // SetTaskStageByName is the agent path (set_stage) in one transaction: ensure
@@ -1154,6 +1214,9 @@ func (s *Store) SetTaskStageByName(ctx context.Context, agentID, taskID uuid.UUI
 	defer tx.Rollback(ctx)
 	st, err := ensureStage(ctx, tx, agentID, name)
 	if err != nil {
+		return Stage{}, err
+	}
+	if err := checkStageMove(ctx, tx, taskID, &st.ID); err != nil {
 		return Stage{}, err
 	}
 	if _, err := tx.Exec(ctx,

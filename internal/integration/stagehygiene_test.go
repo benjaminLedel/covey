@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -183,5 +184,64 @@ func TestHumanStageSurvivesTerminalTask(t *testing.T) {
 	}
 	if done.StageID == nil || *done.StageID != human.ID {
 		t.Fatalf("a deliberately placed task must not be moved")
+	}
+}
+
+// TestStageMoveRespectsState: a manual move only changes the column, never the
+// state, so a move into a default column that claims a different lifecycle is
+// refused — for the human path (SetTaskStage) and the agent path
+// (SetTaskStageByName) alike. Columns of their own stay free.
+func TestStageMoveRespectsState(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	agent := s.newSupportAgent("stage-state-agent")
+	if err := s.backlog.SeedDefaultStages(ctx, agent.ID); err != nil {
+		t.Fatal(err)
+	}
+	stages, err := s.backlog.ListStages(ctx, agent.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]uuid.UUID{}
+	for _, st := range stages {
+		byName[st.Name] = st.ID
+	}
+	done := byName["Erledigt"]
+	open := byName["Backlog"]
+
+	finished, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Fertig", "[mock:result ok]", "manual", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "task done", 20*time.Second, func() bool {
+		return s.taskState(finished.ID) == backlog.StateDone
+	})
+	if _, err := s.backlog.SetTaskStage(ctx, finished.ID, &open); !errors.Is(err, backlog.ErrStageContradictsState) {
+		t.Fatalf("a finished task must not be moved back into Backlog, got err=%v", err)
+	}
+	got, _ := s.backlog.Get(ctx, finished.ID)
+	if got.StageID == nil || *got.StageID != done {
+		t.Fatalf("the refused move must leave the task in Erledigt, got %v", got.StageID)
+	}
+	if _, err := s.backlog.SetTaskStage(ctx, finished.ID, nil); err != nil {
+		t.Fatalf("taking a finished task out of every column stays allowed: %v", err)
+	}
+
+	running, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Läuft", "[mock:sleep 30s]", "manual", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.backlog.SetTaskStage(ctx, running.ID, &done); !errors.Is(err, backlog.ErrStageContradictsState) {
+		t.Fatalf("an unfinished task must not be moved into Erledigt, got err=%v", err)
+	}
+	if _, err := s.backlog.SetTaskStageByName(ctx, agent.ID, running.ID, "Erledigt"); !errors.Is(err, backlog.ErrStageContradictsState) {
+		t.Fatalf("set_stage must not put an unfinished task into Erledigt either, got err=%v", err)
+	}
+	own, err := s.backlog.CreateStage(ctx, agent.ID, "Warten auf Kunde", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.backlog.SetTaskStage(ctx, running.ID, &own.ID); err != nil {
+		t.Fatalf("a column of its own must stay free: %v", err)
 	}
 }

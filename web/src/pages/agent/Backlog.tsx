@@ -99,13 +99,28 @@ export function Backlog({
   const inStage = (tk: Task, id: string | null) =>
     id === null ? !tk.stage_id || !known.has(tk.stage_id) : tk.stage_id === id;
   const orphans = (tasks.data ?? []).filter((tk) => inStage(tk, null));
-  const columns: { id: string | null; name: string; color: string }[] = [
-    ...(orphans.length ? [{ id: null, name: t("agent.backlog.noStageColumn"), color: "var(--text-muted)" }] : []),
-    ...stageList.map((s) => ({ id: s.id, name: stageDisplayName(t, s.name), color: s.color || "var(--text-secondary)" })),
+  const columns: { id: string | null; name: string; stored: string | null; color: string }[] = [
+    ...(orphans.length
+      ? [{ id: null, name: t("agent.backlog.noStageColumn"), stored: null, color: "var(--text-muted)" }]
+      : []),
+    ...stageList.map((s) => ({
+      id: s.id,
+      name: stageDisplayName(t, s.name),
+      stored: s.name,
+      color: s.color || "var(--text-secondary)",
+    })),
   ];
 
-  const drop = (stageId: string | null) => {
-    if (dragTask) move.mutate({ taskId: dragTask, stageId });
+  // A column only takes the dragged card if the move does not contradict the
+  // task's state — the same rule the backend enforces (stageContradicts):
+  // an unfinished task does not go into "Erledigt". Finished tasks are not
+  // draggable at all (TaskCard).
+  const dragged = dragTask ? (tasks.data ?? []).find((tk) => tk.id === dragTask) : undefined;
+  const accepts = (col: { stored: string | null }) =>
+    !!dragged && !(col.stored === DONE_STAGE && !terminalStates.includes(dragged.state));
+
+  const drop = (col: { id: string | null; stored: string | null }) => {
+    if (dragTask && accepts(col)) move.mutate({ taskId: dragTask, stageId: col.id });
     setDragTask(null);
   };
 
@@ -215,12 +230,12 @@ export function Backlog({
                 const hidden = all.length - items.length;
                 return (
                   <div
-                    className={`kcol${dragTask ? " droppable" : ""}`}
+                    className={`kcol${accepts(col) ? " droppable" : ""}`}
                     key={col.id ?? "__none"}
                     onDragOver={(e) => {
-                      if (dragTask) e.preventDefault();
+                      if (accepts(col)) e.preventDefault();
                     }}
-                    onDrop={() => drop(col.id)}
+                    onDrop={() => drop(col)}
                   >
                     <div className="kh">
                       <span className="dot" style={{ background: col.color }} />
@@ -452,6 +467,8 @@ function originLabel(origin: string): string {
 // matched by that exact name for the state→stage auto-follow) regardless of
 // the viewer's locale. Translate them for display only — a column a human
 // renamed, or one an agent invented, is shown exactly as stored.
+// The stored name of the default done column (backend stateStage).
+const DONE_STAGE = "Erledigt";
 const DEFAULT_STAGE_NAME_KEYS: Record<string, string> = {
   "Backlog": "agent.backlog.stageNames.backlog",
   "In Arbeit": "agent.backlog.stageNames.inProgress",
