@@ -789,14 +789,12 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 		}
 		if d.onlyIf != "" {
 			has, sig := o.heartbeatHasWork(ctx, d.agentID, d.orgID, d.onlyIf)
-			if has && sig != "" && sig != d.lastSig {
-				o.rememberWorkSignature(ctx, d.agentID, d.name, sig)
-			} else if !has && d.lastSig != "" {
-				// Backlog worked off — reset the signature so the same state may
-				// wake the agent again later.
-				o.rememberWorkSignature(ctx, d.agentID, d.name, "")
-			}
 			if !has {
+				if d.lastSig != "" {
+					// Backlog worked off — reset the signature so the same state
+					// may wake the agent again later.
+					o.rememberWorkSignature(ctx, d.agentID, d.name, "")
+				}
 				o.Log.Info("heartbeat skipped: no work", "agent", d.agentID, "name", d.name, "system", d.onlyIf)
 				continue
 			}
@@ -808,6 +806,9 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 					"agent", d.agentID, "name", d.name, "system", d.onlyIf)
 				continue
 			}
+			// The state it fires on, and what was handled before: the refresh
+			// after the run advances item by item from these two (#764).
+			o.rememberFiredSignature(ctx, d.agentID, d.name, sig, d.lastSig)
 		}
 		if _, err := o.Backlog.Create(ctx, d.orgID, d.agentID, d.name, d.body, "heartbeat", 0); err != nil {
 			o.Log.Warn("create heartbeat task", "agent", d.agentID, "name", d.name, "err", err)
@@ -967,6 +968,10 @@ func (o *Orchestrator) rememberWorkSignature(ctx context.Context, agentID uuid.U
 // note id and immediately wakes the same heartbeat again. Empty signatures
 // remain fail-open and therefore never overwrite a usable watermark.
 //
+// For a plugin that signs item by item, only the items the run worked on
+// advance (advancedWatermark, #764): the state after a run that stopped early
+// also lists the cases it left, and those must stay new.
+//
 // The state after the run, however, also contains what arrived from OUTSIDE
 // while the run was going on, and authorship cannot tell the two apart under a
 // shared identity (that is the whole reason the level check exists). Whatever
@@ -1008,7 +1013,7 @@ func (o *Orchestrator) refreshWorkSignature(ctx context.Context, agentID, orgID 
 	if !has {
 		o.rememberWorkSignature(ctx, agentID, name, "")
 	} else if sig != "" {
-		o.rememberWorkSignature(ctx, agentID, name, sig)
+		o.rememberWorkSignature(ctx, agentID, name, o.advancedWatermark(ctx, agentID, orgID, name, condition, sig))
 	}
 }
 

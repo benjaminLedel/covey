@@ -298,8 +298,12 @@ func (r *Registry) FireHeartbeat(ctx context.Context, agentID uuid.UUID, name st
 	if pending {
 		return uuid.Nil, "", ErrHeartbeatPending
 	}
+	// A manual firing asks the target system nothing, so the state it fired
+	// on is unknown: clearing it lets the refresh after the run advance as it
+	// did before per-item watermarks (#764), instead of working from an older
+	// firing.
 	if _, err := tx.Exec(ctx,
-		"UPDATE agent_heartbeats SET last_fired_at=now() WHERE agent_id=$1 AND name=$2",
+		"UPDATE agent_heartbeats SET last_fired_at=now(), fired_work_sig='', prior_work_sig='' WHERE agent_id=$1 AND name=$2",
 		agentID, name); err != nil {
 		return uuid.Nil, "", err
 	}
