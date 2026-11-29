@@ -579,6 +579,96 @@ func TestBudgetGuardrail(t *testing.T) {
 	}
 }
 
+// TestMonthlyBudget: a monthly cap counts only this month's cost, pauses the
+// agent until the next month begins, and lifts that pause by itself (#781).
+func TestMonthlyBudget(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	agent := s.newSupportAgent("support")
+	// Last month's spend is far above the cap; it must not count.
+	if _, err := s.pool.Exec(ctx, `INSERT INTO cost_entries (agent_id, usd, model, created_at)
+		VALUES ($1, 5, 'mock', date_trunc('month', now()) - interval '3 days')`, agent.ID); err != nil {
+		t.Fatal(err)
+	}
+	// The mock runtime reports 0.0123 USD per run: the first run fits, the
+	// second one breaks the cap.
+	if err := s.registry.SetBudget(ctx, agent.ID, 0.02); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.registry.SetBudgetPeriod(ctx, agent.ID, "month"); err != nil {
+		t.Fatal(err)
+	}
+
+	first, _ := s.backlog.Create(ctx, s.orgID, agent.ID, "Erste", "", "manual", 3)
+	waitFor(t, "first task done within the monthly cap", 15*time.Second, func() bool {
+		return s.taskState(first.ID) == backlog.StateDone
+	})
+	second, _ := s.backlog.Create(ctx, s.orgID, agent.ID, "Zweite", "", "manual", 3)
+	waitFor(t, "agent paused by the monthly cap", 15*time.Second, func() bool {
+		return s.agentStatus(agent.ID) == "killed"
+	})
+	waitFor(t, "second task open again", 10*time.Second, func() bool {
+		return s.taskState(second.ID) == backlog.StateOpen
+	})
+	a, err := s.registry.Get(ctx, agent.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nextMonth := time.Date(time.Now().Year(), time.Now().Month(), 1, 0, 0, 0, 0, time.Local).AddDate(0, 1, 0)
+	if a.BudgetPausedUntil == nil || !a.BudgetPausedUntil.Equal(nextMonth) {
+		t.Fatalf("the pause must lift at %v, got %v", nextMonth, a.BudgetPausedUntil)
+	}
+
+	// The month turns: this month's runs move into the past, the pause ends.
+	if _, err := s.pool.Exec(ctx, `UPDATE cost_entries SET created_at = created_at - interval '40 days' WHERE agent_id=$1`, agent.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE agents SET budget_paused_until = now() - interval '1 second' WHERE id=$1`, agent.ID); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "second task done after the new month began", 15*time.Second, func() bool {
+		return s.taskState(second.ID) == backlog.StateDone
+	})
+}
+
+// TestBudgetPauseYieldsToHumans: a budget pause that a person takes over by
+// pulling the kill switch no longer ends with the month.
+func TestBudgetPauseYieldsToHumans(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	agent := s.newSupportAgent("support")
+	until := time.Now().Add(-time.Second)
+	if err := s.registry.PauseForBudget(ctx, agent.ID, &until); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.registry.SetKilled(ctx, agent.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Second) // several ticks
+	if got := s.agentStatus(agent.ID); got != "killed" {
+		t.Fatalf("a human's pause must hold, got %s", got)
+	}
+
+	// Without the human the same pause lifts at the next tick — but not while
+	// the fleet stop is pulled.
+	if err := s.registry.SetFleetKilled(ctx, s.orgID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.registry.PauseForBudget(ctx, agent.ID, &until); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Second)
+	if got := s.agentStatus(agent.ID); got != "killed" {
+		t.Fatalf("the fleet stop must hold a budget pause, got %s", got)
+	}
+	if err := s.registry.SetFleetKilled(ctx, s.orgID, false); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "budget pause lifted", 5*time.Second, func() bool {
+		return s.agentStatus(agent.ID) == "sleeping"
+	})
+}
+
 // TestFleetKill: the fleet-wide emergency stop prevents every dispatch.
 func TestFleetKill(t *testing.T) {
 	s := newStack(t)

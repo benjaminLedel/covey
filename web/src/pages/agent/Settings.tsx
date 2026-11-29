@@ -185,7 +185,8 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
     !workplaces.isSuccess ||
     profiles.some((p) => p.name === agent.sandbox_image);
   const setBudget = useMutation({
-    mutationFn: (budgetUSD: number) => post(`/agents/${agent.id}/budget`, { budget_usd: budgetUSD }),
+    mutationFn: (v: { usd: number; period: Agent["budget_period"] }) =>
+      post(`/agents/${agent.id}/budget`, { budget_usd: v.usd, budget_period: v.period }),
     onSuccess: invalidate,
   });
   const deleteAgent = useMutation({
@@ -581,21 +582,36 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
       </div>
       <div style={row}>
         <span className="text-sm">{t("agent.settings.budget")}</span>
-        <input
-          key={`budget:${agent.budget_usd}`}
-          type="number"
-          min={0}
-          step="0.01"
-          defaultValue={agent.budget_usd || ""}
-          placeholder={t("agent.settings.budgetPlaceholder")}
-          disabled={!editable || setBudget.isPending}
-          onBlur={(e) => {
-            const v = Math.max(0, Number(e.target.value) || 0);
-            if (v !== agent.budget_usd) setBudget.mutate(v);
-          }}
-          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          className="mono"
-        />
+        <div className="flex gap-2">
+          <input
+            key={`budget:${agent.budget_usd}`}
+            type="number"
+            min={0}
+            step="0.01"
+            defaultValue={agent.budget_usd || ""}
+            placeholder={t("agent.settings.budgetPlaceholder")}
+            disabled={!editable || setBudget.isPending}
+            onBlur={(e) => {
+              const v = Math.max(0, Number(e.target.value) || 0);
+              if (v !== agent.budget_usd) setBudget.mutate({ usd: v, period: agent.budget_period });
+            }}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+            className="mono"
+            style={{ minWidth: 0 }}
+          />
+          <select
+            aria-label={t("agent.settings.budgetPeriod")}
+            value={agent.budget_period ?? "lifetime"}
+            disabled={!editable || setBudget.isPending}
+            onChange={(e) =>
+              setBudget.mutate({ usd: agent.budget_usd, period: e.target.value as Agent["budget_period"] })
+            }
+            style={{ width: "auto" }}
+          >
+            <option value="lifetime">{t("agent.settings.budgetLifetime")}</option>
+            <option value="month">{t("agent.settings.budgetMonth")}</option>
+          </select>
+        </div>
         <span className="muted text-xs">{t("agent.settings.budgetHint")}</span>
       </div>
       <div style={{ ...row, borderBottom: "none" }}>

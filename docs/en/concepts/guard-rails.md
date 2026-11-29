@@ -47,6 +47,8 @@ One switch stops an agent. A second stops the organisation's entire workforce. B
 
 A budget per agent is a guard-rail too — the one against the mistake that hurts nobody except the invoice. Once it is used up, the agent stops working.
 
+A budget is either a total or an allowance per calendar month. A monthly budget counts only the current month's cost; when it is used up the agent pauses and resumes by itself on the first of the next month. If somebody pauses or resumes the agent by hand in the meantime, that decision stands. At 80 % of the budget the people responsible for cost get a notice, so the pause is not the first they hear of it.
+
 ## Next
 
 - [Identity & secrets](identity-and-secrets.md) — how access is brokered

@@ -23,7 +23,8 @@ func TestExportImportRoundtrip(t *testing.T) {
 
 	c.expect(http.MethodPatch, "/api/v1/agents/"+id+"/model", map[string]string{"model": "claude-test-1"}, http.StatusOK)
 	c.expect(http.MethodPatch, "/api/v1/agents/"+id+"/max-turns", map[string]int{"max_turns": 7}, http.StatusOK)
-	c.expect(http.MethodPost, "/api/v1/agents/"+id+"/budget", map[string]float64{"budget_usd": 12.5}, http.StatusOK)
+	c.expect(http.MethodPost, "/api/v1/agents/"+id+"/budget", map[string]any{"budget_usd": 12.5, "budget_period": "week"}, http.StatusBadRequest)
+	c.expect(http.MethodPost, "/api/v1/agents/"+id+"/budget", map[string]any{"budget_usd": 12.5, "budget_period": "month"}, http.StatusOK)
 	webhook := c.expect(http.MethodPost, "/api/v1/agents/"+id+"/webhook", nil, http.StatusOK)
 	srcToken := webhook["token"].(string)
 
@@ -100,7 +101,7 @@ func TestExportImportRoundtrip(t *testing.T) {
 	na := imported["agent"].(map[string]any)
 	nid := na["id"].(string)
 	if na["slug"] != "importling" || na["model"] != "claude-test-1" ||
-		na["max_turns"].(float64) != 7 || na["budget_usd"].(float64) != 12.5 {
+		na["max_turns"].(float64) != 7 || na["budget_usd"].(float64) != 12.5 || na["budget_period"] != "month" {
 		t.Fatalf("the imported agent is incomplete: %v", na)
 	}
 	warnJSON, _ := json.Marshal(imported["warnings"])

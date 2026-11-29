@@ -514,7 +514,11 @@
       "runs": "LLM runs",
       "budget": "Budget",
       "noCap": "no cap",
-      "cached": "{{n}} of it from the cache"
+      "cached": "{{n}} of it from the cache",
+      "budgetSpent": "{{spent}} of {{cap}}",
+      "budgetSpentMonth": "{{spent}} of {{cap}} this month",
+      "perMonth": "per month",
+      "resumesOn": "resumes on {{date}}"
     },
     "backlog": {
       "newTask": "New task",
@@ -860,7 +864,10 @@
       "recordingHint": "How deeply this agent is recorded. Can only deepen the org floor, never fall below it. Screenshots only at \"full\".",
       "budget": "Budget (USD)",
       "budgetPlaceholder": "0 = no cap",
-      "budgetHint": "Kill switch on exceeded budget — the task goes back to the backlog.",
+      "budgetHint": "When the budget is used up the agent pauses and the task goes back to the backlog. With a monthly budget it resumes on the first of the next month.",
+      "budgetPeriod": "Budget period",
+      "budgetLifetime": "in total",
+      "budgetMonth": "per month",
       "warmSandbox": "Warm sandbox",
       "warmOn": "on — sandbox stays live between runs",
       "warmOff": "off — sandbox is ephemeral",
@@ -1107,6 +1114,11 @@
     "ruleType": "Rule type",
     "pattern": "Pattern",
     "cap": "Cap (USD)",
+    "period": "Period",
+    "periods": {
+      "lifetime": "in total",
+      "month": "per month"
+    },
     "scope": "Applies to",
     "allAgents": "all agents (global)",
     "onlyAgent": "only {{name}}",

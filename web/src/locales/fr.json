@@ -514,7 +514,11 @@
       "runs": "Exécutions du LLM",
       "budget": "Budget",
       "noCap": "sans plafond",
-      "cached": "dont {{n}} depuis le cache"
+      "cached": "dont {{n}} depuis le cache",
+      "budgetSpent": "{{spent}} sur {{cap}}",
+      "budgetSpentMonth": "{{spent}} sur {{cap}} ce mois-ci",
+      "perMonth": "par mois",
+      "resumesOn": "reprend le {{date}}"
     },
     "backlog": {
       "newTask": "Nouvelle tâche",
@@ -860,7 +864,10 @@
       "recordingHint": "À quel point cet agent est enregistré. Ne peut qu'approfondir le plancher de l'organisation, jamais descendre en dessous. Captures d'écran uniquement en « complète ».",
       "budget": "Budget (USD)",
       "budgetPlaceholder": "0 = sans plafond",
-      "budgetHint": "Coupe-circuit au dépassement du budget — la tâche retourne au backlog.",
+      "budgetHint": "Une fois le budget épuisé, l’agent se met en pause et la tâche retourne au backlog. Avec un budget mensuel, il reprend le 1er du mois suivant.",
+      "budgetPeriod": "Période du budget",
+      "budgetLifetime": "au total",
+      "budgetMonth": "par mois",
       "warmSandbox": "Bac à sable chaud",
       "warmOn": "activé — le bac à sable reste vivant entre les exécutions",
       "warmOff": "désactivé — le bac à sable est éphémère",
@@ -1107,6 +1114,11 @@
     "ruleType": "Type de règle",
     "pattern": "Motif",
     "cap": "Plafond (USD)",
+    "period": "Période",
+    "periods": {
+      "lifetime": "au total",
+      "month": "par mois"
+    },
     "scope": "S'applique à",
     "allAgents": "tous les agents (global)",
     "onlyAgent": "seulement {{name}}",

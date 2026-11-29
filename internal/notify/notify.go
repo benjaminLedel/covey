@@ -59,8 +59,11 @@ const (
 	KindTaskDone    = "task_done"
 	KindTaskFailed  = "task_failed"
 	KindBudget      = "budget"
-	KindFleetKilled = "fleet_killed"
-	KindRunnerGone  = "runner_gone"
+	// KindBudgetWarning: an agent has used most of a cap's allowance for the
+	// period (#781) — the notice before the pause, not instead of it.
+	KindBudgetWarning = "budget_warning"
+	KindFleetKilled   = "fleet_killed"
+	KindRunnerGone    = "runner_gone"
 	// KindCredential: a target system refused a stored credential, or will
 	// soon — the one kind of ops event an agent cannot get past on its own.
 	KindCredential = "credential"

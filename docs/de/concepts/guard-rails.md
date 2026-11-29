@@ -47,6 +47,8 @@ Ein Schalter hält einen Agenten an. Ein zweiter hält die gesamte Belegschaft d
 
 Ein Budget je Agent ist auch eine Guard-Rail — die gegen den Fehler, der niemandem wehtut außer der Rechnung. Ist es aufgebraucht, arbeitet der Agent nicht weiter.
 
+Ein Budget gilt entweder insgesamt oder pro Kalendermonat. Ein Monatsbudget zählt nur die Kosten des laufenden Monats; ist es aufgebraucht, pausiert der Agent und arbeitet am Ersten des nächsten Monats von selbst weiter. Pausiert oder startet ihn jemand zwischendurch von Hand, gilt diese Entscheidung. Bei 80 % des Budgets erhalten die für Kosten Zuständigen eine Meldung, damit die Pause nicht das erste Zeichen ist.
+
 ## Weiter
 
 - [Identität & Secrets](identity-and-secrets.md) — wie Zugänge gebrokert werden

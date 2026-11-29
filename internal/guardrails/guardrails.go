@@ -20,7 +20,7 @@ const (
 	RuleDenySystem      = "deny_system"      // broker: no token for this system
 	RuleDenyAction      = "deny_action"      // tool layer: action flatly forbidden
 	RuleRequireApproval = "require_approval" // approval gate: only with sign-off
-	RuleBudgetLimit     = "budget_limit"     // cost cap (params: {"usd": N})
+	RuleBudgetLimit     = "budget_limit"     // cost cap (params: {"usd": N, "period": "lifetime"|"month"})
 	RuleStyleGate       = "style_gate"       // text check against TONE.md (params: StyleGateParams)
 )
 
@@ -106,11 +106,8 @@ func Validate(r Rule) error {
 			return errors.New("pattern is required")
 		}
 	case RuleBudgetLimit:
-		var p struct {
-			USD float64 `json:"usd"`
-		}
-		if err := json.Unmarshal(r.Params, &p); err != nil || p.USD <= 0 {
-			return errors.New("budget_limit needs params.usd > 0")
+		if _, err := parseBudgetParams(r.Params); err != nil {
+			return err
 		}
 	case RuleStyleGate:
 		if strings.TrimSpace(r.Pattern) == "" {
@@ -208,30 +205,6 @@ func StyleGates(rules []Rule, agentID uuid.UUID, subject string) []Rule {
 		out = append(out, *r)
 	}
 	return out
-}
-
-// BudgetLimit returns the tightest applicable cost cap (0 = none).
-func BudgetLimit(rules []Rule, agentID uuid.UUID) float64 {
-	limit := 0.0
-	for i := range rules {
-		r := &rules[i]
-		if !r.Enabled || r.RuleType != RuleBudgetLimit {
-			continue
-		}
-		if r.ScopeLevel == "agent" && (r.AgentID == nil || *r.AgentID != agentID) {
-			continue
-		}
-		var p struct {
-			USD float64 `json:"usd"`
-		}
-		if err := json.Unmarshal(r.Params, &p); err != nil || p.USD <= 0 {
-			continue
-		}
-		if limit == 0 || p.USD < limit {
-			limit = p.USD
-		}
-	}
-	return limit
 }
 
 // --- Persistence ---

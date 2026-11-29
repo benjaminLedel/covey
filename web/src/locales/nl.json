@@ -514,7 +514,11 @@
       "runs": "LLM-runs",
       "budget": "Budget",
       "noCap": "geen plafond",
-      "cached": "waarvan {{n}} uit de cache"
+      "cached": "waarvan {{n}} uit de cache",
+      "budgetSpent": "{{spent}} van {{cap}}",
+      "budgetSpentMonth": "{{spent}} van {{cap}} deze maand",
+      "perMonth": "per maand",
+      "resumesOn": "gaat verder op {{date}}"
     },
     "backlog": {
       "newTask": "Nieuwe taak",
@@ -860,7 +864,10 @@
       "recordingHint": "Hoe diep deze agent wordt opgenomen. Kan de ondergrens van de organisatie alleen verdiepen, nooit eronder zakken. Schermafbeeldingen alleen bij “volledig”.",
       "budget": "Budget (USD)",
       "budgetPlaceholder": "0 = geen plafond",
-      "budgetHint": "Noodstop bij budgetoverschrijding — de taak gaat terug naar de backlog.",
+      "budgetHint": "Is het budget op, dan pauzeert de agent en gaat de taak terug naar de backlog. Met een maandbudget gaat hij op de eerste van de volgende maand verder.",
+      "budgetPeriod": "Budgetperiode",
+      "budgetLifetime": "in totaal",
+      "budgetMonth": "per maand",
       "warmSandbox": "Warme sandbox",
       "warmOn": "aan — de sandbox blijft tussen runs in leven",
       "warmOff": "uit — de sandbox is vluchtig",
@@ -1107,6 +1114,11 @@
     "ruleType": "Soort regel",
     "pattern": "Patroon",
     "cap": "Plafond (USD)",
+    "period": "Periode",
+    "periods": {
+      "lifetime": "in totaal",
+      "month": "per maand"
+    },
     "scope": "Geldt voor",
     "allAgents": "alle agenten (globaal)",
     "onlyAgent": "alleen {{name}}",

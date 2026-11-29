@@ -514,7 +514,11 @@
       "runs": "LLM 运行",
       "budget": "预算",
       "noCap": "无上限",
-      "cached": "其中 {{n}} 来自缓存"
+      "cached": "其中 {{n}} 来自缓存",
+      "budgetSpent": "{{spent}} / {{cap}}",
+      "budgetSpentMonth": "本月 {{spent}} / {{cap}}",
+      "perMonth": "每月",
+      "resumesOn": "{{date}} 恢复"
     },
     "backlog": {
       "newTask": "新建任务",
@@ -860,7 +864,10 @@
       "recordingHint": "这个智能体被记录得多深。只能比组织下限更深，不能更浅。截图只在“完整”时才有。",
       "budget": "预算（美元）",
       "budgetPlaceholder": "0 = 无上限",
-      "budgetHint": "超出预算即切断——任务退回待办。",
+      "budgetHint": "预算用完后，智能体会暂停，任务回到待办列表。若为每月预算，将在下月 1 日自动恢复。",
+      "budgetPeriod": "预算周期",
+      "budgetLifetime": "累计",
+      "budgetMonth": "每月",
       "warmSandbox": "保温沙箱",
       "warmOn": "开——两次运行之间沙箱保持存活",
       "warmOff": "关——沙箱用完即弃",
@@ -1107,6 +1114,11 @@
     "ruleType": "规则类型",
     "pattern": "匹配式",
     "cap": "上限（美元）",
+    "period": "周期",
+    "periods": {
+      "lifetime": "累计",
+      "month": "每月"
+    },
     "scope": "适用于",
     "allAgents": "所有智能体（全局）",
     "onlyAgent": "仅 {{name}}",

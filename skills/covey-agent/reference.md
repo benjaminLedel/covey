@@ -19,6 +19,8 @@ An agent bundle is a JSON file. Mandatory are `kind`, `version`, `agent.slug`,
                                           // does not know is rejected on import
     "max_turns": 0,                       // optional, 0 = default (30)
     "budget_usd": 0,                      // optional, 0 = no cap (kill switch on exceeding it)
+    "budget_period": "lifetime",          // optional, "lifetime" (default) or "month": the cap per calendar
+                                          // month; the budget pause then lifts on the first of the next month
     "supervisor_email": "",               // optional, assigns the manager
     "webhook_enabled": false,             // optional, generates a fresh token on import
     "warm_sandbox": false                 // optional, keeps the sandbox live between runs (dev/test only)
