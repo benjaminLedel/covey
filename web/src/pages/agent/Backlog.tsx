@@ -510,8 +510,11 @@ function TaskCard({
   const title = task.redacted ? t("agent.backlog.redactedTitle") : task.title;
   const terminal = terminalStates.includes(task.state);
   // Draggable only where there is somewhere to drop it: the search list has no
-  // columns, and a grab cursor that leads nowhere is a lie.
-  const draggable = canManage && !archived && !!onDragStart;
+  // columns, and a grab cursor that leads nowhere is a lie. A terminal task
+  // stays put too — moving it only changes the column, never the state it is
+  // badged with, so a drag out of "Erledigt" would leave a "done" card sitting
+  // in "Backlog" without actually reopening anything.
+  const draggable = canManage && !archived && !terminal && !!onDragStart;
   const subtitle =
     task.state === "blocked"
       ? task.correlation_key
