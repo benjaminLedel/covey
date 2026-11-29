@@ -534,6 +534,11 @@
       "editColumns": "Kolommen bewerken",
       "doneEditing": "Klaar",
       "noStageColumn": "Geen fase",
+      "stageNames": {
+        "backlog": "Backlog",
+        "inProgress": "Bezig",
+        "done": "Klaar"
+      },
       "empty": "De backlog is leeg.",
       "archived": "gearchiveerd",
       "waitingOn": "wacht op {{key}}",

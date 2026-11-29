@@ -101,7 +101,7 @@ export function Backlog({
   const orphans = (tasks.data ?? []).filter((tk) => inStage(tk, null));
   const columns: { id: string | null; name: string; color: string }[] = [
     ...(orphans.length ? [{ id: null, name: t("agent.backlog.noStageColumn"), color: "var(--text-muted)" }] : []),
-    ...stageList.map((s) => ({ id: s.id, name: s.name, color: s.color || "var(--text-secondary)" })),
+    ...stageList.map((s) => ({ id: s.id, name: stageDisplayName(t, s.name), color: s.color || "var(--text-secondary)" })),
   ];
 
   const drop = (stageId: string | null) => {
@@ -195,7 +195,10 @@ export function Backlog({
               query={debounced}
               hits={hits}
               pending={search.isPending}
-              stageName={(tk) => stageList.find((st) => st.id === tk.stage_id)?.name}
+              stageName={(tk) => {
+                const st = stageList.find((s) => s.id === tk.stage_id);
+                return st ? stageDisplayName(t, st.name) : undefined;
+              }}
               onShowRecording={onShowRecording}
             />
           ) : columns.length === 0 ? (
@@ -445,6 +448,20 @@ function originLabel(origin: string): string {
   return origin;
 }
 
+// The three default columns are persisted in German (backend DefaultStages,
+// matched by that exact name for the state→stage auto-follow) regardless of
+// the viewer's locale. Translate them for display only — a column a human
+// renamed, or one an agent invented, is shown exactly as stored.
+const DEFAULT_STAGE_NAME_KEYS: Record<string, string> = {
+  "Backlog": "agent.backlog.stageNames.backlog",
+  "In Arbeit": "agent.backlog.stageNames.inProgress",
+  "Erledigt": "agent.backlog.stageNames.done",
+};
+function stageDisplayName(t: (key: string) => string, name: string): string {
+  const key = DEFAULT_STAGE_NAME_KEYS[name];
+  return key ? t(key) : name;
+}
+
 const terminalStates = ["done", "failed", "cancelled"];
 
 const COLUMN_LIMIT = 7;
@@ -510,8 +527,11 @@ function TaskCard({
   const title = task.redacted ? t("agent.backlog.redactedTitle") : task.title;
   const terminal = terminalStates.includes(task.state);
   // Draggable only where there is somewhere to drop it: the search list has no
-  // columns, and a grab cursor that leads nowhere is a lie.
-  const draggable = canManage && !archived && !!onDragStart;
+  // columns, and a grab cursor that leads nowhere is a lie. A terminal task
+  // stays put too — moving it only changes the column, never the state it is
+  // badged with, so a drag out of "Erledigt" would leave a "done" card sitting
+  // in "Backlog" without actually reopening anything.
+  const draggable = canManage && !archived && !terminal && !!onDragStart;
   const subtitle =
     task.state === "blocked"
       ? task.correlation_key

@@ -534,6 +534,11 @@
       "editColumns": "Modifier les colonnes",
       "doneEditing": "Terminé",
       "noStageColumn": "Sans étape",
+      "stageNames": {
+        "backlog": "Backlog",
+        "inProgress": "En cours",
+        "done": "Terminé"
+      },
       "empty": "Le backlog est vide.",
       "archived": "archivée",
       "waitingOn": "en attente de {{key}}",
