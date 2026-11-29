@@ -44,4 +44,17 @@ describe("CostBar", () => {
     // The exact number stays reachable, for whoever checks an invoice.
     expect(screen.getByTitle("2.499.833.401 / 22.246.900")).toBeInTheDocument();
   });
+
+  it("liest ein Monatsbudget gegen die Kosten dieses Monats, nicht gegen die Summe", async () => {
+    useGerman();
+    mockFetch(kosten);
+    renderWithProviders(
+      <CostBar agentId="a1" budget={50} period="month" spent={12.5} pausedUntil="2026-12-01T12:00:00Z" />,
+    );
+
+    // The total beside it is 2.817 $; a monthly cap read against that would
+    // look used up for good.
+    expect(await screen.findByText("12,50 $ von 50,00 $ in diesem Monat")).toBeInTheDocument();
+    expect(screen.getByText(/arbeitet ab 1\. Dezember weiter/)).toBeInTheDocument();
+  });
 });

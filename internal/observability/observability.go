@@ -909,6 +909,15 @@ func (s *Store) CostByAgent(ctx context.Context, agentID uuid.UUID) (CostSummary
 	return c, err
 }
 
+// CostSince is an agent's spend from since onwards — what a periodic budget
+// cap is measured against. The zero time counts everything.
+func (s *Store) CostSince(ctx context.Context, agentID uuid.UUID, since time.Time) (float64, error) {
+	var usd float64
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE(SUM(usd),0) FROM cost_entries
+		WHERE agent_id=$1 AND created_at >= $2`, agentID, since).Scan(&usd)
+	return usd, err
+}
+
 // normalizeBucket restricts the time granularity to valid date_trunc values
 // (no SQL injection vector, sensible default).
 func normalizeBucket(bucket string) string {

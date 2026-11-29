@@ -14,11 +14,13 @@ package orchestrator
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
 	"covey/internal/agents"
 	"covey/internal/backlog"
+	"covey/internal/guardrails"
 	"covey/internal/notify"
 	"covey/internal/observability"
 )
@@ -116,14 +118,39 @@ func (o *Orchestrator) NotifyTaskEnded(ctx context.Context, task backlog.Task) {
 
 // notifyBudget: an agent was paused because it had spent its cap. Money, and
 // therefore a class of its own — controlling reads this, the agent's owner
-// does not necessarily.
-func (o *Orchestrator) notifyBudget(ctx context.Context, agent agents.Agent, spent, limit float64) {
+// does not necessarily. A monthly cap says when the agent comes back by
+// itself; without that the reader cannot tell a pause that ends from one
+// that waits for them.
+func (o *Orchestrator) notifyBudget(ctx context.Context, agent agents.Agent, spent float64, budget guardrails.BudgetCap, until *time.Time) {
 	id := agent.ID
+	title := fmt.Sprintf("%s was paused: %.2f of %.2f USD spent", agent.DisplayName, spent, budget.USD)
+	if budget.Period == guardrails.BudgetMonth {
+		title = fmt.Sprintf("%s was paused: %.2f of %.2f USD spent this month", agent.DisplayName, spent, budget.USD)
+	}
+	if until != nil {
+		title += fmt.Sprintf(" — it resumes on %s", until.Format("2006-01-02"))
+	}
 	o.emit(ctx, notify.Event{
 		OrgID: agent.OrgID, AgentID: agent.ID,
 		Class: notify.ClassCost, Kind: notify.KindBudget, SubjectID: &id,
-		Title: fmt.Sprintf("%s was paused: %.2f of %.2f USD spent", agent.DisplayName, spent, limit),
+		Title: title,
 		Link:  "/costs",
+	})
+}
+
+// notifyBudgetWarning: an agent is past budgetWarnShare of a cap. Same class
+// and readers as the pause it announces.
+func (o *Orchestrator) notifyBudgetWarning(ctx context.Context, agent agents.Agent, spent float64, budget guardrails.BudgetCap) {
+	id := agent.ID
+	scope := "of its budget"
+	if budget.Period == guardrails.BudgetMonth {
+		scope = "of this month's budget"
+	}
+	o.emit(ctx, notify.Event{
+		OrgID: agent.OrgID, AgentID: agent.ID,
+		Class: notify.ClassCost, Kind: notify.KindBudgetWarning, SubjectID: &id,
+		Title: fmt.Sprintf("%s has used %.2f of %.2f USD %s", agent.DisplayName, spent, budget.USD, scope),
+		Link:  "/agents/" + agent.ID.String(),
 	})
 }
 

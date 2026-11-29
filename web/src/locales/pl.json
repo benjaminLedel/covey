@@ -514,7 +514,11 @@
       "runs": "Przebiegi LLM",
       "budget": "Budżet",
       "noCap": "bez limitu",
-      "cached": "w tym {{n}} z pamięci podręcznej"
+      "cached": "w tym {{n}} z pamięci podręcznej",
+      "budgetSpent": "{{spent}} z {{cap}}",
+      "budgetSpentMonth": "{{spent}} z {{cap}} w tym miesiącu",
+      "perMonth": "miesięcznie",
+      "resumesOn": "wznowi pracę {{date}}"
     },
     "backlog": {
       "newTask": "Nowe zadanie",
@@ -860,7 +864,10 @@
       "recordingHint": "Jak dokładnie nagrywany jest ten agent. Minimum organizacji można tylko pogłębić, nigdy zejść poniżej. Zrzuty ekranu tylko przy „pełnej”.",
       "budget": "Budżet (USD)",
       "budgetPlaceholder": "0 = bez limitu",
-      "budgetHint": "Wyłącznik przy przekroczeniu budżetu — zadanie wraca do backlogu.",
+      "budgetHint": "Po wyczerpaniu budżetu agent się wstrzymuje, a zadanie wraca do backlogu. Przy budżecie miesięcznym wznawia pracę pierwszego dnia następnego miesiąca.",
+      "budgetPeriod": "Okres budżetu",
+      "budgetLifetime": "łącznie",
+      "budgetMonth": "miesięcznie",
       "warmSandbox": "Ciepła piaskownica",
       "warmOn": "włączona — piaskownica żyje między przebiegami",
       "warmOff": "wyłączona — piaskownica jest jednorazowa",
@@ -1107,6 +1114,11 @@
     "ruleType": "Rodzaj reguły",
     "pattern": "Wzorzec",
     "cap": "Limit (USD)",
+    "period": "Okres",
+    "periods": {
+      "lifetime": "łącznie",
+      "month": "miesięcznie"
+    },
     "scope": "Dotyczy",
     "allAgents": "wszystkich agentów (globalnie)",
     "onlyAgent": "tylko {{name}}",

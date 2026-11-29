@@ -90,7 +90,7 @@ export default function Guardrails({ me }: { me: Principal }) {
           </span>
           <span className="mono text-sm flex-1 min-w-0" style={{ overflowWrap: "anywhere", ...(r.enabled ? {} : { opacity: 0.45 }) }}>
             {r.rule_type === "budget_limit" && r.params?.usd
-              ? `≤ ${fmtUSD(r.params.usd)}`
+              ? `≤ ${fmtUSD(r.params.usd)} · ${t(`guardrails.periods.${r.params?.period === "month" ? "month" : "lifetime"}`)}`
               : r.rule_type === "style_gate"
                 ? `${r.pattern} · ${t(`guardrails.styleModes.${String(r.params?.mode ?? "warn")}`)}`
                 : r.pattern}
@@ -133,6 +133,7 @@ function CreateRule({ agents }: { agents: Agent[] }) {
   const [ruleType, setRuleType] = useState("require_approval");
   const [pattern, setPattern] = useState("");
   const [usd, setUsd] = useState("");
+  const [period, setPeriod] = useState("lifetime");
   const [styleMode, setStyleMode] = useState("warn");
   const [minWords, setMinWords] = useState("60");
   const [agentID, setAgentID] = useState("");
@@ -147,7 +148,7 @@ function CreateRule({ agents }: { agents: Agent[] }) {
         scope_level: agentID ? "agent" : "global",
         agent_id: agentID || undefined,
         params: isBudget
-          ? { usd: Number(usd) }
+          ? { usd: Number(usd), period }
           : isStyle
             ? { mode: styleMode, min_words: Number(minWords) || 60 }
             : undefined,
@@ -203,6 +204,15 @@ function CreateRule({ agents }: { agents: Agent[] }) {
               placeholder="z. B. zammad:reply_external"
               required
             />
+          </div>
+        )}
+        {isBudget && (
+          <div className="min-w-32">
+            <label>{t("guardrails.period")}</label>
+            <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+              <option value="lifetime">{t("guardrails.periods.lifetime")}</option>
+              <option value="month">{t("guardrails.periods.month")}</option>
+            </select>
           </div>
         )}
         {isStyle && (

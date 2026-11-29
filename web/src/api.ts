@@ -77,6 +77,14 @@ export type Agent = {
   custom: Record<string, string>;
   killed: boolean;
   budget_usd: number;
+  // What budget_usd is measured against: the whole history or the calendar
+  // month (#781).
+  budget_period: "lifetime" | "month";
+  // Set while a monthly cap holds the agent: when it resumes by itself.
+  budget_paused_until?: string;
+  // The spend in the current period of budget_usd. Only on the single-agent
+  // view, and only with a cap.
+  budget_spent_usd?: number;
   // The first day of work. Without it the agent is a draft: created,
   // configurable, but not dispatched — no heartbeat, no live
   // webhook, no sandbox, no cost (spec/20).
@@ -599,7 +607,7 @@ export type Guardrail = {
   agent_id?: string;
   rule_type: string;
   pattern: string;
-  params: { usd?: number } & Record<string, unknown>;
+  params: { usd?: number; period?: "lifetime" | "month" } & Record<string, unknown>;
   enabled: boolean;
   created_at: string;
 };

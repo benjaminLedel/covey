@@ -514,7 +514,11 @@
       "runs": "LLM-Läufe",
       "budget": "Budget",
       "noCap": "kein Deckel",
-      "cached": "davon {{n}} aus dem Cache"
+      "cached": "davon {{n}} aus dem Cache",
+      "budgetSpent": "{{spent}} von {{cap}}",
+      "budgetSpentMonth": "{{spent}} von {{cap}} in diesem Monat",
+      "perMonth": "pro Monat",
+      "resumesOn": "arbeitet ab {{date}} weiter"
     },
     "backlog": {
       "newTask": "Neue Aufgabe",
@@ -860,7 +864,10 @@
       "recordingHint": "Wie tief dieser Agent aufgezeichnet wird. Kann den Org-Boden nur verschärfen, nicht unterschreiten. Screenshots nur bei „full“.",
       "budget": "Budget (USD)",
       "budgetPlaceholder": "0 = kein Deckel",
-      "budgetHint": "Kill-Switch bei Überschreitung — die Aufgabe geht zurück ins Backlog.",
+      "budgetHint": "Ist das Budget aufgebraucht, pausiert der Agent und die Aufgabe geht zurück ins Backlog. Mit Monatsbudget arbeitet er am Ersten des nächsten Monats weiter.",
+      "budgetPeriod": "Budgetzeitraum",
+      "budgetLifetime": "insgesamt",
+      "budgetMonth": "pro Monat",
       "warmSandbox": "Warme Sandbox",
       "warmOn": "aktiv — Sandbox bleibt zwischen Läufen live",
       "warmOff": "aus — Sandbox ist ephemer",
@@ -1107,6 +1114,11 @@
     "ruleType": "Regeltyp",
     "pattern": "Muster",
     "cap": "Deckel (USD)",
+    "period": "Zeitraum",
+    "periods": {
+      "lifetime": "insgesamt",
+      "month": "pro Monat"
+    },
     "scope": "Gilt für",
     "allAgents": "alle Agenten (global)",
     "onlyAgent": "nur {{name}}",

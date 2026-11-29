@@ -514,7 +514,11 @@
       "runs": "LLM 実行",
       "budget": "予算",
       "noCap": "上限なし",
-      "cached": "うち {{n}} はキャッシュから"
+      "cached": "うち {{n}} はキャッシュから",
+      "budgetSpent": "{{cap}} 中 {{spent}}",
+      "budgetSpentMonth": "今月 {{cap}} 中 {{spent}}",
+      "perMonth": "月ごと",
+      "resumesOn": "{{date}} に再開"
     },
     "backlog": {
       "newTask": "新しいタスク",
@@ -860,7 +864,10 @@
       "recordingHint": "このエージェントをどこまで記録するか。組織の下限より深くはできますが、下回ることはできません。スクリーンショットは「完全」のときだけです。",
       "budget": "予算（USD）",
       "budgetPlaceholder": "0 = 上限なし",
-      "budgetHint": "予算超過で停止します。タスクはバックログに戻ります。",
+      "budgetHint": "予算を使い切るとエージェントは停止し、タスクはバックログに戻ります。月ごとの予算なら翌月1日に再開します。",
+      "budgetPeriod": "予算の期間",
+      "budgetLifetime": "累計",
+      "budgetMonth": "月ごと",
       "warmSandbox": "ウォームサンドボックス",
       "warmOn": "オン — 実行の合間もサンドボックスを生かしておく",
       "warmOff": "オフ — サンドボックスは使い捨て",
@@ -1107,6 +1114,11 @@
     "ruleType": "ルールの種類",
     "pattern": "パターン",
     "cap": "上限（USD）",
+    "period": "期間",
+    "periods": {
+      "lifetime": "累計",
+      "month": "月ごと"
+    },
     "scope": "適用先",
     "allAgents": "すべてのエージェント（全体）",
     "onlyAgent": "{{name}} のみ",

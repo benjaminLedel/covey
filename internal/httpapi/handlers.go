@@ -78,6 +78,11 @@ type agentWithPhase struct {
 	// ones beside it, and the reason lives in the raw events (#139). A status
 	// nobody is shown is a status nobody acts on.
 	Wake *orchestrator.WakeTrouble `json:"wake_trouble,omitempty"`
+	// BudgetSpentUSD is the spend in the current period of the agent's own
+	// budget (budget_period): this month's cost for a monthly cap, the whole
+	// history otherwise. Only on the single-agent view and only with a cap —
+	// the figure a cap is read against (#781).
+	BudgetSpentUSD *float64 `json:"budget_spent_usd,omitempty"`
 }
 
 // phases: what the hosts are doing right now, or nothing when this installation
@@ -142,6 +147,11 @@ func (s *Server) handleGetAgent(w http.ResponseWriter, r *http.Request) {
 	if s.Orch != nil {
 		if t, _ := s.Orch.WakeBlocked(a.ID); t != nil {
 			out.Wake = t
+		}
+	}
+	if a.BudgetUSD > 0 && s.Obs != nil {
+		if spent, err := s.Obs.CostSince(r.Context(), a.ID, guardrails.PeriodStart(a.BudgetPeriod, time.Now())); err == nil {
+			out.BudgetSpentUSD = &spent
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -686,14 +696,30 @@ func (s *Server) handleSetBudget(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		BudgetUSD float64 `json:"budget_usd"`
+		// BudgetPeriod is optional; left out, the period stays as it is.
+		BudgetPeriod *string `json:"budget_period"`
 	}
 	if err := readJSON(r, &in); err != nil || in.BudgetUSD < 0 {
 		writeErr(w, http.StatusBadRequest, "budget_usd missing")
 		return
 	}
+	var period string
+	if in.BudgetPeriod != nil {
+		var ok bool
+		if period, ok = guardrails.NormalizeBudgetPeriod(strings.TrimSpace(*in.BudgetPeriod)); !ok {
+			writeErr(w, http.StatusBadRequest, "budget_period must be \"lifetime\" or \"month\"")
+			return
+		}
+	}
 	if err := s.Registry.SetBudget(r.Context(), id, in.BudgetUSD); err != nil {
 		mapErr(w, err)
 		return
+	}
+	if period != "" {
+		if err := s.Registry.SetBudgetPeriod(r.Context(), id, period); err != nil {
+			mapErr(w, err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

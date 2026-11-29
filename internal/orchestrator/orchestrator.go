@@ -537,6 +537,7 @@ func (o *Orchestrator) listenOnce(ctx context.Context) error {
 // tick is the periodic "what is due?" impulse: finds agents with open work and
 // wakes them — a pure SQL decision, no model.
 func (o *Orchestrator) tick(ctx context.Context) {
+	o.resumeBudgetPaused(ctx)
 	o.fireHeartbeats(ctx)
 	rows, err := o.Pool.Query(ctx, `SELECT DISTINCT a.id FROM agents a
 		JOIN backlog_tasks t ON t.agent_id=a.id AND t.state='open'
@@ -3091,32 +3092,6 @@ func continuationInput(handover string) string {
 		"Keep the run short enough to reach a result this time — better to finish a partial " +
 		"result cleanly and create the rest as its own task than to run into the limit again."
 	return in
-}
-
-// enforceBudget checks the budget caps (agent field + budget_limit guard
-// rails). Exceeding them pauses the agent (fail-closed) and stops the run.
-func (o *Orchestrator) enforceBudget(ctx context.Context, agent agents.Agent, link DaemonLink, taskID uuid.UUID, s *session) error {
-	summary, err := o.Obs.CostByAgent(ctx, agent.ID)
-	if err != nil {
-		return nil
-	}
-	limit := agent.BudgetUSD
-	if rules, err := o.Rails.List(ctx, agent.OrgID); err == nil {
-		if rl := guardrails.BudgetLimit(rules, agent.ID); rl > 0 && (limit == 0 || rl < limit) {
-			limit = rl
-		}
-	}
-	if limit <= 0 || summary.TotalUSD < limit {
-		return nil
-	}
-	_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindGuardrail,
-		map[string]any{"rule": "budget_limit", "limit_usd": limit, "spent_usd": summary.TotalUSD, "action": "agent paused"})
-	_ = o.Registry.SetKilled(ctx, agent.ID, true)
-	s.killed = true
-	_, _ = o.Backlog.Reopen(ctx, taskID, "budget exceeded — agent paused")
-	_ = o.sendMsg(ctx, link, daemon.TypeKill, map[string]string{"reason": "budget"})
-	o.notifyBudget(ctx, agent, summary.TotalUSD, limit)
-	return fmt.Errorf("%w (%.4f ≥ %.4f USD)", errBudgetExceeded, summary.TotalUSD, limit)
 }
 
 // errBudgetExceeded marks the budget stop: the task is open again, the agent is

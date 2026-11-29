@@ -69,6 +69,14 @@ type Agent struct {
 	org.Profile
 	Killed    bool    `json:"killed"`
 	BudgetUSD float64 `json:"budget_usd"`
+	// BudgetPeriod is what BudgetUSD is measured against: "lifetime" (the
+	// whole cost history) or "month" (since the start of the calendar month,
+	// #781).
+	BudgetPeriod string `json:"budget_period"`
+	// BudgetPausedUntil is set while the agent is paused by a periodic budget
+	// cap: the moment the next period begins and the pause lifts on its own.
+	// nil for every other pause.
+	BudgetPausedUntil *time.Time `json:"budget_paused_until,omitempty"`
 	// RuntimeID is the contract this agent works on (spec/18). nil = not yet
 	// assigned; Runtime then still names the engine, for the migration window
 	// and for agents created before the assignment existed.
@@ -165,13 +173,13 @@ type Registry struct {
 
 func NewRegistry(pool *pgxpool.Pool) *Registry { return &Registry{pool: pool} }
 
-const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, killed, budget_usd, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at"
+const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at"
 
 func scanAgent(row pgx.Row) (Agent, error) {
 	var a Agent
 	err := row.Scan(&a.ID, &a.OrgID, &a.Slug, &a.DisplayName, &a.Runtime, &a.Model, &a.Effort, &a.MaxTurns, &a.Status,
 		&a.OwnerID, &a.SupervisorID, &a.DepartmentID, &a.JobTitle, &a.Identities, &a.Phone, &a.Responsibilities, &a.Custom,
-		&a.Killed, &a.BudgetUSD, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt)
+		&a.Killed, &a.BudgetUSD, &a.BudgetPeriod, &a.BudgetPausedUntil, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
 	}
@@ -358,16 +366,66 @@ func (r *Registry) SetStatus(ctx context.Context, id uuid.UUID, status string) e
 }
 
 // SetKilled flips the kill switch of a single agent (spec/06).
+//
+// It also clears a budget pause's end date: whoever pauses or resumes an agent
+// by hand has decided, and the start of the next month must not overrule that.
 func (r *Registry) SetKilled(ctx context.Context, id uuid.UUID, killed bool) error {
 	status := StatusKilled
 	if !killed {
 		status = StatusSleeping
 	}
-	tag, err := r.pool.Exec(ctx, "UPDATE agents SET killed=$2, status=$3, updated_at=now() WHERE id=$1", id, killed, status)
+	tag, err := r.pool.Exec(ctx, `UPDATE agents SET killed=$2, status=$3, budget_paused_until=NULL, updated_at=now()
+		WHERE id=$1`, id, killed, status)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
 	return err
+}
+
+// PauseForBudget is the kill switch as a budget cap pulls it. until is when
+// the pause lifts on its own (the start of the next period); nil for a cap
+// that has no next period, which leaves the agent paused like a human kill.
+func (r *Registry) PauseForBudget(ctx context.Context, id uuid.UUID, until *time.Time) error {
+	tag, err := r.pool.Exec(ctx, `UPDATE agents SET killed=true, status=$2, budget_paused_until=$3, updated_at=now()
+		WHERE id=$1`, id, StatusKilled, until)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+// ResumeBudgetPaused lifts every budget pause whose period has ended by now
+// and returns the agents it woke. A fleet stop holds them: the emergency stop
+// is a human decision for the whole organisation.
+func (r *Registry) ResumeBudgetPaused(ctx context.Context, now time.Time) ([]Agent, error) {
+	rows, err := r.pool.Query(ctx, `UPDATE agents a SET killed=false, status=$2, budget_paused_until=NULL, updated_at=now()
+		FROM organizations o
+		WHERE o.id=a.org_id AND NOT o.fleet_killed AND a.killed AND a.budget_paused_until <= $1
+		RETURNING a.id, a.org_id, a.display_name`, now, StatusSleeping)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Agent
+	for rows.Next() {
+		var a Agent
+		if err := rows.Scan(&a.ID, &a.OrgID, &a.DisplayName); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// MarkBudgetWarned records that the warning for key (a period and a cap) went
+// out, and reports whether this call was the first to record it — the
+// warning is sent once, not on every cost event above the threshold.
+func (r *Registry) MarkBudgetWarned(ctx context.Context, id uuid.UUID, key string) (bool, error) {
+	tag, err := r.pool.Exec(ctx, "UPDATE agents SET budget_warned=$2 WHERE id=$1 AND budget_warned<>$2", id, key)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 // SetFleetKilled is the fleet-wide emergency stop.
@@ -384,6 +442,16 @@ func (r *Registry) FleetKilled(ctx context.Context, orgID uuid.UUID) (bool, erro
 
 func (r *Registry) SetBudget(ctx context.Context, id uuid.UUID, budgetUSD float64) error {
 	_, err := r.pool.Exec(ctx, "UPDATE agents SET budget_usd=$2, updated_at=now() WHERE id=$1", id, budgetUSD)
+	return err
+}
+
+// SetBudgetPeriod sets what the agent's budget is measured against
+// (guardrails.BudgetLifetime or guardrails.BudgetMonth).
+func (r *Registry) SetBudgetPeriod(ctx context.Context, id uuid.UUID, period string) error {
+	tag, err := r.pool.Exec(ctx, "UPDATE agents SET budget_period=$2, updated_at=now() WHERE id=$1", id, period)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
 	return err
 }
 

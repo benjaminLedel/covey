@@ -514,7 +514,11 @@
       "runs": "Execuções do LLM",
       "budget": "Orçamento",
       "noCap": "sem teto",
-      "cached": "dos quais {{n}} vindos da cache"
+      "cached": "dos quais {{n}} vindos da cache",
+      "budgetSpent": "{{spent}} de {{cap}}",
+      "budgetSpentMonth": "{{spent}} de {{cap}} este mês",
+      "perMonth": "por mês",
+      "resumesOn": "retoma em {{date}}"
     },
     "backlog": {
       "newTask": "Nova tarefa",
@@ -860,7 +864,10 @@
       "recordingHint": "Com que profundidade este agente é gravado. Só pode aprofundar o mínimo da organização, nunca ficar abaixo dele. Capturas de ecrã apenas na «completa».",
       "budget": "Orçamento (USD)",
       "budgetPlaceholder": "0 = sem teto",
-      "budgetHint": "Corte ao ultrapassar o orçamento — a tarefa volta para o backlog.",
+      "budgetHint": "Quando o orçamento se esgota, o agente pausa e a tarefa volta ao backlog. Com um orçamento mensal, retoma no dia 1 do mês seguinte.",
+      "budgetPeriod": "Período do orçamento",
+      "budgetLifetime": "no total",
+      "budgetMonth": "por mês",
       "warmSandbox": "Sandbox quente",
       "warmOn": "ligada — a sandbox mantém-se viva entre execuções",
       "warmOff": "desligada — a sandbox é efémera",
@@ -1107,6 +1114,11 @@
     "ruleType": "Tipo de regra",
     "pattern": "Padrão",
     "cap": "Teto (USD)",
+    "period": "Período",
+    "periods": {
+      "lifetime": "no total",
+      "month": "por mês"
+    },
     "scope": "Aplica-se a",
     "allAgents": "todos os agentes (global)",
     "onlyAgent": "só {{name}}",

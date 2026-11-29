@@ -14,8 +14,24 @@ import { exact, fmtCount, fmtUSD } from "../../format";
 //
 // The shortened number is for skimming; whoever checks an invoice needs the
 // digits and finds them in the tooltip next to it (exact).
-export function CostBar({ agentId, budget }: { agentId: string; budget: number }) {
-  const { t } = useTranslation();
+//
+// With a cap, the budget column reads the cap against what counts for it: the
+// spend of the current period. For a monthly cap that is not the total beside
+// it, and showing only the total made "50 $" look used up in the second month.
+export function CostBar({
+  agentId,
+  budget,
+  period = "lifetime",
+  spent,
+  pausedUntil,
+}: {
+  agentId: string;
+  budget: number;
+  period?: "lifetime" | "month";
+  spent?: number;
+  pausedUntil?: string;
+}) {
+  const { t, i18n } = useTranslation();
   const cost = useQuery({
     queryKey: ["cost", agentId],
     queryFn: () => api<CostSummary>(`/agents/${agentId}/cost`),
@@ -49,7 +65,26 @@ export function CostBar({ agentId, budget }: { agentId: string; budget: number }
       </div>
       <div>
         <div className="muted text-xs">{t("agent.cost.budget")}</div>
-        <div className="font-medium">{budget > 0 ? fmtUSD(budget) : t("agent.cost.noCap")}</div>
+        <div className="font-medium">
+          {budget <= 0
+            ? t("agent.cost.noCap")
+            : spent === undefined
+              ? fmtUSD(budget)
+              : t(period === "month" ? "agent.cost.budgetSpentMonth" : "agent.cost.budgetSpent", {
+                  spent: fmtUSD(spent),
+                  cap: fmtUSD(budget),
+                })}
+        </div>
+        {budget > 0 && period === "month" && spent === undefined && (
+          <div className="muted text-xs">{t("agent.cost.perMonth")}</div>
+        )}
+        {pausedUntil && (
+          <div className="muted text-xs">
+            {t("agent.cost.resumesOn", {
+              date: new Date(pausedUntil).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
