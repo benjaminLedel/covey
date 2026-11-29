@@ -163,3 +163,27 @@ func TestTerminalStatesHaveAStage(t *testing.T) {
 		}
 	}
 }
+
+func TestStageContradicts(t *testing.T) {
+	cases := []struct {
+		state, stage string
+		want         bool
+	}{
+		{StateOpen, "Erledigt", true},
+		{StateInProgress, "Erledigt", true},
+		{StateBlocked, "Erledigt", true},
+		{StateOpen, "Backlog", false},
+		{StateOpen, "In Arbeit", false},
+		{StateOpen, "Recherche", false},
+		{StateDone, "Erledigt", false},
+		{StateDone, "Backlog", true},
+		{StateFailed, "In Arbeit", true},
+		{StateCancelled, "Backlog", true},
+		{StateDone, "Später", false},
+	}
+	for _, c := range cases {
+		if got := stageContradicts(c.state, c.stage); got != c.want {
+			t.Errorf("stageContradicts(%q, %q) = %v, want %v", c.state, c.stage, got, c.want)
+		}
+	}
+}
