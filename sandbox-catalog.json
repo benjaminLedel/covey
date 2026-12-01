@@ -8,7 +8,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:f271365cbca40c69170a10b0443b2a0dd300b6bbbd8b850b75d95ec91f6371a2",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:611cda332971936ad795bd1993d75653bb7ff60f7a95673b7a0fbacfa8494d3c",
           "tag": "base-latest",
           "platforms": [
             "linux/amd64",
@@ -258,7 +258,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:41e0e3b10472c0e660e982e0b65ae1f3cdee1bd94de271739ab099c4c339ddf4",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:df8e1b27a1aef33d86126b44ad9be07006bf226f89c01090d7ac4ffa785059de",
           "tag": "dev-latest",
           "platforms": [
             "linux/amd64",
@@ -508,7 +508,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:a460daf8a2ddee271118159c9d045af781b30d38c7c94f9aae3326c8d74071c8",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:a1cf77e8b8fdec0505660884ca9bcb56fadcfd5a29e48b27be58805e35c28805",
           "tag": "dev-flutter-latest",
           "platforms": [
             "linux/amd64",
@@ -686,7 +686,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:d8917ebeed1506cbd4a48b8167a13def42d1738002c15a726bd5fe8945707091",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:306425afa88e95d18fd621678d7d5c127ae1d40d49ddd5b0fef263a5ecf06dad",
           "tag": "dev-php-latest",
           "platforms": [
             "linux/amd64",
@@ -864,7 +864,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:110d4d897305d6d706366df9746cdc9588215292f0d5c2eeaf9e66ec821529f8",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:8c6e2fa1fadc7d54bc1409a75b961f47dd13df8af78c328608e151c0e2a1f8a2",
           "tag": "dev-php84-latest",
           "platforms": [
             "linux/amd64",
@@ -916,7 +916,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:c4fd09d47d0384f0e7af3cf1c1ebeda91afcc49785e758602d31352809d27781",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:d80705ef0c8edd9d6e44930b9596146242c4d79a19b1c79915b9e510077b5515",
           "tag": "dev-web-latest",
           "platforms": [
             "linux/amd64",
@@ -1094,7 +1094,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:70fd72ab01bf1d1b6d8b9e470b3e06650445fb56d8feab088b61583b6caef876",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:15782accb185fd12d1ceeb06e9725e23d8860222a681fd8807428bd65af6a4be",
           "tag": "dev-full-latest",
           "platforms": [
             "linux/amd64",
@@ -1266,5 +1266,5 @@
       ]
     }
   ],
-  "generated_at": "2026-11-29T19:47:37Z"
+  "generated_at": "2026-12-01T20:56:00Z"
 }
