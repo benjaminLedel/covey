@@ -322,7 +322,6 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
               type="file"
               multiple
               hidden
-              // @ts-expect-error — not in the React type, supported by all browsers
               webkitdirectory=""
               onChange={(e) => {
                 if (e.target.files) uploadPicked(e.target.files);
