@@ -22,8 +22,8 @@ require (
 )
 
 require (
-	github.com/benjaminLedel/covey-plugin-pack v0.39.0
-	github.com/benjaminLedel/covey-plugin-sdk v0.8.0
+	github.com/benjaminLedel/covey-plugin-pack v0.40.0
+	github.com/benjaminLedel/covey-plugin-sdk v0.9.0
 	github.com/chromedp/cdproto v0.160.1 // indirect
 	github.com/chromedp/chromedp v0.24.0
 	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6 // indirect
