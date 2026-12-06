@@ -1091,7 +1091,8 @@
       "proposal": "Voorstel",
       "finding": "Bevinding",
       "issue": "Melding",
-      "tool_request": "Gereedschapsverzoek"
+      "tool_request": "Gereedschapsverzoek",
+      "question": "Vraag"
     },
     "status": {
       "pending": "Open",
@@ -1100,7 +1101,9 @@
       "expired": "Verlopen",
       "accepted": "Aangenomen",
       "rejected": "Afgewezen"
-    }
+    },
+    "agentAsks": "De agent wacht op uw antwoord.",
+    "answerInThread": "Antwoorden in het gesprek"
   },
   "improvements": {
     "by": "van {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Voorstel",
       "finding": "Bevinding",
       "issue": "Melding",
-      "tool_request": "Aanvraag"
+      "tool_request": "Aanvraag",
+      "question": "Vraag"
     },
     "suche": "Collega's zoeken",
     "nichtsGefunden": "Niets gevonden.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Nog niet aan te nemen",
     "bewerbungEingestellt": "Aangenomen",
     "bewerbungAbgelehnt": "Afgewezen",
-    "bewerbungErgebnis": "{{ok}} aangenomen, {{failed}} niet aangenomen"
+    "bewerbungErgebnis": "{{ok}} aangenomen, {{failed}} niet aangenomen",
+    "eingangRueckfragen": "Vragen",
+    "darfNichtAntworten": "Uw rol kan deze vraag niet beantwoorden — de gevraagde persoon, de leidinggevende van de agent, org_admin of agent_owner wel."
   },
   "appLink": {
     "title": "Openen in de covey-app",

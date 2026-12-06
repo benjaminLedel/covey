@@ -573,11 +573,11 @@ export type VoiceCorrection = {
   created_at: string;
 };
 
-// A row of the inbox: an approval or an open item. The header is the same for
-// both, so that sorting and paging can happen server-side; what is specific
-// to the kind hangs unchanged below it.
+// A row of the inbox: an approval, an agent's open question (#797) or an open
+// item. The header is the same for all, so that sorting and paging can happen
+// server-side; what is specific to the kind hangs unchanged below it.
 export type InboxEntry = {
-  type: "approval" | "proposal" | "finding" | "issue";
+  type: "approval" | "question" | "proposal" | "finding" | "issue" | "tool_request";
   id: string;
   agent_id: string;
   agent_slug: string;
@@ -590,6 +590,16 @@ export type InboxEntry = {
   decided_at?: string;
   approval?: Approval;
   item?: ImprovementItem;
+  question?: InboxQuestion;
+};
+
+/** An agent's open question (#797): its blocked task, answered with
+ *  POST /tasks/{id}/reply. The entry's id is the task's id. */
+export type InboxQuestion = {
+  task_id: string;
+  task_title: string;
+  text: string;
+  asked_at: string;
 };
 
 export type InboxPage = {

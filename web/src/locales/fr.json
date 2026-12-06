@@ -1091,7 +1091,8 @@
       "proposal": "Proposition",
       "finding": "Constat",
       "issue": "Incident",
-      "tool_request": "Demande d'outil"
+      "tool_request": "Demande d'outil",
+      "question": "Question"
     },
     "status": {
       "pending": "Ouvert",
@@ -1100,7 +1101,9 @@
       "expired": "Expiré",
       "accepted": "Accepté",
       "rejected": "Rejeté"
-    }
+    },
+    "agentAsks": "L'agent attend votre réponse.",
+    "answerInThread": "Répondre dans la conversation"
   },
   "improvements": {
     "by": "de {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Proposition",
       "finding": "Constat",
       "issue": "Signalement",
-      "tool_request": "Demande"
+      "tool_request": "Demande",
+      "question": "Question"
     },
     "suche": "Rechercher un collègue",
     "nichtsGefunden": "Rien trouvé.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Pas encore embauchable",
     "bewerbungEingestellt": "Embauché",
     "bewerbungAbgelehnt": "Refusé",
-    "bewerbungErgebnis": "{{ok}} embauchés, {{failed}} non embauchés"
+    "bewerbungErgebnis": "{{ok}} embauchés, {{failed}} non embauchés",
+    "eingangRueckfragen": "Questions",
+    "darfNichtAntworten": "Votre rôle ne peut pas répondre à cette question — la personne interrogée, le superviseur de l'agent, org_admin ou agent_owner le peuvent."
   },
   "appLink": {
     "title": "Ouvrir dans l'application covey",
