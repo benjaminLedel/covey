@@ -658,6 +658,10 @@ func (s *Server) Handler() http.Handler {
 	// shell by it — and whoever manages the organisation switches it.
 	mux.Handle("GET /api/v1/org/team-surface", s.rbac(anyRole, s.handleGetTeamSurface))
 	mux.Handle("PATCH /api/v1/org/team-surface", s.rbac(manage, s.handleSetTeamSurface))
+	// Automatic access provisioning (#791): read by every role, switched by
+	// security — it lets covey create and revoke accounts in foreign systems.
+	mux.Handle("GET /api/v1/org/access-provisioning", s.rbac(anyRole, s.handleGetAccessProvisioning))
+	mux.Handle("PATCH /api/v1/org/access-provisioning", s.rbac(securityRoles, s.handleSetAccessProvisioning))
 	mux.Handle("GET /api/v1/org/recording-level", s.rbac(anyRole, s.handleGetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-level", s.rbac(securityRoles, s.handleSetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-retention", s.rbac(securityRoles, s.handleSetOrgRecordingRetention))

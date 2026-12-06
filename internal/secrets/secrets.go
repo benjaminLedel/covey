@@ -13,6 +13,10 @@ import (
 
 var ErrNotFound = errors.New("secret not found")
 
+// ErrExists: the agent already has its own value for the key. Provisioning
+// never writes over a value somebody stored.
+var ErrExists = errors.New("the agent already has its own value for this key")
+
 // ErrLastValue: the last value of a key cannot be removed on its own —
 // otherwise a secret would be left standing with no value at all, which is not
 // gone but unusable, and a state nothing else in the store expects. Deleting the
@@ -52,6 +56,12 @@ type Lifetime struct {
 	// WarnedAt records that a person has been told about the current state
 	// (rejected, or about to expire); it goes when the state does.
 	WarnedAt *time.Time `json:"warned_at,omitempty"`
+	// Provisioned marks a value covey created itself through automatic access
+	// provisioning (PutProvisioned) — the only kind of value covey ever
+	// revokes in the target system. Unlike the fields above it survives a
+	// rotation (Replace: the successor is covey's as well); a value a person
+	// writes over it clears it, because from then on the token is theirs.
+	Provisioned bool `json:"provisioned,omitempty"`
 }
 
 // Expired says whether the value is past its stated expiry at t.
@@ -227,4 +237,12 @@ type Store interface {
 	SetExpiry(ctx context.Context, ref Ref, at *time.Time) error
 	// MarkWarned notes that a person has been told about the current state.
 	MarkWarned(ctx context.Context, ref Ref) error
+
+	// PutProvisioned stores a credential covey created for an agent (automatic
+	// access provisioning) as the agent's own value of key: sensitive, marked
+	// Provisioned, with the lifetime the target system reported. It never
+	// writes over an existing value of the agent — ErrExists — so that a token
+	// a person stored is never replaced, and a second hire creates nothing.
+	// ErrNotFound when the agent is not the organisation's.
+	PutProvisioned(ctx context.Context, orgID, agentID uuid.UUID, key, value string, lt Lifetime) error
 }

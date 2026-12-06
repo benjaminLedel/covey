@@ -19,18 +19,18 @@ import (
 // in one place and missed nowhere.
 
 const lifetimeColumns = `expires_at, rejected_at, rejected_reason, probed_at, probe_error,
-	probe_identity, credential_id, rotatable, warned_at`
+	probe_identity, credential_id, rotatable, warned_at, provisioned`
 
 // lifetimeReset is what a new value starts with: nothing known. Used by every
 // write that replaces a value — the state of the old one would be a lie
 // beside the new.
 const lifetimeReset = `expires_at=NULL, rejected_at=NULL, rejected_reason='', probed_at=NULL,
-	probe_error='', probe_identity='', credential_id='', rotatable=false, warned_at=NULL`
+	probe_error='', probe_identity='', credential_id='', rotatable=false, warned_at=NULL, provisioned=false`
 
 // lifetimeDest lines up the scan targets in the column order above.
 func lifetimeDest(l *secrets.Lifetime) []any {
 	return []any{&l.ExpiresAt, &l.RejectedAt, &l.RejectedReason, &l.ProbedAt, &l.ProbeError,
-		&l.ProbeIdentity, &l.CredentialID, &l.Rotatable, &l.WarnedAt}
+		&l.ProbeIdentity, &l.CredentialID, &l.Rotatable, &l.WarnedAt, &l.Provisioned}
 }
 
 // where addresses one row by its Ref. Org-wide rows have no agent, and an
@@ -189,4 +189,31 @@ func (s *Store) SetExpiry(ctx context.Context, ref secrets.Ref, at *time.Time) e
 func (s *Store) MarkWarned(ctx context.Context, ref secrets.Ref) error {
 	_, err := s.pool.Exec(ctx, `UPDATE secrets SET warned_at=now() WHERE `+refWhere, refArgs(ref)...)
 	return err
+}
+
+func (s *Store) PutProvisioned(ctx context.Context, orgID, agentID uuid.UUID, key, value string, lt secrets.Lifetime) error {
+	nonce, ct, err := s.seal(aad(orgID, &agentID, key, 0), value)
+	if err != nil {
+		return err
+	}
+	var exists bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM agents WHERE id=$1 AND org_id=$2)`,
+		agentID, orgID).Scan(&exists); err != nil {
+		return err
+	}
+	if !exists {
+		return secrets.ErrNotFound
+	}
+	tag, err := s.pool.Exec(ctx, `INSERT INTO secrets (org_id, agent_id, key, slot, nonce, ciphertext,
+			sensitive, provisioned, expires_at, credential_id, rotatable)
+		VALUES ($1, $2, $3, 0, $4, $5, true, true, $6, $7, $8)
+		ON CONFLICT (org_id, agent_id, key, slot) WHERE agent_id IS NOT NULL DO NOTHING`,
+		orgID, agentID, key, nonce, ct, lt.ExpiresAt, lt.CredentialID, lt.Rotatable)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return secrets.ErrExists
+	}
+	return nil
 }
