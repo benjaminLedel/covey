@@ -215,7 +215,7 @@ Scope: the Flutter app under `mobile/` only. The web interface at the repository
 
 **Creative North Star: "Two Spaces and a Capsule"**
 
-The app is two spaces, Team and Notes, each a single scroll under a large left-aligned title, with a frosted capsule floating over the content to switch between them and a round + beside it for capture. It deliberately reads as a native iOS app rather than stock Material: iOS large-title metrics (44 pt bar, 34 pt title, collapse after ~40 pt of scroll), inset grouped lists, Cupertino icons on Apple platforms, bouncing scroll.
+The app is a few spaces — the Inbox (what waits for the person, first), Team and Notes — each a single scroll under a large left-aligned title, with a frosted capsule floating over the content to switch between them and a round + beside it for capture. It deliberately reads as a native iOS app rather than stock Material: iOS large-title metrics (44 pt bar, 34 pt title, collapse after ~40 pt of scroll), inset grouped lists, Cupertino icons on Apple platforms, bouncing scroll.
 
 The ground is exactly neutral — paper `#F2F2F2` in light, ink `#121214` in dark — and structure comes from layering (white inset groups and cards on the sheet) and 0.6 px hairlines, never from hue. Colour in a list belongs to the agents' faces, which are computed from each agent's slug; the clay signet sits top left in every space.
 

@@ -1,0 +1,373 @@
+import 'dart:convert';
+
+import 'package:covey_mobile/api.dart';
+import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/live.dart';
+import 'package:covey_mobile/models.dart';
+import 'package:covey_mobile/screens/home.dart';
+import 'package:covey_mobile/screens/inbox_space.dart';
+import 'package:covey_mobile/screens/team_space.dart';
+import 'package:covey_mobile/theme.dart';
+import 'package:covey_mobile/ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+// The inbox (#794): everything that waits for the person, grouped by kind
+// with a count each and oldest first within a group; decided in place; the
+// count on the capsule; the first space when something waits; and the Team
+// space without the waiting list.
+
+Future<Widget> _app(Widget home) async {
+  await initializeDateFormatting();
+  final strings = await Strings.load(const Locale('de'));
+  return MaterialApp(
+    theme: coveyTheme(Brightness.light),
+    builder: (context, child) => StringsScope(strings: strings, child: child!),
+    home: home,
+  );
+}
+
+http.Response _json(Object? body, [int status = 200]) => http.Response.bytes(
+  utf8.encode(jsonEncode(body)),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+const _bea = '11111111-2222-3333-4444-555555555555';
+const _cem = '66666666-2222-3333-4444-555555555555';
+
+Me _me([String role = 'org_admin']) =>
+    Me(email: 'ada@example.org', displayName: 'Ada', role: role, teamSurface: true, canWrite: true);
+
+Map<String, Object?> _approval(String id, String agentId, String name, String action, String at) => {
+  'type': 'approval',
+  'id': id,
+  'agent_id': agentId,
+  'agent_slug': name.toLowerCase(),
+  'agent_name': name,
+  'title': action,
+  'status': 'pending',
+  'pending': true,
+  'created_at': at,
+  'approval': {
+    'id': id,
+    'action': action,
+    'params': {'ticket': 7},
+    'status': 'pending',
+  },
+};
+
+Map<String, Object?> _proposal() => {
+  'type': 'proposal',
+  'id': 'it-1',
+  'agent_id': _bea,
+  'agent_slug': 'bea',
+  'agent_name': 'Bea',
+  'title': 'Seltener nachsehen',
+  'status': 'pending',
+  'pending': true,
+  'created_at': '2026-10-19T08:00:00Z',
+  'item': {
+    'id': 'it-1',
+    'kind': 'proposal',
+    'rationale': 'Die Queue ist nachts leer.',
+    'needs_security': false,
+    'conflicts': <String>[],
+  },
+};
+
+Map<String, Object?> _workflow() => {
+  'workflow': 'refunds',
+  'name': 'Erstattungen',
+  'run': 'run-1',
+  'case': 'T-42',
+  'step': 'Freigabe',
+  'question': 'Erstatten?',
+  'options': ['ja', 'nein'],
+  'since': '2026-10-20T08:00:00Z',
+};
+
+Map<String, Object?> _application() => {
+  'id': 'a-1',
+  'slug': 'dora',
+  'display_name': 'Dora',
+  'job_title': 'Support',
+  'budget_usd': 25,
+  'created_at': '2026-10-20T08:00:00Z',
+  'accesses': <Object>[],
+  'ready': true,
+  'missing_secrets': <String>[],
+};
+
+Map<String, Object?> _agent(String id, String name) => {
+  'id': id,
+  'slug': name.toLowerCase(),
+  'display_name': name,
+  'hired_at': '2026-09-01T00:00:00Z',
+  'job_title': 'Support',
+  'status': 'sleeping',
+};
+
+/// An instance with what waits; the decide routes take the decided entry
+/// out of the list, as the server does.
+class _Instance {
+  _Instance({
+    List<Map<String, Object?>>? waiting,
+    List<Map<String, Object?>>? workflows,
+    List<Map<String, Object?>>? apps,
+  }) : waiting = waiting ?? [],
+       workflows = workflows ?? [],
+       apps = apps ?? [];
+
+  List<Map<String, Object?>> waiting;
+  List<Map<String, Object?>> workflows;
+  List<Map<String, Object?>> apps;
+  final posts = <(String, Map<String, dynamic>)>[];
+  var inboxReads = 0;
+
+  CoveyApi api() => CoveyApi(
+    Uri.parse('https://c.example'),
+    'k',
+    client: MockClient((req) async {
+      final p = req.url.path;
+      if (req.method == 'POST') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        posts.add((p, body));
+        final m = RegExp(r'/approvals/([^/]+)/decide$').firstMatch(p);
+        if (m != null) waiting = waiting.where((e) => e['id'] != m[1]).toList();
+        return _json({});
+      }
+      if (p.endsWith('/auth/me')) {
+        return _json({
+          'Email': 'a@b.c',
+          'DisplayName': 'Ada',
+          'Role': 'org_admin',
+          'TeamSurface': true,
+          'CanWrite': true,
+        });
+      }
+      if (p.endsWith('/inbox')) {
+        inboxReads++;
+        return _json({'items': waiting, 'pending': waiting.length, 'total': waiting.length});
+      }
+      if (p.endsWith('/workflows/mine')) return _json(workflows);
+      if (p.endsWith('/applications')) return _json(apps);
+      if (p.endsWith('/agents')) return _json([_agent(_bea, 'Bea'), _agent(_cem, 'Cem')]);
+      if (p.endsWith('/departments')) return _json([]);
+      if (p.endsWith('/me/notes')) return _json({'notes': [], 'summarize': false});
+      return http.Response('', 404);
+    }),
+  );
+}
+
+/// Everything at once: two approvals (the younger first, as the server's
+/// "urgent" order may give them), a workflow approval, an application and
+/// an open point.
+_Instance _full() => _Instance(
+  waiting: [
+    _approval('ap-2', _cem, 'Cem', 'gitlab.merge', '2026-10-21T08:00:00Z'),
+    _approval('ap-1', _bea, 'Bea', 'zammad.reply', '2026-10-20T08:00:00Z'),
+    _proposal(),
+  ],
+  workflows: [_workflow()],
+  apps: [_application()],
+);
+
+Future<void> _space(WidgetTester tester, _Instance inst, {void Function(String, String)? onOpen}) async {
+  tester.view.physicalSize = const Size(800, 3200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    await tester.runAsync(
+          () => _app(
+            Scaffold(
+              body: InboxSpace(
+                api: inst.api(),
+                me: _me(),
+                onOpen: onOpen == null ? null : (id, name, _, _) => onOpen(id, name),
+              ),
+            ),
+          ),
+        )
+        as Widget,
+  );
+  await _settle(tester);
+}
+
+String _count(WidgetTester tester, InboxGroup g) =>
+    tester.widget<Text>(find.byKey(ValueKey('inbox-count:${g.name}'))).data!;
+
+double _top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
+
+void main() {
+  tearDown(() {
+    inboxOpen.value = 0;
+    LiveEvents.instance.stop();
+  });
+
+  testWidgets('what waits is grouped by kind, with a count each, oldest first', (tester) async {
+    await _space(tester, _full());
+
+    final heads = [for (final g in InboxGroup.values) find.byKey(ValueKey('inbox-group:${g.name}'))];
+    for (final h in heads) {
+      expect(h, findsOneWidget);
+    }
+    // In the order of the kinds: agents, workflows, applications, open points.
+    for (var i = 1; i < heads.length; i++) {
+      expect(_top(tester, heads[i - 1]), lessThan(_top(tester, heads[i])));
+    }
+    expect(find.text('Kollegen warten auf Sie'), findsOneWidget);
+    expect(find.text('Freigaben in Abläufen'), findsOneWidget);
+    expect(find.text('Neue Kollegen'), findsOneWidget);
+    expect(find.text('Verbesserungsvorschläge'), findsOneWidget);
+    expect(_count(tester, InboxGroup.agents), '2');
+    expect(_count(tester, InboxGroup.workflows), '1');
+    expect(_count(tester, InboxGroup.applications), '1');
+    expect(_count(tester, InboxGroup.improvements), '1');
+
+    // Oldest first within the group, whatever order the server sent.
+    expect(_top(tester, find.text('zammad.reply')), lessThan(_top(tester, find.text('gitlab.merge'))));
+    // The cards are the conversation's: the workflow names itself, the
+    // application and the open point stand with their own.
+    expect(find.text('Erstattungen · T-42'), findsOneWidget);
+    expect(find.text('Dora'), findsOneWidget);
+    expect(find.text('Seltener nachsehen'), findsOneWidget);
+
+    expect(inboxOpen.value, 5, reason: 'the badge counts everything in the inbox');
+    expect(find.text('5 warten auf Sie'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an approval decided in place leaves the inbox and the count', (tester) async {
+    final inst = _full();
+    await _space(tester, inst);
+    await tester.tap(find.widgetWithText(FilledButton, 'Freigeben').first);
+    await _settle(tester);
+    expect(inst.posts.single.$1, endsWith('/approvals/ap-1/decide'));
+    expect(inst.posts.single.$2, {'approve': true});
+    expect(find.text('zammad.reply'), findsNothing, reason: 'decided, the card goes at once');
+    expect(_count(tester, InboxGroup.agents), '1');
+    expect(inboxOpen.value, 4);
+
+    // A workflow decided here counts no more either.
+    await tester.tap(find.text('nein'));
+    await _settle(tester);
+    expect(inboxOpen.value, 3);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("the agent's line opens its thread, where an answer is written", (tester) async {
+    final opened = <(String, String)>[];
+    await _space(tester, _full(), onOpen: (id, name) => opened.add((id, name)));
+    await tester.tap(find.text('Cem'));
+    await _settle(tester);
+    expect(opened, [(_cem, 'Cem')]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an empty inbox says that nothing waits', (tester) async {
+    await _space(tester, _Instance());
+    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    for (final g in InboxGroup.values) {
+      expect(find.byKey(ValueKey('inbox-group:${g.name}')), findsNothing);
+    }
+    expect(inboxOpen.value, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an approval event reads the inbox again', (tester) async {
+    final inst = _Instance();
+    await _space(tester, inst);
+    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    final reads = inst.inboxReads;
+    inst.waiting = [_approval('ap-1', _bea, 'Bea', 'zammad.reply', '2026-10-20T08:00:00Z')];
+    LiveEvents.instance.inject(const LiveEvent('approval', _bea, {}));
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(inst.inboxReads, greaterThan(reads));
+    expect(find.text('zammad.reply'), findsOneWidget);
+    expect(inboxOpen.value, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Team space keeps who is there, without the waiting list', (tester) async {
+    final inst = _full();
+    await tester.pumpWidget(
+      await tester.runAsync(
+            () => _app(
+              Scaffold(
+                body: TeamSpace(api: inst.api(), me: _me(), onOpen: (_, _, _, _) {}),
+              ),
+            ),
+          )
+          as Widget,
+    );
+    await _settle(tester);
+    expect(find.text('Bea'), findsOneWidget);
+    expect(find.text('Cem'), findsOneWidget);
+    expect(find.text('Wartet auf Sie'), findsNothing, reason: 'the waiting items stand in the inbox');
+    expect(find.text('zammad.reply'), findsNothing);
+    expect(find.textContaining('3 Punkte warten'), findsOneWidget, reason: 'the subtitle still says how many');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  group('home', () {
+    Future<void> home(WidgetTester tester, _Instance inst) async {
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: inst.api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+    }
+
+    testWidgets('opens on the inbox when something waits; its item carries the count', (tester) async {
+      await home(tester, _full());
+      final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
+      expect([for (final s in capsule.spaces) s.label], ['Eingang', 'Team', 'Notizen']);
+      expect(capsule.selected, 0);
+      expect(capsule.badges.first, same(inboxOpen));
+      expect(inboxOpen.value, 5);
+      expect(find.text('zammad.reply'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('opens on Team when nothing waits', (tester) async {
+      await home(tester, _Instance());
+      final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
+      expect(capsule.selected, 1);
+      expect(find.text('Bea'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('on a wide window the inbox is the first entry of the sidebar', (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await home(tester, _full());
+      expect(find.byType(SpaceCapsule), findsNothing);
+      final inbox = find.byTooltip('Eingang');
+      expect(inbox, findsOneWidget);
+      expect(_top(tester, inbox), lessThan(_top(tester, find.byTooltip('Team'))));
+      expect(_top(tester, find.byTooltip('Team')), lessThan(_top(tester, find.byTooltip('Notizen'))));
+      // The inbox is on screen, at full width, with the badge's count.
+      expect(find.text('zammad.reply'), findsOneWidget);
+      expect(find.text('5'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  test('entries are grouped by kind: approvals with the agents, the rest as open points', () {
+    final page = InboxPage.fromJson({
+      'items': [_approval('ap-1', _bea, 'Bea', 'x', '2026-10-20T08:00:00Z'), _proposal()],
+    });
+    expect([for (final e in page.items) groupOf(e)], [InboxGroup.agents, InboxGroup.improvements]);
+  });
+}

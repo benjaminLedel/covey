@@ -3280,12 +3280,15 @@
     "orgKoppeln": "关联另一个组织",
     "orgNichtGekoppelt": "尚未在应用中。请在浏览器中切换到该组织，在个人资料 → 移动应用中关联。",
     "updatesSuchen": "检查更新",
-    "freigaben": "审批",
+    "eingang": "收件箱",
+    "eingangKollegen": "等您处理的同事",
+    "eingangAblaeufe": "工作流审批",
+    "eingangVorschlaege": "改进建议",
+    "eingangLeer": "没有等待您处理的事项。",
+    "eingangLeerHinweis": "同事的问题和审批、需要您决定的工作流以及新同事都会显示在这里。",
+    "eingangFehler": "无法加载收件箱。请下拉刷新。",
     "freigabenOffen": "{{count}} 项等待您处理",
     "freigabenOffen_one": "{{count}} 项等待您处理",
-    "freigabenLeer": "没有等待您审批的事项。",
-    "freigabenLeerHinweis": "当流程需要您做决定时，会显示在这里。",
-    "freigabenFehler": "无法加载审批。下拉即可刷新。",
     "freigabeSeit": "等待自 {{when}}",
     "freigabeSchritt": "步骤：{{step}}",
     "neueKollegen": "新同事",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "当有人需要您时",
-      "text": "同事无法继续时会向您提问。问题以卡片形式显示在对话输入框上方。您一回答或做出决定，工作就会继续。"
+      "text": "同事无法继续时会向您提问。所有等待您处理的事项都汇集在收件箱中；问题也会以卡片形式显示在对话输入框上方。您一回答或做出决定，工作就会继续。"
     },
     "notizen": {
       "titel": "笔记",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "团队",
-      "text": "点按一位同事即可与其对话。等您回复的同事排在最上面；数字是您尚未阅读的回复数。"
+      "text": "点按一位同事即可与其对话。数字是您尚未阅读的回复数。"
     },
     "notizenApp": {
       "titel": "笔记",

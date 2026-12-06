@@ -3280,12 +3280,15 @@
     "orgKoppeln": "Połącz kolejną organizację",
     "orgNichtGekoppelt": "Jeszcze nie w aplikacji. Proszę połączyć ją w przeglądarce, w tej organizacji, w profilu → aplikacja mobilna.",
     "updatesSuchen": "Sprawdź aktualizacje",
-    "freigaben": "Zatwierdzenia",
+    "eingang": "Skrzynka",
+    "eingangKollegen": "Współpracownicy czekają na Państwa",
+    "eingangAblaeufe": "Zatwierdzenia w przepływach pracy",
+    "eingangVorschlaege": "Propozycje ulepszeń",
+    "eingangLeer": "Nic na Państwa nie czeka.",
+    "eingangLeerHinweis": "Tutaj pojawiają się pytania i zatwierdzenia współpracowników, przepływy pracy wymagające Państwa decyzji oraz nowi współpracownicy.",
+    "eingangFehler": "Nie udało się wczytać skrzynki. Proszę przeciągnąć w dół, aby odświeżyć.",
     "freigabenOffen": "{{count}} czeka na Ciebie",
     "freigabenOffen_one": "{{count}} czeka na Ciebie",
-    "freigabenLeer": "Nic nie czeka na Twoje zatwierdzenie.",
-    "freigabenLeerHinweis": "Gdy proces będzie potrzebował Twojej decyzji, pojawi się tutaj.",
-    "freigabenFehler": "Nie udało się wczytać zatwierdzeń. Przeciągnij w dół, aby odświeżyć.",
     "freigabeSeit": "czeka od {{when}}",
     "freigabeSchritt": "Krok: {{step}}",
     "neueKollegen": "Nowi współpracownicy",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "Gdy ktoś Państwa potrzebuje",
-      "text": "Gdy współpracownik nie może kontynuować, pyta Państwa. Pytanie pojawia się jako karta nad polem wpisywania w rozmowie. Gdy tylko Państwo odpowiedzą lub zdecydują, praca jest kontynuowana."
+      "text": "Gdy współpracownik nie może kontynuować, pyta Państwa. Wszystko, co na Państwa czeka, jest zebrane w Skrzynce; pytanie pojawia się też jako karta nad polem wpisywania w rozmowie. Gdy tylko Państwo odpowiedzą lub zdecydują, praca jest kontynuowana."
     },
     "notizen": {
       "titel": "Notatki",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "Zespół",
-      "text": "Proszę dotknąć współpracownika, aby z nim porozmawiać. Na górze są ci, którzy na Państwa czekają; liczba to odpowiedzi, których jeszcze Państwo nie przeczytali."
+      "text": "Proszę dotknąć współpracownika, aby z nim porozmawiać. Liczba to odpowiedzi, których jeszcze Państwo nie przeczytali."
     },
     "notizenApp": {
       "titel": "Notatki",

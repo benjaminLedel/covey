@@ -3280,12 +3280,15 @@
     "orgKoppeln": "Associer une autre organisation",
     "orgNichtGekoppelt": "Pas encore dans l'application. Associez-la dans le navigateur, dans cette organisation, sous profil → application mobile.",
     "updatesSuchen": "Rechercher des mises à jour",
-    "freigaben": "Validations",
+    "eingang": "Réception",
+    "eingangKollegen": "Collègues qui vous attendent",
+    "eingangAblaeufe": "Validations de workflows",
+    "eingangVorschlaege": "Suggestions d'amélioration",
+    "eingangLeer": "Rien ne vous attend.",
+    "eingangLeerHinweis": "Les questions et validations de vos collègues, les workflows qui attendent votre décision et les nouveaux collègues apparaissent ici.",
+    "eingangFehler": "La réception n'a pas pu être chargée. Tirez vers le bas pour actualiser.",
     "freigabenOffen": "{{count}} vous attendent",
     "freigabenOffen_one": "{{count}} vous attend",
-    "freigabenLeer": "Rien n'attend votre validation.",
-    "freigabenLeerHinweis": "Quand un processus a besoin de votre décision, elle apparaît ici.",
-    "freigabenFehler": "Impossible de charger les validations. Tirez vers le bas pour actualiser.",
     "freigabeSeit": "en attente depuis {{when}}",
     "freigabeSchritt": "Étape : {{step}}",
     "neueKollegen": "Nouveaux collègues",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "Quand quelqu'un a besoin de vous",
-      "text": "Lorsqu'un collègue ne peut pas avancer, il vous pose la question. Elle apparaît sous forme de carte au-dessus du champ de saisie de la conversation. Dès que vous répondez ou décidez, il reprend le travail."
+      "text": "Lorsqu'un collègue ne peut pas avancer, il vous pose la question. Tout ce qui vous attend est réuni dans la Réception ; la question apparaît aussi sous forme de carte au-dessus du champ de saisie de la conversation. Dès que vous répondez ou décidez, il reprend le travail."
     },
     "notizen": {
       "titel": "Notes",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "L'équipe",
-      "text": "Touchez un collègue pour lui parler. Ceux qui vous attendent sont en haut ; le nombre compte les réponses que vous n'avez pas encore lues."
+      "text": "Touchez un collègue pour lui parler. Le nombre compte les réponses que vous n'avez pas encore lues."
     },
     "notizenApp": {
       "titel": "Notes",

@@ -17,9 +17,12 @@ spec/27 names as an interim and not as the design — the device badge
   app in the web interface (#330): the app exchanges its one-time code for an
   API key named after the device, kept in the Keychain / Keystore. The
   fallback is typing the address — `app.covey.work` by default — and a key.
-- **What waits** — the open points of the inbox, most urgent first. Read-only:
-  decisions are made in the web interface for now.
-- **Colleagues** — the agents, grouped by department, without applicants.
+- **Inbox** (#794) — everything that waits for the person, the first space:
+  the agents' approvals, workflow approvals, applications (new colleagues)
+  and open points of reviews, grouped by kind, oldest first, decided in
+  place. The app opens on it when something waits, otherwise on Team.
+- **Colleagues** — the agents, grouped by department, without applicants,
+  and the conversations with them.
 - **The thread** — a message hands work over; an answer is chosen at the
   question it answers. `woken: false` is said in one line, not retried.
 
