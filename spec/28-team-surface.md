@@ -44,6 +44,8 @@ What waits for a person's decision was spread over two places: the conversation 
 
 **Gone:** the inbox page, its counter in the navigation, `GET /api/v1/inbox`, and the app's "What waits" list. The decision endpoints stay; the conversation calls them.
 
+*Since then:* `GET /api/v1/inbox` came back as the read behind the app's Inbox space (#794) and carries the agents' open questions as well (#797, [`27-mobile-app.md`](27-mobile-app.md)). It is a second view on the same entries, not a second place to decide them: the decision and the answer stay on their endpoints, and the conversation still carries every entry.
+
 ## 3. Conversations: direct and group
 
 A thread with several participants is the point where "chat" stops being a view of one agent's backlog and becomes an object of its own. The per-agent thread was such a view, and it showed why the view is the wrong shape: one conversation per agent, shared by everybody in the organisation, carrying the result of **every** task of the agent — work from the backlog, a webhook, Jira or Zendesk that the people reading it never asked for — while each of them read what the others had written.

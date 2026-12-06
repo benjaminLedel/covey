@@ -75,7 +75,9 @@ Paths are relative to `/api/v1`, all of them behind the badge, all scoped to the
 | decide an approval | `POST /approvals/{id}/decide` | reached from the entry; needs the manage roles or `security` |
 | decide an open point | `POST /improvements/{id}/decide` | reached from the entry; accept or reject with a reason, with the role check the proposal's files ask for |
 
-`GET /inbox` is gone (#441, [`28-team-surface.md`](28-team-surface.md)): the decision endpoints stay, and the app reaches them from the entry in the conversation.
+`GET /inbox?status=open&sort=urgent` feeds the app's Inbox space (#794): what waits for this person, one list over approvals, the agents' open questions and the open points of reviews, with `total` and `pending` for the badge. The decision endpoints stay, and the app reaches them from the entry in the Inbox or in the conversation.
+
+An agent's open question (#797) is an entry of type `question`: a task standing `blocked` on a question for a person, which no pending guard-rail approval explains — a task parked on an approval is listed once, as the approval. Its `id` and `task_id` are the task's id, `title` the task's title, `created_at` when it was asked, and `question` carries `{task_id, task_title, text, asked_at}`, the text being the note of the task's latest transition to `blocked`. The list holds only the questions this person may answer at `POST /tasks/{id}/reply` — the manage roles, a member of the conversation the task reports to, or the agent's supervisor — and none of an agent that is stopped. The `urgent` order puts questions with the approvals, before the open points: in both an agent waits. A question is always `pending`; answering it moves the task out of `blocked` and out of the list. The app shows the questions as the Inbox's first group, each with the question in full and a reply field that answers in place, the agent's line above it opening the thread; a client that does not know the type ignores it.
 
 The conversation message is the shape the app renders. One line, an author and a kind:
 

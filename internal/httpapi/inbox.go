@@ -17,6 +17,16 @@ package httpapi
 // filter and the paging — and the decision stays on the two endpoints that
 // already had it.
 //
+// A third kind joined them (#797): the agent's QUESTION. A run ended
+// `blocked` with a question for a person, the AGENT WAITS for an answer, and
+// until then the question stood only in its thread. It is not a row of its
+// own anywhere — it is the blocked task and the note of its last transition
+// to `blocked` — so the query reads it from there. A task that is blocked
+// because a guard rail asked for an approval is already in the list as that
+// approval and does not come a second time. The answer stays on
+// POST /tasks/{id}/reply, and the inbox lists only the questions the person
+// may answer there (darfAntworten).
+//
 // The sort `urgent` is the reason this has to be one query and not two lists
 // side by side: at the top stands what waits the longest, and a blocked task
 // waits more expensively than a proposal.
@@ -39,7 +49,7 @@ import (
 // that sorting and paging can work over them; the kind-specific part hangs
 // unchanged underneath — the surface knows both types anyway.
 type inboxEntry struct {
-	Type      string     `json:"type"` // approval | proposal | finding | issue
+	Type      string     `json:"type"` // approval | question | proposal | finding | issue | tool_request
 	ID        uuid.UUID  `json:"id"`
 	AgentID   uuid.UUID  `json:"agent_id"`
 	AgentSlug string     `json:"agent_slug"`
@@ -53,6 +63,16 @@ type inboxEntry struct {
 
 	Approval *observability.Approval `json:"approval,omitempty"`
 	Item     *improvementView        `json:"item,omitempty"`
+	Question *inboxQuestion          `json:"question,omitempty"`
+}
+
+// inboxQuestion is the kind-specific part of a question (#797). The entry's
+// id and task_id are both the task's id: the task is what is answered.
+type inboxQuestion struct {
+	TaskID    uuid.UUID `json:"task_id"`
+	TaskTitle string    `json:"task_title"`
+	Text      string    `json:"text"`
+	AskedAt   time.Time `json:"asked_at"`
 }
 
 type inboxPage struct {
@@ -70,10 +90,10 @@ type inboxPage struct {
 // into an ORDER BY would be the injection that you otherwise spend years
 // not meeting.
 var inboxSorts = map[string]string{
-	// The default of the decision head: open before decided, approvals before
-	// everything else (an agent waits there), then the oldest first — what has
-	// lain longest costs the most.
-	"urgent": `ORDER BY (status <> 'pending'), (type <> 'approval'), created_at ASC`,
+	// The default of the decision head: open before decided, approvals and
+	// questions before everything else (an agent waits there), then the oldest
+	// first — what has lain longest costs the most.
+	"urgent": `ORDER BY (status <> 'pending'), (type NOT IN ('approval', 'question')), created_at ASC`,
 	"newest": `ORDER BY created_at DESC`,
 	"oldest": `ORDER BY created_at ASC`,
 }
@@ -88,7 +108,7 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 		order = inboxSorts["urgent"]
 	}
 	typ := strings.TrimSpace(q.Get("type"))
-	if typ != "" && typ != "approval" && typ != agents.KindProposal &&
+	if typ != "" && typ != "approval" && typ != inboxQuestionType && typ != agents.KindProposal &&
 		typ != agents.KindFinding && typ != agents.KindIssue {
 		writeErr(w, http.StatusBadRequest, "unknown type "+typ)
 		return
@@ -111,7 +131,11 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 	// stay with him.
 	seeItems := p.Role != identity.RoleControlling
 
-	args := []any{p.OrgID, seeItems, typ, status, agentIDs}
+	// The questions the person may answer: the rule of the reply route
+	// (darfAntworten), as a condition the query can carry — the manage roles
+	// answer every task, anybody else the tasks of a conversation they are an
+	// active member of and those of the agents they supervise.
+	args := []any{p.OrgID, seeItems, typ, status, agentIDs, darfArbeitGeben(p.Role), p.ID}
 	const cte = `WITH entries AS (
 		SELECT id, 'approval'::text AS type, agent_id, task_id, status,
 		       requested_at AS created_at, decided_at, action AS title
@@ -119,6 +143,24 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 		UNION ALL
 		SELECT id, kind, agent_id, task_id, status, created_at, decided_at, title
 		FROM improvement_items WHERE org_id=$1 AND $2
+		UNION ALL
+		SELECT t.id, 'question'::text, t.agent_id, t.id, 'pending'::text,
+		       q.created_at, NULL::timestamptz, t.title
+		FROM backlog_tasks t
+		JOIN agents a ON a.id = t.agent_id AND NOT a.killed
+		JOIN organizations o ON o.id = t.org_id AND NOT o.fleet_killed
+		JOIN LATERAL (SELECT note, created_at FROM task_transitions
+		               WHERE task_id = t.id AND to_state = 'blocked'
+		               ORDER BY id DESC LIMIT 1) q ON true
+		WHERE t.org_id=$1 AND t.state='blocked' AND t.archived_at IS NULL
+		  AND trim(regexp_replace(coalesce(q.note, ''), '^blocked:', '')) <> ''
+		  AND coalesce(t.correlation_key, '') NOT LIKE 'approval:%'
+		  AND NOT EXISTS (SELECT 1 FROM approvals ap WHERE ap.task_id = t.id AND ap.status = 'pending')
+		  AND ($6
+		       OR a.supervisor_id = $7
+		       OR EXISTS (SELECT 1 FROM conversation_members cm
+		                   WHERE cm.conversation_id = t.conversation_id AND cm.member_kind = 'human'
+		                     AND cm.member_id = $7 AND cm.left_at IS NULL))
 	), gefiltert AS (
 		SELECT * FROM entries
 		WHERE ($3='' OR type=$3)
@@ -208,14 +250,18 @@ func (s *Server) hydrateInbox(r *http.Request, entries []inboxEntry) {
 	ctx := r.Context()
 	p := principalFrom(r)
 
-	var approvalIDs, itemIDs []uuid.UUID
+	var approvalIDs, itemIDs, questionIDs []uuid.UUID
 	for _, e := range entries {
-		if e.Type == "approval" {
+		switch e.Type {
+		case "approval":
 			approvalIDs = append(approvalIDs, e.ID)
-		} else {
+		case inboxQuestionType:
+			questionIDs = append(questionIDs, e.ID)
+		default:
 			itemIDs = append(itemIDs, e.ID)
 		}
 	}
+	questions := s.inboxQuestions(r, questionIDs)
 
 	approvals := map[uuid.UUID]observability.Approval{}
 	for _, id := range approvalIDs {
@@ -259,7 +305,44 @@ func (s *Server) hydrateInbox(r *http.Request, entries []inboxEntry) {
 			cp := v
 			e.Item = &cp
 		}
+		if q, ok := questions[e.ID]; ok {
+			cp := q
+			e.Question = &cp
+		}
 	}
+}
+
+// inboxQuestionType is the entry type of an agent's open question (#797).
+const inboxQuestionType = "question"
+
+// inboxQuestions reads the question of each blocked task on the page: the
+// note of its latest transition to `blocked`, which carries it as
+// "blocked: <question>" (backlog.Block). One query for the page.
+func (s *Server) inboxQuestions(r *http.Request, taskIDs []uuid.UUID) map[uuid.UUID]inboxQuestion {
+	out := map[uuid.UUID]inboxQuestion{}
+	if len(taskIDs) == 0 {
+		return out
+	}
+	rows, err := s.Pool.Query(r.Context(), `SELECT DISTINCT ON (t.id) t.id, t.title,
+		       trim(regexp_replace(coalesce(tr.note, ''), '^blocked:', '')), tr.created_at
+		  FROM backlog_tasks t
+		  JOIN task_transitions tr ON tr.task_id = t.id AND tr.to_state = 'blocked'
+		 WHERE t.id = ANY($1) AND t.org_id = $2
+		 ORDER BY t.id, tr.id DESC`, taskIDs, principalFrom(r).OrgID)
+	if err != nil {
+		s.Log.Warn("inbox: the questions could not be read", "err", err)
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var q inboxQuestion
+		if err := rows.Scan(&q.TaskID, &q.TaskTitle, &q.Text, &q.AskedAt); err != nil {
+			s.Log.Warn("inbox: a question could not be read", "err", err)
+			return out
+		}
+		out[q.TaskID] = q
+	}
+	return out
 }
 
 func clampInt(raw string, fallback, min, max int) int {
