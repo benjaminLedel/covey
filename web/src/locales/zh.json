@@ -837,7 +837,9 @@
       "savedOk": "已保存 {{key}}。",
       "agentOwn": "智能体专属",
       "noOwn": "还没有智能体专属密钥。",
-      "delete": "删除"
+      "delete": "删除",
+      "provisioned": "由 covey 创建",
+      "provisionedHint": "此令牌由 covey 在雇用智能体时创建，并在删除智能体时吊销。"
     },
     "settings": {
       "profile": "档案",
@@ -1322,6 +1324,16 @@
       "org": "组织内任何同事",
       "department": "仅本部门的同事",
       "adminOnly": "只有组织管理员可以更改。"
+    },
+    "accessProvisioning": {
+      "title": "自动访问配置",
+      "hint": "开启：雇用智能体时，covey 会在其 ACCESS.md 中每个支持此功能的系统里为它创建专属令牌（GitLab：群组访问令牌，只读范围为 Reporter，write 或 comment 为 Developer——绝不更高），将其保存为智能体专属密钥，并在过期前续期。删除智能体会吊销该令牌；停止则不会。已有专属令牌的智能体不受影响。每个系统需要下列组织密钥。",
+      "off": "关闭——令牌手动创建",
+      "on": "开启——covey 创建并吊销智能体令牌",
+      "noSystems": "没有已启用的目标系统支持自动配置。",
+      "needs": "需要",
+      "ready": "就绪",
+      "missing": "缺少：{{keys}}"
     }
   },
   "orgs": {

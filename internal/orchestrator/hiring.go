@@ -366,6 +366,7 @@ func (o *Orchestrator) hiringTargets(ctx context.Context, agent agents.Agent) ma
 			}
 		}
 	}
+	provisioning, _ := o.AccessProvisioningEnabled(ctx, agent.OrgID)
 	plugins, err := o.Targets.List(ctx, agent.OrgID)
 	if err == nil {
 		for _, p := range plugins {
@@ -378,6 +379,12 @@ func (o *Orchestrator) hiringTargets(ctx context.Context, agent agents.Agent) ma
 				t.Credentials, t.Missing = credentialState(p.Name, p.Kind, d, known, stored)
 				if p.Name == "github" && t.Credentials == "missing" && o.githubAppInstalled(ctx, agent.OrgID) {
 					// A GitHub App mints the token; nothing has to be stored.
+					t.Credentials, t.Missing = "in place", nil
+				}
+				if t.Credentials == "missing" && len(t.Missing) == 1 && t.Missing[0] == p.Name+tokenSuffix &&
+					stored[p.Name+provisionerSuffix+"token"] && provisioning {
+					// Automatic access provisioning creates the token at
+					// hiring (#791); nothing has to be stored by hand.
 					t.Credentials, t.Missing = "in place", nil
 				}
 			}

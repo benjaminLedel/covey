@@ -164,6 +164,14 @@ func (s *Server) handleDeleteAgent(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
+	// What covey provisioned for the agent is revoked first (#791): the
+	// agent's secrets go with it, and the ids to revoke by with them. A
+	// failure is reported to a person, and does not keep the agent.
+	if s.Orch != nil {
+		if a, err := s.Registry.Get(r.Context(), id); err == nil && a.OrgID == p.OrgID {
+			s.Orch.DeprovisionAccess(r.Context(), a)
+		}
+	}
 	if err := s.Registry.Delete(r.Context(), p.OrgID, id); err != nil {
 		mapErr(w, err)
 		return

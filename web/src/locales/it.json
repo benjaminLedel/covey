@@ -837,7 +837,9 @@
       "savedOk": "{{key}} salvato.",
       "agentOwn": "proprio dell'agente",
       "noOwn": "Ancora nessun segreto proprio dell'agente.",
-      "delete": "Elimina"
+      "delete": "Elimina",
+      "provisioned": "creato da covey",
+      "provisionedHint": "covey ha creato questo token all'assunzione dell'agente e lo revoca quando l'agente viene eliminato."
     },
     "settings": {
       "profile": "Profilo",
@@ -1322,6 +1324,16 @@
       "org": "A qualsiasi collega dell'organizzazione",
       "department": "Solo ai colleghi del proprio reparto",
       "adminOnly": "Solo un amministratore dell'organizzazione può cambiarlo."
+    },
+    "accessProvisioning": {
+      "title": "Provisioning automatico degli accessi",
+      "hint": "Attivo: quando un agente viene assunto, covey crea il suo token in ogni sistema del suo ACCESS.md che lo supporta (GitLab: un group access token, Reporter per scope di sola lettura, Developer per write o comment — mai di più), lo salva come segreto proprio dell'agente e lo rinnova prima della scadenza. Eliminare l'agente revoca il token; fermarlo no. Un agente che ha già un proprio token non viene toccato. Ogni sistema richiede segreti dell'organizzazione, elencati sotto.",
+      "off": "Disattivo — i token si creano a mano",
+      "on": "Attivo — covey crea e revoca i token degli agenti",
+      "noSystems": "Nessun sistema di destinazione attivo supporta il provisioning automatico.",
+      "needs": "richiede",
+      "ready": "pronto",
+      "missing": "mancante: {{keys}}"
     }
   },
   "orgs": {

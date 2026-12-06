@@ -837,7 +837,9 @@
       "savedOk": "{{key}} opgeslagen.",
       "agentOwn": "agent-eigen",
       "noOwn": "Nog geen agent-eigen geheimen.",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "provisioned": "door covey aangemaakt",
+      "provisionedHint": "covey heeft dit token bij het aannemen van de agent aangemaakt en trekt het in wanneer de agent wordt verwijderd."
     },
     "settings": {
       "profile": "Profiel",
@@ -1322,6 +1324,16 @@
       "org": "Elke collega van de organisatie",
       "department": "Alleen collega's van de eigen afdeling",
       "adminOnly": "Alleen een org-admin wijzigt dit."
+    },
+    "accessProvisioning": {
+      "title": "Automatische toegangsverlening",
+      "hint": "Aan: wanneer een agent wordt aangenomen, maakt covey in elk systeem uit zijn ACCESS.md dat het ondersteunt een eigen token aan (GitLab: een group access token, Reporter bij alleen-lezen-scopes, Developer bij write of comment — nooit meer), slaat het op als eigen secret van de agent en vernieuwt het voordat het verloopt. Het verwijderen van de agent trekt het token in; stoppen niet. Een agent met een eigen token blijft ongemoeid. Per systeem zijn organisatiesecrets nodig, hieronder vermeld.",
+      "off": "Uit — tokens worden met de hand aangemaakt",
+      "on": "Aan — covey maakt agenttokens aan en trekt ze in",
+      "noSystems": "Geen ingeschakeld doelsysteem ondersteunt automatische verlening.",
+      "needs": "vereist",
+      "ready": "gereed",
+      "missing": "ontbreekt: {{keys}}"
     }
   },
   "orgs": {

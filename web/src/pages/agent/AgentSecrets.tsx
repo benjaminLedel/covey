@@ -160,6 +160,11 @@ export function AgentSecrets({ agentId }: { agentId: string }) {
           <div className="flex items-center gap-4">
             <span className="mono text-sm flex-1">{s.key}</span>
             <span className="badge st-triage">{t("agent.secrets.agentOwn")}</span>
+            {s.provisioned && (
+              <span className="badge st-done" title={t("agent.secrets.provisionedHint")}>
+                {t("agent.secrets.provisioned")}
+              </span>
+            )}
             {s.sensitive && (
               <span className="badge st-blocked" title={t("secrets.sensitiveHint")}>
                 {t("secrets.sensitive")}

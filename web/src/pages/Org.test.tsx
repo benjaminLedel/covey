@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import Org, { PlatformRepo, TriageSettings } from "./Org";
+import Org, { AccessProvisioningSettings, PlatformRepo, TriageSettings } from "./Org";
 import { mockFetch, renderWithProviders, useGerman } from "../test/render";
 
 /* The card "source code of this platform" is a setting for exactly one
@@ -202,5 +202,45 @@ describe("Antwort oder Aufgabe", () => {
     renderWithProviders(<TriageSettings />);
     expect(await screen.findByRole("combobox")).toBeEnabled();
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
+/* Automatic access provisioning (#791): a switch, and per system the names
+   of the organisation secrets it needs — which of them are missing, never a
+   value. */
+describe("Automatische Zugangsvergabe", () => {
+  it("nennt die nötigen Secrets und was davon fehlt", async () => {
+    mockFetch({
+      "/api/v1/org/access-provisioning": {
+        enabled: false,
+        systems: [
+          {
+            name: "gitlab",
+            label: "GitLab",
+            enabled: true,
+            secrets: ["gitlab_url", "gitlab_provisioner_token", "gitlab_provisioner_group"],
+            missing: ["gitlab_provisioner_group"],
+          },
+        ],
+      },
+    });
+    renderWithProviders(<AccessProvisioningSettings />);
+
+    expect(await screen.findByText("Automatische Zugangsvergabe")).toBeInTheDocument();
+    expect(screen.getByText("gitlab_provisioner_token")).toBeInTheDocument();
+    expect(screen.getByText(/fehlt: gitlab_provisioner_group/)).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("off");
+  });
+
+  it("schaltet die Vergabe an", async () => {
+    const { calls } = mockFetch({
+      "PATCH /api/v1/org/access-provisioning": { enabled: true },
+      "/api/v1/org/access-provisioning": { enabled: false, systems: [] },
+    });
+    renderWithProviders(<AccessProvisioningSettings />);
+
+    expect(await screen.findByText(/Kein freigeschaltetes Zielsystem/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "on" } });
+    await waitFor(() => expect(calls).toContain("PATCH /api/v1/org/access-provisioning"));
   });
 });

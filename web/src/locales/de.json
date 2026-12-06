@@ -837,7 +837,9 @@
       "savedOk": "{{key}} gespeichert.",
       "agentOwn": "agent-eigen",
       "noOwn": "Noch keine agent-eigenen Secrets.",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "provisioned": "von covey angelegt",
+      "provisionedHint": "covey hat diesen Token bei der Einstellung angelegt und widerruft ihn, wenn der Agent gelöscht wird."
     },
     "settings": {
       "profile": "Profil",
@@ -1322,6 +1324,16 @@
       "org": "Jedem Kollegen der Organisation",
       "department": "Nur Kollegen der eigenen Abteilung",
       "adminOnly": "Das ändert nur ein Org-Admin."
+    },
+    "accessProvisioning": {
+      "title": "Automatische Zugangsvergabe",
+      "hint": "An: Wird ein Agent eingestellt, legt covey in jedem System seiner ACCESS.md, das es unterstützt, einen eigenen Token an (GitLab: ein Group Access Token, Reporter bei reinen Lese-Scopes, Developer bei write oder comment — nie mehr), speichert ihn als eigenes Secret des Agenten und erneuert ihn vor Ablauf. Wird der Agent gelöscht, widerruft covey den Token; Anhalten widerruft nichts. Ein Agent mit eigenem Token bleibt unberührt. Pro System braucht es Organisations-Secrets, siehe unten.",
+      "off": "Aus — Tokens werden von Hand angelegt",
+      "on": "An — covey legt Agenten-Tokens an und widerruft sie",
+      "noSystems": "Kein freigeschaltetes Zielsystem unterstützt die automatische Vergabe.",
+      "needs": "braucht",
+      "ready": "bereit",
+      "missing": "fehlt: {{keys}}"
     }
   },
   "orgs": {

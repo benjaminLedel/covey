@@ -792,6 +792,30 @@ func (s *Store) SetOrgDescription(ctx context.Context, id uuid.UUID, description
 	return nil
 }
 
+// AccessProvisioning says whether the organisation lets covey create an
+// agent's own target-system credential at hiring and revoke it at deletion
+// (#791). Off by default: it lets covey create accounts in a foreign system.
+func (s *Store) AccessProvisioning(ctx context.Context, id uuid.UUID) (bool, error) {
+	var on bool
+	err := s.pool.QueryRow(ctx, `SELECT access_provisioning FROM organizations WHERE id=$1`, id).Scan(&on)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrNotFound
+	}
+	return on, err
+}
+
+// SetAccessProvisioning switches it.
+func (s *Store) SetAccessProvisioning(ctx context.Context, id uuid.UUID, on bool) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE organizations SET access_provisioning=$1 WHERE id=$2`, on, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // DeleteOrg removes a tenant together with everything attached to it
 // (agents, users, backlog, secrets — via ON DELETE CASCADE).
 func (s *Store) DeleteOrg(ctx context.Context, id uuid.UUID) error {
