@@ -515,6 +515,12 @@ func (s *Server) Handler() http.Handler {
 	// Hiring: the one way out of the draft state, and only a human walks it
 	// (hiring.go, spec/20).
 	mux.Handle("POST /api/v1/agents/{id}/hire", s.agentScoped(manage, s.roster(orchestrator.RosterHired, s.handleHire)))
+	// The applications as one list, decided one by one or several at once —
+	// through the same two handlers as above and DELETE /agents/{id}
+	// (applications.go, #792).
+	mux.Handle("GET /api/v1/applications", s.rbac(manage, s.handleListApplications))
+	mux.Handle("POST /api/v1/applications/hire", s.rbac(manage, s.handleHireApplications))
+	mux.Handle("POST /api/v1/applications/reject", s.rbac(manage, s.handleRejectApplications))
 	mux.Handle("GET /api/v1/names/roll", s.rbac(manage, s.handleRollName))
 	// The brief: the agent form ends in an assignment to the People department
 	// (hiring.go, spec/20).
