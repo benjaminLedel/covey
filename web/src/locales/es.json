@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "Motor",
     "colBudget": "Presupuesto",
-    "colState": "Estado"
+    "colState": "Estado",
+    "selectApplications": "Seleccionar",
+    "hireSelected": "Contratar selección ({{count}})",
+    "hireSelectedResult": "{{ok}} contratados, {{failed}} sin contratar",
+    "selectApplication": "Seleccionar a {{name}}",
+    "selectCancel": "Cancelar",
+    "notReady": "no está listo: {{why}}"
   },
   "agent": {
     "notFound": "Agente no encontrado.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "Cuando un flujo necesite su decisión, aparecerá aquí.",
     "freigabenFehler": "No se pudieron cargar las aprobaciones. Deslice hacia abajo para actualizar.",
     "freigabeSeit": "espera desde {{when}}",
-    "freigabeSchritt": "Paso: {{step}}"
+    "freigabeSchritt": "Paso: {{step}}",
+    "neueKollegen": "Nuevos compañeros",
+    "bewerbungBereit": "Listo para contratar",
+    "bewerbungFehlt": "Falta: {{names}}",
+    "bewerbungNichtAktiv": "No activado: {{names}}",
+    "bewerbungVon": "Redactado por {{name}}",
+    "bewerbungAuswaehlen": "Seleccionar",
+    "bewerbungenEinstellen": "Contratar selección ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Aún no se puede contratar",
+    "bewerbungEingestellt": "Contratado",
+    "bewerbungAbgelehnt": "Rechazado",
+    "bewerbungErgebnis": "{{ok}} contratados, {{failed}} sin contratar"
   },
   "appLink": {
     "title": "Abrir en la aplicación covey",

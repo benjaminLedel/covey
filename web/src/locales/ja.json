@@ -432,7 +432,13 @@
     "colSlug": "スラッグ",
     "colEngine": "エンジン",
     "colBudget": "予算",
-    "colState": "状態"
+    "colState": "状態",
+    "selectApplications": "選択",
+    "hireSelected": "選択した候補を採用 ({{count}})",
+    "hireSelectedResult": "{{ok}} 件採用、{{failed}} 件未採用",
+    "selectApplication": "{{name}} を選択",
+    "selectCancel": "キャンセル",
+    "notReady": "準備未完了: {{why}}"
   },
   "agent": {
     "notFound": "エージェントが見つかりません。",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "ワークフローがあなたの判断を必要とすると、ここに表示されます。",
     "freigabenFehler": "承認を読み込めませんでした。下に引いて更新してください。",
     "freigabeSeit": "{{when}} から待機中",
-    "freigabeSchritt": "ステップ: {{step}}"
+    "freigabeSchritt": "ステップ: {{step}}",
+    "neueKollegen": "新しい同僚",
+    "bewerbungBereit": "採用できます",
+    "bewerbungFehlt": "不足: {{names}}",
+    "bewerbungNichtAktiv": "未有効化: {{names}}",
+    "bewerbungVon": "{{name}} が作成",
+    "bewerbungAuswaehlen": "選択",
+    "bewerbungenEinstellen": "選択した候補を採用 ({{count}})",
+    "bewerbungNichtAuswaehlbar": "まだ採用できません",
+    "bewerbungEingestellt": "採用済み",
+    "bewerbungAbgelehnt": "却下済み",
+    "bewerbungErgebnis": "{{ok}} 件採用、{{failed}} 件未採用"
   },
   "appLink": {
     "title": "covey アプリで開く",

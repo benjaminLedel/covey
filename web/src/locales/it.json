@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "Motore",
     "colBudget": "Budget",
-    "colState": "Stato"
+    "colState": "Stato",
+    "selectApplications": "Seleziona",
+    "hireSelected": "Assumi selezionati ({{count}})",
+    "hireSelectedResult": "{{ok}} assunti, {{failed}} non assunti",
+    "selectApplication": "Seleziona {{name}}",
+    "selectCancel": "Annulla",
+    "notReady": "non pronto: {{why}}"
   },
   "agent": {
     "notFound": "Agente non trovato.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "Quando un flusso ha bisogno della tua decisione, compare qui.",
     "freigabenFehler": "Impossibile caricare le approvazioni. Trascina verso il basso per aggiornare.",
     "freigabeSeit": "in attesa da {{when}}",
-    "freigabeSchritt": "Passo: {{step}}"
+    "freigabeSchritt": "Passo: {{step}}",
+    "neueKollegen": "Nuovi colleghi",
+    "bewerbungBereit": "Pronto per l'assunzione",
+    "bewerbungFehlt": "Manca: {{names}}",
+    "bewerbungNichtAktiv": "Non attivato: {{names}}",
+    "bewerbungVon": "Redatto da {{name}}",
+    "bewerbungAuswaehlen": "Seleziona",
+    "bewerbungenEinstellen": "Assumi selezionati ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Non ancora assumibile",
+    "bewerbungEingestellt": "Assunto",
+    "bewerbungAbgelehnt": "Rifiutato",
+    "bewerbungErgebnis": "{{ok}} assunti, {{failed}} non assunti"
   },
   "appLink": {
     "title": "Apri nell'app covey",

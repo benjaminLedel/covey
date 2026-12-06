@@ -143,6 +143,13 @@ export const isColleague = (a: Agent) => !isDraft(a) && a.status !== "applicant"
 /** Hire — the one way out of the draft, and a human takes it. */
 export const hireAgent = (id: string) => post<Agent>(`/agents/${id}/hire`);
 
+/** One id's outcome of a batch hire (#792). A draft whose accesses would not
+ *  work is refused with the names of the missing secrets. */
+export type ApplicationResult = { id: string; ok: boolean; error?: string; missing_secrets?: string[]; agent?: Agent };
+/** Hires several drafts through the single route's path; partial success. */
+export const hireApplications = (ids: string[]) =>
+  post<{ results: ApplicationResult[]; hired: number; failed: number }>("/applications/hire", { ids });
+
 export type Task = {
   id: string;
   agent_id: string;

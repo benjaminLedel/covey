@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "Engine",
     "colBudget": "Budget",
-    "colState": "State"
+    "colState": "State",
+    "selectApplications": "Select",
+    "hireSelected": "Hire selected ({{count}})",
+    "hireSelectedResult": "{{ok}} hired, {{failed}} not hired",
+    "selectApplication": "Select {{name}}",
+    "selectCancel": "Cancel",
+    "notReady": "not ready: {{why}}"
   },
   "agent": {
     "notFound": "Agent not found.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "When a workflow needs your decision, it appears here.",
     "freigabenFehler": "The approvals could not be loaded. Pull down to refresh.",
     "freigabeSeit": "waiting since {{when}}",
-    "freigabeSchritt": "Step: {{step}}"
+    "freigabeSchritt": "Step: {{step}}",
+    "neueKollegen": "New colleagues",
+    "bewerbungBereit": "Ready to hire",
+    "bewerbungFehlt": "Missing: {{names}}",
+    "bewerbungNichtAktiv": "Not switched on: {{names}}",
+    "bewerbungVon": "Drafted by {{name}}",
+    "bewerbungAuswaehlen": "Select",
+    "bewerbungenEinstellen": "Hire selected ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Cannot be hired yet",
+    "bewerbungEingestellt": "Hired",
+    "bewerbungAbgelehnt": "Rejected",
+    "bewerbungErgebnis": "{{ok}} hired, {{failed}} not hired"
   },
   "appLink": {
     "title": "Open in the covey app",

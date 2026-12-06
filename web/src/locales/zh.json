@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "引擎",
     "colBudget": "预算",
-    "colState": "状态"
+    "colState": "状态",
+    "selectApplications": "选择",
+    "hireSelected": "录用所选 ({{count}})",
+    "hireSelectedResult": "已录用 {{ok}} 个，未录用 {{failed}} 个",
+    "selectApplication": "选择 {{name}}",
+    "selectCancel": "取消",
+    "notReady": "未就绪：{{why}}"
   },
   "agent": {
     "notFound": "找不到该智能体。",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "当流程需要您做决定时，会显示在这里。",
     "freigabenFehler": "无法加载审批。下拉即可刷新。",
     "freigabeSeit": "等待自 {{when}}",
-    "freigabeSchritt": "步骤：{{step}}"
+    "freigabeSchritt": "步骤：{{step}}",
+    "neueKollegen": "新同事",
+    "bewerbungBereit": "可以录用",
+    "bewerbungFehlt": "缺少：{{names}}",
+    "bewerbungNichtAktiv": "未启用：{{names}}",
+    "bewerbungVon": "由 {{name}} 起草",
+    "bewerbungAuswaehlen": "选择",
+    "bewerbungenEinstellen": "录用所选 ({{count}})",
+    "bewerbungNichtAuswaehlbar": "暂不能录用",
+    "bewerbungEingestellt": "已录用",
+    "bewerbungAbgelehnt": "已拒绝",
+    "bewerbungErgebnis": "已录用 {{ok}} 个，未录用 {{failed}} 个"
   },
   "appLink": {
     "title": "在 covey 应用中打开",

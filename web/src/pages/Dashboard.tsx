@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "../components/person";
-import { api, post, del, ApiError, isDraft, type Agent, type AgentTemplate, type Department, type Principal } from "../api";
+import { api, post, del, ApiError, isDraft, type Agent, type AgentTemplate, type ApplicationResult, type Department, type Principal } from "../api";
 import { rollAgentName, slugify } from "../names";
 import { fmtUSD } from "../format";
 import { PhaseBadge } from "../components/PhaseBadge";
@@ -12,6 +12,7 @@ import { Brief } from "./agents/Brief";
 import { Modal, ConfirmDialog } from "../components/Modal";
 import { Onboarding } from "../components/Onboarding";
 import { HireDialog } from "../components/HireDialog";
+import { HireSelected, HireSelectedResult } from "../components/HireSelected";
 import { fmtBytes } from "../format";
 
 /* The workforce by department, and a search over it.
@@ -141,6 +142,12 @@ export default function Dashboard({ me }: { me: Principal }) {
   const [showCreate, setShowCreate] = useState(false);
   const [hiring, setHiring] = useState<Agent | null>(null);
   const [rejecting, setRejecting] = useState<Agent | null>(null);
+  // Several applications at once (#792): a selection mode over the field.
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [batch, setBatch] = useState<ApplicationResult[] | null>(null);
+  const togglePick = (a: Agent) =>
+    setPicked((p) => (p.includes(a.id) ? p.filter((id) => id !== a.id) : [...p, a.id]));
 
   // Rejecting means deleting, and that is defensible here: the draft never
   // worked, there is no run, no cost and no trace anyone would need later.
@@ -284,7 +291,32 @@ export default function Dashboard({ me }: { me: Principal }) {
             <h2 className="text-sm" style={{ fontWeight: 600 }}>{t("dashboard.applications")}</h2>
             <span className="badge st-draft">{drafts.length}</span>
             <span className="secondary text-xs">{t("dashboard.applicationsHint")}</span>
+            {canManage(me.Role) && drafts.length > 1 && (
+              <span className="flex items-center gap-2" style={{ marginLeft: "auto" }}>
+                {selecting && (
+                  <HireSelected
+                    picked={picked.filter((id) => drafts.some((a) => a.id === id))}
+                    onDone={(results) => {
+                      setBatch(results);
+                      setPicked([]);
+                      setSelecting(false);
+                    }}
+                  />
+                )}
+                <button
+                  className="btn sm"
+                  onClick={() => {
+                    setSelecting((s) => !s);
+                    setPicked([]);
+                    setBatch(null);
+                  }}
+                >
+                  {selecting ? t("dashboard.selectCancel") : t("dashboard.selectApplications")}
+                </button>
+              </span>
+            )}
           </div>
+          {batch && <HireSelectedResult results={batch} drafts={all} />}
           <div className="register">
             {drafts.map((a) => (
               <AgentRow
@@ -292,6 +324,8 @@ export default function Dashboard({ me }: { me: Principal }) {
                 agent={a}
                 onHire={canManage(me.Role) ? setHiring : undefined}
                 onReject={canManage(me.Role) ? setRejecting : undefined}
+                onPick={selecting ? togglePick : undefined}
+                picked={picked.includes(a.id)}
                 labelled
               />
             ))}
@@ -383,11 +417,16 @@ function AgentRow({
   agent,
   onHire,
   onReject,
+  onPick,
+  picked = false,
   labelled = false,
 }: {
   agent: Agent;
   onHire?: (a: Agent) => void;
   onReject?: (a: Agent) => void;
+  /** Selection mode (#792): a checkbox takes the place of the buttons. */
+  onPick?: (a: Agent) => void;
+  picked?: boolean;
   labelled?: boolean;
 }) {
   const { t } = useTranslation();
@@ -441,7 +480,19 @@ function AgentRow({
         )}
       </div>
       <div className="reg-tun">
-        {draft && (onHire || onReject) && (
+        {draft && onPick && (
+          <input
+            type="checkbox"
+            checked={picked}
+            aria-label={t("dashboard.selectApplication", { name: agent.display_name })}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => {
+              e.stopPropagation();
+              onPick(agent);
+            }}
+          />
+        )}
+        {draft && !onPick && (onHire || onReject) && (
           <>
             {onHire && (
               <button

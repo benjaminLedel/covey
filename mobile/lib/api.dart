@@ -263,6 +263,30 @@ class CoveyApi {
   Future<void> decideWorkflow(String slug, String run, String option) =>
       post('/workflows/${Uri.encodeComponent(slug)}/runs/${Uri.encodeComponent(run)}/decide', {'option': option});
 
+  // --- Applications (#792): drafts waiting to be hired. ---
+
+  /// The organisation's applications, oldest first. Only a seat that may
+  /// hire reads them; the server's 403 says so to any other.
+  Future<List<Application>> applications() async => [
+    for (final a in (await get('/applications') as List? ?? const []))
+      if (a is Map<String, dynamic>) Application.fromJson(a),
+  ];
+
+  /// Hires the drafts through the single route's path; a draft whose
+  /// accesses would not work is refused. Every id gets its own outcome.
+  Future<List<ApplicationResult>> hireApplications(List<String> ids) async =>
+      _results(await post('/applications/hire', {'ids': ids}));
+
+  /// Rejects drafts as the web's Reject does: they are discarded.
+  Future<List<ApplicationResult>> rejectApplications(List<String> ids) async =>
+      _results(await post('/applications/reject', {'ids': ids}));
+
+  List<ApplicationResult> _results(Object? out) => [
+    if (out is Map<String, dynamic>)
+      for (final r in (out['results'] as List? ?? const []))
+        if (r is Map<String, dynamic>) ApplicationResult.fromJson(r),
+  ];
+
   Future<Thread> thread(String agentId) async =>
       Thread.fromJson(await get('/agents/$agentId/thread') as Map<String, dynamic>);
 
