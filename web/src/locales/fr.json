@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "Moteur",
     "colBudget": "Budget",
-    "colState": "État"
+    "colState": "État",
+    "selectApplications": "Sélectionner",
+    "hireSelected": "Embaucher la sélection ({{count}})",
+    "hireSelectedResult": "{{ok}} embauchés, {{failed}} non embauchés",
+    "selectApplication": "Sélectionner {{name}}",
+    "selectCancel": "Annuler",
+    "notReady": "pas prêt : {{why}}"
   },
   "agent": {
     "notFound": "Agent introuvable.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "Quand un processus a besoin de votre décision, elle apparaît ici.",
     "freigabenFehler": "Impossible de charger les validations. Tirez vers le bas pour actualiser.",
     "freigabeSeit": "en attente depuis {{when}}",
-    "freigabeSchritt": "Étape : {{step}}"
+    "freigabeSchritt": "Étape : {{step}}",
+    "neueKollegen": "Nouveaux collègues",
+    "bewerbungBereit": "Prêt à être embauché",
+    "bewerbungFehlt": "Manque : {{names}}",
+    "bewerbungNichtAktiv": "Non activé : {{names}}",
+    "bewerbungVon": "Rédigé par {{name}}",
+    "bewerbungAuswaehlen": "Sélectionner",
+    "bewerbungenEinstellen": "Embaucher la sélection ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Pas encore embauchable",
+    "bewerbungEingestellt": "Embauché",
+    "bewerbungAbgelehnt": "Refusé",
+    "bewerbungErgebnis": "{{ok}} embauchés, {{failed}} non embauchés"
   },
   "appLink": {
     "title": "Ouvrir dans l'application covey",

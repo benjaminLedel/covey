@@ -415,6 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
           label: context.t('mobile.freigaben'),
           body: ApprovalsSpace(
             api: widget.api,
+            me: me,
             actions: actions,
             bottomClearance: isWide ? 24 : capsuleClearance,
             compact: isWide,

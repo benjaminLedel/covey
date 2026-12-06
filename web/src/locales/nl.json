@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "Engine",
     "colBudget": "Budget",
-    "colState": "Status"
+    "colState": "Status",
+    "selectApplications": "Selecteren",
+    "hireSelected": "Selectie aannemen ({{count}})",
+    "hireSelectedResult": "{{ok}} aangenomen, {{failed}} niet aangenomen",
+    "selectApplication": "{{name}} selecteren",
+    "selectCancel": "Annuleren",
+    "notReady": "niet klaar: {{why}}"
   },
   "agent": {
     "notFound": "Agent niet gevonden.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "Als een werkstroom uw beslissing nodig heeft, staat die hier.",
     "freigabenFehler": "De goedkeuringen konden niet worden geladen. Trek omlaag om te vernieuwen.",
     "freigabeSeit": "wacht sinds {{when}}",
-    "freigabeSchritt": "Stap: {{step}}"
+    "freigabeSchritt": "Stap: {{step}}",
+    "neueKollegen": "Nieuwe collega's",
+    "bewerbungBereit": "Klaar om aan te nemen",
+    "bewerbungFehlt": "Ontbreekt: {{names}}",
+    "bewerbungNichtAktiv": "Niet ingeschakeld: {{names}}",
+    "bewerbungVon": "Opgesteld door {{name}}",
+    "bewerbungAuswaehlen": "Selecteren",
+    "bewerbungenEinstellen": "Selectie aannemen ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Nog niet aan te nemen",
+    "bewerbungEingestellt": "Aangenomen",
+    "bewerbungAbgelehnt": "Afgewezen",
+    "bewerbungErgebnis": "{{ok}} aangenomen, {{failed}} niet aangenomen"
   },
   "appLink": {
     "title": "Openen in de covey-app",

@@ -432,7 +432,13 @@
     "colSlug": "Slug",
     "colEngine": "Silnik",
     "colBudget": "Budżet",
-    "colState": "Stan"
+    "colState": "Stan",
+    "selectApplications": "Zaznacz",
+    "hireSelected": "Zatrudnij zaznaczonych ({{count}})",
+    "hireSelectedResult": "Zatrudnieni: {{ok}}, niezatrudnieni: {{failed}}",
+    "selectApplication": "Zaznacz {{name}}",
+    "selectCancel": "Anuluj",
+    "notReady": "niegotowy: {{why}}"
   },
   "agent": {
     "notFound": "Nie znaleziono agenta.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "Gdy proces będzie potrzebował Twojej decyzji, pojawi się tutaj.",
     "freigabenFehler": "Nie udało się wczytać zatwierdzeń. Przeciągnij w dół, aby odświeżyć.",
     "freigabeSeit": "czeka od {{when}}",
-    "freigabeSchritt": "Krok: {{step}}"
+    "freigabeSchritt": "Krok: {{step}}",
+    "neueKollegen": "Nowi współpracownicy",
+    "bewerbungBereit": "Gotowy do zatrudnienia",
+    "bewerbungFehlt": "Brakuje: {{names}}",
+    "bewerbungNichtAktiv": "Niewłączone: {{names}}",
+    "bewerbungVon": "Przygotowane przez {{name}}",
+    "bewerbungAuswaehlen": "Zaznacz",
+    "bewerbungenEinstellen": "Zatrudnij zaznaczonych ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Jeszcze nie można zatrudnić",
+    "bewerbungEingestellt": "Zatrudniony",
+    "bewerbungAbgelehnt": "Odrzucony",
+    "bewerbungErgebnis": "Zatrudnieni: {{ok}}, niezatrudnieni: {{failed}}"
   },
   "appLink": {
     "title": "Otwórz w aplikacji covey",

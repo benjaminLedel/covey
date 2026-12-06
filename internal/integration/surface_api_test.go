@@ -33,6 +33,7 @@ func TestEveryReadEndpointAnswersOnAFreshInstallation(t *testing.T) {
 		"/api/v1/agents",
 		"/api/v1/assist/status",
 		"/api/v1/names/roll",
+		"/api/v1/applications",
 		"/api/v1/runners",
 		"/api/v1/runners/health",
 		"/api/v1/runners/registration-tokens",

@@ -432,7 +432,13 @@
     "colSlug": "Kürzel",
     "colEngine": "Engine",
     "colBudget": "Budget",
-    "colState": "Stand"
+    "colState": "Stand",
+    "selectApplications": "Auswählen",
+    "hireSelected": "Auswahl einstellen ({{count}})",
+    "hireSelectedResult": "{{ok}} eingestellt, {{failed}} nicht eingestellt",
+    "selectApplication": "{{name}} auswählen",
+    "selectCancel": "Abbrechen",
+    "notReady": "nicht bereit: {{why}}"
   },
   "agent": {
     "notFound": "Agent nicht gefunden.",
@@ -3281,7 +3287,18 @@
     "freigabenLeerHinweis": "Wenn ein Ablauf Ihre Entscheidung braucht, steht sie hier.",
     "freigabenFehler": "Die Freigaben ließen sich nicht laden. Ziehen Sie zum Aktualisieren nach unten.",
     "freigabeSeit": "wartet seit {{when}}",
-    "freigabeSchritt": "Schritt: {{step}}"
+    "freigabeSchritt": "Schritt: {{step}}",
+    "neueKollegen": "Neue Kollegen",
+    "bewerbungBereit": "Bereit zur Einstellung",
+    "bewerbungFehlt": "Fehlt: {{names}}",
+    "bewerbungNichtAktiv": "Nicht eingeschaltet: {{names}}",
+    "bewerbungVon": "Entworfen von {{name}}",
+    "bewerbungAuswaehlen": "Auswählen",
+    "bewerbungenEinstellen": "Auswahl einstellen ({{count}})",
+    "bewerbungNichtAuswaehlbar": "Noch nicht einstellbar",
+    "bewerbungEingestellt": "Eingestellt",
+    "bewerbungAbgelehnt": "Abgelehnt",
+    "bewerbungErgebnis": "{{ok}} eingestellt, {{failed}} nicht eingestellt"
   },
   "appLink": {
     "title": "In der covey-App öffnen",
