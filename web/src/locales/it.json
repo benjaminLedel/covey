@@ -3280,12 +3280,15 @@
     "orgKoppeln": "Collega un'altra organizzazione",
     "orgNichtGekoppelt": "Non ancora nell'app. La colleghi nel browser, in quell'organizzazione, in profilo → app mobile.",
     "updatesSuchen": "Cerca aggiornamenti",
-    "freigaben": "Approvazioni",
+    "eingang": "In arrivo",
+    "eingangKollegen": "Colleghi in attesa di lei",
+    "eingangAblaeufe": "Approvazioni dei workflow",
+    "eingangVorschlaege": "Proposte di miglioramento",
+    "eingangLeer": "Niente la sta aspettando.",
+    "eingangLeerHinweis": "Qui compaiono le domande e le approvazioni dei suoi colleghi, i workflow che attendono la sua decisione e i nuovi colleghi.",
+    "eingangFehler": "Non è stato possibile caricare la posta in arrivo. Trascini verso il basso per aggiornare.",
     "freigabenOffen": "{{count}} attendono te",
     "freigabenOffen_one": "{{count}} attende te",
-    "freigabenLeer": "Niente attende la tua approvazione.",
-    "freigabenLeerHinweis": "Quando un flusso ha bisogno della tua decisione, compare qui.",
-    "freigabenFehler": "Impossibile caricare le approvazioni. Trascina verso il basso per aggiornare.",
     "freigabeSeit": "in attesa da {{when}}",
     "freigabeSchritt": "Passo: {{step}}",
     "neueKollegen": "Nuovi colleghi",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "Quando qualcuno ha bisogno di lei",
-      "text": "Se un collega non può proseguire, lo chiede a lei. La domanda appare come una scheda sopra il campo di inserimento della conversazione. Appena lei risponde o decide, riprende il lavoro."
+      "text": "Se un collega non può proseguire, lo chiede a lei. Tutto ciò che la aspetta è raccolto in In arrivo; la domanda appare anche come una scheda sopra il campo di inserimento della conversazione. Appena lei risponde o decide, riprende il lavoro."
     },
     "notizen": {
       "titel": "Note",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "La squadra",
-      "text": "Tocchi un collega per parlargli. In alto c'è chi la sta aspettando; il numero conta le risposte che non ha ancora letto."
+      "text": "Tocchi un collega per parlargli. Il numero conta le risposte che non ha ancora letto."
     },
     "notizenApp": {
       "titel": "Note",

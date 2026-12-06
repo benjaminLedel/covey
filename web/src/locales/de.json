@@ -3280,12 +3280,15 @@
     "orgKoppeln": "Weitere Organisation koppeln",
     "orgNichtGekoppelt": "Noch nicht in der App. Im Browser in dieser Organisation unter Profil → Mobile App koppeln.",
     "updatesSuchen": "Nach Updates suchen",
-    "freigaben": "Freigaben",
+    "eingang": "Eingang",
+    "eingangKollegen": "Kollegen warten auf Sie",
+    "eingangAblaeufe": "Freigaben in Abläufen",
+    "eingangVorschlaege": "Verbesserungsvorschläge",
+    "eingangLeer": "Nichts wartet auf Sie.",
+    "eingangLeerHinweis": "Fragen und Freigaben Ihrer Kollegen, Abläufe, die Ihre Entscheidung brauchen, und neue Kollegen stehen hier.",
+    "eingangFehler": "Der Eingang ließ sich nicht laden. Ziehen Sie zum Aktualisieren nach unten.",
     "freigabenOffen": "{{count}} warten auf Sie",
     "freigabenOffen_one": "{{count}} wartet auf Sie",
-    "freigabenLeer": "Nichts wartet auf Ihre Freigabe.",
-    "freigabenLeerHinweis": "Wenn ein Ablauf Ihre Entscheidung braucht, steht sie hier.",
-    "freigabenFehler": "Die Freigaben ließen sich nicht laden. Ziehen Sie zum Aktualisieren nach unten.",
     "freigabeSeit": "wartet seit {{when}}",
     "freigabeSchritt": "Schritt: {{step}}",
     "neueKollegen": "Neue Kollegen",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "Wenn jemand Sie braucht",
-      "text": "Kommt eine Kollegin nicht weiter, fragt sie Sie. Die Frage steht als Karte über dem Eingabefeld der Unterhaltung. Sobald Sie antworten oder entscheiden, arbeitet sie weiter."
+      "text": "Kommt eine Kollegin nicht weiter, fragt sie Sie. Alles, was auf Sie wartet, steht im Eingang; die Frage steht auch als Karte über dem Eingabefeld der Unterhaltung. Sobald Sie antworten oder entscheiden, arbeitet sie weiter."
     },
     "notizen": {
       "titel": "Notizen",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "Das Team",
-      "text": "Tippen Sie auf eine Kollegin, um mit ihr zu sprechen. Oben steht, wer auf Sie wartet; die Zahl zählt Antworten, die Sie noch nicht gelesen haben."
+      "text": "Tippen Sie auf eine Kollegin, um mit ihr zu sprechen. Die Zahl zählt Antworten, die Sie noch nicht gelesen haben."
     },
     "notizenApp": {
       "titel": "Notizen",

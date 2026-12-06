@@ -153,7 +153,7 @@ class _DecisionPanelState extends State<DecisionPanel> {
                               entry: e,
                               onDecided: () => _decided(e),
                             )
-                          : _Plain(entry: e),
+                          : PlainEntryCard(entry: e),
                     ),
                 ],
               ),
@@ -227,8 +227,8 @@ class _Note extends StatelessWidget {
 
 /// An entry the app has no card for (a kind newer than the app): its title,
 /// and the web decides.
-class _Plain extends StatelessWidget {
-  const _Plain({required this.entry});
+class PlainEntryCard extends StatelessWidget {
+  const PlainEntryCard({super.key, required this.entry});
 
   final InboxEntry entry;
 
@@ -567,16 +567,27 @@ class _ProposalCardViewState extends State<ProposalCardView> with _Deciding {
 }
 
 /// A workflow's approval step put to the person (#564), in the app's
-/// approvals space (#748): the case, the question, the step and since when
+/// inbox (#748, #794): the case, the question, the step and since when
 /// it waits, then one button per option. GET /workflows/mine lists only the
 /// steps that name the person, so the buttons are offered; the server still
 /// checks. Once decided the card says what was chosen until the list is read
 /// again ([decided]).
 class WorkflowDecisionCard extends StatefulWidget {
-  const WorkflowDecisionCard({super.key, required this.api, required this.decision, this.decided, this.onDecided});
+  const WorkflowDecisionCard({
+    super.key,
+    required this.api,
+    required this.decision,
+    this.decided,
+    this.onDecided,
+    this.showWorkflow = false,
+  });
 
   final CoveyApi api;
   final WorkflowDecision decision;
+
+  /// Names the workflow in the card's top line: in the inbox (#794) the
+  /// approvals of all workflows share one group.
+  final bool showWorkflow;
   final String? decided;
   final ValueChanged<String>? onDecided;
 
@@ -597,7 +608,9 @@ class _WorkflowDecisionCardState extends State<WorkflowDecisionCard> with _Decid
     final c = context.colors;
     final d = widget.decision;
     final question = d.question.isNotEmpty ? d.question : (d.title.isNotEmpty ? d.title : d.caseRef);
+    final workflow = d.name.isEmpty ? d.workflow : d.name;
     final caseLine = [
+      if (widget.showWorkflow && workflow.isNotEmpty) workflow,
       if (d.caseRef.isNotEmpty) d.caseRef,
       if (d.title.isNotEmpty && d.title != question) d.title,
     ].join(' · ');

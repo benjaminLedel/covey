@@ -3280,12 +3280,15 @@
     "orgKoppeln": "Nog een organisatie koppelen",
     "orgNichtGekoppelt": "Nog niet in de app. Koppel haar in de browser, in die organisatie, onder profiel → mobiele app.",
     "updatesSuchen": "Zoeken naar updates",
-    "freigaben": "Goedkeuringen",
+    "eingang": "Postvak in",
+    "eingangKollegen": "Collega's die op u wachten",
+    "eingangAblaeufe": "Goedkeuringen in workflows",
+    "eingangVorschlaege": "Verbetervoorstellen",
+    "eingangLeer": "Er wacht niets op u.",
+    "eingangLeerHinweis": "Vragen en goedkeuringen van uw collega's, workflows die uw beslissing nodig hebben en nieuwe collega's staan hier.",
+    "eingangFehler": "Postvak in kon niet worden geladen. Trek omlaag om te vernieuwen.",
     "freigabenOffen": "{{count}} wachten op u",
     "freigabenOffen_one": "{{count}} wacht op u",
-    "freigabenLeer": "Niets wacht op uw goedkeuring.",
-    "freigabenLeerHinweis": "Als een werkstroom uw beslissing nodig heeft, staat die hier.",
-    "freigabenFehler": "De goedkeuringen konden niet worden geladen. Trek omlaag om te vernieuwen.",
     "freigabeSeit": "wacht sinds {{when}}",
     "freigabeSchritt": "Stap: {{step}}",
     "neueKollegen": "Nieuwe collega's",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "Als iemand u nodig heeft",
-      "text": "Kan een collega niet verder, dan vraagt die het u. De vraag staat als kaart boven het invoerveld van het gesprek. Zodra u antwoordt of beslist, gaat het werk verder."
+      "text": "Kan een collega niet verder, dan vraagt die het u. Alles wat op u wacht, staat in Postvak in; de vraag staat ook als kaart boven het invoerveld van het gesprek. Zodra u antwoordt of beslist, gaat het werk verder."
     },
     "notizen": {
       "titel": "Notities",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "Het team",
-      "text": "Tik op een collega om met die collega te praten. Bovenaan staat wie op u wacht; het getal telt antwoorden die u nog niet hebt gelezen."
+      "text": "Tik op een collega om met die collega te praten. Het getal telt antwoorden die u nog niet hebt gelezen."
     },
     "notizenApp": {
       "titel": "Notities",

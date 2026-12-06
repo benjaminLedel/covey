@@ -3280,12 +3280,15 @@
     "orgKoppeln": "Vincular otra organización",
     "orgNichtGekoppelt": "Aún no está en la app. Vincúlela en el navegador, en esa organización, en perfil → app móvil.",
     "updatesSuchen": "Buscar actualizaciones",
-    "freigaben": "Aprobaciones",
+    "eingang": "Entrada",
+    "eingangKollegen": "Compañeros que le esperan",
+    "eingangAblaeufe": "Aprobaciones de flujos de trabajo",
+    "eingangVorschlaege": "Propuestas de mejora",
+    "eingangLeer": "Nada le está esperando.",
+    "eingangLeerHinweis": "Aquí aparecen las preguntas y aprobaciones de sus compañeros, los flujos de trabajo que necesitan su decisión y los nuevos compañeros.",
+    "eingangFehler": "No se pudo cargar la entrada. Deslice hacia abajo para actualizar.",
     "freigabenOffen": "{{count}} esperan su decisión",
     "freigabenOffen_one": "{{count}} espera su decisión",
-    "freigabenLeer": "Nada espera su aprobación.",
-    "freigabenLeerHinweis": "Cuando un flujo necesite su decisión, aparecerá aquí.",
-    "freigabenFehler": "No se pudieron cargar las aprobaciones. Deslice hacia abajo para actualizar.",
     "freigabeSeit": "espera desde {{when}}",
     "freigabeSchritt": "Paso: {{step}}",
     "neueKollegen": "Nuevos compañeros",
@@ -3332,7 +3335,7 @@
     },
     "entscheiden": {
       "titel": "Cuando alguien le necesita",
-      "text": "Si un colega no puede seguir, le pregunta a usted. La pregunta aparece como una tarjeta sobre el campo de entrada de la conversación. En cuanto responde o decide, continúa trabajando."
+      "text": "Si un colega no puede seguir, le pregunta a usted. Todo lo que le espera está en la Entrada; la pregunta también aparece como una tarjeta sobre el campo de entrada de la conversación. En cuanto responde o decide, continúa trabajando."
     },
     "notizen": {
       "titel": "Notas",
@@ -3348,7 +3351,7 @@
     },
     "teamApp": {
       "titel": "El equipo",
-      "text": "Toque a un colega para hablar con él. Arriba aparece quién le espera; el número cuenta las respuestas que aún no ha leído."
+      "text": "Toque a un colega para hablar con él. El número cuenta las respuestas que aún no ha leído."
     },
     "notizenApp": {
       "titel": "Notas",

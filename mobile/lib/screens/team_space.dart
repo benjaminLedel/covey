@@ -15,9 +15,9 @@ import '../theme.dart';
 import '../ui.dart';
 import 'new_conversation.dart';
 
-/// The Team space: who waits, then who works. One scroll, where the web's
-/// team shell has two lists — on a phone the question "does anybody need
-/// me?" and "who is there?" are read in one glance, not two taps.
+/// The Team space: who is there, and the conversations with them. What
+/// waits for the person stands in the inbox since #794; here the subtitle
+/// still says how much, so the team does not look idle while it waits.
 ///
 /// Since #440, as on the web, the conversations that are not with one agent
 /// — with colleagues, and groups — stand in a section of their own, latest
@@ -140,9 +140,9 @@ class _TeamSpaceState extends State<TeamSpace> {
     }
   }
 
-  /// What a message, a task or an approval moves: the threads and who
-  /// waits. The roster stays as it is. Workflow approvals have a space of
-  /// their own (#748).
+  /// What a message, a task or an approval moves: the threads and how many
+  /// wait (the subtitle). The roster stays as it is; the waiting items
+  /// themselves are in the inbox (#794).
   Future<void> _loadActivity() async {
     unawaited(_loadThreads());
     final ticket = _waitingReads.begin();
@@ -241,7 +241,6 @@ class _TeamSpaceState extends State<TeamSpace> {
     BuildContext context,
     ({InboxPage waiting, List<Agent> agents, List<Department> departments}) data,
   ) {
-    final byId = {for (final a in data.agents) a.id: a};
     // A seat that may not chat sees who waits and who works, and opens
     // nothing: a conversation it cannot write in is a dead end (#339). Since
     // #440 every seat may chat; an older instance says so with CanWrite.
@@ -256,9 +255,6 @@ class _TeamSpaceState extends State<TeamSpace> {
         a.slug.toLowerCase().contains(q) ||
         a.jobTitle.toLowerCase().contains(q) ||
         (deptName[a.departmentId] ?? '').contains(q);
-    final waiting = data.waiting.items
-        .where((e) => q.isEmpty || e.agentName.toLowerCase().contains(q) || e.title.toLowerCase().contains(q))
-        .toList();
     // When one last wrote with whom (#747): the colleagues with the newest
     // exchange stand in "Recent" above the departments, newest first, with
     // their last line and its time — and everyone with something unread,
@@ -301,29 +297,8 @@ class _TeamSpaceState extends State<TeamSpace> {
               .toList();
 
     return [
-      if (q.isNotEmpty && waiting.isEmpty && visible.isEmpty && (convs?.isEmpty ?? true))
+      if (q.isNotEmpty && visible.isEmpty && (convs?.isEmpty ?? true))
         SliverToBoxAdapter(child: EmptyNote(context.t('team.nichtsGefunden'))),
-      if (waiting.isNotEmpty) SliverToBoxAdapter(child: SectionTitle(context.t('team.wartet'))),
-      // An approval or an open point opens the agent's conversation, where
-      // its card has the parameters, the rationale and the buttons (#622).
-      if (waiting.isNotEmpty) ...[
-        SliverList.separated(
-          itemCount: waiting.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) {
-            final e = waiting[i];
-            final a = byId[e.agentId];
-            final state = a == null ? FaceState.working : faceStateOf(killed: a.killed, status: a.status);
-            return _WaitCard(
-              entry: e,
-              state: state,
-              onTap: e.agentId.isEmpty || !open
-                  ? null
-                  : () => widget.onOpen(e.agentId, e.agentName, e.agentSlug, state),
-            );
-          },
-        ),
-      ],
       if (convs != null && (convs.isNotEmpty || (q.isEmpty && open))) ...[
         SliverToBoxAdapter(
           child: SectionTitle(
@@ -376,55 +351,6 @@ class _TeamSpaceState extends State<TeamSpace> {
         ),
       ],
     ];
-  }
-}
-
-/// A question or an approval that holds an agent still — a card, because it
-/// is the one thing on the screen that asks for the person.
-class _WaitCard extends StatelessWidget {
-  const _WaitCard({required this.entry, required this.state, this.onTap});
-
-  final InboxEntry entry;
-  final FaceState state;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Material(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (entry.agentSlug.isNotEmpty) Face(slug: entry.agentSlug, state: state, size: 42),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(entry.agentName, style: context.type.titleMedium),
-                      const SizedBox(height: 4),
-                      Text(entry.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: context.type.bodyLarge),
-                      const SizedBox(height: 8),
-                      Text(context.t('inbox.type.${entry.type}'), style: context.type.labelSmall),
-                    ],
-                  ),
-                ),
-                if (onTap != null) Icon(AppIcons.chevron.of(context), color: c.textMuted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
-import 'package:covey_mobile/screens/approvals_space.dart';
+import 'package:covey_mobile/screens/inbox_space.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -11,7 +11,7 @@ import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:covey_mobile/theme.dart';
 
-// Applications in the approvals space (#792): a seat that may hire sees the
+// Applications in the inbox (#792, #794): a seat that may hire sees the
 // drafts as cards, hires and rejects them one by one or several at once
 // through the applications routes; a draft that is not ready says what is
 // missing and cannot be ticked; a seat that may not hire sees none of it.
@@ -128,7 +128,7 @@ Future<void> _space(WidgetTester tester, _Instance inst, String role) async {
     await tester.runAsync(
           () => _app(
             Scaffold(
-              body: ApprovalsSpace(api: inst.api(), me: _me(role)),
+              body: InboxSpace(api: inst.api(), me: _me(role)),
             ),
           ),
         )
@@ -138,7 +138,7 @@ Future<void> _space(WidgetTester tester, _Instance inst, String role) async {
 }
 
 void main() {
-  tearDown(() => approvalsOpen.value = 0);
+  tearDown(() => inboxOpen.value = 0);
 
   testWidgets('applications stand as cards with what decides them', (tester) async {
     final inst = _Instance([_ready(), _unready()]);
@@ -152,7 +152,7 @@ void main() {
     expect(find.text('Bereit zur Einstellung'), findsOneWidget);
     expect(find.text('Fehlt: gitlab_token'), findsOneWidget);
     expect(find.textContaining('kein Deckel'), findsOneWidget);
-    expect(approvalsOpen.value, 2, reason: 'the applications count on the badge');
+    expect(inboxOpen.value, 2, reason: 'the applications count on the badge');
 
     // The draft that is not ready cannot be hired from its card.
     final hires = find.widgetWithText(FilledButton, 'Einstellen');
@@ -166,7 +166,7 @@ void main() {
       'ids': ['a-1'],
     });
     expect(find.text('Eingestellt'), findsOneWidget);
-    expect(approvalsOpen.value, 1);
+    expect(inboxOpen.value, 1);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -247,7 +247,7 @@ void main() {
     await _space(tester, inst, 'auditor');
     expect(inst.gets.any((p) => p.endsWith('/applications')), isFalse, reason: 'not even asked');
     expect(find.text('Neue Kollegen'), findsNothing);
-    expect(find.text('Nichts wartet auf Ihre Freigabe.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -255,8 +255,8 @@ void main() {
     final inst = _Instance([_ready()], refuse: true);
     await _space(tester, inst, 'agent_owner');
     expect(find.text('Neue Kollegen'), findsNothing);
-    expect(find.text('Nichts wartet auf Ihre Freigabe.'), findsOneWidget);
-    expect(approvalsOpen.value, 0);
+    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(inboxOpen.value, 0);
     await tester.pumpWidget(const SizedBox());
   });
 }

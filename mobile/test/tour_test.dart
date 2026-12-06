@@ -77,7 +77,7 @@ void main() {
     expect(
       find.text(
         'Tippen Sie auf eine Kollegin, um mit ihr zu sprechen. '
-        'Oben steht, wer auf Sie wartet; die Zahl zählt Antworten, die Sie noch nicht gelesen haben.',
+        'Die Zahl zählt Antworten, die Sie noch nicht gelesen haben.',
       ),
       findsOneWidget,
     );
@@ -95,7 +95,15 @@ void main() {
       });
     }
 
-    for (var i = 0; i < 5; i++) {
+    // What waits stands in the inbox (#794): that step points at its item.
+    await tester.tap(find.text('Weiter'));
+    await _settle(tester);
+    await tester.tap(find.text('Weiter'));
+    await _settle(tester);
+    expect(find.textContaining('steht im Eingang'), findsOneWidget);
+    expect(TourAnker.rahmen('inbox'), isNotNull);
+
+    for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('Weiter'));
       await _settle(tester);
     }
