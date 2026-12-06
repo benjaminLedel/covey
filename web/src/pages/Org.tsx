@@ -258,6 +258,79 @@ export function TeamSurfaceSettings() {
   );
 }
 
+type AccessProvisioning = {
+  enabled: boolean;
+  systems: { name: string; label: string; enabled: boolean; secrets: string[]; missing: string[] }[];
+};
+
+/* Automatic access provisioning (#791). On, hiring an agent also creates its
+ * own token in the target systems that can do it (GitLab: a group access
+ * token), and deleting the agent revokes it. Off by default — it lets covey
+ * create accounts in a foreign system. The card names the organisation
+ * secrets each system needs and which of them are not stored yet; names
+ * only, never a value. */
+export function AccessProvisioningSettings() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["org-access-provisioning"],
+    queryFn: () => api<AccessProvisioning>("/org/access-provisioning"),
+  });
+  const setEnabled = useMutation({
+    mutationFn: (enabled: boolean) => patch<{ enabled: boolean }>("/org/access-provisioning", { enabled }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["org-access-provisioning"] }),
+  });
+
+  if (!q.data) return null;
+
+  return (
+    <div className="card mb-4">
+      <h2 className="text-sm mb-1" style={{ fontWeight: 600 }}>{t("org.accessProvisioning.title")}</h2>
+      <p className="muted text-xs mt-0 mb-2" style={{ maxWidth: 640 }}>{t("org.accessProvisioning.hint")}</p>
+      <select
+        aria-label={t("org.accessProvisioning.title")}
+        key={`provisioning:${q.data.enabled}`}
+        defaultValue={q.data.enabled ? "on" : "off"}
+        disabled={setEnabled.isPending}
+        onChange={(e) => setEnabled.mutate(e.target.value === "on")}
+      >
+        <option value="off">{t("org.accessProvisioning.off")}</option>
+        <option value="on">{t("org.accessProvisioning.on")}</option>
+      </select>
+      {setEnabled.isError && (
+        <p className="text-xs mt-2" style={{ color: "var(--text-danger)" }}>{(setEnabled.error as Error).message}</p>
+      )}
+      {q.data.systems.length === 0 ? (
+        <p className="muted text-xs mt-2 mb-0">{t("org.accessProvisioning.noSystems")}</p>
+      ) : (
+        <ul className="text-xs mt-2 mb-0" style={{ paddingLeft: 18 }}>
+          {q.data.systems.map((sys) => (
+            <li key={sys.name}>
+              <strong>{sys.label || sys.name}</strong>
+              {": "}
+              {t("org.accessProvisioning.needs")}{" "}
+              {sys.secrets.map((k, i) => (
+                <span key={k}>
+                  {i > 0 && ", "}
+                  <code>{k}</code>
+                </span>
+              ))}
+              {sys.missing.length === 0 ? (
+                <span className="muted"> · {t("org.accessProvisioning.ready")}</span>
+              ) : (
+                <span style={{ color: "var(--text-danger)" }}>
+                  {" · "}
+                  {t("org.accessProvisioning.missing", { keys: sys.missing.join(", ") })}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /* Whether a push notification may carry the first line of what was said
  * (#379). Off, a notification says only who and what — "Bea has a question" —
  * and nothing of the content leaves the instance. On, the first line goes

@@ -129,6 +129,23 @@ What the store knows is then **acted on, in this order**:
 
 Where the system does not state the date — Jira Cloud states nothing about its tokens — a person enters it on the secret, and the platform warns from that. The plugin's word wins over the entered date where both exist, because the system is the one that will act on it.
 
+## Automatic access provisioning
+
+Hiring an agent used to take two people: one hired it here, and somebody with rights in the target system created its token by hand and stored it. An organisation can let covey do the second half (#791). It is **off by default** — it lets covey create accounts in a foreign system — and is switched under Administration (`GET`/`PATCH /api/v1/org/access-provisioning`, the switch reserved to org admin and security).
+
+**At hiring**, before the agent leaves the draft state, covey goes through the systems of its ACCESS.md. A system is provisioned when all of this holds: its plugin implements the SDK's optional `target.Provisioner`; the organisation stored a provisioner token (`<system>_provisioner_token`, org-wide) and the system's `<system>_url`; and the agent has **no own `<system>_token`** yet. covey calls `Provision` with the provisioner credential, the agent's slug and name, its scopes for the system, the parameters the plugin declares in `Descriptor.ProvisionParams` (read from `<system>_provisioner_<name>`) and a requested lifetime of a year. The result is stored as the agent's own `<system>_token` — sensitive, with the expiry and the system's id for it, and marked **provisioned** — and the organisation's `<system>_url` (and `_ca`) is assigned to the agent if it resolves none of its own. The provisioning stands in the agent's recording as a credential event (`provisioned: true`, the id, the expiry — never the value).
+
+A provisioning that fails **blocks the hiring**: the agent stays a draft, and the answer names the system and the reason (`412` when the organisation's setup is incomplete, `502` when the target system refused). What was provisioned before the failure stays; a second attempt skips it, because the agent then has its own token — the same rule that makes hiring twice create nothing twice. A failure to store the new token revokes it again at once, so that nothing exists that covey would not know to revoke.
+
+**At deletion**, before the agent's row (and with it its secrets and the ids to revoke by) goes, covey revokes every token marked provisioned through the plugin's `Deprovision`, with the provisioner credential and the same parameters, and removes the secret. A revocation that fails does **not** keep the agent: it is logged and reported to a person as an `ops` notification naming system, agent and reason, so that the token is revoked by hand rather than outliving the agent unseen. Stopping an agent (kill) revokes nothing.
+
+The rules that keep this narrow:
+
+- **covey revokes only what it created.** The provisioned mark is set by the provisioning store call alone; it survives a rotation (the successor is covey's too) and is cleared when a person writes a value over it — from then on the token is theirs, and the one covey created is left to its expiry (the person who replaced it is the one who knows why).
+- **The provisioner token never leaves the control plane.** It is read for the call and handed to the plugin; it is never assigned to an agent, never brokered into a sandbox. Its `_token` suffix finds no plugin in the daily credential check, so its own expiry is the organisation's to watch.
+- **The plugin chooses the narrowest grant that covers the scopes**, and never an administrative one. GitLab creates a group access token named `covey-<slug>` in the group from `gitlab_provisioner_group`: Reporter with `read_api`/`read_repository` for an agent whose scopes are read only, Developer with `api` for write or comment (or no scope, which means the whole system) — never Maintainer or Owner; `merge` does not raise the role, merging into protected branches stays a grant made by hand.
+- **The token lives like any other.** A provisioned token that can mint its successor (`Rotatable`) is renewed by the rotation under *The life of a value* above, and its successor keeps the mark and the id covey revokes by.
+
 ## Threat model
 
 Agents with real access are an attack surface. This has to be thought through from the start, otherwise you build a wonderful exfiltration machine.

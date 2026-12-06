@@ -837,7 +837,9 @@
       "savedOk": "{{key}} saved.",
       "agentOwn": "agent-specific",
       "noOwn": "No agent-specific secrets yet.",
-      "delete": "Delete"
+      "delete": "Delete",
+      "provisioned": "created by covey",
+      "provisionedHint": "covey created this token when the agent was hired and revokes it when the agent is deleted."
     },
     "settings": {
       "profile": "Profile",
@@ -1322,6 +1324,16 @@
       "org": "Any colleague of the organisation",
       "department": "Only colleagues of one's own department",
       "adminOnly": "Only an org admin changes this."
+    },
+    "accessProvisioning": {
+      "title": "Automatic access provisioning",
+      "hint": "On: when an agent is hired, covey creates its own token in every system of its ACCESS.md that supports it (GitLab: a group access token, Reporter for read-only scopes, Developer for write or comment — never more), stores it as the agent's own secret and renews it before it expires. Deleting the agent revokes the token; stopping it does not. An agent that already has its own token is left alone. Needs organisation secrets per system, listed below.",
+      "off": "Off — tokens are created by hand",
+      "on": "On — covey creates and revokes agent tokens",
+      "noSystems": "No enabled target system supports automatic provisioning.",
+      "needs": "needs",
+      "ready": "ready",
+      "missing": "missing: {{keys}}"
     }
   },
   "orgs": {

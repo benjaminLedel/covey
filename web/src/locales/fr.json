@@ -837,7 +837,9 @@
       "savedOk": "{{key}} enregistré.",
       "agentOwn": "propre à l'agent",
       "noOwn": "Pas encore de secrets propres à l'agent.",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "provisioned": "créé par covey",
+      "provisionedHint": "covey a créé ce jeton à l'embauche de l'agent et le révoque lorsque l'agent est supprimé."
     },
     "settings": {
       "profile": "Profil",
@@ -1322,6 +1324,16 @@
       "org": "À tout collègue de l'organisation",
       "department": "Seulement aux collègues de son propre service",
       "adminOnly": "Seul un administrateur de l'organisation modifie ce réglage."
+    },
+    "accessProvisioning": {
+      "title": "Provisionnement automatique des accès",
+      "hint": "Activé : lors de l'embauche d'un agent, covey crée son propre jeton dans chaque système de son ACCESS.md qui le permet (GitLab : un jeton d'accès de groupe, Reporter pour les portées en lecture seule, Developer pour write ou comment — jamais plus), l'enregistre comme secret propre à l'agent et le renouvelle avant son expiration. La suppression de l'agent révoque le jeton ; l'arrêt, non. Un agent qui a déjà son propre jeton n'est pas touché. Chaque système nécessite des secrets d'organisation, listés ci-dessous.",
+      "off": "Désactivé — les jetons sont créés à la main",
+      "on": "Activé — covey crée et révoque les jetons des agents",
+      "noSystems": "Aucun système cible activé ne prend en charge le provisionnement automatique.",
+      "needs": "nécessite",
+      "ready": "prêt",
+      "missing": "manquant : {{keys}}"
     }
   },
   "orgs": {

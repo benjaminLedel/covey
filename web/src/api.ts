@@ -1404,6 +1404,9 @@ export type SecretLifetime = {
   credential_id?: string;
   rotatable?: boolean;
   warned_at?: string;
+  // provisioned: covey created this value itself (automatic access
+  // provisioning, #791) and revokes it when the agent is deleted.
+  provisioned?: boolean;
 };
 
 // A key may carry several values (spec/04): several subscription seats, several

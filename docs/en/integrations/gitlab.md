@@ -78,6 +78,28 @@ Set per agent in the SecretStore (UI: agent page → Secrets, or via the API):
 | `gitlab_token` | the token from 2.1 | outbound auth (the `PRIVATE-TOKEN` header) |
 | `anthropic_api_key` *or* `claude_code_oauth_token` | an API key or `claude setup-token` | the runtime in the sandbox |
 
+### 2.2a Alternative: let covey create each agent's token
+
+Instead of 2.1 and 2.2 per agent, an organisation can switch on **Automatic
+access provisioning** (Administration). Store once, as organisation secrets:
+
+| Secret | Value |
+|---|---|
+| `gitlab_url` | `https://gitlab.example.com` |
+| `gitlab_provisioner_token` | a token with scope `api` of a user who is **Owner** of the group below — it creates and revokes the agents' tokens and never reaches an agent |
+| `gitlab_provisioner_group` | the group the agents work in, as path (`acme/agents`) or id |
+
+When an agent whose ACCESS.md names `gitlab` is hired, covey creates a
+**group access token** `covey-<agent-slug>` in that group and stores it as the
+agent's own `gitlab_token`: Reporter (`read_api`, `read_repository`) for an
+agent with scope `read` only, Developer (`api`) for `write` or `comment` —
+never Maintainer or Owner, and `merge` does not raise the role. It expires
+after a year at most and is renewed before then by covey's daily credential
+check. Deleting the agent revokes the token; stopping it does not. An agent
+that already has its own `gitlab_token` is left alone. If the token cannot be
+created, the agent is not hired and the reason is shown. Details:
+`spec/04-identity-secrets.md`, *Automatic access provisioning*.
+
 ### 2.3 In covey: enable the target system
 
 The target system `gitlab` has to be **enabled** for the org (UI: Target

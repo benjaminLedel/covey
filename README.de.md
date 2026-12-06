@@ -91,7 +91,7 @@ Vollständige Anleitung inklusive erstem Agenten und Produktions-Checkliste: [`d
 | 🔌 **Zielsysteme als Plugins** | Jira, Confluence, GitLab, GitHub, Zammad, Zendesk, Salesforce, Microsoft 365 (Mail, Kalender, OneDrive), Teams, SharePoint, Nextcloud, Kubernetes, E-Mail (IMAP/SMTP), headless Browser, MCP. |
 | ⚙️ **Austauschbare Engines** | Claude Code, Codex, SevenCode und educa AI hinter einem Daemon-Protokoll — je Agent gewählt, mit mehreren Zugängen je Platz und bezahltem Kontingent zuerst. |
 | 🛡️ **Leitplanken und Freigaben** | Zentral erzwungen, außerhalb der Runtime, fail-closed. Kritische Aktionen warten auf einen Menschen. |
-| 🔑 **Secrets-Broker** | Kein langlebiges Secret gelangt je in eine Sandbox. Zugriff wird pro Lauf gebrokert, kurzlebig und gescopt. |
+| 🔑 **Secrets-Broker** | Kein langlebiges Secret gelangt je in eine Sandbox. Zugriff wird pro Lauf gebrokert, kurzlebig und gescopt. Auf Wunsch legt das Einstellen eines Agenten seinen eigenen GitLab-Token an, und das Löschen widerruft ihn wieder. |
 | 🧩 **Skills** | Prozeduren, die ein Agent nur lädt, wenn sie greifen — die Beschreibung steht im Kontext, die Anleitung wird bei Bedarf gelesen. |
 | 🧠 **Wiki-Gedächtnis** | Verlinkte Markdown-Seiten mit pgvector-Index statt flacher Schnipsel. Lesbar und von Hand korrigierbar. |
 | 📂 **Arbeitsplatz** | Das Home des Agenten im Browser: durchsehen, Dateien ablegen, eine ändern, eine Auswahl als ZIP herausziehen. Geht auch, während der Agent schläft. |
