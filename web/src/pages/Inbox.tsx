@@ -26,6 +26,9 @@ import { canManage } from "./agent/roles";
      the task stands still, the agent WAITS.
    - The OPEN POINT (spec/21) — a review is finished, nothing blocks.
      Accepting writes a config version, rejecting keeps the reason.
+   - The QUESTION (#797) — a run parked on a question for a person. It is
+     answered in the agent's conversation, where its context stands; the
+     card shows it in full and leads there.
 
    On top therefore sits a work queue and not a chronicle: what is open,
    approvals first, the oldest on top. Below the records grouped by kind,
@@ -35,7 +38,7 @@ import { canManage } from "./agent/roles";
 // tool_request: the request for a missing tool (#106). Like a finding — no
 // diff, a human decides —, but with its own name, because the list "what the
 // staff is missing at its workplaces" is read on its own.
-const TYPES = ["approval", "proposal", "finding", "issue", "tool_request"] as const;
+const TYPES = ["question", "approval", "proposal", "finding", "issue", "tool_request"] as const;
 type EntryType = (typeof TYPES)[number];
 
 export default function Inbox({ me }: { me: Principal }) {
@@ -67,7 +70,8 @@ export default function Inbox({ me }: { me: Principal }) {
   const offen = head.data?.pending ?? 0;
   const gezeigt = head.data?.items.length ?? 0;
   const sichtbareTypen = TYPES.filter(
-    (x) => (type === "" || type === x) && (x === "approval" || me.Role !== "controlling"),
+    // A question the server lists is one this person may answer, whatever the role.
+    (x) => (type === "" || type === x) && (x === "approval" || x === "question" || me.Role !== "controlling"),
   );
 
   return (
@@ -207,8 +211,30 @@ export function EntryCard({ entry, me, onCollapse }: { entry: InboxEntry; me: Pr
   if (entry.type === "approval" && entry.approval) {
     return <ApprovalCard entry={entry} approval={entry.approval} me={me} onCollapse={onCollapse} />;
   }
+  if (entry.type === "question" && entry.question) {
+    return <QuestionCard entry={entry} text={entry.question.text} onCollapse={onCollapse} />;
+  }
   if (entry.item) return <ItemCard entry={entry} item={entry.item} me={me} onCollapse={onCollapse} />;
   return null;
+}
+
+// QuestionCard: an agent asked a person and waits (#797). The answer belongs
+// in its conversation, beside what led to the question — the card leads
+// there instead of answering without that context.
+function QuestionCard({ entry, text, onCollapse }: { entry: InboxEntry; text: string; onCollapse?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="card mb-2">
+      <CardHead entry={entry} kindLabel={t("inbox.type.question")} kindClass="kind-question" onCollapse={onCollapse} />
+      <div className="muted text-xs mb-2">{t("inbox.agentAsks")}</div>
+      <div className="text-sm mb-2" style={{ maxWidth: 780, whiteSpace: "pre-wrap" }}>
+        {text}
+      </div>
+      <Link to={`/team/${entry.agent_id}`} className="btn sm primary">
+        {t("inbox.answerInThread")}
+      </Link>
+    </div>
+  );
 }
 
 // CardHead is the shared header line of both kinds: where from, about whom, when.

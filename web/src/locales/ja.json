@@ -1091,7 +1091,8 @@
       "proposal": "提案",
       "finding": "所見",
       "issue": "問題",
-      "tool_request": "ツールの要望"
+      "tool_request": "ツールの要望",
+      "question": "質問"
     },
     "status": {
       "pending": "未処理",
@@ -1100,7 +1101,9 @@
       "expired": "期限切れ",
       "accepted": "受け入れ済み",
       "rejected": "見送り"
-    }
+    },
+    "agentAsks": "エージェントがあなたの回答を待っています。",
+    "answerInThread": "会話で回答する"
   },
   "improvements": {
     "by": "{{name}} より ·",
@@ -2977,7 +2980,8 @@
       "proposal": "提案",
       "finding": "指摘",
       "issue": "報告",
-      "tool_request": "申請"
+      "tool_request": "申請",
+      "question": "質問"
     },
     "suche": "同僚を検索",
     "nichtsGefunden": "見つかりませんでした。",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "まだ採用できません",
     "bewerbungEingestellt": "採用済み",
     "bewerbungAbgelehnt": "却下済み",
-    "bewerbungErgebnis": "{{ok}} 件採用、{{failed}} 件未採用"
+    "bewerbungErgebnis": "{{ok}} 件採用、{{failed}} 件未採用",
+    "eingangRueckfragen": "質問",
+    "darfNichtAntworten": "あなたのロールではこの質問に回答できません。回答できるのは、質問された人、エージェントの上長、org_admin または agent_owner です。"
   },
   "appLink": {
     "title": "covey アプリで開く",

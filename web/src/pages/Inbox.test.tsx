@@ -63,6 +63,25 @@ const eintragFreigabe = (): InboxEntry => ({
   },
 });
 
+const eintragFrage = (): InboxEntry => ({
+  type: "question",
+  id: "33333333-0000-0000-0000-000000000003",
+  task_id: "33333333-0000-0000-0000-000000000003",
+  agent_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  agent_slug: "qa",
+  agent_name: "QA-Agent",
+  title: "Globex-Rechnung prüfen",
+  status: "pending",
+  pending: true,
+  created_at: "2026-01-01T08:00:00Z",
+  question: {
+    task_id: "33333333-0000-0000-0000-000000000003",
+    task_title: "Globex-Rechnung prüfen",
+    text: "Darf ich Globex 5000 EUR erstatten?",
+    asked_at: "2026-01-01T08:00:00Z",
+  },
+});
+
 // The server serves one page per query. The test answers by the `type`
 // parameter, so the groups below show the same as in real usage.
 const seiten = (items: InboxEntry[]) => {
@@ -72,6 +91,7 @@ const seiten = (items: InboxEntry[]) => {
   };
   return {
     "/api/v1/agents": [],
+    "/api/v1/inbox?type=question": von("question"),
     "/api/v1/inbox?type=approval": von("approval"),
     "/api/v1/inbox?type=proposal": von("proposal"),
     "/api/v1/inbox?type=finding": von("finding"),
@@ -153,6 +173,22 @@ describe("Posteingang", () => {
     await userEvent.type((await screen.findAllByPlaceholderText(/Notiz/))[0], "Gute Beobachtung.");
     await userEvent.click(screen.getAllByRole("button", { name: "Annehmen" })[0]);
     await waitFor(() => expect(calls.some((c) => c.startsWith("POST") && c.includes("/decide"))).toBe(true));
+  });
+
+  it("zeigt die Rückfrage eines Agenten ganz und führt in sein Gespräch", async () => {
+    mockFetch(seiten([eintragFrage(), eintragFreigabe()]));
+    renderWithProviders(<Inbox me={testPrincipal("controlling")} />);
+
+    await waitFor(() => expect(document.querySelectorAll(".card").length).toBe(2));
+    const karte = document.querySelectorAll(".card")[0] as HTMLElement;
+    expect(within(karte).getByText("Rückfrage")).toBeInTheDocument();
+    expect(within(karte).getByText("Darf ich Globex 5000 EUR erstatten?")).toBeInTheDocument();
+    expect(within(karte).getByRole("link", { name: "Im Gespräch antworten" })).toHaveAttribute(
+      "href",
+      "/team/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    );
+    // The server lists only questions this seat may answer — whatever its role.
+    expect(await screen.findByRole("heading", { name: /Rückfrage \(1\)/ })).toBeInTheDocument();
   });
 
   it("hält Controlling von den Arbeitsakten fern und zeigt ihm die Freigaben", async () => {

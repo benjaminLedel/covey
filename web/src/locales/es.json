@@ -1091,7 +1091,8 @@
       "proposal": "Propuesta",
       "finding": "Hallazgo",
       "issue": "Incidencia",
-      "tool_request": "Petición de herramienta"
+      "tool_request": "Petición de herramienta",
+      "question": "Pregunta"
     },
     "status": {
       "pending": "Abierto",
@@ -1100,7 +1101,9 @@
       "expired": "Caducado",
       "accepted": "Aceptado",
       "rejected": "Rechazado"
-    }
+    },
+    "agentAsks": "El agente espera su respuesta.",
+    "answerInThread": "Responder en la conversación"
   },
   "improvements": {
     "by": "de {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Propuesta",
       "finding": "Hallazgo",
       "issue": "Aviso",
-      "tool_request": "Solicitud"
+      "tool_request": "Solicitud",
+      "question": "Pregunta"
     },
     "suche": "Buscar colegas",
     "nichtsGefunden": "No se encontró nada.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Aún no se puede contratar",
     "bewerbungEingestellt": "Contratado",
     "bewerbungAbgelehnt": "Rechazado",
-    "bewerbungErgebnis": "{{ok}} contratados, {{failed}} sin contratar"
+    "bewerbungErgebnis": "{{ok}} contratados, {{failed}} sin contratar",
+    "eingangRueckfragen": "Preguntas",
+    "darfNichtAntworten": "Su rol no puede responder esta pregunta: pueden hacerlo la persona a la que se preguntó, el supervisor del agente, org_admin o agent_owner."
   },
   "appLink": {
     "title": "Abrir en la aplicación covey",

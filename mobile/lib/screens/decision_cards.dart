@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../api.dart';
 import '../chat_text.dart';
 import '../i18n.dart';
+import '../icons.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -31,8 +32,9 @@ const _restrictedRoles = {'org_admin', 'platform_admin', 'security'};
 bool mayDecide(Me me) => _decidingRoles.contains(me.role);
 
 /// Controlling decides costs, nothing else (as the web's inbox): it sees the
-/// approvals, not the open points of a review.
-bool showsEntry(Me me, InboxEntry e) => e.type == 'approval' || me.role != 'controlling';
+/// approvals, not the open points of a review. A question (#797) the server
+/// lists is one this seat may answer, whatever its role.
+bool showsEntry(Me me, InboxEntry e) => e.type == 'approval' || e.type == 'question' || me.role != 'controlling';
 
 /// What a failed decision says. A 403 is the instance refusing this seat; a
 /// 409 on an open point is a configuration that changed since the draft —
@@ -113,7 +115,10 @@ class _DecisionPanelState extends State<DecisionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = _open.where((e) => showsEntry(widget.me, e) && !widget.inThread.contains(e.id)).toList();
+    // An open question stands in the thread as the agent's question already.
+    final shown = _open
+        .where((e) => e.type != 'question' && showsEntry(widget.me, e) && !widget.inThread.contains(e.id))
+        .toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     final c = context.colors;
     return ConstrainedBox(
@@ -223,6 +228,111 @@ class _Note extends StatelessWidget {
       style: context.type.bodySmall?.copyWith(color: danger ? context.colors.textDanger : context.colors.textSecondary),
     ),
   );
+}
+
+/// An agent's open question (#797), answered in place: the task, the question
+/// in full, and a field whose text goes to POST /tasks/{id}/reply. The thread
+/// with the context is one tap away on the agent's line above the card.
+class QuestionCard extends StatefulWidget {
+  const QuestionCard({super.key, required this.api, required this.entry, required this.onAnswered});
+
+  final CoveyApi api;
+  final InboxEntry entry;
+  final VoidCallback onAnswered;
+
+  @override
+  State<QuestionCard> createState() => _QuestionCardState();
+}
+
+class _QuestionCardState extends State<QuestionCard> {
+  final _text = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _text.text.trim();
+    final q = widget.entry.question;
+    if (text.isEmpty || _busy || q == null) return;
+    final strings = Strings.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.reply(q.taskId.isNotEmpty ? q.taskId : widget.entry.id, text);
+      if (!mounted) return;
+      widget.onAnswered();
+    } catch (e) {
+      if (!mounted) return;
+      setState(
+        () => _error = e is ApiException && e.status == 403
+            ? strings.t('mobile.darfNichtAntworten')
+            : e is ApiException
+            ? e.message
+            : '$e',
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final q = widget.entry.question;
+    return _Frame(
+      kind: context.t('inbox.type.question'),
+      title: q?.taskTitle.isNotEmpty == true ? q!.taskTitle : widget.entry.title,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SelectableText(q?.text ?? '', style: context.type.bodyLarge),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                key: ValueKey('question-reply:${widget.entry.id}'),
+                controller: _text,
+                enabled: !_busy,
+                minLines: 1,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: context.t('chat.placeholderAnswer'),
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox.square(
+              dimension: 44,
+              child: IconButton.filled(
+                key: ValueKey('question-send:${widget.entry.id}'),
+                onPressed: _busy || _text.text.trim().isEmpty ? null : _send,
+                style: IconButton.styleFrom(backgroundColor: c.textPrimary, foregroundColor: c.surface2),
+                icon: _busy
+                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(AppIcons.send.of(context)),
+                tooltip: context.t('chat.answer'),
+              ),
+            ),
+          ],
+        ),
+        if (_error != null) _Note(_error!, danger: true),
+      ],
+    );
+  }
 }
 
 /// An entry the app has no card for (a kind newer than the app): its title,

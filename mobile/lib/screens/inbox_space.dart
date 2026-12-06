@@ -18,11 +18,16 @@ import 'decision_cards.dart';
 final inboxOpen = ValueNotifier<int>(0);
 
 /// The kinds the inbox groups by, in the order it shows them.
-enum InboxGroup { agents, workflows, applications, improvements }
+enum InboxGroup { questions, agents, workflows, applications, improvements }
 
-/// Which group an entry of GET /inbox belongs to: an agent's approval holds
-/// that agent still; everything else is an open point of a review.
-InboxGroup groupOf(InboxEntry e) => e.type == 'approval' ? InboxGroup.agents : InboxGroup.improvements;
+/// Which group an entry of GET /inbox belongs to: an agent's question (#797)
+/// and its approval hold that agent still; everything else is an open point
+/// of a review.
+InboxGroup groupOf(InboxEntry e) => switch (e.type) {
+  'question' => InboxGroup.questions,
+  'approval' => InboxGroup.agents,
+  _ => InboxGroup.improvements,
+};
 
 /// The entries of one group, oldest first. The server sorts approvals before
 /// the rest; within a group the one that has waited longest comes first, and
@@ -45,6 +50,8 @@ List<InboxEntry> oldestFirst(Iterable<InboxEntry> entries) {
 ///
 /// Grouped by kind, each with its count, oldest first within a group:
 ///
+///  * the agents' questions (#797) — the question in full, answered in place;
+///    the agent's line above it opens the thread with the context;
 ///  * the agents' approvals — decided in place with the cards the
 ///    conversation shows; the agent's line above a card opens its thread,
 ///    where an answer is written;
@@ -203,10 +210,10 @@ class _InboxSpaceState extends State<InboxSpace> {
     }
   }
 
-  List<InboxEntry> get _shownEntries =>
-      (_entries ?? const <InboxEntry>[]).where((e) => !_gone.contains(e.id)).toList();
+  List<InboxEntry> get _shownEntries => (_entries ?? const <InboxEntry>[]).where((e) => !_gone.contains(e.id)).toList();
 
-  int get _workflowsOpen => (_workflows ?? const <WorkflowDecision>[]).where((x) => !_decided.containsKey(x.run)).length;
+  int get _workflowsOpen =>
+      (_workflows ?? const <WorkflowDecision>[]).where((x) => !_decided.containsKey(x.run)).length;
 
   int get _appsOpen =>
       _hires ? (_apps ?? const <Application>[]).where((a) => !(_outcomes[a.id]?.ok ?? false)).length : 0;
@@ -315,27 +322,26 @@ class _InboxSpaceState extends State<InboxSpace> {
 
   /// A group's head: its name and how many wait in it, and an action where
   /// the group has one.
-  Widget _head(BuildContext context, InboxGroup group, String title, int count, {Widget? action}) =>
-      SectionTitle(
-        title,
-        key: ValueKey('inbox-group:${group.name}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ?action,
-            if (action != null) const SizedBox(width: 6),
-            Semantics(
-              label: context.t('mobile.freigabenOffen', count: count),
-              excludeSemantics: true,
-              child: Text(
-                '$count',
-                key: ValueKey('inbox-count:${group.name}'),
-                style: context.type.labelLarge?.copyWith(color: context.colors.textMuted),
-              ),
-            ),
-          ],
+  Widget _head(BuildContext context, InboxGroup group, String title, int count, {Widget? action}) => SectionTitle(
+    title,
+    key: ValueKey('inbox-group:${group.name}'),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?action,
+        if (action != null) const SizedBox(width: 6),
+        Semantics(
+          label: context.t('mobile.freigabenOffen', count: count),
+          excludeSemantics: true,
+          child: Text(
+            '$count',
+            key: ValueKey('inbox-count:${group.name}'),
+            style: context.type.labelLarge?.copyWith(color: context.colors.textMuted),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   List<Widget> _agentEntries(BuildContext context, InboxGroup group, String title, List<InboxEntry> entries) {
     if (entries.isEmpty) return const [];
@@ -357,7 +363,14 @@ class _InboxSpaceState extends State<InboxSpace> {
   /// conversation shows it.
   Widget _entry(BuildContext context, InboxEntry e) {
     final open = widget.onOpen;
-    final card = e.type == 'approval' && e.approval != null
+    final card = e.type == 'question' && e.question != null
+        ? QuestionCard(
+            key: ValueKey('question:${e.id}'),
+            api: widget.api,
+            entry: e,
+            onAnswered: () => _onEntryDecided(e),
+          )
+        : e.type == 'approval' && e.approval != null
         ? ApprovalCard(
             key: ValueKey('approval:${e.id}'),
             api: widget.api,
@@ -483,6 +496,7 @@ class _InboxSpaceState extends State<InboxSpace> {
   Widget build(BuildContext context) {
     final loaded = _entries != null || _workflows != null;
     final entries = _shownEntries;
+    final questions = oldestFirst(entries.where((e) => groupOf(e) == InboxGroup.questions));
     final agents = oldestFirst(entries.where((e) => groupOf(e) == InboxGroup.agents));
     final improvements = oldestFirst(entries.where((e) => groupOf(e) == InboxGroup.improvements));
     final apps = _hires ? (_apps ?? const <Application>[]) : const <Application>[];
@@ -503,6 +517,7 @@ class _InboxSpaceState extends State<InboxSpace> {
         else if (nothing)
           SliverToBoxAdapter(child: _Empty())
         else ...[
+          ..._agentEntries(context, InboxGroup.questions, context.t('mobile.eingangRueckfragen'), questions),
           ..._agentEntries(context, InboxGroup.agents, context.t('mobile.eingangKollegen'), agents),
           ..._workflowSection(context),
           ..._applications(context),

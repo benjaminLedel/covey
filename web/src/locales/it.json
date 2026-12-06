@@ -1091,7 +1091,8 @@
       "proposal": "Proposta",
       "finding": "Rilievo",
       "issue": "Segnalazione",
-      "tool_request": "Richiesta di strumento"
+      "tool_request": "Richiesta di strumento",
+      "question": "Domanda"
     },
     "status": {
       "pending": "Aperto",
@@ -1100,7 +1101,9 @@
       "expired": "Scaduto",
       "accepted": "Accettato",
       "rejected": "Respinto"
-    }
+    },
+    "agentAsks": "L'agente attende la sua risposta.",
+    "answerInThread": "Rispondi nella conversazione"
   },
   "improvements": {
     "by": "di {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Proposta",
       "finding": "Rilievo",
       "issue": "Segnalazione",
-      "tool_request": "Richiesta"
+      "tool_request": "Richiesta",
+      "question": "Domanda"
     },
     "suche": "Cerca colleghi",
     "nichtsGefunden": "Nessun risultato.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Non ancora assumibile",
     "bewerbungEingestellt": "Assunto",
     "bewerbungAbgelehnt": "Rifiutato",
-    "bewerbungErgebnis": "{{ok}} assunti, {{failed}} non assunti"
+    "bewerbungErgebnis": "{{ok}} assunti, {{failed}} non assunti",
+    "eingangRueckfragen": "Domande",
+    "darfNichtAntworten": "Il suo ruolo non può rispondere a questa domanda: possono farlo la persona interpellata, il supervisore dell'agente, org_admin o agent_owner."
   },
   "appLink": {
     "title": "Apri nell'app covey",

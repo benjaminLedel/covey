@@ -1091,7 +1091,8 @@
       "proposal": "Vorschlag",
       "finding": "Befund",
       "issue": "Issue",
-      "tool_request": "Werkzeug-Bitte"
+      "tool_request": "Werkzeug-Bitte",
+      "question": "Rückfrage"
     },
     "status": {
       "pending": "Offen",
@@ -1100,7 +1101,9 @@
       "expired": "Verfallen",
       "accepted": "Angenommen",
       "rejected": "Abgelehnt"
-    }
+    },
+    "agentAsks": "Der Agent wartet auf Ihre Antwort.",
+    "answerInThread": "Im Gespräch antworten"
   },
   "improvements": {
     "by": "von {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Vorschlag",
       "finding": "Befund",
       "issue": "Meldung",
-      "tool_request": "Antrag"
+      "tool_request": "Antrag",
+      "question": "Rückfrage"
     },
     "suche": "Kollegen suchen",
     "nichtsGefunden": "Nichts gefunden.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Noch nicht einstellbar",
     "bewerbungEingestellt": "Eingestellt",
     "bewerbungAbgelehnt": "Abgelehnt",
-    "bewerbungErgebnis": "{{ok}} eingestellt, {{failed}} nicht eingestellt"
+    "bewerbungErgebnis": "{{ok}} eingestellt, {{failed}} nicht eingestellt",
+    "eingangRueckfragen": "Rückfragen",
+    "darfNichtAntworten": "Ihre Rolle kann diese Rückfrage nicht beantworten — das können die gefragte Person, die Vorgesetzten des Agenten, org_admin oder agent_owner."
   },
   "appLink": {
     "title": "In der covey-App öffnen",

@@ -1954,6 +1954,7 @@
 /* Die Freigabe ist die einzige Sorte, bei der jemand wartet — sie traegt
    deshalb die Warnfarbe, die der Rest der Oberflaeche fuer „blockiert" nutzt. */
 .badge.kind-approval { background: var(--bg-warning); color: var(--text-warning); }
+.badge.kind-question { background: var(--bg-warning); color: var(--text-warning); }
 .badge.kind-proposal { background: var(--bg-accent); color: var(--text-accent); }
 .badge.kind-finding { background: var(--bg-warning); color: var(--text-warning); }
 .badge.kind-issue { background: var(--surface-1); color: var(--text-secondary); border: 0.5px solid var(--border); }
@@ -2721,6 +2722,7 @@ a.tm-file:hover { background: var(--tint); }
    Antrag bleiben grau — eine vierte und fünfte Farbe wäre das Leitsystem,
    das auf der Website schon einmal als Regenbogen gescheitert ist. */
 .tm-art.a-approval { background: var(--bg-wait); color: var(--text-wait); }
+.tm-art.a-question { background: var(--bg-wait); color: var(--text-wait); }
 .tm-art.a-issue { background: var(--danger-tint); color: var(--text-danger); }
 .tm-art.a-proposal { background: var(--bg-accent); color: var(--text-accent); }
 .tm-wartet-titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }

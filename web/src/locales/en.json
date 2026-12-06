@@ -1091,7 +1091,8 @@
       "proposal": "Proposal",
       "finding": "Finding",
       "issue": "Issue",
-      "tool_request": "Tool request"
+      "tool_request": "Tool request",
+      "question": "Question"
     },
     "status": {
       "pending": "Open",
@@ -1100,7 +1101,9 @@
       "expired": "Expired",
       "accepted": "Accepted",
       "rejected": "Rejected"
-    }
+    },
+    "agentAsks": "The agent waits for your answer.",
+    "answerInThread": "Answer in the conversation"
   },
   "improvements": {
     "by": "by {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Proposal",
       "finding": "Finding",
       "issue": "Issue",
-      "tool_request": "Request"
+      "tool_request": "Request",
+      "question": "Question"
     },
     "suche": "Search colleagues",
     "nichtsGefunden": "Nothing found.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Cannot be hired yet",
     "bewerbungEingestellt": "Hired",
     "bewerbungAbgelehnt": "Rejected",
-    "bewerbungErgebnis": "{{ok}} hired, {{failed}} not hired"
+    "bewerbungErgebnis": "{{ok}} hired, {{failed}} not hired",
+    "eingangRueckfragen": "Questions",
+    "darfNichtAntworten": "Your role cannot answer this question — the person it was asked of, the agent's supervisor, org_admin or agent_owner can."
   },
   "appLink": {
     "title": "Open in the covey app",

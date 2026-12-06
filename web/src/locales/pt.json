@@ -1091,7 +1091,8 @@
       "proposal": "Proposta",
       "finding": "Achado",
       "issue": "Incidência",
-      "tool_request": "Pedido de ferramenta"
+      "tool_request": "Pedido de ferramenta",
+      "question": "Pergunta"
     },
     "status": {
       "pending": "Em aberto",
@@ -1100,7 +1101,9 @@
       "expired": "Expirado",
       "accepted": "Aceite",
       "rejected": "Rejeitado"
-    }
+    },
+    "agentAsks": "O agente aguarda a sua resposta.",
+    "answerInThread": "Responder na conversa"
   },
   "improvements": {
     "by": "de {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "Proposta",
       "finding": "Constatação",
       "issue": "Aviso",
-      "tool_request": "Pedido"
+      "tool_request": "Pedido",
+      "question": "Pergunta"
     },
     "suche": "Procurar colegas",
     "nichtsGefunden": "Nada encontrado.",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "Ainda não pode ser contratado",
     "bewerbungEingestellt": "Contratado",
     "bewerbungAbgelehnt": "Rejeitado",
-    "bewerbungErgebnis": "{{ok}} contratados, {{failed}} não contratados"
+    "bewerbungErgebnis": "{{ok}} contratados, {{failed}} não contratados",
+    "eingangRueckfragen": "Perguntas",
+    "darfNichtAntworten": "A sua função não pode responder a esta pergunta — podem fazê-lo a pessoa a quem foi feita, o supervisor do agente, org_admin ou agent_owner."
   },
   "appLink": {
     "title": "Abrir na aplicação covey",

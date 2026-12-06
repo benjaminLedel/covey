@@ -165,6 +165,7 @@ class InboxEntry {
     this.taskId,
     this.approval,
     this.item,
+    this.question,
   });
 
   factory InboxEntry.fromJson(Map<String, dynamic> j) => InboxEntry(
@@ -182,6 +183,9 @@ class InboxEntry {
         ? ApprovalInfo.fromJson(j['approval'] as Map<String, dynamic>)
         : null,
     item: j['item'] is Map<String, dynamic> ? ReviewItem.fromJson(j['item'] as Map<String, dynamic>) : null,
+    question: j['question'] is Map<String, dynamic>
+        ? InboxQuestion.fromJson(j['question'] as Map<String, dynamic>)
+        : null,
   );
 
   final String type;
@@ -196,6 +200,27 @@ class InboxEntry {
   final String? taskId;
   final ApprovalInfo? approval;
   final ReviewItem? item;
+
+  /// An agent's open question (#797), for `type == 'question'`.
+  final InboxQuestion? question;
+}
+
+/// An agent's open question (#797): its task stands blocked until a person
+/// answers with POST /tasks/{id}/reply.
+class InboxQuestion {
+  InboxQuestion({required this.taskId, required this.taskTitle, required this.text, this.askedAt});
+
+  factory InboxQuestion.fromJson(Map<String, dynamic> j) => InboxQuestion(
+    taskId: j['task_id'] as String? ?? '',
+    taskTitle: j['task_title'] as String? ?? '',
+    text: j['text'] as String? ?? '',
+    askedAt: _time(j['asked_at']),
+  );
+
+  final String taskId;
+  final String taskTitle;
+  final String text;
+  final DateTime? askedAt;
 }
 
 /// A guard rail's approval (spec/06): the action an agent waits to do, with

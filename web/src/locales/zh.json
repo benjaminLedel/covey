@@ -1091,7 +1091,8 @@
       "proposal": "提议",
       "finding": "结论",
       "issue": "问题",
-      "tool_request": "工具申请"
+      "tool_request": "工具申请",
+      "question": "提问"
     },
     "status": {
       "pending": "未处理",
@@ -1100,7 +1101,9 @@
       "expired": "已过期",
       "accepted": "已采纳",
       "rejected": "已否决"
-    }
+    },
+    "agentAsks": "智能体正在等待您的回答。",
+    "answerInThread": "在对话中回答"
   },
   "improvements": {
     "by": "来自 {{name}} ·",
@@ -2977,7 +2980,8 @@
       "proposal": "建议",
       "finding": "发现",
       "issue": "报告",
-      "tool_request": "申请"
+      "tool_request": "申请",
+      "question": "提问"
     },
     "suche": "搜索同事",
     "nichtsGefunden": "没有找到。",
@@ -3301,7 +3305,9 @@
     "bewerbungNichtAuswaehlbar": "暂不能录用",
     "bewerbungEingestellt": "已录用",
     "bewerbungAbgelehnt": "已拒绝",
-    "bewerbungErgebnis": "已录用 {{ok}} 个，未录用 {{failed}} 个"
+    "bewerbungErgebnis": "已录用 {{ok}} 个，未录用 {{failed}} 个",
+    "eingangRueckfragen": "提问",
+    "darfNichtAntworten": "您的角色无法回答此问题——被提问的人、智能体的主管、org_admin 或 agent_owner 可以回答。"
   },
   "appLink": {
     "title": "在 covey 应用中打开",

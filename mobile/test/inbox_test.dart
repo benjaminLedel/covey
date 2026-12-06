@@ -66,6 +66,20 @@ Map<String, Object?> _approval(String id, String agentId, String name, String ac
   },
 };
 
+Map<String, Object?> _question(String taskId, String agentId, String name, String title, String text, String at) => {
+  'type': 'question',
+  'id': taskId,
+  'task_id': taskId,
+  'agent_id': agentId,
+  'agent_slug': name.toLowerCase(),
+  'agent_name': name,
+  'title': title,
+  'status': 'pending',
+  'pending': true,
+  'created_at': at,
+  'question': {'task_id': taskId, 'task_title': title, 'text': text, 'asked_at': at},
+};
+
 Map<String, Object?> _proposal() => {
   'type': 'proposal',
   'id': 'it-1',
@@ -134,6 +148,10 @@ class _Instance {
   final posts = <(String, Map<String, dynamic>)>[];
   var inboxReads = 0;
 
+  /// What POST /tasks/{id}/reply answers with; null answers 200 and takes
+  /// the question out, as the server does.
+  (int, String)? replyFails;
+
   CoveyApi api() => CoveyApi(
     Uri.parse('https://c.example'),
     'k',
@@ -144,6 +162,13 @@ class _Instance {
         posts.add((p, body));
         final m = RegExp(r'/approvals/([^/]+)/decide$').firstMatch(p);
         if (m != null) waiting = waiting.where((e) => e['id'] != m[1]).toList();
+        final r = RegExp(r'/tasks/([^/]+)/reply$').firstMatch(p);
+        if (r != null) {
+          final fail = replyFails;
+          if (fail != null) return _json({'error': fail.$2}, fail.$1);
+          waiting = waiting.where((e) => e['id'] != r[1]).toList();
+          return _json({'woken': true, 'note': {}});
+        }
         return _json({});
       }
       if (p.endsWith('/auth/me')) {
@@ -170,10 +195,11 @@ class _Instance {
 }
 
 /// Everything at once: two approvals (the younger first, as the server's
-/// "urgent" order may give them), a workflow approval, an application and
-/// an open point.
+/// "urgent" order may give them), an agent's question, a workflow approval,
+/// an application and an open point.
 _Instance _full() => _Instance(
   waiting: [
+    _question('t-1', _bea, 'Bea', 'Globex-Rechnung', 'Darf ich Globex 5000 EUR erstatten?', '2026-10-22T08:00:00Z'),
     _approval('ap-2', _cem, 'Cem', 'gitlab.merge', '2026-10-21T08:00:00Z'),
     _approval('ap-1', _bea, 'Bea', 'zammad.reply', '2026-10-20T08:00:00Z'),
     _proposal(),
@@ -221,14 +247,17 @@ void main() {
     for (final h in heads) {
       expect(h, findsOneWidget);
     }
-    // In the order of the kinds: agents, workflows, applications, open points.
+    // In the order of the kinds: questions, agents, workflows, applications,
+    // open points.
     for (var i = 1; i < heads.length; i++) {
       expect(_top(tester, heads[i - 1]), lessThan(_top(tester, heads[i])));
     }
+    expect(find.text('Rückfragen'), findsOneWidget);
     expect(find.text('Kollegen warten auf Sie'), findsOneWidget);
     expect(find.text('Freigaben in Abläufen'), findsOneWidget);
     expect(find.text('Neue Kollegen'), findsOneWidget);
     expect(find.text('Verbesserungsvorschläge'), findsOneWidget);
+    expect(_count(tester, InboxGroup.questions), '1');
     expect(_count(tester, InboxGroup.agents), '2');
     expect(_count(tester, InboxGroup.workflows), '1');
     expect(_count(tester, InboxGroup.applications), '1');
@@ -242,8 +271,14 @@ void main() {
     expect(find.text('Dora'), findsOneWidget);
     expect(find.text('Seltener nachsehen'), findsOneWidget);
 
-    expect(inboxOpen.value, 5, reason: 'the badge counts everything in the inbox');
-    expect(find.text('5 warten auf Sie'), findsOneWidget);
+    // The question in full, with the task it is about, above the approvals
+    // although it is the youngest: the questions are the first group.
+    expect(find.text('Darf ich Globex 5000 EUR erstatten?'), findsOneWidget);
+    expect(find.text('Globex-Rechnung'), findsOneWidget);
+    expect(_top(tester, find.text('Globex-Rechnung')), lessThan(_top(tester, find.text('zammad.reply'))));
+
+    expect(inboxOpen.value, 6, reason: 'the badge counts everything in the inbox, the questions too');
+    expect(find.text('6 warten auf Sie'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -256,18 +291,78 @@ void main() {
     expect(inst.posts.single.$2, {'approve': true});
     expect(find.text('zammad.reply'), findsNothing, reason: 'decided, the card goes at once');
     expect(_count(tester, InboxGroup.agents), '1');
-    expect(inboxOpen.value, 4);
+    expect(inboxOpen.value, 5);
 
     // A workflow decided here counts no more either.
     await tester.tap(find.text('nein'));
     await _settle(tester);
-    expect(inboxOpen.value, 3);
+    expect(inboxOpen.value, 4);
     await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets("the agent's line opens its thread, where an answer is written", (tester) async {
     final opened = <(String, String)>[];
     await _space(tester, _full(), onOpen: (id, name) => opened.add((id, name)));
+    await tester.tap(find.text('Cem'));
+    await _settle(tester);
+    expect(opened, [(_cem, 'Cem')]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a question answered in place is sent and leaves the inbox', (tester) async {
+    final inst = _full();
+    await _space(tester, inst);
+    final field = find.byKey(const ValueKey('question-reply:t-1'));
+    await tester.enterText(field, 'Ja, bitte erstatten.');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('question-send:t-1')));
+    await _settle(tester);
+    expect(inst.posts.single.$1, endsWith('/tasks/t-1/reply'));
+    expect(inst.posts.single.$2, {'text': 'Ja, bitte erstatten.'});
+    expect(find.text('Darf ich Globex 5000 EUR erstatten?'), findsNothing, reason: 'answered, the card goes at once');
+    expect(find.byKey(const ValueKey('inbox-group:questions')), findsNothing);
+    expect(inboxOpen.value, 5);
+
+    // The next read confirms it: the server no longer lists the question.
+    await tester.pump(const Duration(seconds: 4));
+    await _settle(tester);
+    expect(find.text('Darf ich Globex 5000 EUR erstatten?'), findsNothing);
+    expect(inboxOpen.value, 5);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a refused answer stays in place and says why', (tester) async {
+    final inst = _Instance(
+      waiting: [_question('t-1', _bea, 'Bea', 'Globex-Rechnung', 'Darf ich erstatten?', '2026-10-22T08:00:00Z')],
+    )..replyFails = (409, 'the agent is stopped (kill switch) and takes no messages until it is released');
+    await _space(tester, inst);
+    await tester.enterText(find.byKey(const ValueKey('question-reply:t-1')), 'Ja');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('question-send:t-1')));
+    await _settle(tester);
+    expect(inst.posts.single.$1, endsWith('/tasks/t-1/reply'));
+    expect(find.text('Darf ich erstatten?'), findsOneWidget, reason: 'not answered, the question stays');
+    expect(find.textContaining('kill switch'), findsOneWidget);
+    expect(inboxOpen.value, 1);
+
+    // A seat the route refuses is told in its own words.
+    inst.replyFails = (403, 'forbidden');
+    await tester.tap(find.byKey(const ValueKey('question-send:t-1')));
+    await _settle(tester);
+    expect(find.textContaining('Ihre Rolle kann diese Rückfrage nicht beantworten'), findsOneWidget);
+    expect(find.text('Darf ich erstatten?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a question's agent line opens the thread with its context", (tester) async {
+    final opened = <(String, String)>[];
+    await _space(
+      tester,
+      _Instance(
+        waiting: [_question('t-1', _cem, 'Cem', 'Globex-Rechnung', 'Darf ich erstatten?', '2026-10-22T08:00:00Z')],
+      ),
+      onOpen: (id, name) => opened.add((id, name)),
+    );
     await tester.tap(find.text('Cem'));
     await _settle(tester);
     expect(opened, [(_cem, 'Cem')]);
@@ -316,7 +411,7 @@ void main() {
     expect(find.text('Cem'), findsOneWidget);
     expect(find.text('Wartet auf Sie'), findsNothing, reason: 'the waiting items stand in the inbox');
     expect(find.text('zammad.reply'), findsNothing);
-    expect(find.textContaining('3 Punkte warten'), findsOneWidget, reason: 'the subtitle still says how many');
+    expect(find.textContaining('4 Punkte warten'), findsOneWidget, reason: 'the subtitle still says how many');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -334,7 +429,7 @@ void main() {
       expect([for (final s in capsule.spaces) s.label], ['Eingang', 'Team', 'Notizen']);
       expect(capsule.selected, 0);
       expect(capsule.badges.first, same(inboxOpen));
-      expect(inboxOpen.value, 5);
+      expect(inboxOpen.value, 6);
       expect(find.text('zammad.reply'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
@@ -359,15 +454,25 @@ void main() {
       expect(_top(tester, find.byTooltip('Team')), lessThan(_top(tester, find.byTooltip('Notizen'))));
       // The inbox is on screen, at full width, with the badge's count.
       expect(find.text('zammad.reply'), findsOneWidget);
-      expect(find.text('5'), findsWidgets);
+      expect(find.text('6'), findsWidgets);
       await tester.pumpWidget(const SizedBox());
     });
   });
 
-  test('entries are grouped by kind: approvals with the agents, the rest as open points', () {
+  test('entries are grouped by kind: questions first, approvals with the agents, the rest as open points', () {
     final page = InboxPage.fromJson({
-      'items': [_approval('ap-1', _bea, 'Bea', 'x', '2026-10-20T08:00:00Z'), _proposal()],
+      'items': [
+        _approval('ap-1', _bea, 'Bea', 'x', '2026-10-20T08:00:00Z'),
+        _question('t-1', _bea, 'Bea', 'Globex', 'Darf ich?', '2026-10-21T08:00:00Z'),
+        _proposal(),
+      ],
     });
-    expect([for (final e in page.items) groupOf(e)], [InboxGroup.agents, InboxGroup.improvements]);
+    expect(
+      [for (final e in page.items) groupOf(e)],
+      [InboxGroup.agents, InboxGroup.questions, InboxGroup.improvements],
+    );
+    final q = page.items[1].question!;
+    expect((q.taskId, q.taskTitle, q.text), ('t-1', 'Globex', 'Darf ich?'));
+    expect(InboxGroup.values.first, InboxGroup.questions);
   });
 }
