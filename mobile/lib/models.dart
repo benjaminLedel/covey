@@ -964,7 +964,8 @@ class ApplicationAccess {
   final String label;
   final List<String> scopes;
 
-  /// The server's word: `not needed`, `in place`, `missing`, `not enabled`.
+  /// The server's word: `not needed`, `in place`, `provisioned on hire`,
+  /// `missing`, `not enabled`.
   final String credentials;
 }
 

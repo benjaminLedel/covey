@@ -21,15 +21,21 @@ type AccessReadiness struct {
 	Enabled bool `json:"enabled"`
 	// Credentials is credentialState's word: "not needed", "in place" or
 	// "missing"; "not enabled" for a system the organisation has not
-	// switched on (or does not know).
+	// switched on (or does not know); "provisioned on hire" when the agent's
+	// own token is missing but automatic access provisioning (#791) will
+	// create it the moment the draft is hired.
 	Credentials string   `json:"credentials"`
 	Missing     []string `json:"missing_secrets,omitempty"`
 }
 
 // Ready says whether the access works as it stands.
 func (a AccessReadiness) Ready() bool {
-	return a.Credentials == "not needed" || a.Credentials == "in place"
+	return a.Credentials == "not needed" || a.Credentials == "in place" || a.Credentials == provisionedOnHire
 }
+
+// provisionedOnHire is the readiness word for a token covey creates when the
+// draft is hired.
+const provisionedOnHire = "provisioned on hire"
 
 // ApplicationReadiness reports, for every access a draft asks for, whether
 // it would work today. It is hiringTargets' answer narrowed to the draft's
@@ -62,6 +68,10 @@ func (o *Orchestrator) ApplicationReadiness(ctx context.Context, agent agents.Ag
 			plugins[p.Name] = plugin{label: p.Label, kind: p.Kind, enabled: p.Enabled}
 		}
 	}
+	provisioning, err := o.AccessProvisioningEnabled(ctx, agent.OrgID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]AccessReadiness, 0, len(accesses))
 	for _, a := range accesses {
 		r := AccessReadiness{System: a.System, Scopes: a.Scopes}
@@ -83,6 +93,9 @@ func (o *Orchestrator) ApplicationReadiness(ctx context.Context, agent agents.Ag
 			// A GitHub App mints the token; nothing has to be stored.
 			r.Credentials, r.Missing = "in place", nil
 		}
+		if r.Credentials == "missing" && provisioning {
+			r.Credentials, r.Missing = o.provisionedOnHire(ctx, agent.OrgID, a.System, r.Missing)
+		}
 		out = append(out, r)
 	}
 	return out, nil
@@ -99,4 +112,26 @@ func (o *Orchestrator) DraftedBy(ctx context.Context, draftID uuid.UUID) (agentI
 		WHERE kind='lifecycle' AND payload->>'status'='agent_drafted' AND payload->>'drafted_agent'=$1
 		ORDER BY id LIMIT 1`, draftID.String()).Scan(&agentID, &taskID)
 	return agentID, taskID, err == nil
+}
+
+// provisionedOnHire narrows a missing access to what provisioning cannot
+// supply. Hiring creates the agent's own <system>_token from the
+// organisation's provisioner token, so that name is not missing; anything
+// else (the system's URL, say) still is. A provisioner that is not set up, or
+// whose setup is broken, leaves the access missing as it was.
+func (o *Orchestrator) provisionedOnHire(ctx context.Context, orgID uuid.UUID, system string, missing []string) (string, []string) {
+	_, ok, err := o.provisionerFor(ctx, orgID, system, false)
+	if !ok || err != nil {
+		return "missing", missing
+	}
+	var rest []string
+	for _, m := range missing {
+		if m != system+tokenSuffix {
+			rest = append(rest, m)
+		}
+	}
+	if len(rest) > 0 {
+		return "missing", rest
+	}
+	return provisionedOnHire, nil
 }

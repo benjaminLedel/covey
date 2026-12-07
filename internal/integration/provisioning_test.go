@@ -318,3 +318,53 @@ func TestAccessProvisioningNeedsTheURL(t *testing.T) {
 		t.Fatal("nothing was asked of the target system")
 	}
 }
+
+// TestApplicationsHireWithProvisioning: a draft whose only missing secret is
+// the agent's own token, which provisioning creates on hire, is ready — in
+// GET /applications and in the batch hire, which then provisions it. Without
+// a provisioner token the same draft stays missing.
+func TestApplicationsHireWithProvisioning(t *testing.T) {
+	resetProvState()
+	s := newStack(t)
+	ctx := context.Background()
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	admin.expect(http.MethodPatch, "/api/v1/targets/provtest", map[string]any{"enabled": true}, http.StatusOK)
+	admin.expect(http.MethodPatch, "/api/v1/org/access-provisioning", map[string]any{"enabled": true}, http.StatusOK)
+	if err := s.secrets.Put(ctx, s.orgID, "provtest_url", "https://provtest.invalid"); err != nil {
+		t.Fatal(err)
+	}
+	a, err := s.registry.CreateDraft(ctx, s.orgID, "batch", "Batch", "mock", &s.adminID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.registry.SaveConfig(ctx, a.ID, map[string]string{
+		"SOUL.md": "# x\n\n## Role\nx.", "ACCESS.md": "- system: provtest scope: write",
+	}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	hireBatch := func() map[string]any {
+		t.Helper()
+		out := admin.expect(http.MethodPost, "/api/v1/applications/hire", map[string]any{"ids": []string{a.ID.String()}}, http.StatusOK)
+		return out["results"].([]any)[0].(map[string]any)
+	}
+
+	// No provisioner token yet: the agent's token is missing.
+	if r := hireBatch(); r["ok"] == true || !strings.Contains(fmt.Sprint(r["error"]), "provtest_token") {
+		t.Fatalf("without a provisioner the token is missing: %v", r)
+	}
+
+	if err := s.secrets.Put(ctx, s.orgID, "provtest_provisioner_token", "admin-secret-value"); err != nil {
+		t.Fatal(err)
+	}
+	list := admin.expectList(http.MethodGet, "/api/v1/applications", nil, http.StatusOK)
+	raw, _ := json.Marshal(list)
+	if !strings.Contains(string(raw), `"credentials":"provisioned on hire"`) || !strings.Contains(string(raw), `"ready":true`) {
+		t.Fatalf("the application is ready, its token provisioned on hire: %s", raw)
+	}
+	if r := hireBatch(); r["ok"] != true {
+		t.Fatalf("the batch hires it: %v", r)
+	}
+	if provMinted() != 1 {
+		t.Fatalf("hiring provisioned the token once, minted %d", provMinted())
+	}
+}
