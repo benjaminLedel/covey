@@ -86,7 +86,7 @@ access provisioning** (Administration). Store once, as organisation secrets:
 | Secret | Value |
 |---|---|
 | `gitlab_url` | `https://gitlab.example.com` |
-| `gitlab_provisioner_token` | a token with scope `api` of a user who is **Owner** of the group below — it creates and revokes the agents' tokens and never reaches an agent |
+| `gitlab_provisioner_token` | a **personal** access token with scope `api` of a user who is **Owner** of the group below — it creates and revokes the agents' tokens and never reaches an agent. A group or project access token does not work: GitLab does not let those create access tokens, whatever their role (403 "User does not have permission to create group access token"). |
 | `gitlab_provisioner_group` | the group the agents work in, as path (`acme/agents`) or id |
 
 When an agent whose ACCESS.md names `gitlab` is hired, covey creates a
