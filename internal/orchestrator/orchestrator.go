@@ -125,6 +125,11 @@ type Options struct {
 	// behind it, before the platform dissolves him. 0 → default. A knob for
 	// tests, not a control.
 	StaleAfter time.Duration
+	// StandstillAfter: how long a gated heartbeat may skip an unchanged work
+	// backlog before it wakes its agent once more anyway, with a note that the
+	// state has stood still (see standstillNote). 0 → default
+	// (defaultStandstillAfter); negative = never.
+	StandstillAfter time.Duration
 	// Notify records what a person should be told about (#169). nil = the
 	// platform keeps its news to itself, which is what every installation did
 	// before this existed and what a test stack does.
@@ -727,7 +732,7 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 	}
 	defer tx.Rollback(ctx)
 
-	rows, err := tx.Query(ctx, `SELECT h.agent_id, a.org_id, h.name, h.task_body, h.only_if, h.last_work_sig,
+	rows, err := tx.Query(ctx, `SELECT h.agent_id, a.org_id, h.name, h.task_body, h.only_if, h.last_work_sig, h.woken_at,
 			EXISTS (SELECT 1 FROM backlog_tasks t
 				WHERE t.agent_id=h.agent_id AND t.title=h.name
 				  AND (t.origin='heartbeat' OR t.origin LIKE 'continuation:%')
@@ -750,12 +755,13 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 		agentID, orgID     uuid.UUID
 		name, body, onlyIf string
 		lastSig            string
+		wokenAt            *time.Time
 		pending            bool
 	}
 	var dues []due
 	for rows.Next() {
 		var d due
-		if err := rows.Scan(&d.agentID, &d.orgID, &d.name, &d.body, &d.onlyIf, &d.lastSig, &d.pending); err != nil {
+		if err := rows.Scan(&d.agentID, &d.orgID, &d.name, &d.body, &d.onlyIf, &d.lastSig, &d.wokenAt, &d.pending); err != nil {
 			rows.Close()
 			o.Log.Warn("heartbeat scan", "err", err)
 			return
@@ -803,9 +809,20 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 			// that way deliberately. Only a CHANGE wakes it again — otherwise it
 			// would have to comment just to switch off its own alarm clock.
 			if sig != "" && sig == d.lastSig {
-				o.Log.Info("heartbeat skipped: work backlog unchanged",
-					"agent", d.agentID, "name", d.name, "system", d.onlyIf)
-				continue
+				if !o.standstillDue(d.wokenAt) {
+					if d.wokenAt == nil {
+						o.markWoken(ctx, d.agentID, d.name)
+					}
+					o.Log.Info("heartbeat skipped: work backlog unchanged",
+						"agent", d.agentID, "name", d.name, "system", d.onlyIf)
+					continue
+				}
+				// The same backlog for longer than StandstillAfter: whoever was
+				// to move it has not. Wake the agent once more and say so,
+				// instead of letting the work lie until a person notices.
+				o.Log.Info("heartbeat fired: work backlog unchanged for too long",
+					"agent", d.agentID, "name", d.name, "system", d.onlyIf, "since", d.wokenAt)
+				d.body += standstillNote
 			}
 			// The state it fires on, and what was handled before: the refresh
 			// after the run advances item by item from these two (#764).
@@ -813,7 +830,48 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 		}
 		if _, err := o.Backlog.Create(ctx, d.orgID, d.agentID, d.name, d.body, "heartbeat", 0); err != nil {
 			o.Log.Warn("create heartbeat task", "agent", d.agentID, "name", d.name, "err", err)
+			continue
 		}
+		o.markWoken(ctx, d.agentID, d.name)
+	}
+}
+
+// defaultStandstillAfter is how long an unchanged work backlog may keep a
+// gated heartbeat asleep. A day: long enough that a colleague or a person had
+// a fair chance to answer, short enough that a stuck handoff costs a day and
+// not a week.
+const defaultStandstillAfter = 24 * time.Hour
+
+// standstillNote is appended to the task of a heartbeat that fires only
+// because its backlog has not changed for StandstillAfter.
+const standstillNote = "\n\n---\nHinweis der Plattform: Dein Arbeitsstand hat sich seit über einem Tag nicht verändert. " +
+	"Prüfe, woran es hängt (wartest du auf jemanden, wartet jemand auf dich, ist ein Merge Request im Konflikt oder ohne Pipeline?), " +
+	"und bring es selbst voran. Kannst du es nicht lösen, übergib es ausdrücklich an den, der es lösen kann (zuweisen und kommentieren), " +
+	"statt weiter zu warten."
+
+// standstillDue reports whether a gated heartbeat that would skip an unchanged
+// backlog has slept long enough to be woken anyway. An unknown wake time
+// starts the clock instead of firing: after the upgrade every heartbeat would
+// otherwise fire at once.
+func (o *Orchestrator) standstillDue(wokenAt *time.Time) bool {
+	after := o.StandstillAfter
+	if after == 0 {
+		after = defaultStandstillAfter
+	}
+	if after < 0 || wokenAt == nil {
+		return false
+	}
+	return time.Since(*wokenAt) >= after
+}
+
+// markWoken records that a heartbeat woke its agent now (or starts the
+// standstill clock). Best effort: if it fails, the standstill wake comes at
+// most one tick early or late.
+func (o *Orchestrator) markWoken(ctx context.Context, agentID uuid.UUID, name string) {
+	if _, err := o.Pool.Exec(ctx,
+		"UPDATE agent_heartbeats SET woken_at=now() WHERE agent_id=$1 AND name=$2",
+		agentID, name); err != nil {
+		o.Log.Warn("record heartbeat wake", "agent", agentID, "name", name, "err", err)
 	}
 }
 
