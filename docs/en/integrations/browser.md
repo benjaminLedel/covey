@@ -35,13 +35,23 @@ opaque). The **egress allowlist** is the hard, load-bearing limit here.
 |---|---|---|
 | `navigate` | `url` | Load a page, returns the title + final URL (http/https only) |
 | `content` | `selector` (optional) | Deliver the visible text (the whole page or by CSS selector, up to 20k characters) |
-| `screenshot` | `to` (optional), `full` (optional) | Write a PNG into the sandbox (default `browser/shot-N.png`); `full=true` = the whole scrollable page |
+| `screenshot` | `to`, `full`, `hires`, `highlight` (all optional) | Write a PNG into the sandbox (default `browser/shot-N.png`); `full=true` = the whole scrollable page. In CSS pixels by default (a phone is 390 px wide, not 1170); `hires=true` keeps the device pixels. The result names the image size, the window size and the emulation, and `zoomed_out` when a mobile page is wider than the screen |
 | `click` | `selector` | Click an element |
 | `type` | `selector`, `text` | Type text into a field |
+| `scroll` | `by`, `edge`, `selector` (all optional) | Scroll the page (by a distance, to `top`/`bottom`, or most of a screen), bring an element into view, or scroll inside an element with `selector` + `by` |
+| `press` | `key`, `selector` (optional) | Press a key such as `Enter`, `Escape`, `ArrowDown` or `Shift+Tab`, on the focused element or on `selector` |
+| `hover` | `selector` | Move the mouse onto an element — menus and tooltips that only open on hover |
+| `select` | `selector`, `option` | Choose in a native `<select>` by value or visible label |
+| `viewport` | `preset` or `width`, `height`, `mobile`, `scale` | Change the window size for the session. Presets: `phone-small`, `phone`, `phone-landscape`, `tablet`, `tablet-landscape`, `laptop`, `desktop`, `wide`, `ultrawide`; phones and tablets run as real mobile devices (touch, a mobile user agent, `<meta name="viewport">` honoured) |
+| `emulate` | `color_scheme`, `reduced_motion`, `contrast`, `vision`, `locale`, `timezone`, `reset` | Change what the page is told about its user for the session; a field left out stays, `""` turns it off, `reset=true` clears all |
+| `console` | — | List the console errors and warnings, uncaught exceptions, failed requests and HTTP ≥ 400 responses since the last call |
 
-The browser session **persists across several actions** (cookies/login are
-preserved) and is ended when the sandbox falls asleep. The agent then reads
-screenshots as images — that is how it "sees" the page.
+The browser session **persists across several actions** (cookies/login, window
+size and emulation are preserved) and is ended when the sandbox falls asleep.
+The agent then reads screenshots as images — that is how it "sees" the page.
+`navigate`, `click`, `press` and `select` add `new_problems` to their result
+when the page reported errors while they ran, so the agent does not have to
+ask `console` after every step.
 
 ## 3. Setup
 
@@ -50,6 +60,8 @@ screenshots as images — that is how it "sees" the page.
    ```
    - system: browser scope: navigate,content,screenshot,click,type
    ```
+   Grant only what the agent needs. A QA agent that tests across devices also
+   gets `viewport,scroll,press,hover,select,emulate,console`.
 3. **Egress:** add every host the agent should call to the org's egress
    allowlist. Without approval no page loads — a failed navigation is almost
    always a missing egress rule.
@@ -66,8 +78,9 @@ screenshots as images — that is how it "sees" the page.
   browser profile.
 - **Egress is the hard limit:** the browser is the most powerful egress tool
   there is; the sandbox's network barrier gates every request.
-- **Guard rails per action:** the subjects `browser:navigate`, `browser:click`,
-  `browser:type`, `browser:content`, `browser:screenshot` — e.g. make
+- **Guard rails per action:** one subject per action — `browser:navigate`,
+  `browser:click`, `browser:type`, `browser:content`, `browser:screenshot`,
+  `browser:emulate` and so on — e.g. make
   `browser:type` subject to approval while `browser:navigate`/`content` stay
   free.
 - **No local file access:** `navigate` only allows `http`/`https` —
