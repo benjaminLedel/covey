@@ -423,6 +423,22 @@ deploy:
         # tar and weighs two megabytes.
         #
         # --user 0:0 carries weight: the block directory belongs to root and is 700.
+        # The archive must fit beside everything else on the disk. On
+        # app.covey.work the block store grew to 41 GB; the archive filled the
+        # disk while it was written, and for those minutes Postgres could not
+        # extend a single file ("No space left on device") — agents' runs and
+        # config saves failed, all for a backup that was then thrown away
+        # (pipeline 3260). Hence: older block archives go BEFORE the new one is
+        # written (only the newest is kept, see below), and the backup is
+        # skipped when the free space would not hold the uncompressed store
+        # plus a reserve for the running instance.
+        ls -1t "$backups"/blocks-*.tar.gz 2>/dev/null | xargs -r rm -f
+        need_kb=$(docker run --rm --user 0:0 -v "$blocks:/blocks:ro" busybox:1.36 du -sk /blocks | cut -f1)
+        free_kb=$(df -Pk "$backups" | awk 'NR==2 {print $4}')
+        reserve_kb=$((20 * 1024 * 1024))
+        if [ -z "$need_kb" ] || [ -z "$free_kb" ] || [ $((need_kb + reserve_kb)) -gt "$free_kb" ]; then
+          echo "WARNUNG: Blocksicherung übersprungen — frei $((free_kb / 1024 / 1024)) GB, nötig $(( (${need_kb:-0} + reserve_kb) / 1024 / 1024)) GB (Blockspeicher plus 20 GB Reserve). Deploy läuft weiter."
+        else
         echo "Sichere Blockspeicher nach $backups/blocks-$stamp.tar.gz"
         docker run --rm --user 0:0 --entrypoint tar \
           -v "$blocks:/blocks:ro" busybox:1.36 \
@@ -437,11 +453,12 @@ deploy:
         else
           echo "Blocksicherung: $(du -h "$backups/blocks-$stamp.tar.gz" | cut -f1)"
         fi
+        fi
       fi
-      # Three copies per kind. More would be a retention nobody chose, on a
-      # disk that also carries the sandbox images.
+      # Three database dumps, one block archive: the block store is the size
+      # of every agent's files and a second copy of it is what fills the disk.
       ls -1t "$backups"/db-*.sql.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
-      ls -1t "$backups"/blocks-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+      ls -1t "$backups"/blocks-*.tar.gz 2>/dev/null | tail -n +2 | xargs -r rm -f
       df -h "$backups" | tail -1
       set -e
     # COVEY_IMAGE comes from the shell environment (overwrites .env interpolation),
