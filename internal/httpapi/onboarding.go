@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // Onboarding: the first steps towards the first working agent — not a clicked
@@ -106,30 +108,30 @@ func (s *Server) refreshDataPlane(ctx context.Context) {
 	s.dataPlane.mu.Unlock()
 }
 
-// runtimeCredentialKeys are the secret names the Claude Code runtime starts
-// with. Without one of them every task fails — which is why this is the first
-// step and not creating an agent.
-var runtimeCredentialKeys = []string{"anthropic_api_key", "claude_code_oauth_token"}
-
-// The single query deliberately bypasses the store boundary: it asks five
-// domains at once (secrets, agents, config, backlog, recording) and cares
-// about none of them in substance — only whether anything exists at all. Split
-// across five store calls it would be five round trips to the database for a
-// view that runs along with every load of the agent overview; parked inside
-// one store it would not belong there. This is the job of a BFF: build one
-// view out of many sources.
+// The single query deliberately bypasses the store boundary: it asks four
+// domains at once (agents, config, backlog, recording) and cares about none of
+// them in substance — only whether anything exists at all. Split across four
+// store calls it would be four round trips to the database for a view that
+// runs along with every load of the agent overview; parked inside one store it
+// would not belong there. This is the job of a BFF: build one view out of many
+// sources.
 func (s *Server) handleOnboarding(w http.ResponseWriter, r *http.Request) {
 	p := principalFrom(r)
+	ctx := r.Context()
 
-	var cred, agent, config, task, run bool
-	err := s.Pool.QueryRow(r.Context(), `SELECT
-		EXISTS (SELECT 1 FROM secrets WHERE org_id=$1 AND key = ANY($2)),
+	var agent, config, task, run bool
+	err := s.Pool.QueryRow(ctx, `SELECT
 		EXISTS (SELECT 1 FROM agents WHERE org_id=$1),
 		EXISTS (SELECT 1 FROM agent_config_versions v JOIN agents a ON a.id = v.agent_id
 		        WHERE a.org_id=$1 AND coalesce(v.files->>'SOUL.md', '') <> ''),
 		EXISTS (SELECT 1 FROM backlog_tasks WHERE org_id=$1),
 		EXISTS (SELECT 1 FROM recording_events WHERE org_id=$1)`,
-		p.OrgID, runtimeCredentialKeys).Scan(&cred, &agent, &config, &task, &run)
+		p.OrgID).Scan(&agent, &config, &task, &run)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	cred, err := s.hasRuntimeCredential(ctx, p.OrgID)
 	if err != nil {
 		mapErr(w, err)
 		return
@@ -154,4 +156,31 @@ func (s *Server) handleOnboarding(w http.ResponseWriter, r *http.Request) {
 		state.DataPlane = &dataPlaneState{Ready: len(problems) == 0, Problems: problems}
 	}
 	writeJSON(w, http.StatusOK, state)
+}
+
+// hasRuntimeCredential asks the same question setup's "engine" card answers
+// (handleSetupState's EngineDone, internal/httpapi/setup.go): does this
+// organisation have a credential attached to ANY of its runtimes — whichever
+// engine that is?
+//
+// A fixed list of secret keys only ever matched the engines covey ships with.
+// An org running a plugin engine (spec/22) or one of the other built-in
+// engines (educa-ai, codex, sevencode, …) deposits a credential under that
+// engine's own key, EnsureDefault attaches it to a runtime seat, and this step
+// must recognise that exactly as setup's own card does — one definition of
+// "a credential exists", not two that can disagree.
+func (s *Server) hasRuntimeCredential(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	if s.Runtimes == nil {
+		return false, nil
+	}
+	list, err := s.Runtimes.List(ctx, orgID)
+	if err != nil {
+		return false, err
+	}
+	for _, rt := range list {
+		if len(rt.Credentials) > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
