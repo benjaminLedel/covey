@@ -229,6 +229,13 @@ func runRun(ctx context.Context, args []string, log *slog.Logger) error {
 	if err := runner.CheckMemoryLimit(memory); err != nil {
 		return err
 	}
+	// The CPU limits likewise (#814): a ceiling in cores and a weight against
+	// the host's other work, both read here and nowhere else.
+	cpus := strings.TrimSpace(os.Getenv("COVEY_SANDBOX_CPUS"))
+	cpuShares := strings.TrimSpace(os.Getenv("COVEY_SANDBOX_CPU_SHARES"))
+	if err := runner.CheckCPULimits(cpus, cpuShares, runtime.NumCPU()); err != nil {
+		return err
+	}
 
 	me, err := whoami(ctx, cfg.URL, cfg.Token)
 	if err != nil {
@@ -236,10 +243,12 @@ func runRun(ctx context.Context, args []string, log *slog.Logger) error {
 	}
 
 	docker := &runner.Docker{
-		RunnerID: me.RunnerID,
-		Image:    firstOr(cfg.Images, "covey-sandbox:latest"),
-		DataDir:  cfg.WorkDir,
-		Memory:   memory,
+		RunnerID:  me.RunnerID,
+		Image:     firstOr(cfg.Images, "covey-sandbox:latest"),
+		DataDir:   cfg.WorkDir,
+		Memory:    memory,
+		CPUs:      cpus,
+		CPUShares: cpuShares,
 		// The runner reads its catalogue from its own environment, not from a
 		// registration message: what a host installs is the host operator's
 		// decision, and the control plane does not push binaries at runners it

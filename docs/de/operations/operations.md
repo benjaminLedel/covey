@@ -101,6 +101,8 @@ Eine Sandbox startet ohne jede Capability, mit `no-new-privileges` (ein setuid-P
 
 Eine Speichergrenze je Sandbox ist ab Werk aus. `COVEY_SANDBOX_MEMORY` setzt eine in Dockers Schreibweise (`4g`, `512m`); ein entfernter Runner liest die Variable auf seinem eigenen Host.
 
+Auch die CPU ist ab Werk frei, mit zwei Einstellungen für zwei Fragen. `COVEY_SANDBOX_CPUS` ist eine Obergrenze in Kernen Rechenzeit (`2`, `1.5`, Dockers `--cpus`), verteilt über alle Kerne und nie mehr. `COVEY_SANDBOX_CPU_SHARES` ist ein Gewicht gegenüber allem anderen auf dem Host (Dockers `--cpu-shares`; Standard 1024, weniger gibt nach). Solange CPU frei ist, ändert es nichts; es greift erst, wenn sie knapp wird. Auf einem Host mit weiteren Diensten heißt das Paar: Eine Sandbox darf bis zu zwei Kerne nutzen und tritt als Erste zurück. Ein Wert in falscher Form oder eine Obergrenze über der Kernzahl des Hosts beendet den Prozess beim Start. Wie die Speichergrenze gelten beide für die Sandbox, nicht für die Dienste daneben.
+
 ## Sicherungen
 
 Zwei Dinge: die Postgres-Datenbank und der `COVEY_MASTER_KEY`. Ohne den Schlüssel ist ein Datenbank-Backup zwar vollständig, aber jedes Secret darin unlesbar. Die Homes der Agenten (`COVEY_DATA_DIR`) sind nützlich, aber wiederherstellbar — sie enthalten Arbeitsstände, keinen unersetzlichen Zustand.

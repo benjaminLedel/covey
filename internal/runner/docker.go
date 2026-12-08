@@ -57,6 +57,14 @@ type Docker struct {
 	// decides it, on the control plane for the built-in runner and on the
 	// runner's own host for a remote one — what fits depends on the machine.
 	Memory string
+	// CPUs is the sandbox's CPU ceiling in cores' worth of time ("2", "1.5"),
+	// spread over every core; empty = no ceiling (COVEY_SANDBOX_CPUS).
+	// CPUShares is its weight against the host's other processes when the CPU
+	// is contended (docker's default is 1024, lower yields); empty = docker's
+	// default (COVEY_SANDBOX_CPU_SHARES). Both belong to the host's operator
+	// for the same reason Memory does (#814).
+	CPUs      string
+	CPUShares string
 	// EgressProxyURL routes the container's outbound HTTP(S) traffic through the
 	// covey egress allowlist proxy (empty = no proxy). The value is the
 	// container-side URL (usually http://host.docker.internal:<port>).
@@ -129,7 +137,7 @@ const sandboxPidsLimit = 4096
 // non-root `agent` and needs none of it — chromium runs with --no-sandbox,
 // mariadbd as the agent, nothing in the images calls sudo. no-new-privileges
 // closes the other door: a setuid binary in the image no longer raises the
-// agent to root. The process limit is fixed; the memory limit is the
+// agent to root. The process limit is fixed; the memory and CPU limits are the
 // operator's, because what fits depends on the machine.
 func (p *Docker) confinement() []string {
 	args := []string{
@@ -140,7 +148,46 @@ func (p *Docker) confinement() []string {
 	if m := strings.TrimSpace(p.Memory); m != "" {
 		args = append(args, "--memory="+m)
 	}
+	if c := strings.TrimSpace(p.CPUs); c != "" {
+		args = append(args, "--cpus="+c)
+	}
+	if s := strings.TrimSpace(p.CPUShares); s != "" {
+		args = append(args, "--cpu-shares="+s)
+	}
 	return args
+}
+
+// cpuShares bounds are the kernel's: cgroup v1 takes 2 to 262144, and docker
+// maps the same range onto cgroup v2's weight.
+const (
+	minCPUShares = 2
+	maxCPUShares = 262144
+)
+
+// CheckCPULimits validates COVEY_SANDBOX_CPUS and COVEY_SANDBOX_CPU_SHARES at
+// startup, for the reason CheckMemoryLimit exists: a typo stops the process
+// with a sentence instead of failing every wake with docker's. hostCPUs is the
+// number of cores docker can hand out here; a ceiling above it is refused,
+// because docker refuses it at every `run` ("range of CPUs is from 0.01 to N").
+// Empty values mean no limit and always pass.
+func CheckCPULimits(cpus, shares string, hostCPUs int) error {
+	if c := strings.TrimSpace(cpus); c != "" {
+		n, err := strconv.ParseFloat(c, 64)
+		if err != nil || n < 0.01 {
+			return fmt.Errorf("COVEY_SANDBOX_CPUS: %q is not a number of cores (e.g. 2, 1.5)", cpus)
+		}
+		if hostCPUs > 0 && n > float64(hostCPUs) {
+			return fmt.Errorf("COVEY_SANDBOX_CPUS: %s is more than the %d cores of this host", c, hostCPUs)
+		}
+	}
+	if s := strings.TrimSpace(shares); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < minCPUShares || n > maxCPUShares {
+			return fmt.Errorf("COVEY_SANDBOX_CPU_SHARES: %q is not a weight from %d to %d (docker's default is 1024)",
+				shares, minCPUShares, maxCPUShares)
+		}
+	}
+	return nil
 }
 
 // memorySize is the notation docker's CLI accepts for --memory (go-units
