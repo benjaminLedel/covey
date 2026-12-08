@@ -8,7 +8,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:85ad418110542809f63cefa9c3e1daf6a8a27257f61bebf2db9c1689464522dd",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:9982519410bf81a5ea0a35ff6e1d1256c99933a8a24c3981bc2291721a13ffb2",
           "tag": "base-latest",
           "platforms": [
             "linux/amd64",
@@ -1148,7 +1148,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:4f4828d5ef9bf9080f0a62a8c13190f401c5ac658b7ee15c2a16a2d590dcc5bb",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:12431262d5934ec69666edb506615f80227174c26814dcfc071e5b463d791cbd",
           "tag": "dev-full-latest",
           "platforms": [
             "linux/amd64",
@@ -1329,5 +1329,5 @@
       ]
     }
   ],
-  "generated_at": "2026-12-08T11:30:20Z"
+  "generated_at": "2026-12-08T11:32:27Z"
 }
