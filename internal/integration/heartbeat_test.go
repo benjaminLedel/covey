@@ -496,3 +496,88 @@ func TestHeartbeatWindow(t *testing.T) {
 		t.Fatalf("in_window wrong: %+v", got)
 	}
 }
+
+// TestHeartbeatStandstillWake covers the standstill wake: a gated heartbeat
+// skips an unchanged work backlog, but not forever. Once the backlog has stood
+// still for StandstillAfter (default a day) since the agent was last woken, the
+// heartbeat fires once more, with a note saying why; before that it keeps
+// sleeping, and an unknown wake time starts the clock instead of firing.
+func TestHeartbeatStandstillWake(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+
+	agent, err := s.registry.Create(ctx, s.orgID, "puls-still", "Puls Stillstand", "mock", &s.adminID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{
+		"SOUL.md":   "# Puls Stillstand",
+		"ACCESS.md": "- system: heartbeatsigtest scope: write,read",
+		"HEARTBEAT.md": "- alle: 1s nur-wenn: heartbeatsigtest titel: Posteingang " +
+			"aufgabe: Sieh nach. [mock:result nichts zu tun]",
+	}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO target_plugins (org_id, name, kind, enabled)
+		VALUES ($1,'heartbeatsigtest','builtin',TRUE) ON CONFLICT DO NOTHING`, s.orgID); err != nil {
+		t.Fatal(err)
+	}
+	const sig = "mra15!2@77"
+	heartbeatSignatureState.Lock()
+	heartbeatSignatureState.sig = sig
+	heartbeatSignatureState.Unlock()
+
+	tasks := func() int {
+		ts, _ := s.backlog.ListByAgent(ctx, agent.ID, true)
+		n := 0
+		for _, task := range ts {
+			if task.Title == "Posteingang" {
+				n++
+			}
+		}
+		return n
+	}
+
+	// The backlog is already known and the wake time unknown: the tick starts
+	// the clock and does not fire.
+	if _, err := s.pool.Exec(ctx,
+		"UPDATE agent_heartbeats SET last_work_sig=$2, woken_at=NULL WHERE agent_id=$1",
+		agent.ID, sig); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "clock started", 15*time.Second, func() bool {
+		var set bool
+		s.pool.QueryRow(ctx, "SELECT woken_at IS NOT NULL FROM agent_heartbeats WHERE agent_id=$1", agent.ID).Scan(&set)
+		return set
+	})
+	time.Sleep(3 * time.Second)
+	if n := tasks(); n != 0 {
+		t.Fatalf("an unchanged backlog inside the standstill window must not fire, %d tasks", n)
+	}
+
+	// Asleep for longer than a day on the same backlog: one wake, with the note.
+	if _, err := s.pool.Exec(ctx,
+		"UPDATE agent_heartbeats SET woken_at=now() - interval '25 hours' WHERE agent_id=$1",
+		agent.ID); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "standstill wake", 15*time.Second, func() bool { return tasks() > 0 })
+	ts, _ := s.backlog.ListByAgent(ctx, agent.ID, true)
+	var body string
+	for _, task := range ts {
+		if task.Title == "Posteingang" {
+			body = task.Body
+		}
+	}
+	if !strings.Contains(body, "Hinweis der Plattform") {
+		t.Fatalf("the standstill wake must say why it fired: %q", body)
+	}
+	// The wake restarts the standstill clock (recorded right after the task).
+	waitFor(t, "standstill clock restarted", 10*time.Second, func() bool {
+		var recent bool
+		s.pool.QueryRow(ctx,
+			"SELECT woken_at > now() - interval '1 hour' FROM agent_heartbeats WHERE agent_id=$1",
+			agent.ID).Scan(&recent)
+		return recent
+	})
+}

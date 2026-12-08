@@ -140,9 +140,19 @@ of the two heartbeats fires **only for its own work**:
   project, per heartbeat.
 - `nur-wenn: gitlab:mr` → only when one of the open merge requests opened by the
   bot itself has **unanswered review feedback** (the last non-system comment in
-  the thread is not from the bot).
+  the thread is not from the bot), or is **in conflict** with its target branch
+  — then even before anyone has commented, since nobody else will rebase it.
 - `nur-wenn: gitlab:review` → only when an MR in which the bot is entered as a
   **reviewer** is waiting for its review.
+- `nur-wenn: gitlab:mrs:assigned` → only when an MR **assigned** to the bot (and
+  not opened by it) is waiting for it: a colleague's handoff such as "please
+  check and merge". Needs a GitLab identity per agent, like `gitlab:review`.
+- `nur-wenn: gitlab:inbox` → `gitlab:issues:assigned` and `gitlab:mrs:assigned`
+  together: everything handed to the bot, for a single inbox heartbeat.
+
+A gated heartbeat that keeps seeing the same backlog is woken once more after a
+day of standstill, with a note to move the work or hand it over
+(`spec/03-lifecycle-scheduling.md`, "Standstill wake").
 
 Without a sub-scope (`nur-wenn: gitlab`) a heartbeat checks **both together** —
 but then two such heartbeats would each fire for the other's work as well (the

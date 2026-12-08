@@ -22,7 +22,7 @@ require (
 )
 
 require (
-	github.com/benjaminLedel/covey-plugin-pack v0.41.0
+	github.com/benjaminLedel/covey-plugin-pack v0.42.0
 	github.com/benjaminLedel/covey-plugin-sdk v0.9.0
 	github.com/chromedp/cdproto v0.160.1 // indirect
 	github.com/chromedp/chromedp v0.24.0
