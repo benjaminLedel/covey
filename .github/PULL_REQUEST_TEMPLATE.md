@@ -21,7 +21,7 @@ Closes #
 
 - [ ] `make test` passes.
 - [ ] `make test-integration` passes, or does not apply. (It skips silently when the dev database on port 5433 is not up — check that it really ran.)
-- [ ] New user-facing strings are in **both** `web/src/locales/de.json` and `en.json`.
+- [ ] New user-facing strings are in **all ten** `web/src/locales/*.json` catalogues (de, en, es, fr, it, nl, pl, pt, ja, zh).
 - [ ] Database changes are a **new** migration pair; no existing migration was edited.
 - [ ] `README.md` and `README.de.md` were changed together, or neither.
 - [ ] Behaviour changes are reflected in `spec/`, docs changes in `docs/` — both in English.
