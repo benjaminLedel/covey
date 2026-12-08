@@ -214,11 +214,18 @@ func (o *Orchestrator) probeStored(ctx context.Context, inspector target.Credent
 	if err != nil {
 		return target.CredentialInfo{}, err
 	}
+	var info target.CredentialInfo
 	if inspector != nil {
-		return inspector.Inspect(ctx, cred)
+		info, err = inspector.Inspect(ctx, cred)
+	} else {
+		info.Identity, err = prober.Probe(ctx, cred)
 	}
-	identity, err := prober.Probe(ctx, cred)
-	return target.CredentialInfo{Identity: identity}, err
+	if err == nil {
+		// The same rule as the setup page's test: an answer as nobody is not
+		// a working credential.
+		err = daemon.CheckProbeIdentity(info.Identity)
+	}
+	return info, err
 }
 
 // rotateStored mints the successor and puts it in the old one's place. The
