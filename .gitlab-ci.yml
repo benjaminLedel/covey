@@ -405,7 +405,16 @@ deploy:
         echo "Kein laufender db-Container — erster Deploy, nichts zu sichern."
       fi
       blocks="${COVEY_DATA_DIR:-/opt/covey/data}/blocks"
-      if [ -d "$blocks" ]; then
+      # The block store is NOT archived by default any more. Migrations never
+      # touch it, so the database dump is what a deploy needs to roll back. On
+      # app.covey.work the 41 GB archive filled the disk twice even with the
+      # free-space check below (pipelines 3260 and the deploy of a2e661a4):
+      # something else on the disk grows while it is written, and for those
+      # minutes Postgres cannot extend a file. Back the block store up off the
+      # host instead; set COVEY_BACKUP_BLOCKS=1 to archive it here anyway.
+      if [ "${COVEY_BACKUP_BLOCKS:-0}" != "1" ]; then
+        echo "Blocksicherung übersprungen (COVEY_BACKUP_BLOCKS ist nicht 1)."
+      elif [ -d "$blocks" ]; then
         # The block store belongs to root and is mode 700; this job runs as the
         # shell runner's own user and cannot read a single file in it. Tarring
         # from here produced a 45-byte archive with no entries — one that
