@@ -438,6 +438,8 @@
     "hireSelectedResult": "已录用 {{ok}} 个，未录用 {{failed}} 个",
     "selectApplication": "选择 {{name}}",
     "selectCancel": "取消",
+    "selectAllApplications": "全选",
+    "deselectAllApplications": "取消全选",
     "notReady": "未就绪：{{why}}"
   },
   "agent": {

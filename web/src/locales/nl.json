@@ -438,6 +438,8 @@
     "hireSelectedResult": "{{ok}} aangenomen, {{failed}} niet aangenomen",
     "selectApplication": "{{name}} selecteren",
     "selectCancel": "Annuleren",
+    "selectAllApplications": "Alles selecteren",
+    "deselectAllApplications": "Alles deselecteren",
     "notReady": "niet klaar: {{why}}"
   },
   "agent": {

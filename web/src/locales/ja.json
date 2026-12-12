@@ -438,6 +438,8 @@
     "hireSelectedResult": "{{ok}} 件採用、{{failed}} 件未採用",
     "selectApplication": "{{name}} を選択",
     "selectCancel": "キャンセル",
+    "selectAllApplications": "すべて選択",
+    "deselectAllApplications": "すべて選択解除",
     "notReady": "準備未完了: {{why}}"
   },
   "agent": {
