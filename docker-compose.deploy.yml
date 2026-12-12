@@ -32,6 +32,11 @@ x-covey-base: &covey-base
     COVEY_MASTER_KEY: ${COVEY_MASTER_KEY:?in .env setzen — 64 Hex-Zeichen, openssl rand -hex 32}
     COVEY_PUBLIC_URL: ${COVEY_PUBLIC_URL:-http://localhost:8494}
     COVEY_LISTEN_ADDR: ":8494"
+    # Who a request comes from behind the reverse proxy (deployment.md). Not
+    # passed through before, so a value set in the .env never arrived: every
+    # login counted against the proxy's address, and five wrong passwords
+    # anywhere locked everybody out for 15 minutes. Empty = trust nobody.
+    COVEY_TRUSTED_PROXIES: ${COVEY_TRUSTED_PROXIES:-}
     COVEY_DATA_DIR: ${COVEY_DATA_DIR:-/opt/covey/data}
     COVEY_ADMIN_EMAIL: ${COVEY_ADMIN_EMAIL:-admin@covey.local}
     COVEY_ADMIN_PASSWORD: ${COVEY_ADMIN_PASSWORD:?in .env setzen}
