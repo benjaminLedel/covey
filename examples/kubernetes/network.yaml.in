@@ -1,0 +1,86 @@
+# The resolver accepts only the runner Service and the service subdomains.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: covey-dns, namespace: covey}
+data:
+  Corefile: |
+    covey-runner.covey.svc.cluster.local:1053 covey-sandboxes.svc.cluster.local:1053 {
+      errors
+      forward . /etc/resolv.conf
+    }
+    .:1053 {
+      template ANY ANY {
+        rcode REFUSED
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: covey-dns, namespace: covey}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: covey-dns}}
+  template:
+    metadata: {labels: {app: covey-dns}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: dns
+        image: "${DNS_IMAGE}"
+        args: ["-conf", "/etc/coredns/Corefile"]
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+        volumeMounts:
+        - {name: config, mountPath: /etc/coredns, readOnly: true}
+      volumes:
+      - name: config
+        configMap: {name: covey-dns}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: covey-dns, namespace: covey}
+spec:
+  selector: {app: covey-dns}
+  ports:
+  - {name: dns, port: 53, targetPort: 1053, protocol: UDP}
+  - {name: dns-tcp, port: 53, targetPort: 1053, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: agent-egress, namespace: covey-sandboxes}
+spec:
+  podSelector:
+    matchLabels: {covey.work/role: agent}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: covey}}
+      podSelector: {matchLabels: {app: covey-dns}}
+    ports:
+    - {protocol: UDP, port: 1053}
+    - {protocol: TCP, port: 1053}
+  - to:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: covey}}
+      podSelector: {matchLabels: {app: covey-runner}}
+    ports: [{protocol: TCP, port: 8495}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: runner-ingress, namespace: covey}
+spec:
+  podSelector: {matchLabels: {app: covey-runner}}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: covey-sandboxes}}
+      podSelector: {matchLabels: {covey.work/role: agent}}
+    ports: [{protocol: TCP, port: 8495}]

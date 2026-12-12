@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: covey
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: covey-runner, namespace: covey}
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+handler: runsc
+scheduling:
+  nodeSelector:
+    covey.work/runtime: gvisor
+  tolerations:
+    - key: covey.work/runtime
+      operator: Equal
+      value: gvisor
+      effect: NoSchedule
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: covey-sandboxes
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-by-default
+  namespace: covey-sandboxes
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sandbox-runner
+  namespace: covey-sandboxes
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [get, create]
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    verbs: [get, create]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [create]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sandbox-runner
+  namespace: covey-sandboxes
+subjects:
+  - kind: ServiceAccount
+    name: covey-runner
+    namespace: covey
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sandbox-runner
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: sandbox-budget, namespace: covey-sandboxes}
+spec:
+  hard:
+    pods: "20"
+    persistentvolumeclaims: "10"
+    requests.storage: 320Gi
+    requests.cpu: "8"
+    requests.memory: 20Gi
+    services: "10"
+    services.nodeports: "0"
+    services.loadbalancers: "0"

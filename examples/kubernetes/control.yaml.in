@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: covey-env, namespace: covey}
+data:
+  COVEY_PUBLIC_URL: "https://${CONTROL_HOST}"
+  COVEY_LISTEN_ADDR: ":8494"
+  COVEY_BUILTIN_RUNNER: "off"
+  COVEY_DATA_DIR: /data
+  COVEY_HOME_STORE: "true"
+  COVEY_BLOB_STORE: builtin
+  COVEY_COOKIE_SECURE: "true"
+  COVEY_SANDBOX_IMAGE_BASE: "${SANDBOX_IMAGE}"
+  COVEY_SANDBOX_START_TIMEOUT: 30m
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: covey
+  name: covey-data
+spec:
+  storageClassName: ${STORAGE_CLASS}
+  accessModes: [ReadWriteOncePod]
+  resources: {requests: {storage: 16Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: covey, name: covey}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: covey}}
+  template:
+    metadata: {labels: {app: covey, app.kubernetes.io/instance: covey}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+      - name: bootstrap
+        image: &image ${CONTROL_IMAGE}
+        args: [bootstrap]
+        securityContext: &security
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+        resources: &resources
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {cpu: "2", memory: 3Gi}
+        envFrom:
+        - configMapRef: {name: covey-env}
+        - secretRef: {name: covey-control}
+        - secretRef: {name: covey-bootstrap}
+        volumeMounts: &mounts
+        - {name: data, mountPath: /data}
+      containers:
+      - name: covey
+        image: *image
+        args: [serve]
+        securityContext: *security
+        resources: *resources
+        envFrom:
+        - configMapRef: {name: covey-env}
+        - secretRef: {name: covey-control}
+        volumeMounts: *mounts
+        ports: [{name: http, containerPort: 8494}]
+        startupProbe: {httpGet: {path: /healthz, port: http}, failureThreshold: 60, periodSeconds: 5}
+        livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 20}
+        readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 10}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: covey-data}
+---
+apiVersion: v1
+kind: Service
+metadata: {namespace: covey, name: covey}
+spec:
+  selector: {app: covey}
+  ports: [{name: http, port: 8494, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: covey, namespace: covey}
+spec:
+  ingressClassName: "${INGRESS_CLASS}"
+  tls:
+  - hosts: ["${CONTROL_HOST}"]
+    secretName: covey-tls
+  rules:
+  - host: "${CONTROL_HOST}"
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service: {name: covey, port: {number: 8494}}

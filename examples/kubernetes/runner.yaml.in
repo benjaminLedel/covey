@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: covey, name: covey-runner}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: covey-runner}}
+  template:
+    metadata: {labels: {app: covey-runner}}
+    spec:
+      serviceAccountName: covey-runner
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: runner
+        image: &image ${RUNNER_IMAGE}
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+        resources:
+          requests: {cpu: 500m, memory: 512Mi}
+          limits: {cpu: "3", memory: 4Gi, ephemeral-storage: 12Gi}
+        env:
+        - {name: COVEY_RUNNER_PROVIDER, value: kubernetes}
+        - {name: COVEY_STORAGE_CLASS, value: "${STORAGE_CLASS}"}
+        - {name: COVEY_CLUSTER_DNS, value: "${RESOLVER_IP}"}
+        - {name: COVEY_HELPER_IMAGE, value: *image}
+        - {name: COVEY_EGRESS_ENFORCE, value: "true"}
+        - {name: COVEY_EGRESS_LISTEN_ADDR, value: ":8495"}
+        - {name: COVEY_EGRESS_ALLOW, value: "${CONTROL_HOST}"}
+        - {name: COVEY_SERVICE_POSTGRES_16, value: ${POSTGRES_IMAGE}}
+        - {name: COVEY_SERVICE_MARIADB_11_4, value: ${MARIADB_IMAGE}}
+        - {name: COVEY_SERVICE_REDIS_7, value: ${REDIS_IMAGE}}
+        ports:
+        - {name: proxy, containerPort: 8495}
+        - {name: metrics, containerPort: 9090}
+        readinessProbe: {httpGet: {path: /metrics, port: metrics}, periodSeconds: 10}
+        volumeMounts:
+        - {name: config, mountPath: /config, readOnly: true}
+        - {name: work, mountPath: /work}
+        - {name: tmp, mountPath: /tmp}
+      volumes:
+      - name: config
+        secret: {secretName: covey-runner, defaultMode: 288}
+      - {name: work, emptyDir: {sizeLimit: 10Gi}}
+      - {name: tmp, emptyDir: {sizeLimit: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {namespace: covey, name: covey-runner, labels: {app: covey-runner}}
+spec:
+  clusterIP: None
+  selector: {app: covey-runner}
+  ports:
+  - {name: proxy, port: 8495, targetPort: proxy}
