@@ -181,6 +181,14 @@ The memory of each sandbox is a statement about the iron as well:
 `COVEY_SANDBOX_MEMORY=4g` in the runner's environment (the service's unit)
 limits every sandbox on this host. Unset, there is no limit.
 
+CPU the same way: `COVEY_SANDBOX_CPUS=2` caps every sandbox at two cores'
+worth of time, and `COVEY_SANDBOX_CPU_SHARES=256` makes it yield to the host's
+other work when the CPU is contended (docker's default weight is 1024). On a
+machine that serves other things besides covey, set both: the cap bounds each
+sandbox, not all of them together (eight sandboxes at two cores can still take
+sixteen), and the weight is what keeps the host's own services ahead when they
+do.
+
 It is deliberately **not** in the runner view, unlike tags and images. Those
 are steering decisions somebody makes about a fleet; this is a statement about
 the iron. The scheduler can rank hosts, but it has no way of knowing that one

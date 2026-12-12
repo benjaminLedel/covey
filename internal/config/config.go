@@ -97,6 +97,12 @@ type Config struct {
 	// SandboxMemory is the memory limit of one sandbox in docker's notation
 	// ("4g"), empty = none (COVEY_SANDBOX_MEMORY, docker provider).
 	SandboxMemory string
+	// SandboxCPUs is the CPU ceiling of one sandbox in cores ("2", "1.5"),
+	// empty = none (COVEY_SANDBOX_CPUS). SandboxCPUShares is its weight under
+	// contention, empty = docker's 1024 (COVEY_SANDBOX_CPU_SHARES). Docker
+	// provider, built-in runner; a remote runner reads both on its own host.
+	SandboxCPUs      string
+	SandboxCPUShares string
 	// SandboxImage is the image of the default profile and at the same time the
 	// default for agents that name no workplace of their own. Derived from
 	// SandboxImages — not read separately.
@@ -380,6 +386,8 @@ func FromEnv() (Config, error) {
 		SandboxProvider:    getenv("COVEY_SANDBOX_PROVIDER", "docker"),
 		DataDir:            getenv("COVEY_DATA_DIR", "./data"),
 		SandboxMemory:      strings.TrimSpace(os.Getenv("COVEY_SANDBOX_MEMORY")),
+		SandboxCPUs:        strings.TrimSpace(os.Getenv("COVEY_SANDBOX_CPUS")),
+		SandboxCPUShares:   strings.TrimSpace(os.Getenv("COVEY_SANDBOX_CPU_SHARES")),
 		SpeechModel:        strings.TrimSpace(getenv("COVEY_SPEECH_MODEL", "parakeet")),
 		SpeechModels:       splitList(getenv("COVEY_SPEECH_MODELS", "parakeet,sensevoice")),
 		SandboxImageEnv:    sandboxImageEnv(),

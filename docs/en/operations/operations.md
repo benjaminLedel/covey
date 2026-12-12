@@ -101,6 +101,8 @@ A sandbox starts with every capability dropped, with `no-new-privileges` (a setu
 
 A memory limit per sandbox is off by default. `COVEY_SANDBOX_MEMORY` sets one in docker's notation (`4g`, `512m`); a remote runner reads the variable on its own host.
 
+CPU is off by default as well, with two settings for two questions. `COVEY_SANDBOX_CPUS` is a ceiling in cores' worth of time (`2`, `1.5`, docker's `--cpus`), spread over every core and never more. `COVEY_SANDBOX_CPU_SHARES` is a weight against everything else on the host (docker's `--cpu-shares`; the default is 1024, lower yields). It changes nothing while there is CPU to spare, and only takes effect when the CPU is contended. On a host that also runs other services, the pair reads: a sandbox may use up to two cores, and it gives way first. A malformed value, or a ceiling above the host's core count, stops the process at startup. Like the memory limit, both apply to the sandbox, not to the services beside it.
+
 ## Backups
 
 Two things: the Postgres database and the `COVEY_MASTER_KEY`. Without the key a database backup is complete but every secret in it is unreadable. The agents' homes (`COVEY_DATA_DIR`) are useful but reproducible — they hold work in progress, not irreplaceable state.

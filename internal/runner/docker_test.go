@@ -464,9 +464,10 @@ func TestCooperativeNoProxyCarriesTheControlPlane(t *testing.T) {
 	}
 }
 
-// TestSandboxConfinement is #706: the operator's memory limit reaches the
-// sandbox, the confinement flags reach the egress proxy container as well, and
-// a malformed limit is caught at startup rather than by docker at every wake.
+// TestSandboxConfinement is #706 and #814: the operator's memory and CPU limits
+// reach the sandbox, the confinement flags reach the egress proxy container as
+// well, and a malformed limit is caught at startup rather than by docker at
+// every wake.
 func TestSandboxConfinement(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake binary is a shell script")
@@ -481,7 +482,7 @@ func TestSandboxConfinement(t *testing.T) {
 	}
 	p := &Docker{
 		RunnerID: uuid.New(), Image: "covey-sandbox:test", DataDir: dir, DockerBin: fake,
-		Memory:          "4g",
+		Memory: "4g", CPUs: "1.5", CPUShares: "256",
 		EgressIsolation: "network", EgressProxyImage: "covey-egress:test",
 	}
 	if _, _, err := p.Start(context.Background(), StartSandbox{
@@ -506,7 +507,8 @@ func TestSandboxConfinement(t *testing.T) {
 	if sandboxRun == "" || proxyRun == "" {
 		t.Fatalf("expected a sandbox and a proxy run:\n%s", raw)
 	}
-	for _, want := range []string{"--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=4096", "--memory=4g"} {
+	for _, want := range []string{"--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=4096",
+		"--memory=4g", "--cpus=1.5", "--cpu-shares=256"} {
 		if !strings.Contains(sandboxRun, want) {
 			t.Errorf("sandbox run lacks %q: %s", want, sandboxRun)
 		}
@@ -514,6 +516,13 @@ func TestSandboxConfinement(t *testing.T) {
 	for _, want := range []string{"--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=4096"} {
 		if !strings.Contains(proxyRun, want) {
 			t.Errorf("proxy run lacks %q: %s", want, proxyRun)
+		}
+	}
+	// The limits are the sandbox's. The proxy every sandbox of the segment
+	// talks to must not be the one that is throttled.
+	for _, unwanted := range []string{"--memory=", "--cpus=", "--cpu-shares="} {
+		if strings.Contains(proxyRun, unwanted) {
+			t.Errorf("proxy run carries the sandbox limit %q: %s", unwanted, proxyRun)
 		}
 	}
 
@@ -526,5 +535,25 @@ func TestSandboxConfinement(t *testing.T) {
 		if err := CheckMemoryLimit(bad); err == nil {
 			t.Errorf("CheckMemoryLimit(%q) accepted a malformed value", bad)
 		}
+	}
+
+	for _, ok := range []struct{ cpus, shares string }{
+		{"", ""}, {"2", ""}, {"1.5", "256"}, {"0.5", ""}, {"8", "1024"}, {"", "2"}, {" 2 ", " 512 "},
+	} {
+		if err := CheckCPULimits(ok.cpus, ok.shares, 8); err != nil {
+			t.Errorf("CheckCPULimits(%q, %q, 8) = %v", ok.cpus, ok.shares, err)
+		}
+	}
+	for _, bad := range []struct{ cpus, shares string }{
+		{"two", ""}, {"0", ""}, {"-1", ""}, {"9", ""}, {"2c", ""},
+		{"", "1"}, {"", "lots"}, {"", "1.5"}, {"", "300000"},
+	} {
+		if err := CheckCPULimits(bad.cpus, bad.shares, 8); err == nil {
+			t.Errorf("CheckCPULimits(%q, %q, 8) accepted a value docker would refuse", bad.cpus, bad.shares)
+		}
+	}
+	// Without a known core count only the form is checked.
+	if err := CheckCPULimits("64", "", 0); err != nil {
+		t.Errorf("CheckCPULimits(\"64\", \"\", 0) = %v", err)
 	}
 }
