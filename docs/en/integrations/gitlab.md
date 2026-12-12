@@ -147,8 +147,40 @@ of the two heartbeats fires **only for its own work**:
 - `nur-wenn: gitlab:mrs:assigned` → only when an MR **assigned** to the bot (and
   not opened by it) is waiting for it: a colleague's handoff such as "please
   check and merge". Needs a GitLab identity per agent, like `gitlab:review`.
-- `nur-wenn: gitlab:inbox` → `gitlab:issues:assigned` and `gitlab:mrs:assigned`
-  together: everything handed to the bot, for a single inbox heartbeat.
+- `nur-wenn: gitlab:todos` → only when the bot user has a **pending GitLab
+  to-do** that asks something of it: `mentioned`, `directly_addressed`,
+  `review_requested`, `assigned` or `approval_required`
+  (`GET /todos?state=pending`). That reaches what no list of assigned items
+  shows — an `@`-mention on an issue that is not the bot's, a review request,
+  a comment addressed to the bot on someone else's merge request. One entry
+  per target (project and issue or MR), versioned by the newest to-do id on
+  it: a second mention on the same issue wakes again, and the intake scope
+  (`COVEY_GITLAB_INTAKE_PROJECTS`) applies as everywhere else. A to-do belongs
+  to the token holder, so this needs a GitLab identity per agent (the
+  provisioned group access tokens give exactly that). The agent reads its
+  to-dos with `list_todos`, answers on the issue or merge request, and closes
+  the to-do with `mark_todo_done {"todo_id": N}`; GitLab also closes it on its
+  own when the bot acts on the target (comments, changes labels, …). A to-do
+  left pending keeps the item in the backlog — the standstill wake will
+  remind the agent of it after a day.
+- `nur-wenn: gitlab:inbox` → `gitlab:issues:assigned`, `gitlab:mrs:assigned`
+  and `gitlab:todos` together: everything handed to the bot, for a single
+  inbox heartbeat.
+
+**To-dos that piled up before.** A bot user nobody looked after usually has a
+list of old pending to-dos. The first `gitlab:todos` / `gitlab:inbox` run after
+the upgrade sees all of them at once; let the agent work through them or mark
+them done in GitLab (*To-Do List → Mark all as done*, signed in as the bot)
+before switching the heartbeat on.
+
+**Notes that arrive during a run.** After a run that wrote something itself,
+the control plane advances the heartbeat's watermark past the agent's own
+comments, so that they do not wake it again. GitLab answers that post-run check
+against the state the run was woken on: an issue or merge request on which
+**someone other than the token holder** wrote since then is reported at its old
+state, so the person's reply is still new at the next tick instead of being
+taken for the agent's own comment. With one shared identity for several agents
+a colleague's note in that window still counts as the agent's own.
 
 A gated heartbeat that keeps seeing the same backlog is woken once more after a
 day of standstill, with a note to move the work or hand it over

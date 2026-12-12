@@ -903,6 +903,23 @@ func (o *Orchestrator) system(ctx context.Context, orgID uuid.UUID, name string)
 }
 
 func (o *Orchestrator) heartbeatHasWork(ctx context.Context, agentID, orgID uuid.UUID, condition string) (bool, string) {
+	return o.heartbeatCheck(ctx, agentID, orgID, condition, "")
+}
+
+// sinceWorkChecker is a plugin that can report the state after a run against
+// the state the run was woken on: an item someone ELSE wrote to since `fired`
+// comes back at its fired version, so the watermark does not take that
+// activity for the run's own (see refreshWorkSignature). Declared here rather
+// than in the SDK, like actionScoper: covey is its only caller, and a plugin
+// without it keeps the previous behaviour.
+type sinceWorkChecker interface {
+	HasWorkSignedSince(ctx context.Context, cred target.Credential, kind, fired string) (bool, string, error)
+}
+
+// heartbeatCheck is heartbeatHasWork with the firing state of a run: with
+// fired set and a plugin that implements sinceWorkChecker, the signature
+// holds back items that received foreign activity since then.
+func (o *Orchestrator) heartbeatCheck(ctx context.Context, agentID, orgID uuid.UUID, condition, fired string) (bool, string) {
 	system, kind, _ := strings.Cut(condition, ":")
 	// Through the store, not through the compiled registry: a manifest plugin
 	// does not stand there, but it can answer the question when its file has
@@ -964,7 +981,11 @@ func (o *Orchestrator) heartbeatHasWork(ctx context.Context, agentID, orgID uuid
 	case target.SignedWorkChecker:
 		// Additionally returns the signature of the backlog — with it the
 		// dispatch suppresses a wake on a state that has already been seen.
-		has, sig, err = c.HasWorkSigned(cctx, cred, kind)
+		if since, ok := c.(sinceWorkChecker); ok && fired != "" {
+			has, sig, err = since.HasWorkSignedSince(cctx, cred, kind, fired)
+		} else {
+			has, sig, err = c.HasWorkSigned(cctx, cred, kind)
+		}
 	case target.KindWorkChecker:
 		if kind == "" {
 			has, err = c.HasWork(cctx, cred)
@@ -1040,11 +1061,16 @@ func (o *Orchestrator) rememberWorkSignature(ctx context.Context, agentID uuid.U
 // (target.SignatureWriter): without one, every change comes from outside and
 // the watermark has to stay where it is, so the next tick fires for it.
 //
-// What remains is the narrow case of a foreign comment landing on exactly the
-// thread the agent commented on itself, in exactly that window. Only the ids of
-// the notes written by the agent itself could separate that — the recording
-// carries the action, not the id of the note it produced (see
-// spec/03-lifecycle-scheduling.md).
+// What remained was a foreign comment landing in the window of a run that did
+// write: on another item, or on exactly the thread the agent commented on
+// itself. The item-by-item watermark took every item that moved for one the
+// run worked on, so a person's reply that arrived while the agent was still
+// busy was marked as handled and woke nobody. A plugin that can tell its
+// token holder's activity from everyone else's (sinceWorkChecker) now answers
+// the post-run check against the firing state: an item someone else wrote to
+// since then comes back at its fired version, counts as not worked on, and
+// the next tick fires for it. A plugin without it keeps the old behaviour
+// (see spec/03-lifecycle-scheduling.md).
 //
 // The check runs synchronously in the completion path, after the task is
 // already finished: the watermark has to be settled before the next tick can
@@ -1068,7 +1094,13 @@ func (o *Orchestrator) refreshWorkSignature(ctx context.Context, agentID, orgID 
 			"agent", agentID, "name", name, "system", condition)
 		return
 	}
-	has, sig := o.heartbeatHasWork(ctx, agentID, orgID, condition)
+	var fired string
+	if err := o.Pool.QueryRow(ctx,
+		"SELECT fired_work_sig FROM agent_heartbeats WHERE agent_id=$1 AND name=$2",
+		agentID, name).Scan(&fired); err != nil {
+		fired = ""
+	}
+	has, sig := o.heartbeatCheck(ctx, agentID, orgID, condition, fired)
 	if !has {
 		o.rememberWorkSignature(ctx, agentID, name, "")
 	} else if sig != "" {
@@ -3265,9 +3297,11 @@ const (
 //   - Length (maxAgentTaskChain) — the backstop under it, for a relay across
 //     many stations.
 //   - Width (maxAgentTasksPerRun) — a run spins off a limited amount.
-//   - Duplicates — if an open task with the same title already exists at the
-//     target agent, no second one is created. That is exactly where loops fail
-//     in which every run creates the same task again.
+//   - Duplicates — if an open task for the same work already exists at the
+//     target agent (the same title, or the same issue or merge request named
+//     in it, backlog.SameWork), no second one is created. That is exactly
+//     where loops fail in which every run creates the same task again, worded
+//     a little differently each time.
 //
 // The delegation stays within the organization: the target agent is resolved by
 // its slug **within the sender's org**.
@@ -3353,12 +3387,15 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	if children >= maxAgentTasksPerRun {
 		return fail(fmt.Sprintf("this run has already created %d tasks — that is the limit", children))
 	}
-	dup, err := o.Backlog.OpenWithTitle(ctx, targetAgent.ID, title)
+	// The same work under another wording counts as well: an agent names the
+	// issue it is about the same way on every run, and the rest of the title
+	// differently (backlog.SameWork).
+	dup, err := o.Backlog.OpenDuplicate(ctx, targetAgent.ID, title)
 	if err != nil {
 		return fail("duplicate check failed")
 	}
-	if dup {
-		return fail(fmt.Sprintf("there is already an open task %q at %s — no second one created", title, targetAgent.Slug))
+	if dup != nil {
+		return fail(duplicateTaskMessage(*dup, targetAgent.Slug))
 	}
 
 	created, err := o.Backlog.CreateChild(ctx, taskID, backlog.ChildSpec{
@@ -3393,6 +3430,20 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 			targetAgent.Slug)
 	}
 	return resp
+}
+
+// duplicateTaskMessage tells the agent which task already carries the work,
+// and, for a parked one, that the question is already with a person: a run
+// that finds its question unanswered must not ask it a second time in a new
+// task, it only puts the same question into the inbox again.
+func duplicateTaskMessage(dup backlog.Task, slug string) string {
+	msg := fmt.Sprintf("there is already an open task for this at %s: %q (%s, state %s) — no second one created",
+		slug, dup.Title, dup.ID, dup.State)
+	if dup.State == backlog.StateBlocked {
+		msg += ". It is waiting for a person's answer to its question. Do not ask again in a new task; " +
+			"the task resumes by itself when the answer comes. Add what is new as a note on that task instead (covey/add_note)."
+	}
+	return msg
 }
 
 // brokerWiki serves the agent's wiki tools (covey/wiki_*, spec/05) against the

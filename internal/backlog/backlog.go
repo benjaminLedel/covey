@@ -354,18 +354,6 @@ func (s *Store) CountChildren(ctx context.Context, parentID uuid.UUID) (int, err
 	return n, err
 }
 
-// OpenWithTitle says whether the agent already has a non-terminal task with
-// this title. The duplicate protection for self-created tasks: an agent that
-// creates the same task anew on every run would otherwise build itself a queue
-// that never empties.
-func (s *Store) OpenWithTitle(ctx context.Context, agentID uuid.UUID, title string) (bool, error) {
-	var exists bool
-	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM backlog_tasks
-		WHERE agent_id=$1 AND title=$2 AND state NOT IN ('done','failed','cancelled'))`,
-		agentID, title).Scan(&exists)
-	return exists, err
-}
-
 // InProgressTitles are the titles of an agent's tasks in progress, the one
 // it moved to last first, at most limit — what a call's greeting may
 // mention (#513). A chat answer (#483) is left out: its title is only the

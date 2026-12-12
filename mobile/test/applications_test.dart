@@ -229,6 +229,46 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('select all ticks every ready application and hires them in one call', (tester) async {
+    // #805: a team drafted at once is hired at once. Select all skips the
+    // draft that is not ready, turns into deselect all, and the batch goes
+    // out as one request with every id.
+    final third = _ready()
+      ..['id'] = 'a-3'
+      ..['slug'] = 'dora'
+      ..['display_name'] = 'Dora';
+    final inst = _Instance([_ready(), _unready(), third]);
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _space(tester, inst, 'org_admin');
+    await tester.tap(find.text('Auswählen'));
+    await _settle(tester);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Alle auswählen'));
+    await tester.pump();
+    final boxes = find.byType(Checkbox);
+    expect(tester.widget<Checkbox>(boxes.at(0)).value, isTrue);
+    expect(tester.widget<Checkbox>(boxes.at(1)).value, isFalse, reason: 'not ready, not selected');
+    expect(tester.widget<Checkbox>(boxes.at(2)).value, isTrue);
+    expect(find.widgetWithText(FilledButton, 'Auswahl einstellen (2)'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Auswahl aufheben'));
+    await tester.pump();
+    expect(find.widgetWithText(FilledButton, 'Auswahl einstellen (0)'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Alle auswählen'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Auswahl einstellen (2)'));
+    await _settle(tester);
+    expect(inst.posts.single.$1, endsWith('/applications/hire'));
+    expect(inst.posts.single.$2, {
+      'ids': ['a-1', 'a-3'],
+    });
+    expect(find.text('2 eingestellt, 0 nicht eingestellt'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a refused item in a batch shows the server reason', (tester) async {
     // The server decides readiness; a draft that turned unready between the
     // read and the click comes back refused, with its reason on the card.

@@ -439,6 +439,8 @@
     "hireSelectedResult": "Zatrudnieni: {{ok}}, niezatrudnieni: {{failed}}",
     "selectApplication": "Zaznacz {{name}}",
     "selectCancel": "Anuluj",
+    "selectAllApplications": "Zaznacz wszystko",
+    "deselectAllApplications": "Odznacz wszystko",
     "notReady": "niegotowy: {{why}}"
   },
   "agent": {

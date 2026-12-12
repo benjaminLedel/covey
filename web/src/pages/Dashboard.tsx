@@ -12,7 +12,7 @@ import { Brief } from "./agents/Brief";
 import { Modal, ConfirmDialog } from "../components/Modal";
 import { Onboarding } from "../components/Onboarding";
 import { HireDialog } from "../components/HireDialog";
-import { HireSelected, HireSelectedResult } from "../components/HireSelected";
+import { HireSelected, HireSelectedResult, SelectAllApplications } from "../components/HireSelected";
 import { fmtBytes } from "../format";
 
 /* The workforce by department, and a search over it.
@@ -293,6 +293,9 @@ export default function Dashboard({ me }: { me: Principal }) {
             <span className="secondary text-xs">{t("dashboard.applicationsHint")}</span>
             {canManage(me.Role) && drafts.length > 1 && (
               <span className="flex items-center gap-2" style={{ marginLeft: "auto" }}>
+                {selecting && (
+                  <SelectAllApplications ids={drafts.map((a) => a.id)} picked={picked} onChange={setPicked} />
+                )}
                 {selecting && (
                   <HireSelected
                     picked={picked.filter((id) => drafts.some((a) => a.id === id))}

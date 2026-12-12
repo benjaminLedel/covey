@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { hireApplications, type Agent, type ApplicationResult } from "../api";
@@ -38,6 +39,41 @@ export function HireSelected({
         <span className="danger-text text-xs">{String((mut.error as Error)?.message ?? mut.error)}</span>
       )}
     </span>
+  );
+}
+
+/* Select every application at once (#805). An org that drafts a whole team
+ * should not have to tick thirteen boxes before hiring them. Half a selection
+ * shows as indeterminate, and a click from there selects the rest. The hire
+ * button still names the count, so selecting all does not skip the decision. */
+export function SelectAllApplications({
+  ids,
+  picked,
+  onChange,
+}: {
+  ids: string[];
+  picked: string[];
+  onChange: (picked: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLInputElement>(null);
+  const count = ids.filter((id) => picked.includes(id)).length;
+  const all = ids.length > 0 && count === ids.length;
+  const some = count > 0 && !all;
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = some;
+  }, [some]);
+  return (
+    <label className="flex items-center gap-1 text-xs secondary">
+      <input
+        ref={box}
+        type="checkbox"
+        checked={all}
+        disabled={ids.length === 0}
+        onChange={() => onChange(all ? [] : [...ids])}
+      />
+      {t(all ? "dashboard.deselectAllApplications" : "dashboard.selectAllApplications")}
+    </label>
   );
 }
 
