@@ -14,3 +14,4 @@ Numbering is consecutive, `NNN-short-title.md`.
 | [FR-001](001-ki-config-assistent.md) | An AI assistant for adapting agents (the config copilot) | Implemented |
 | [FR-002](002-plattform-registrierung.md) | covey as a platform: self-registration with a waitlist code | Proposed |
 | [FR-003](003-mandantentrennung.md) | Strict separation of organisations (prerequisite for FR-002) | Proposed |
+| [FR-004](004-agent-zugriffsrechte.md) | Access per agent: who sees, who gives work, who owns (private agents) | Proposed |
