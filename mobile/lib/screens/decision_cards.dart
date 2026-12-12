@@ -31,6 +31,10 @@ const _restrictedRoles = {'org_admin', 'platform_admin', 'security'};
 
 bool mayDecide(Me me) => _decidingRoles.contains(me.role);
 
+/// Whether this seat may decide this approval: the server's word where it
+/// sent one (FR-004), otherwise the role.
+bool mayDecideEntry(Me me, InboxEntry e) => e.canDecide ?? mayDecide(me);
+
 /// Controlling decides costs, nothing else (as the web's inbox): it sees the
 /// approvals, not the open points of a review. A question (#797) the server
 /// lists is one this seat may answer, whatever its role.
@@ -438,7 +442,7 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
   Widget build(BuildContext context) {
     final c = context.colors;
     final a = widget.entry.approval!;
-    final may = mayDecide(widget.me) && !refused;
+    final may = mayDecideEntry(widget.me, widget.entry) && !refused;
     final editing = _edit != null;
     return _Frame(
       kind: context.t('inbox.type.approval'),

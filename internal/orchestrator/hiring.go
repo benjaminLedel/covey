@@ -775,7 +775,7 @@ type railsVerdict struct {
 func (o *Orchestrator) railsAllow(ctx context.Context, agent agents.Agent, taskID uuid.UUID,
 	subject string, params map[string]any, alwaysApprove bool) railsVerdict {
 
-	frage := func() railsVerdict {
+	frage := func(origin string) railsVerdict {
 		// The binding MUST go into the parameters before the marshalling: it is
 		// consumed via `params->>'binding'`, so a binding that only travels as
 		// an argument is not available when it is consumed.
@@ -785,7 +785,7 @@ func (o *Orchestrator) railsAllow(ctx context.Context, agent agents.Agent, taskI
 		if err != nil {
 			raw = json.RawMessage(`{}`)
 		}
-		gate := o.approvalGate(ctx, agent, &taskID, subject, raw, binding)
+		gate := o.approvalGate(ctx, agent, &taskID, subject, raw, binding, origin)
 		switch {
 		case gate.Error != "":
 			return railsVerdict{Reason: "approval could not be created: " + gate.Error}
@@ -797,7 +797,7 @@ func (o *Orchestrator) railsAllow(ctx context.Context, agent agents.Agent, taskI
 
 	if o.Rails == nil {
 		if alwaysApprove {
-			return frage()
+			return frage(observability.OriginWork)
 		}
 		return railsVerdict{Allowed: true}
 	}
@@ -813,13 +813,13 @@ func (o *Orchestrator) railsAllow(ctx context.Context, agent agents.Agent, taskI
 				"action": subject, "decision": "denied"})
 		return railsVerdict{Reason: "forbidden by guard rail: " + subject}
 	case guardrails.RequireApproval:
-		return frage()
+		return frage(observability.OriginGuardrail)
 	}
 	// Allowed — and asked all the same when the action always does. ONE gate
 	// and not two: otherwise a require_approval rule on the same action would
 	// create two approvals in a row for one move.
 	if alwaysApprove {
-		return frage()
+		return frage(observability.OriginWork)
 	}
 	return railsVerdict{Allowed: true}
 }

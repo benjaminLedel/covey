@@ -3346,6 +3346,9 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		if found.Draft() {
 			return fail(fmt.Sprintf("agent %q has not been hired yet — no delegation", slug))
 		}
+		if ok, why := o.mayDelegate(ctx, agent, found); !ok {
+			return fail(why)
+		}
 		targetAgent = found
 	}
 
@@ -3843,7 +3846,7 @@ func (o *Orchestrator) decideAction(ctx context.Context, agent agents.Agent, tas
 			Reason: "forbidden by guard rail " + verdict.Rule.Pattern}
 
 	case guardrails.RequireApproval:
-		v := o.approvalGate(ctx, agent, &taskID, req.Action, json.RawMessage(req.Params), paramBinding(json.RawMessage(req.Params)))
+		v := o.approvalGate(ctx, agent, &taskID, req.Action, json.RawMessage(req.Params), paramBinding(json.RawMessage(req.Params)), observability.OriginGuardrail)
 		switch {
 		case v.Error != "":
 			return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied", Reason: v.Error}
@@ -3907,8 +3910,11 @@ type gateVerdict struct {
 // from params, and stored with the approval, so only a repeat of exactly the
 // parameters a human saw consumes it. A reviewer's correction moves the
 // binding to the corrected text (RebindCorrected).
+//
+// origin says who asked for the yes (observability.Origin*): a guard rail, or
+// the work itself — it decides who may give it (FR-004).
 func (o *Orchestrator) approvalGate(ctx context.Context, agent agents.Agent, taskID *uuid.UUID,
-	action string, params json.RawMessage, binding string) gateVerdict {
+	action string, params json.RawMessage, binding, origin string) gateVerdict {
 
 	if binding == "" {
 		binding = paramBinding(params)
@@ -3932,7 +3938,7 @@ func (o *Orchestrator) approvalGate(ctx context.Context, agent agents.Agent, tas
 	if len(params) == 0 {
 		params = json.RawMessage(`{}`)
 	}
-	appr, err := o.Obs.CreateApproval(ctx, agent.OrgID, agent.ID, taskID, action, params)
+	appr, err := o.Obs.CreateApproval(ctx, agent.OrgID, agent.ID, taskID, action, origin, params)
 	if err != nil {
 		return gateVerdict{Error: err.Error()}
 	}

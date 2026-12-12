@@ -307,6 +307,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test("the server's can_decide outranks the role (FR-004)", () {
+    final granted = InboxEntry.fromJson({..._approval(), 'can_decide': true});
+    final refused = InboxEntry.fromJson({..._approval(), 'can_decide': false});
+    final unsaid = InboxEntry.fromJson(_approval());
+    expect(mayDecideEntry(_me('member'), granted), isTrue);
+    expect(mayDecideEntry(_me('agent_owner'), refused), isFalse);
+    expect(mayDecideEntry(_me('agent_owner'), unsaid), isTrue);
+    expect(mayDecideEntry(_me('member'), unsaid), isFalse);
+  });
+
   test('the prose a reviewer may correct is exactly one long string', () {
     expect(loneProse({'a': _prose}), _prose);
     expect(loneProse({'a': _prose, 'b': _prose}), '');

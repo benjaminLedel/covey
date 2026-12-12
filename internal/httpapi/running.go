@@ -13,6 +13,7 @@ package httpapi
 // man ab Tag zwei daran vorbei.
 
 import (
+	"covey/internal/access"
 	"net/http"
 	"time"
 
@@ -47,7 +48,7 @@ func (s *Server) handleRunning(w http.ResponseWriter, r *http.Request) {
 		JOIN agents a ON a.id = t.agent_id
 		WHERE t.org_id = $1 AND t.state = 'in_progress'
 		ORDER BY t.updated_at DESC
-		LIMIT 20`, p.OrgID)
+		LIMIT 200`, p.OrgID)
 	if err != nil {
 		mapErr(w, err)
 		return
@@ -68,6 +69,14 @@ func (s *Server) handleRunning(w http.ResponseWriter, r *http.Request) {
 	if rows.Err() != nil {
 		mapErr(w, rows.Err())
 		return
+	}
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	out = keepVisible(lv, access.View, out, func(l laufend) uuid.UUID { return l.AgentID })
+	if len(out) > 20 {
+		out = out[:20]
 	}
 	writeJSON(w, http.StatusOK, out)
 }

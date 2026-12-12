@@ -43,7 +43,7 @@ func TestAReviewerRewriteBecomesAPairAndReachesTheAgent(t *testing.T) {
 	korrigiert := "Die Migration verzögert sich. Der Termin am 14. März fällt, " +
 		"einen neuen nennen wir bis Freitag."
 
-	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "mail:send",
+	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "mail:send", "guardrail",
 		map[string]any{"to": "kunde@example.org", "body": entwurf})
 	if err != nil {
 		t.Fatal(err)
@@ -95,7 +95,7 @@ func TestAReviewerRewriteBecomesAPairAndReachesTheAgent(t *testing.T) {
 
 	// An approval nobody changed produces no pair — otherwise every click would
 	// teach the voice that its own text is the correction.
-	appr2, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "mail:send",
+	appr2, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "mail:send", "guardrail",
 		map[string]any{"to": "kunde@example.org", "body": entwurf})
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +108,7 @@ func TestAReviewerRewriteBecomesAPairAndReachesTheAgent(t *testing.T) {
 
 	// And a refusal produces none either: what is denied does not go out, so
 	// there is nothing to correct.
-	appr3, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "mail:send",
+	appr3, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "mail:send", "guardrail",
 		map[string]any{"to": "kunde@example.org", "body": entwurf})
 	if err != nil {
 		t.Fatal(err)

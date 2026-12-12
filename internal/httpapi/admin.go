@@ -24,6 +24,7 @@ var validRoles = map[string]bool{
 	identity.RoleSecurity:    true,
 	identity.RoleAuditor:     true,
 	identity.RoleControlling: true,
+	identity.RoleMember:      true,
 }
 
 const minPasswordLen = 8

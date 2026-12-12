@@ -62,7 +62,7 @@ type agentSystem struct {
 
 // handleAgentSystems returns the target systems from an agent's point of view.
 func (s *Server) handleAgentSystems(w http.ResponseWriter, r *http.Request) {
-	// agentScoped has already resolved the agent and checked the organization.
+	// agentAccess has already resolved the agent and checked the organization.
 	id := agentFrom(r).ID
 	p := principalFrom(r)
 	ctx := r.Context()
@@ -272,7 +272,7 @@ func (s *Server) discoverMCP(ctx context.Context, cfg mcp.Config, token string) 
 // handleGetAgentTools returns the tools assigned to an agent for a system.
 // Empty list = no restriction (all tools allowed).
 func (s *Server) handleGetAgentTools(w http.ResponseWriter, r *http.Request) {
-	// Checked by agentScoped (server.go) — the agent is already fixed here.
+	// Checked by agentAccess (access.go) — the agent is already fixed here.
 	agentID := agentFrom(r).ID
 	tools, err := s.Targets.AgentTools(r.Context(), agentID, r.PathValue("system"))
 	if err != nil {
@@ -287,7 +287,7 @@ func (s *Server) handleGetAgentTools(w http.ResponseWriter, r *http.Request) {
 
 // handleSetAgentTools replaces an agent's tool assignment for a system.
 func (s *Server) handleSetAgentTools(w http.ResponseWriter, r *http.Request) {
-	// Checked by agentScoped (server.go) — the agent is already fixed here.
+	// Checked by agentAccess (access.go) — the agent is already fixed here.
 	agentID := agentFrom(r).ID
 	var in struct {
 		Tools []string `json:"tools"`

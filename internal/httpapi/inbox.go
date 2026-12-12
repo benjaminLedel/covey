@@ -40,6 +40,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"covey/internal/access"
 	"covey/internal/agents"
 	"covey/internal/identity"
 	"covey/internal/observability"
@@ -60,6 +61,10 @@ type inboxEntry struct {
 	Pending   bool       `json:"pending"`
 	CreatedAt time.Time  `json:"created_at"`
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
+	// CanDecide: whether this seat may decide the approval (FR-004) — the
+	// interfaces offer the buttons by it instead of guessing from the role.
+	// A pointer: false is an answer, absent means "not an approval".
+	CanDecide *bool `json:"can_decide,omitempty"`
 
 	Approval *observability.Approval `json:"approval,omitempty"`
 	Item     *improvementView        `json:"item,omitempty"`
@@ -135,7 +140,26 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 	// (darfAntworten), as a condition the query can carry — the manage roles
 	// answer every task, anybody else the tasks of a conversation they are an
 	// active member of and those of the agents they supervise.
-	args := []any{p.OrgID, seeItems, typ, status, agentIDs, darfArbeitGeben(p.Role), p.ID}
+	//
+	// Under the scoped access model (FR-004) the inbox holds only the agents
+	// the person may give work to — $8 lists them, NULL under the open model —
+	// and security sees every approval besides ($9). Work on the agent is
+	// then what lets one answer its questions.
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	answersAll := darfArbeitGeben(p.Role)
+	var workIDs []uuid.UUID
+	if !lv.All(access.Work) {
+		workIDs = lv.IDs(access.Work)
+		if workIDs == nil {
+			workIDs = []uuid.UUID{}
+		}
+		answersAll = lv.Model == access.ModelScoped
+	}
+	args := []any{p.OrgID, seeItems, typ, status, agentIDs, answersAll, p.ID, workIDs,
+		p.Role == identity.RoleSecurity || p.Role == identity.RoleOrgAdmin}
 	const cte = `WITH entries AS (
 		SELECT id, 'approval'::text AS type, agent_id, task_id, status,
 		       requested_at AS created_at, decided_at, action AS title
@@ -165,6 +189,7 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 		SELECT * FROM entries
 		WHERE ($3='' OR type=$3)
 		  AND ($5::uuid[] IS NULL OR agent_id = ANY($5))
+		  AND ($8::uuid[] IS NULL OR agent_id = ANY($8) OR ($9 AND type = 'approval'))
 	)`
 
 	var page inboxPage
@@ -203,6 +228,12 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.hydrateInbox(r, page.Items)
+	for i := range page.Items {
+		if e := &page.Items[i]; e.Type == "approval" && e.Approval != nil {
+			may := mayDecideApproval(lv.Model, p.Role, lv.Of(e.AgentID), e.Approval.Origin)
+			e.CanDecide = &may
+		}
+	}
 	writeJSON(w, http.StatusOK, page)
 }
 

@@ -114,6 +114,9 @@ These rules come from real mistakes — always take them into account when desig
   (`"agent":"<slug>"`). The playbook step reads: close the partial result off cleanly, file the
   rest as a task. If an agent runs into the limit regularly, the assignment is cut too large or
   `max_turns` is too small.
+  Where the organisation scopes access per agent (FR-004), an agent delegates only to colleagues
+  its owner may give work to; a refusal says so. Write the playbook to fall back: report to the
+  supervisor instead of retrying the same colleague.
 - **Name the issue in a task's title** (`group/project #123: …`, `!45` for a merge request).
   covey creates no second open task for the same issue, however it is worded, so a playbook that
   files one task per issue on every heartbeat does not flood the backlog. A refused duplicate

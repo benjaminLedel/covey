@@ -114,7 +114,16 @@ type Approval struct {
 	RequestedAt time.Time       `json:"requested_at"`
 	DecidedAt   *time.Time      `json:"decided_at,omitempty"`
 	DecidedBy   *uuid.UUID      `json:"decided_by,omitempty"`
+	// Origin: "guardrail" (a central rule demanded it) or "work" (a workflow
+	// step, an action that always asks). It decides who may decide (FR-004).
+	Origin string `json:"origin"`
 }
+
+// Origins of an approval.
+const (
+	OriginGuardrail = "guardrail"
+	OriginWork      = "work"
+)
 
 // Tokens is the token side of a cost total.
 //
@@ -1113,16 +1122,19 @@ func (s *Store) OrgCostReport(ctx context.Context, orgID uuid.UUID, bucket strin
 
 // --- Approval queue ---
 
-func (s *Store) CreateApproval(ctx context.Context, orgID, agentID uuid.UUID, taskID *uuid.UUID, action string, params any) (Approval, error) {
+func (s *Store) CreateApproval(ctx context.Context, orgID, agentID uuid.UUID, taskID *uuid.UUID, action, origin string, params any) (Approval, error) {
+	if origin != OriginWork {
+		origin = OriginGuardrail
+	}
 	raw, err := json.Marshal(params)
 	if err != nil {
 		return Approval{}, err
 	}
 	a := Approval{ID: uuid.New(), OrgID: orgID, AgentID: agentID, TaskID: taskID,
-		Action: action, Params: raw, Status: "pending"}
-	err = s.pool.QueryRow(ctx, `INSERT INTO approvals (id, org_id, agent_id, task_id, action, params)
-		VALUES ($1,$2,$3,$4,$5,$6) RETURNING requested_at`,
-		a.ID, orgID, agentID, taskID, action, raw).Scan(&a.RequestedAt)
+		Action: action, Params: raw, Status: "pending", Origin: origin}
+	err = s.pool.QueryRow(ctx, `INSERT INTO approvals (id, org_id, agent_id, task_id, action, params, origin)
+		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING requested_at`,
+		a.ID, orgID, agentID, taskID, action, raw, origin).Scan(&a.RequestedAt)
 	return a, err
 }
 
@@ -1144,14 +1156,14 @@ func (s *Store) DecideApproval(ctx context.Context, orgID, id uuid.UUID, approve
 }
 
 func (s *Store) GetApproval(ctx context.Context, orgID, id uuid.UUID) (Approval, error) {
-	row := s.pool.QueryRow(ctx, `SELECT id, org_id, agent_id, task_id, action, params, status, requested_at, decided_at, decided_by
+	row := s.pool.QueryRow(ctx, `SELECT id, org_id, agent_id, task_id, action, params, status, requested_at, decided_at, decided_by, origin
 		FROM approvals WHERE org_id=$1 AND id=$2`, orgID, id)
 	return scanApproval(row)
 }
 
 func scanApproval(row pgx.Row) (Approval, error) {
 	var a Approval
-	err := row.Scan(&a.ID, &a.OrgID, &a.AgentID, &a.TaskID, &a.Action, &a.Params, &a.Status, &a.RequestedAt, &a.DecidedAt, &a.DecidedBy)
+	err := row.Scan(&a.ID, &a.OrgID, &a.AgentID, &a.TaskID, &a.Action, &a.Params, &a.Status, &a.RequestedAt, &a.DecidedAt, &a.DecidedBy, &a.Origin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
 	}
@@ -1159,7 +1171,7 @@ func scanApproval(row pgx.Row) (Approval, error) {
 }
 
 func (s *Store) ListApprovals(ctx context.Context, orgID uuid.UUID, status string) ([]Approval, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, org_id, agent_id, task_id, action, params, status, requested_at, decided_at, decided_by
+	rows, err := s.pool.Query(ctx, `SELECT id, org_id, agent_id, task_id, action, params, status, requested_at, decided_at, decided_by, origin
 		FROM approvals WHERE org_id=$1 AND ($2='' OR status=$2) ORDER BY requested_at DESC LIMIT 200`, orgID, status)
 	if err != nil {
 		return nil, err

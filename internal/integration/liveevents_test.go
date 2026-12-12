@@ -75,7 +75,7 @@ func TestAPIChangesReachTheEventStream(t *testing.T) {
 	await("task", "")
 
 	agent := s.newSupportAgent("freigabe-agent")
-	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "http.post", map[string]any{})
+	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "http.post", "guardrail", map[string]any{})
 	if err != nil {
 		t.Fatal(err)
 	}

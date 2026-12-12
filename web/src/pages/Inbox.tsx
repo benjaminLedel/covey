@@ -288,7 +288,9 @@ function ApprovalCard({
       decideApproval(approval.id, approve, text),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["inbox"] }),
   });
-  const darf = canManage(me.Role) || me.Role === "security";
+  // The server says per entry whether this seat decides it (FR-004: who may
+  // give the agent work); an older server does not, and the role decides.
+  const darf = entry.can_decide ?? (canManage(me.Role) || me.Role === "security");
   // The agent's own prose inside the parameters. Only a single passage can be
   // corrected in place — with two, it would not be clear which one the reviewer
   // rewrote, and a pair that names the wrong half teaches the wrong thing.

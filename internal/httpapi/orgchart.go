@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"covey/internal/access"
 	"covey/internal/agents"
 	"covey/internal/org"
 )
@@ -36,6 +37,16 @@ func (s *Server) handleOrgChart(w http.ResponseWriter, r *http.Request) {
 	}
 	if agentList == nil {
 		agentList = []agents.Agent{}
+	}
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	agentList = keepVisible(lv, access.Meta, agentList, func(a agents.Agent) uuid.UUID { return a.ID })
+	for i, a := range agentList {
+		if lv.Of(a.ID).Level < access.View {
+			agentList[i] = metaOnly(a)
+		}
 	}
 	if departments == nil {
 		departments = []org.Department{}

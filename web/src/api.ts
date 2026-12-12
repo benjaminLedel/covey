@@ -68,6 +68,13 @@ export type Agent = {
   status: string;
   supervisor_id?: string;
   department_id?: string;
+  /** What the reading seat may do with this agent (FR-004): meta, view, work
+   *  or own. The server decides; the interface offers only what it allows. */
+  access?: "meta" | "view" | "work" | "own";
+  /** Who sees it: private, department or org; and what that visibility hands
+   *  out (view or work). */
+  visibility?: "private" | "department" | "org";
+  visibility_level?: "view" | "work";
   // Employee profile — the same fields as for Human (agents are
   // employees): role, contact, platform identifiers, configurable fields.
   job_title: string;
@@ -588,6 +595,9 @@ export type InboxEntry = {
   pending: boolean;
   created_at: string;
   decided_at?: string;
+  /** Whether this seat may decide the approval (FR-004). Absent = not sent
+   *  (older server, or not an approval). */
+  can_decide?: boolean;
   approval?: Approval;
   item?: ImprovementItem;
   question?: InboxQuestion;
@@ -1995,6 +2005,7 @@ export const ROLES = [
   "security",
   "auditor",
   "controlling",
+  "member",
 ] as const;
 
 

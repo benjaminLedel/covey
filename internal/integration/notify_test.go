@@ -60,7 +60,7 @@ func TestManyEventsBecomeOneMail(t *testing.T) {
 	// Three approvals, as three separate events — the same shape a guard rail
 	// that catches three actions in a row produces.
 	for i := 0; i < 3; i++ {
-		appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "http.post", map[string]any{})
+		appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "http.post", "guardrail", map[string]any{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +116,7 @@ func TestDecidedInTimeMeansNoMail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "http.post", map[string]any{})
+	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, nil, "http.post", "guardrail", map[string]any{})
 	if err != nil {
 		t.Fatal(err)
 	}

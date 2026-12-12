@@ -72,6 +72,9 @@ const (
 	// on, and it is not the station that finishes it — so a human decides
 	// whether it goes on and where.
 	KindDelegationRefused = "delegation_refused"
+	// KindBreakGlass: security or an auditor opened one of the owner's
+	// agents for an investigation (FR-004). The owner hears of it.
+	KindBreakGlass = "break_glass"
 )
 
 // Defaults per class, applied while nobody has decided otherwise.

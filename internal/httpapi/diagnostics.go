@@ -78,7 +78,7 @@ const (
 // handleAgentDiagnostics — GET /api/v1/agents/{id}/diagnostics: an agent's
 // complete runtime state as downloadable JSON.
 func (s *Server) handleAgentDiagnostics(w http.ResponseWriter, r *http.Request) {
-	// agentScoped has already checked the agent and its org membership.
+	// agentAccess has already checked the agent and its org membership.
 	agent := agentFrom(r)
 	id := agent.ID
 	p := principalFrom(r)

@@ -556,6 +556,17 @@ func removeSeat(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) error {
 	if _, err := tx.Exec(ctx, `UPDATE agents SET supervisor_id=NULL WHERE supervisor_id=$1 AND org_id=$2`, id, orgID); err != nil {
 		return err
 	}
+	// A private agent works for its owner (FR-004). Without them it stops —
+	// nobody else may look into it — and waits, ownerless, for org_admin to
+	// hand it on (PUT /agents/{id}/owner) or delete it. Grants to the seat go
+	// with it.
+	if _, err := tx.Exec(ctx, `UPDATE agents SET killed=TRUE, owner_id=NULL
+		WHERE owner_id=$1 AND org_id=$2 AND visibility='private'`, id, orgID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM agent_grants WHERE subject_kind='human' AND subject_id=$1`, id); err != nil {
+		return err
+	}
 	// A session working from this seat moves to the account's next seat, or to
 	// none. The foreign key would delete it (ON DELETE CASCADE): with one seat
 	// per account that was the same as signing out, with several it signs

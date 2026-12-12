@@ -127,7 +127,7 @@ func TestTheInboxCarriesTheAgentsOpenQuestions(t *testing.T) {
 	// when the agent waits on the approval's key and when only the approval
 	// names the task.
 	perKey := park("Ticket 7 beantworten", "", "Waiting for the approval of the reply.")
-	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, &perKey, "zammad:reply_external", map[string]any{"ticket": 7})
+	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, &perKey, "zammad:reply_external", "guardrail", map[string]any{"ticket": 7})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestTheInboxCarriesTheAgentsOpenQuestions(t *testing.T) {
 		t.Fatal(err)
 	}
 	perTask := park("Ticket 8 beantworten", "zammad:8", "Waiting for the approval.")
-	if _, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, &perTask, "zammad:reply_external", map[string]any{"ticket": 8}); err != nil {
+	if _, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, &perTask, "zammad:reply_external", "guardrail", map[string]any{"ticket": 8}); err != nil {
 		t.Fatal(err)
 	}
 	page := getQuestions(t, admin, "?status=open&limit=50")

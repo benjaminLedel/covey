@@ -82,7 +82,7 @@ func TestFremdeRessourcenSindNirgendsErreichbar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fremdFreigabe, err := s.obs.CreateApproval(ctx, fremdeOrg, fremdAgent.ID, nil, "zammad:reply_external", nil)
+	fremdFreigabe, err := s.obs.CreateApproval(ctx, fremdeOrg, fremdAgent.ID, nil, "zammad:reply_external", "guardrail", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
