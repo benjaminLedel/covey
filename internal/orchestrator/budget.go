@@ -118,10 +118,14 @@ func (o *Orchestrator) measureBudget(ctx context.Context, agentID uuid.UUID, cap
 func (o *Orchestrator) enforceBudget(ctx context.Context, agent agents.Agent, link DaemonLink, taskID uuid.UUID, s *session) error {
 	now := time.Now()
 	caps := o.budgetCaps(ctx, agent)
-	if len(caps) == 0 {
+	checks := o.measureBudget(ctx, agent.ID, caps, now)
+	if c, ok := o.ownerBudget(ctx, agent, now); ok {
+		checks = append(checks, c)
+	}
+	if len(checks) == 0 {
 		return nil
 	}
-	verdict := judgeBudget(o.measureBudget(ctx, agent.ID, caps, now), now)
+	verdict := judgeBudget(checks, now)
 	if w := verdict.warn; w != nil {
 		key := fmt.Sprintf("%s|%g", guardrails.PeriodKey(w.cap.Period, now), w.cap.USD)
 		if first, err := o.Registry.MarkBudgetWarned(ctx, agent.ID, key); err == nil && first {
@@ -162,4 +166,44 @@ func (o *Orchestrator) resumeBudgetPaused(ctx context.Context) {
 		o.Log.Info("budget period renewed, agent resumed", "agent", a.ID)
 		o.EnsureRunning(a.ID)
 	}
+}
+
+// ownerBudget is the monthly budget an organisation gives each person for
+// their private agents (FR-004, organizations.private_agent_budget_usd): one
+// cap over all of the owner's private agents together, so that a second
+// agent is no way around the first one's limit. Only for a private agent with
+// an owner, and only where the organisation set one.
+func (o *Orchestrator) ownerBudget(ctx context.Context, agent agents.Agent, now time.Time) (budgetCheck, bool) {
+	if o.Pool == nil || agent.OwnerID == nil || agent.Visibility != "private" {
+		return budgetCheck{}, false
+	}
+	var usd float64
+	if err := o.Pool.QueryRow(ctx, `SELECT private_agent_budget_usd::float8 FROM organizations WHERE id=$1`,
+		agent.OrgID).Scan(&usd); err != nil || usd <= 0 {
+		return budgetCheck{}, false
+	}
+	rows, err := o.Pool.Query(ctx, `SELECT id FROM agents WHERE org_id=$1 AND owner_id=$2 AND visibility='private'`,
+		agent.OrgID, *agent.OwnerID)
+	if err != nil {
+		return budgetCheck{}, false
+	}
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	since := guardrails.PeriodStart(guardrails.BudgetMonth, now)
+	var spent float64
+	for _, id := range ids {
+		v, err := o.Obs.CostSince(ctx, id, since)
+		if err != nil {
+			// Unreadable: no verdict rather than a pause on a guess.
+			return budgetCheck{}, false
+		}
+		spent += v
+	}
+	return budgetCheck{cap: guardrails.BudgetCap{USD: usd, Period: guardrails.BudgetMonth}, spent: spent}, true
 }

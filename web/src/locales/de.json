@@ -3999,7 +3999,14 @@
         "agent_owner": "Agent-Owner und Admins",
         "member": "Jedes Mitglied"
       },
-      "privateMax": "Pro Person"
+      "privateMax": "Pro Person",
+      "privateBudget": "Monatsbudget pro Person (USD)",
+      "privateBudgetHint": "Private Agenten: Das Budget gilt für alle privaten Agenten einer Person zusammen, pro Kalendermonat; 0 heißt ohne Grenze. Ist es aufgebraucht, pausieren sie bis zum nächsten Monat.",
+      "sharing": "Privaten Agenten für Abteilung oder alle öffnen",
+      "sharingWho": {
+        "org_admin": "Nur Org-Admins",
+        "owner": "Sein Owner"
+      }
     }
   }
 }

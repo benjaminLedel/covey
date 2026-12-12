@@ -56,7 +56,7 @@ func TestControlPlaneWantsTheApproval(t *testing.T) {
 	}
 
 	// A granted approval the daemon's check consumed is accepted — once.
-	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, &parent.ID, "covey:message", json.RawMessage(`{}`))
+	appr, err := s.obs.CreateApproval(ctx, s.orgID, agent.ID, &parent.ID, "covey:message", "guardrail", json.RawMessage(`{}`))
 	if err != nil {
 		t.Fatal(err)
 	}

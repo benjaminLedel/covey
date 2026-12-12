@@ -3999,7 +3999,14 @@
         "agent_owner": "Proprietari di agenti e admin",
         "member": "Ogni membro"
       },
-      "privateMax": "Per persona"
+      "privateMax": "Per persona",
+      "privateBudget": "Budget mensile per persona (USD)",
+      "privateBudgetHint": "Agenti privati: il budget copre insieme tutti gli agenti privati di una persona, per mese solare; 0 significa nessun limite. Esaurito, restano in pausa fino al mese successivo.",
+      "sharing": "Aprire un agente privato a un reparto o a tutti",
+      "sharingWho": {
+        "org_admin": "Solo admin",
+        "owner": "Il suo proprietario"
+      }
     }
   }
 }

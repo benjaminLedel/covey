@@ -224,6 +224,7 @@ type OrgAccess = {
   private_agents: "nobody" | "agent_owner" | "member";
   private_agent_max: number;
   private_agent_budget_usd: number;
+  private_sharing: "owner" | "org_admin";
 };
 type Preview = {
   changes: { human_id: string; email: string; agent_id: string; agent_name: string; from: string; to: string }[];
@@ -317,7 +318,36 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
             if (Number.isInteger(n) && n >= 0 && n !== d.private_agent_max) save.mutate({ private_agent_max: n });
           }}
         />
+        <label className="text-xs" htmlFor="org-private-budget">{t("access.org.privateBudget")}</label>
+        <input
+          id="org-private-budget"
+          type="number"
+          min={0}
+          step="any"
+          style={{ width: 90 }}
+          key={`budget:${d.private_agent_budget_usd}`}
+          defaultValue={d.private_agent_budget_usd}
+          disabled={!isAdmin || save.isPending}
+          onBlur={(e) => {
+            const n = Number(e.target.value);
+            if (Number.isFinite(n) && n >= 0 && n !== d.private_agent_budget_usd) save.mutate({ private_agent_budget_usd: n });
+          }}
+        />
       </div>
+      <div className="flex gap-2 mt-2" style={{ alignItems: "center", flexWrap: "wrap" }}>
+        <label className="text-xs" htmlFor="org-private-sharing">{t("access.org.sharing")}</label>
+        <select
+          id="org-private-sharing"
+          key={`sharing:${d.private_sharing}`}
+          defaultValue={d.private_sharing}
+          disabled={!isAdmin || save.isPending}
+          onChange={(e) => save.mutate({ private_sharing: e.target.value as OrgAccess["private_sharing"] })}
+        >
+          <option value="org_admin">{t("access.org.sharingWho.org_admin")}</option>
+          <option value="owner">{t("access.org.sharingWho.owner")}</option>
+        </select>
+      </div>
+      <p className="muted text-xs mt-1 mb-0" style={{ maxWidth: 640 }}>{t("access.org.privateBudgetHint")}</p>
       {save.isError && <p className="text-xs" role="alert" style={{ color: "var(--text-danger)" }}>{(save.error as Error).message}</p>}
     </div>
   );

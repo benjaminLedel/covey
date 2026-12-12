@@ -319,8 +319,8 @@ Each step is releasable on its own and changes nothing visible until step 4.
 
 ## Implementation
 
-Built in the order above, in one change. What differs from the proposal, and
-what is left open:
+Built in the order above. Where the implementation settled a question the
+proposal left open, or answers it differently:
 
 - **No secret scope table.** An organisation secret already reaches only the
   agents it is assigned to (`secret_assignments`), and only `org_admin` and
@@ -329,16 +329,24 @@ what is left open:
   private agent manages that agent's own secrets.
 - **Departments have no hierarchy** in the schema, so there is no
   `include_sub`: a department grant reaches its members and its leads.
-- **Approvals:** every approval is decided with *work* on the agent, or by
-  `security`. Actions only `org_admin`/`security` may change (an egress host,
-  a target system) stay with them, as before. Telling a guard-rail gate from
-  a work gate needs the approval to record where it came from — open.
-- **Private agents:** the per-person count limit is enforced; the monthly
-  budget per person is stored (`private_agent_budget_usd`) but not enforced
-  yet. Sharing a private agent needs no `org_admin` approval yet, and an
-  owner who leaves does not yet pause their agents.
+- **Approvals record their origin** (`approvals.origin`): `guardrail` for a
+  `require_approval` rule and the style gate, `work` for a workflow step and
+  the actions that always ask. Under `scoped`, a work gate is decided with
+  *work*, a guard-rail gate by the owner (*own*) or `security`. Approvals from
+  before the migration count as guard-rail gates, the stricter reading.
+  Inbox approvals carry `can_decide`.
+- **Monthly budget per person** (`private_agent_budget_usd`, 0 = none) is one
+  cap over all of a person's private agents, checked with the agent's own
+  caps; used up, the agent pauses until the month turns.
+- **Sharing a private agent wider** (to a department or everyone) is
+  `org_admin`'s by default; the organisation can leave it to the owner
+  (`private_sharing`). Single grants stay with the owner — that is sharing
+  with a person, and it is visible on the agent.
+- **When the owner leaves**, their private agents stop and lose their owner;
+  nobody else may look into them. `org_admin` hands one on
+  (`PUT /agents/{id}/owner`) or deletes it. Grants to the seat go with it.
 - **Delegation** follows the owner's access: a grant *to an agent* does not
   exist.
-- **The app** reads `can_decide` on inbox approvals; the access tab and the
-  organisation switch are in the web interface only.
-
+- **The app** stays the place for daily work: it follows `access` through the
+  lists, `can_decide` and `can_write`. Access settings and the organisation
+  switch are administration and live in the web interface.

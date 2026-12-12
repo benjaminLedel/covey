@@ -49,7 +49,7 @@ func TestPosteingangSortiertNachDringlichkeit(t *testing.T) {
 
 	// First the proposal, then the approval.
 	vorschlag(t, s, ziel, autor, map[string]string{"PLAYBOOKS.md": "## Vorgehen\n\nErst lesen."})
-	appr, err := s.obs.CreateApproval(ctx, s.orgID, ziel.ID, nil, "zammad:reply_external",
+	appr, err := s.obs.CreateApproval(ctx, s.orgID, ziel.ID, nil, "zammad:reply_external", "guardrail",
 		map[string]any{"ticket": 4711})
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +100,7 @@ func TestPosteingangControllingSiehtKeineArbeitsakte(t *testing.T) {
 	autor := s.newSupportAgent("betrieb")
 
 	vorschlag(t, s, ziel, autor, map[string]string{"PLAYBOOKS.md": "## Vorgehen\n\nErst lesen."})
-	if _, err := s.obs.CreateApproval(ctx, s.orgID, ziel.ID, nil, "zammad:reply_external", map[string]any{}); err != nil {
+	if _, err := s.obs.CreateApproval(ctx, s.orgID, ziel.ID, nil, "zammad:reply_external", "guardrail", map[string]any{}); err != nil {
 		t.Fatal(err)
 	}
 

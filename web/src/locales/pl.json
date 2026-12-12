@@ -3999,7 +3999,14 @@
         "agent_owner": "Właściciele agentów i admini",
         "member": "Każdy członek"
       },
-      "privateMax": "Na osobę"
+      "privateMax": "Na osobę",
+      "privateBudget": "Miesięczny budżet na osobę (USD)",
+      "privateBudgetHint": "Prywatni agenci: budżet obejmuje łącznie wszystkich prywatnych agentów jednej osoby, w miesiącu kalendarzowym; 0 oznacza brak limitu. Po wyczerpaniu wstrzymują się do następnego miesiąca.",
+      "sharing": "Otwieranie prywatnego agenta dla działu lub wszystkich",
+      "sharingWho": {
+        "org_admin": "Tylko admini",
+        "owner": "Jego właściciel"
+      }
     }
   }
 }

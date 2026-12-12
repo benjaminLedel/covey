@@ -3999,7 +3999,14 @@
         "agent_owner": "Propriétaires d'agents et admins",
         "member": "Chaque membre"
       },
-      "privateMax": "Par personne"
+      "privateMax": "Par personne",
+      "privateBudget": "Budget mensuel par personne (USD)",
+      "privateBudgetHint": "Agents privés : le budget couvre ensemble tous les agents privés d'une personne, par mois civil ; 0 signifie sans limite. Une fois épuisé, ils sont en pause jusqu'au mois suivant.",
+      "sharing": "Ouvrir un agent privé à un service ou à tous",
+      "sharingWho": {
+        "org_admin": "Admins seulement",
+        "owner": "Son propriétaire"
+      }
     }
   }
 }

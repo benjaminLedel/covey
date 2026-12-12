@@ -67,6 +67,19 @@ func (s *Server) handlePutAgentAccess(w http.ResponseWriter, r *http.Request) {
 		p.Role != identity.RoleOrgAdmin && !s.privateAllowed(w, r) {
 		return
 	}
+	// Opening a private agent to a wider circle is the organisation's call
+	// where it says so (organizations.private_sharing).
+	if a.Visibility == string(access.Private) && in.Visibility != access.Private && p.Role != identity.RoleOrgAdmin {
+		o, err := s.readOrgAccess(r, a.OrgID)
+		if err != nil {
+			mapErr(w, err)
+			return
+		}
+		if o.PrivateSharing != "owner" {
+			writeErr(w, http.StatusForbidden, "in this organisation only an org admin opens a private agent to a department or everyone; grant single people instead, or ask an org admin")
+			return
+		}
+	}
 	if err := s.accessStore().SetSettings(r.Context(), a.OrgID, a.ID, p.ID, in); err != nil {
 		writeAccessErr(w, err)
 		return
@@ -134,14 +147,15 @@ type orgAccess struct {
 	PrivateAgents      string       `json:"private_agents"`
 	PrivateAgentMax    int          `json:"private_agent_max"`
 	PrivateAgentBudget float64      `json:"private_agent_budget_usd"`
+	PrivateSharing     string       `json:"private_sharing"`
 }
 
 func (s *Server) readOrgAccess(r *http.Request, orgID uuid.UUID) (orgAccess, error) {
 	var o orgAccess
 	var m string
 	err := s.Pool.QueryRow(r.Context(), `SELECT access_model, private_agents, private_agent_max,
-		private_agent_budget_usd::float8 FROM organizations WHERE id=$1`, orgID).
-		Scan(&m, &o.PrivateAgents, &o.PrivateAgentMax, &o.PrivateAgentBudget)
+		private_agent_budget_usd::float8, private_sharing FROM organizations WHERE id=$1`, orgID).
+		Scan(&m, &o.PrivateAgents, &o.PrivateAgentMax, &o.PrivateAgentBudget, &o.PrivateSharing)
 	o.Model = access.Model(m)
 	return o, err
 }
@@ -164,6 +178,7 @@ func (s *Server) handlePutOrgAccess(w http.ResponseWriter, r *http.Request) {
 		PrivateAgents      *string       `json:"private_agents"`
 		PrivateAgentMax    *int          `json:"private_agent_max"`
 		PrivateAgentBudget *float64      `json:"private_agent_budget_usd"`
+		PrivateSharing     *string       `json:"private_sharing"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid request")
@@ -175,6 +190,10 @@ func (s *Server) handlePutOrgAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.PrivateAgents != nil && !slices.Contains([]string{"nobody", "agent_owner", "member"}, *in.PrivateAgents) {
 		writeErr(w, http.StatusBadRequest, "private_agents has to be nobody, agent_owner or member")
+		return
+	}
+	if in.PrivateSharing != nil && *in.PrivateSharing != "owner" && *in.PrivateSharing != "org_admin" {
+		writeErr(w, http.StatusBadRequest, "private_sharing has to be owner or org_admin")
 		return
 	}
 	if (in.PrivateAgentMax != nil && *in.PrivateAgentMax < 0) || (in.PrivateAgentBudget != nil && *in.PrivateAgentBudget < 0) {
@@ -190,8 +209,9 @@ func (s *Server) handlePutOrgAccess(w http.ResponseWriter, r *http.Request) {
 		access_model = coalesce($2, access_model),
 		private_agents = coalesce($3, private_agents),
 		private_agent_max = coalesce($4, private_agent_max),
-		private_agent_budget_usd = coalesce($5, private_agent_budget_usd)
-		WHERE id=$1`, p.OrgID, model, in.PrivateAgents, in.PrivateAgentMax, in.PrivateAgentBudget); err != nil {
+		private_agent_budget_usd = coalesce($5, private_agent_budget_usd),
+		private_sharing = coalesce($6, private_sharing)
+		WHERE id=$1`, p.OrgID, model, in.PrivateAgents, in.PrivateAgentMax, in.PrivateAgentBudget, in.PrivateSharing); err != nil {
 		mapErr(w, err)
 		return
 	}

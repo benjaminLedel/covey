@@ -46,7 +46,9 @@ The level is derived from the agent's owner (own), its supervisor (work), its **
 
 The organisation chooses the model. `open`, every organisation's default, keeps the rules from before — every seat sees every agent, `org_admin` and `agent_owner` change all of them. `scoped` switches the derivation on; `org_admin` sees beforehand who would lose what (`GET /org/access/preview`). Under `scoped`, an agent delegates only where its owner may give work, so a private agent does not reach colleagues its owner cannot.
 
-A **private agent** is one with `visibility = private`. Who may keep one is an organisation setting (`nobody`, `agent_owner`, `member`) with a limit per person. Its owner manages its own secrets; an organisation secret still reaches it only by assignment, and only `org_admin` and `security` assign.
+Approvals record where they came from. Under `scoped`, a **work gate** (a workflow step, an action that always asks) is decided with *work* on the agent; a **guard-rail gate** (a central rule demanded the yes) by the agent's owner or `security`, never by *work* alone.
+
+A **private agent** is one with `visibility = private`. Who may keep one is an organisation setting (`nobody`, `agent_owner`, `member`) with a count limit and a monthly budget per person, the budget covering all of that person's private agents together. Opening one to a department or everyone is `org_admin`'s by default (`private_sharing`); single grants stay with the owner. When the owner leaves, their private agents stop and wait, ownerless, for `org_admin` to hand them on. Its owner manages its own secrets; an organisation secret still reaches it only by assignment, and only `org_admin` and `security` assign.
 
 ### The seat carries the role
 

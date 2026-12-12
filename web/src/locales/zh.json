@@ -3999,7 +3999,14 @@
         "agent_owner": "智能体负责人和管理员",
         "member": "所有成员"
       },
-      "privateMax": "每人上限"
+      "privateMax": "每人上限",
+      "privateBudget": "每人每月预算（美元）",
+      "privateBudgetHint": "私有智能体：预算按自然月覆盖一个人的全部私有智能体；0 表示不限。用完后暂停到下个月。",
+      "sharing": "将私有智能体开放给部门或所有人",
+      "sharingWho": {
+        "org_admin": "仅组织管理员",
+        "owner": "其负责人"
+      }
     }
   }
 }

@@ -244,6 +244,11 @@ func (s *Server) handleThread(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
+	// Writing gives work (FR-004): under the scoped model it takes work on
+	// the agent as well, as the message route checks (erreicht).
+	if acc, m := accessFrom(r); out.CanWrite && m == access.ModelScoped && acc.Level < access.Work {
+		out.CanWrite = false
+	}
 	if gibt {
 		if out.Pending, err = s.Chat.Pending(r.Context(), convID); err != nil {
 			mapErr(w, err)

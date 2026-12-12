@@ -220,12 +220,6 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		e.Pending = e.Status == "pending"
-		if e.Type == "approval" {
-			may := p.Role == identity.RoleSecurity ||
-				(lv.Model == access.ModelOpen && darfArbeitGeben(p.Role)) ||
-				(lv.Model == access.ModelScoped && lv.Sees(e.AgentID, access.Work))
-			e.CanDecide = &may
-		}
 		page.Items = append(page.Items, e)
 	}
 	if err := rows.Err(); err != nil {
@@ -234,6 +228,12 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.hydrateInbox(r, page.Items)
+	for i := range page.Items {
+		if e := &page.Items[i]; e.Type == "approval" && e.Approval != nil {
+			may := mayDecideApproval(lv.Model, p.Role, lv.Of(e.AgentID), e.Approval.Origin)
+			e.CanDecide = &may
+		}
+	}
 	writeJSON(w, http.StatusOK, page)
 }
 

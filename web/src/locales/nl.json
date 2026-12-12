@@ -3999,7 +3999,14 @@
         "agent_owner": "Agent-eigenaren en admins",
         "member": "Elk lid"
       },
-      "privateMax": "Per persoon"
+      "privateMax": "Per persoon",
+      "privateBudget": "Maandbudget per persoon (USD)",
+      "privateBudgetHint": "Privé-agents: het budget geldt voor alle privé-agents van één persoon samen, per kalendermaand; 0 betekent geen grens. Is het op, dan pauzeren ze tot de volgende maand.",
+      "sharing": "Een privé-agent openen voor een afdeling of iedereen",
+      "sharingWho": {
+        "org_admin": "Alleen admins",
+        "owner": "De eigenaar"
+      }
     }
   }
 }

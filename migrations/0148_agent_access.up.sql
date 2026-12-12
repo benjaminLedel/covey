@@ -17,6 +17,11 @@ ALTER TABLE organizations ADD COLUMN private_agent_max INTEGER NOT NULL DEFAULT 
     CHECK (private_agent_max >= 0);
 ALTER TABLE organizations ADD COLUMN private_agent_budget_usd NUMERIC(12,2) NOT NULL DEFAULT 0
     CHECK (private_agent_budget_usd >= 0);
+-- Who may open a private agent to its department or the whole organisation:
+-- its owner, or only org_admin. Single grants stay with the owner either
+-- way; a wider circle is a decision for the organisation.
+ALTER TABLE organizations ADD COLUMN private_sharing TEXT NOT NULL DEFAULT 'org_admin'
+    CHECK (private_sharing IN ('owner', 'org_admin'));
 
 -- visibility_level is what visibility hands out: colleagues of the department
 -- or the whole organisation get it. Existing agents are visible to the whole
@@ -55,6 +60,14 @@ CREATE INDEX agent_break_glass_active ON agent_break_glass (human_id, agent_id, 
 -- the agents it is assigned to (secret_assignments), and only org_admin and
 -- security assign. The owner of a private agent manages that agent's own
 -- secrets and nothing beyond them (httpapi: rolesOnly(…, ownPrivate)).
+
+-- Where an approval came from. A guard-rail gate (a central rule demanded the
+-- yes) is decided by security and by the agent's owner, never by work alone;
+-- a work gate (a workflow step, an action that always asks) by whoever may
+-- give the agent work. Approvals from before are counted as guard-rail gates:
+-- the stricter reading for a row whose origin nobody recorded.
+ALTER TABLE approvals ADD COLUMN origin TEXT NOT NULL DEFAULT 'guardrail'
+    CHECK (origin IN ('guardrail', 'work'));
 
 -- member: a seat that uses the agents it is given.
 ALTER TABLE humans DROP CONSTRAINT humans_role_check;

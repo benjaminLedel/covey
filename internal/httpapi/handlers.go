@@ -1766,16 +1766,19 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 			mapErr(w, err)
 			return
 		}
-		if m == access.ModelScoped && acc.Level < access.Work {
-			if acc.Level < access.Meta {
-				writeErr(w, http.StatusNotFound, "not found")
-			} else {
-				writeErr(w, http.StatusForbidden, "only who may give this agent work decides its approvals")
-			}
+		if m == access.ModelScoped && acc.Level < access.Meta {
+			writeErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		if m == access.ModelOpen && !darfArbeitGeben(p.Role) {
-			writeErr(w, http.StatusForbidden, "only org_admin, agent_owner and security decide approvals")
+		if !mayDecideApproval(m, p.Role, acc, pending.Origin) {
+			switch {
+			case m == access.ModelOpen:
+				writeErr(w, http.StatusForbidden, "only org_admin, agent_owner and security decide approvals")
+			case pending.Origin == observability.OriginWork:
+				writeErr(w, http.StatusForbidden, "only who may give this agent work decides its approvals")
+			default:
+				writeErr(w, http.StatusForbidden, "a guard rail asked for this approval: security or the agent's owner decides it")
+			}
 			return
 		}
 	}

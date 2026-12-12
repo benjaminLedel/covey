@@ -8,6 +8,7 @@ import (
 	"covey/internal/access"
 	"covey/internal/agents"
 	"covey/internal/identity"
+	"covey/internal/observability"
 	"covey/internal/org"
 
 	"github.com/google/uuid"
@@ -187,4 +188,22 @@ func (s *Server) mayGiveWork(ctx context.Context, p identity.Principal, agentID 
 		return darfArbeitGeben(p.Role), nil
 	}
 	return acc.Level >= access.Work, nil
+}
+
+// mayDecideApproval is who decides an approval (FR-004). Under the open model
+// the manage roles and security, as before. Under the scoped model security
+// always; a guard-rail gate otherwise only the agent's owner — a central rule
+// asked for a look that work alone does not give; a work gate whoever may
+// give the agent work.
+func mayDecideApproval(m access.Model, role string, acc access.Access, origin string) bool {
+	if role == identity.RoleSecurity {
+		return true
+	}
+	if m != access.ModelScoped {
+		return darfArbeitGeben(role)
+	}
+	if origin == observability.OriginWork {
+		return acc.Level >= access.Work
+	}
+	return acc.Level >= access.Own
 }

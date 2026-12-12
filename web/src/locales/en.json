@@ -3999,7 +3999,14 @@
         "agent_owner": "Agent owners and admins",
         "member": "Every member"
       },
-      "privateMax": "Per person"
+      "privateMax": "Per person",
+      "privateBudget": "Monthly budget per person (USD)",
+      "privateBudgetHint": "Private agents: the budget covers all of one person's private agents together, per calendar month; 0 means no limit. When it is used up, they pause until the next month.",
+      "sharing": "Opening a private agent to a department or everyone",
+      "sharingWho": {
+        "org_admin": "Org admins only",
+        "owner": "Its owner"
+      }
     }
   }
 }
