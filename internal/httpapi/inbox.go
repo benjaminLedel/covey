@@ -61,6 +61,10 @@ type inboxEntry struct {
 	Pending   bool       `json:"pending"`
 	CreatedAt time.Time  `json:"created_at"`
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
+	// CanDecide: whether this seat may decide the approval (FR-004) — the
+	// interfaces offer the buttons by it instead of guessing from the role.
+	// A pointer: false is an answer, absent means "not an approval".
+	CanDecide *bool `json:"can_decide,omitempty"`
 
 	Approval *observability.Approval `json:"approval,omitempty"`
 	Item     *improvementView        `json:"item,omitempty"`
@@ -216,6 +220,12 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		e.Pending = e.Status == "pending"
+		if e.Type == "approval" {
+			may := p.Role == identity.RoleSecurity ||
+				(lv.Model == access.ModelOpen && darfArbeitGeben(p.Role)) ||
+				(lv.Model == access.ModelScoped && lv.Sees(e.AgentID, access.Work))
+			e.CanDecide = &may
+		}
 		page.Items = append(page.Items, e)
 	}
 	if err := rows.Err(); err != nil {

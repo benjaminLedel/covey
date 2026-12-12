@@ -22,6 +22,7 @@ import { Config } from "./Config";
 import { Heartbeats } from "./Heartbeats";
 import { WebhookTrigger } from "./Webhook";
 import { AgentVoices } from "../voices/Slots";
+import { AgentAccessPanel } from "../../components/AgentAccess";
 
 export function AgentSettings({
   agent,
@@ -47,6 +48,7 @@ export function AgentSettings({
     ["config", t("agent.settings.subBehaviour"), true],
     ["egress", t("agent.settings.subEgress"), true],
     ["secrets", t("agent.settings.subSecrets"), canSecrets],
+    ["zugriff", t("agent.settings.subAccess"), true],
   ] as const;
   const wanted = sp.get("sub") ?? "allgemein";
   const sub = subs.some(([k, , allowed]) => k === wanted && allowed) ? wanted : "allgemein";
@@ -97,6 +99,7 @@ export function AgentSettings({
         )}
         {sub === "egress" && <AgentEgress agentId={agent.id} canEdit={canSecrets} />}
         {sub === "secrets" && canSecrets && <AgentSecrets agentId={agent.id} />}
+        {sub === "zugriff" && <AgentAccessPanel agent={agent} />}
       </div>
     </div>
   );

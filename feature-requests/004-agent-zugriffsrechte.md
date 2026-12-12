@@ -1,6 +1,6 @@
 # FR-004 — Access per agent: who sees, who gives work, who owns
 
-Status: **Proposed** · As of: 2026-12-12
+Status: **Accepted** · As of: 2026-12-12 · Implemented: see *Implementation* at the end; the settled rules are in [`spec/09`](../spec/09-enterprise-model.md#access-per-agent)
 
 > Feature requests are proposals, not yet settled spec. If a request is accepted,
 > its content moves into the responsible `spec/` document and this document is
@@ -316,3 +316,29 @@ Each step is releasable on its own and changes nothing visible until step 4.
   the broker.
 - `spec/06-observability-control.md`: break glass, guard-rail gates vs. work
   gates.
+
+## Implementation
+
+Built in the order above, in one change. What differs from the proposal, and
+what is left open:
+
+- **No secret scope table.** An organisation secret already reaches only the
+  agents it is assigned to (`secret_assignments`), and only `org_admin` and
+  `security` assign. That is the `usable_by` of the proposal; a second table
+  would have been a second answer to the same question. The owner of a
+  private agent manages that agent's own secrets.
+- **Departments have no hierarchy** in the schema, so there is no
+  `include_sub`: a department grant reaches its members and its leads.
+- **Approvals:** every approval is decided with *work* on the agent, or by
+  `security`. Actions only `org_admin`/`security` may change (an egress host,
+  a target system) stay with them, as before. Telling a guard-rail gate from
+  a work gate needs the approval to record where it came from — open.
+- **Private agents:** the per-person count limit is enforced; the monthly
+  budget per person is stored (`private_agent_budget_usd`) but not enforced
+  yet. Sharing a private agent needs no `org_admin` approval yet, and an
+  owner who leaves does not yet pause their agents.
+- **Delegation** follows the owner's access: a grant *to an agent* does not
+  exist.
+- **The app** reads `can_decide` on inbox approvals; the access tab and the
+  organisation switch are in the web interface only.
+

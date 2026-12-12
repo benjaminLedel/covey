@@ -21,6 +21,7 @@ export function Backlog({
   agentId,
   phase,
   canManage,
+  canEditBoard,
   onShowRecording,
 }: {
   agentId: string;
@@ -28,10 +29,15 @@ export function Backlog({
   // agent, shown at the task that runs: whoever looks at the task is waiting
   // for exactly this process.
   phase?: AgentPhase;
+  /** Give work: create, answer, move tasks. */
   canManage: boolean;
+  /** Change the board itself — its columns, the clean-up (FR-004: own).
+   *  Without it, the same as canManage. */
+  canEditBoard?: boolean;
   onShowRecording: (taskId: string, title: string) => void;
 }) {
   const { t } = useTranslation();
+  const boardEditable = canEditBoard ?? canManage;
   const [showArchive, setShowArchive] = useState(false);
   const tasks = useQuery({
     queryKey: ["backlog", agentId, showArchive],
@@ -174,7 +180,7 @@ export function Backlog({
             >
               {showArchive ? t("agent.backlog.hideArchive") : t("agent.backlog.showArchive")}
             </button>
-            {canManage && (
+            {boardEditable && (
               <>
                 <button
                   className="btn sm"
@@ -195,13 +201,13 @@ export function Backlog({
             <p className="muted text-xs mb-3">
               {stageList.length === 0
                 ? t("agent.backlog.noStages")
-                : canManage
+                : boardEditable
                   ? t("agent.backlog.stagesInfo")
                   : t("agent.backlog.stagesReadonly")}
             </p>
           )}
 
-          {editing && canManage && <StageEditor agentId={agentId} stages={stageList} />}
+          {editing && boardEditable && <StageEditor agentId={agentId} stages={stageList} />}
 
           {searching ? (
             <SearchResults

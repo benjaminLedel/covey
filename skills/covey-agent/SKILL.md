@@ -114,6 +114,9 @@ These rules come from real mistakes — always take them into account when desig
   (`"agent":"<slug>"`). The playbook step reads: close the partial result off cleanly, file the
   rest as a task. If an agent runs into the limit regularly, the assignment is cut too large or
   `max_turns` is too small.
+  Where the organisation scopes access per agent (FR-004), an agent delegates only to colleagues
+  its owner may give work to; a refusal says so. Write the playbook to fall back: report to the
+  supervisor instead of retrying the same colleague.
 - **Stages are states, not headlines.** `covey/set_stage` creates missing columns automatically —
   prescribe a **fixed, small** set of column names in the playbook (e.g. `Triage`, `Analysis`,
   `Waiting for review`). Never the item in the column name (`#83 CSV import`), never synonyms for

@@ -199,7 +199,8 @@
     "security": "安全",
     "auditor": "审计员",
     "controlling": "管理会计",
-    "platform_admin": "平台管理员"
+    "platform_admin": "平台管理员",
+    "member": "成员"
   },
   "onboarding": {
     "title": "第一步",
@@ -940,7 +941,8 @@
       "subTrigger": "触发器",
       "subBehaviour": "行为",
       "subEgress": "互联网访问",
-      "subSecrets": "凭据"
+      "subSecrets": "凭据",
+      "subAccess": "访问权限"
     },
     "skills": {
       "desc": "这个智能体拥有的能力——自有的，加上从技能库链接过来的。每次运行前，正是这份清单被写入它的主目录；每一项之中，只有描述会长期留在上下文里。",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "选择智能体 …",
     "connect": "连接我的 Teams",
     "note": "智能体的 ACCESS.md 中还需要 `- system: teamsuser scope: read,write`。为 teamsuser:send_chat 设置护栏规则，可以要求每条消息都经你批准。"
+  },
+  "access": {
+    "title": "访问权限",
+    "yours": "你的权限：{{level}}",
+    "owner": "负责人：{{name}}",
+    "openModelNote": "该组织使用开放访问模型：每个人都能看到所有智能体。组织管理员切换到受限模型后，这些设置才会生效。",
+    "visibility": "可见范围",
+    "visibilityLevel": "该范围的级别",
+    "vis": {
+      "private": "仅负责人和授权对象",
+      "department": "所属部门",
+      "org": "整个组织"
+    },
+    "visHint": {
+      "private": "除负责人、主管和下方授权对象外，其他人都看不到。组织保留元数据：名称、状态、成本。",
+      "department": "智能体所属部门的成员和负责人，按所选级别。",
+      "org": "组织中的所有人，按所选级别。"
+    },
+    "level": {
+      "none": "无",
+      "meta": "元数据",
+      "view": "查看",
+      "work": "分配工作",
+      "own": "管理"
+    },
+    "grants": "授权",
+    "noGrants": "暂无授权。",
+    "department": "部门 {{name}}",
+    "remove": "移除",
+    "subjectKind": "授权对象类型",
+    "person": "个人",
+    "departmentKind": "部门",
+    "subject": "授权对象",
+    "choose": "选择…",
+    "grantLevel": "级别",
+    "add": "添加",
+    "save": "保存权限",
+    "discard": "放弃",
+    "metaTitle": "你只能看到该智能体的元数据",
+    "metaLead": "名称、状态、成本和紧急停止。它的工作、对话和文件只对有权限的人可见。",
+    "breakGlassReason": "打开原因",
+    "breakGlass": "为调查而打开",
+    "breakGlassHint": "以只读方式打开该智能体 24 小时。原因会记入审计日志，并通知负责人。",
+    "org": {
+      "title": "智能体访问权限",
+      "hint": "开放：每个人都能看到所有智能体，智能体负责人可以修改所有智能体。受限：每个智能体都有负责人、可见范围和授权；每个人只看到并使用被授予的内容。",
+      "model": {
+        "open": "模型：开放",
+        "scoped": "模型：受限"
+      },
+      "preview": "预览切换到受限模型",
+      "backToOpen": "切回开放",
+      "noLosses": "切换后没有人失去访问权限。",
+      "losses": "以下 {{count}} 项访问权限将收窄：",
+      "switch": "切换到受限模型",
+      "private": "私有智能体",
+      "privateWho": {
+        "nobody": "不允许",
+        "agent_owner": "智能体负责人和管理员",
+        "member": "所有成员"
+      },
+      "privateMax": "每人上限"
+    }
   }
 }

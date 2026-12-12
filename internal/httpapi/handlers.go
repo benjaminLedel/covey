@@ -1774,6 +1774,10 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
+		if m == access.ModelOpen && !darfArbeitGeben(p.Role) {
+			writeErr(w, http.StatusForbidden, "only org_admin, agent_owner and security decide approvals")
+			return
+		}
 	}
 	appr, err := s.Obs.DecideApproval(r.Context(), p.OrgID, id, *in.Approve, &p.ID)
 	if err != nil {

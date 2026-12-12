@@ -199,7 +199,8 @@
     "security": "Segurança",
     "auditor": "Auditor",
     "controlling": "Controlo de gestão",
-    "platform_admin": "Admin da plataforma"
+    "platform_admin": "Admin da plataforma",
+    "member": "Membro"
   },
   "onboarding": {
     "title": "Primeiros passos",
@@ -940,7 +941,8 @@
       "subTrigger": "Gatilhos",
       "subBehaviour": "Comportamento",
       "subEgress": "Acesso à internet",
-      "subSecrets": "Credenciais"
+      "subSecrets": "Credenciais",
+      "subAccess": "Acesso"
     },
     "skills": {
       "desc": "As capacidades deste agente — as suas e as ligadas a partir da biblioteca. É exatamente esta lista que é escrita na sua pasta pessoal antes de cada execução; de cada entrada, só a descrição fica permanentemente no contexto.",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "Escolha um agente …",
     "connect": "Ligar o meu Teams",
     "note": "O agente também precisa de `- system: teamsuser scope: read,write` no seu ACCESS.md. Uma regra em teamsuser:send_chat pode exigir a sua aprovação para cada mensagem."
+  },
+  "access": {
+    "title": "Acesso",
+    "yours": "O seu acesso: {{level}}",
+    "owner": "Proprietário: {{name}}",
+    "openModelNote": "Esta organização usa o modelo de acesso aberto: todos veem todos os agentes. Estas definições aplicam-se quando um admin mudar para o modelo restrito.",
+    "visibility": "Visível para",
+    "visibilityLevel": "Nível para esse círculo",
+    "vis": {
+      "private": "Só proprietário e permissões",
+      "department": "O seu departamento",
+      "org": "Toda a organização"
+    },
+    "visHint": {
+      "private": "Ninguém além do proprietário, do supervisor e das permissões abaixo. A organização mantém os metadados: nome, estado, custo.",
+      "department": "Membros e responsáveis do departamento do agente, no nível escolhido.",
+      "org": "Todos na organização, no nível escolhido."
+    },
+    "level": {
+      "none": "nenhum",
+      "meta": "metadados",
+      "view": "ver",
+      "work": "atribuir trabalho",
+      "own": "gerir"
+    },
+    "grants": "Permissões",
+    "noGrants": "Ainda sem permissões.",
+    "department": "Departamento {{name}}",
+    "remove": "Remover",
+    "subjectKind": "Conceder a",
+    "person": "Pessoa",
+    "departmentKind": "Departamento",
+    "subject": "Quem",
+    "choose": "Escolher…",
+    "grantLevel": "Nível",
+    "add": "Adicionar",
+    "save": "Guardar acesso",
+    "discard": "Descartar",
+    "metaTitle": "Vê apenas os metadados deste agente",
+    "metaLead": "Nome, estado, custo e o interruptor de paragem. O seu trabalho, conversas e ficheiros ficam com quem tem acesso.",
+    "breakGlassReason": "Motivo para abrir",
+    "breakGlass": "Abrir para investigação",
+    "breakGlassHint": "Abre o agente só para leitura durante 24 horas. O motivo fica no registo de auditoria e o proprietário é avisado.",
+    "org": {
+      "title": "Acesso aos agentes",
+      "hint": "Aberto: todos veem todos os agentes e os proprietários de agentes alteram todos. Restrito: cada agente tem proprietário, visibilidade e permissões; cada um vê e usa o que lhe é concedido.",
+      "model": {
+        "open": "Modelo: aberto",
+        "scoped": "Modelo: restrito"
+      },
+      "preview": "Pré-visualizar a mudança para restrito",
+      "backToOpen": "Voltar a aberto",
+      "noLosses": "Ninguém perde acesso com a mudança.",
+      "losses": "Estes {{count}} acessos ficam mais restritos:",
+      "switch": "Mudar para restrito",
+      "private": "Agentes privados",
+      "privateWho": {
+        "nobody": "Ninguém",
+        "agent_owner": "Proprietários de agentes e admins",
+        "member": "Cada membro"
+      },
+      "privateMax": "Por pessoa"
+    }
   }
 }

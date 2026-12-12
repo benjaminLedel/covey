@@ -199,7 +199,8 @@
     "security": "Security",
     "auditor": "Auditor",
     "controlling": "Controlling",
-    "platform_admin": "Plattform-Admin"
+    "platform_admin": "Plattform-Admin",
+    "member": "Mitglied"
   },
   "onboarding": {
     "title": "Erste Schritte",
@@ -940,7 +941,8 @@
       "subTrigger": "Auslöser",
       "subBehaviour": "Verhalten",
       "subEgress": "Internetzugriff",
-      "subSecrets": "Zugangsdaten"
+      "subSecrets": "Zugangsdaten",
+      "subAccess": "Zugriff"
     },
     "skills": {
       "desc": "Was dieser Agent an Fähigkeiten hat — eigene plus die ihm aus der Bibliothek verlinkten. Genau diese Liste landet vor jedem Lauf in seinem Home; von jedem Eintrag steht dauerhaft nur die Beschreibung im Kontext.",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "Agent wählen …",
     "connect": "Mein Teams verbinden",
     "note": "Der Agent braucht zusätzlich `- system: teamsuser scope: read,write` in seiner ACCESS.md. Eine Guard-Rail auf teamsuser:send_chat kann für jede Nachricht Ihre Freigabe verlangen."
+  },
+  "access": {
+    "title": "Zugriff",
+    "yours": "Dein Zugriff: {{level}}",
+    "owner": "Owner: {{name}}",
+    "openModelNote": "Diese Organisation nutzt das offene Zugriffsmodell: Alle sehen alle Agenten. Diese Einstellungen greifen, sobald ein Org-Admin auf das eingeschränkte Modell umstellt.",
+    "visibility": "Sichtbar für",
+    "visibilityLevel": "Stufe für diesen Kreis",
+    "vis": {
+      "private": "Nur Owner und Freigaben",
+      "department": "Die eigene Abteilung",
+      "org": "Die ganze Organisation"
+    },
+    "visHint": {
+      "private": "Niemand außer Owner, Vorgesetzten und den Freigaben unten. Die Organisation behält die Metadaten: Name, Status, Kosten.",
+      "department": "Mitglieder und Leitung der Abteilung des Agenten, auf der gewählten Stufe.",
+      "org": "Alle in der Organisation, auf der gewählten Stufe."
+    },
+    "level": {
+      "none": "kein Zugriff",
+      "meta": "Metadaten",
+      "view": "ansehen",
+      "work": "beauftragen",
+      "own": "verwalten"
+    },
+    "grants": "Freigaben",
+    "noGrants": "Noch keine Freigaben.",
+    "department": "Abteilung {{name}}",
+    "remove": "Entfernen",
+    "subjectKind": "Freigeben für",
+    "person": "Person",
+    "departmentKind": "Abteilung",
+    "subject": "Wen",
+    "choose": "Auswählen …",
+    "grantLevel": "Stufe",
+    "add": "Hinzufügen",
+    "save": "Zugriff speichern",
+    "discard": "Verwerfen",
+    "metaTitle": "Du siehst nur die Metadaten dieses Agenten",
+    "metaLead": "Name, Status, Kosten und den Kill-Switch. Seine Arbeit, Gespräche und Dateien bleiben bei denen, die Zugriff haben.",
+    "breakGlassReason": "Grund für das Öffnen",
+    "breakGlass": "Zur Untersuchung öffnen",
+    "breakGlassHint": "Öffnet den Agenten für 24 Stunden lesend. Der Grund landet im Audit-Trail, der Owner wird benachrichtigt.",
+    "org": {
+      "title": "Zugriff auf Agenten",
+      "hint": "Offen: Alle sehen alle Agenten, Agent-Owner ändern alle. Eingeschränkt: Jeder Agent hat einen Owner, eine Sichtbarkeit und Freigaben; man sieht und nutzt, was einem freigegeben ist.",
+      "model": {
+        "open": "Modell: offen",
+        "scoped": "Modell: eingeschränkt"
+      },
+      "preview": "Umstellung auf eingeschränkt prüfen",
+      "backToOpen": "Zurück auf offen",
+      "noLosses": "Durch die Umstellung verliert niemand Zugriff.",
+      "losses": "Diese {{count}} Zugriffe werden enger:",
+      "switch": "Auf eingeschränkt umstellen",
+      "private": "Private Agenten",
+      "privateWho": {
+        "nobody": "Niemand",
+        "agent_owner": "Agent-Owner und Admins",
+        "member": "Jedes Mitglied"
+      },
+      "privateMax": "Pro Person"
+    }
   }
 }

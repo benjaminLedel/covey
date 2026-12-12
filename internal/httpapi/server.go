@@ -788,7 +788,10 @@ func (s *Server) Handler() http.Handler {
 
 	// Trust layer.
 	mux.Handle("GET /api/v1/approvals", s.rbac(anyRole, s.handleListApprovals))
-	mux.Handle("POST /api/v1/approvals/{id}/decide", s.rbac(append(manage, identity.RoleSecurity), s.handleDecideApproval))
+	// Every seat reaches it; the handler decides (FR-004): under the open
+	// model the manage roles and security, as before, under the scoped one
+	// who may give the agent work, and security.
+	mux.Handle("POST /api/v1/approvals/{id}/decide", s.rbac(anyRole, s.handleDecideApproval))
 
 	// The inbox (inbox.go): approvals and open points in ONE list,
 	// sortable, filterable and scrollable. Every role may fetch it —
