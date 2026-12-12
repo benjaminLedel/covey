@@ -433,7 +433,12 @@ class _InboxSpaceState extends State<InboxSpace> {
   List<Widget> _applications(BuildContext context) {
     final apps = _apps ?? const <Application>[];
     if (!_hires || apps.isEmpty) return const [];
-    final selectable = apps.where((a) => a.ready && !(_outcomes[a.id]?.ok ?? false)).length;
+    final selectableIds = [
+      for (final a in apps)
+        if (a.ready && !(_outcomes[a.id]?.ok ?? false)) a.id,
+    ];
+    final selectable = selectableIds.length;
+    final allSelected = selectableIds.isNotEmpty && selectableIds.every(_selected.contains);
     return [
       SliverToBoxAdapter(
         child: _head(
@@ -460,10 +465,37 @@ class _InboxSpaceState extends State<InboxSpace> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
           sliver: SliverToBoxAdapter(
             child: _selecting
-                ? FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                    onPressed: _selected.isEmpty || _batchBusy ? null : _hireSelected,
-                    child: Text(context.t('mobile.bewerbungenEinstellen', args: {'count': _selected.length})),
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Select all (#805): a team drafted at once is hired at
+                      // once. The hire button below still names the count.
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          key: const ValueKey('applications:select-all'),
+                          onPressed: _batchBusy || selectableIds.isEmpty
+                              ? null
+                              : () => setState(() {
+                                  if (allSelected) {
+                                    _selected.clear();
+                                  } else {
+                                    _selected.addAll(selectableIds);
+                                  }
+                                }),
+                          child: Text(
+                            context.t(
+                              allSelected ? 'dashboard.deselectAllApplications' : 'dashboard.selectAllApplications',
+                            ),
+                          ),
+                        ),
+                      ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                        onPressed: _selected.isEmpty || _batchBusy ? null : _hireSelected,
+                        child: Text(context.t('mobile.bewerbungenEinstellen', args: {'count': _selected.length})),
+                      ),
+                    ],
                   )
                 : Text(_batchSummary!, style: context.type.bodyMedium?.copyWith(color: context.colors.textSecondary)),
           ),
