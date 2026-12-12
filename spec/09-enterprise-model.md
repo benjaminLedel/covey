@@ -26,8 +26,27 @@ The platform has several human stakeholders with clearly separated rights. RBAC 
 | **Security / compliance** | Sets the org-wide guard rails | Define global guard rails (**not** overridable by agent owners), policy reviews |
 | **Auditor** | Checks behaviour and compliance | Read-only on recording/audit trail, export for inspections |
 | **Controlling / finance** | Cost control | Cost per agent/department/cost centre, budget settings |
+| **Member** (`member`) | Uses the agents they are given | No administrative right; private agents where the organisation allows them (see below) |
 
 What matters is the **separation of powers**: whoever sets guard rails (security/compliance) is not the same role as whoever operates agents (agent owner) or whoever checks (auditor). That is exactly what makes the central guard rails from [`06-observability-control.md`](06-observability-control.md) credible — an agent owner cannot soften the org-wide limits because they do not have the role for it.
+
+### Access per agent
+
+An org role answers *what may this seat do across the organisation* — guard rails, members, cost, the kill switch. It does not answer *which agents does this seat work with*. That second question has its own answer per seat and agent (FR-004, `internal/access`), ordered from nothing to everything:
+
+| Level | Means |
+|---|---|
+| none | The agent does not exist for this seat: 404, in no list, no live events |
+| meta | Name, owner, state, cost and the kill switch — not its work |
+| view | The agent and its work: backlog, results, wiki, conversations one is a member of |
+| work | Give it work: tasks, wake, write to it, answer its questions, decide its approvals |
+| own | Change it: configuration, board, files, visibility and grants; read the recording |
+
+The level is derived from the agent's owner (own), its supervisor (work), its **visibility** (`private`, `department` or `org`, each with the level it hands out) and **grants** to a person or a department. Org roles add a floor: `org_admin` views every shared agent and keeps metadata of private ones; `security`, `auditor` and `controlling` keep metadata of all. Security and auditors open a single agent with **break glass**: a reason, 24 hours, recorded and told to the owner.
+
+The organisation chooses the model. `open`, every organisation's default, keeps the rules from before — every seat sees every agent, `org_admin` and `agent_owner` change all of them. `scoped` switches the derivation on; `org_admin` sees beforehand who would lose what (`GET /org/access/preview`). Under `scoped`, an agent delegates only where its owner may give work, so a private agent does not reach colleagues its owner cannot.
+
+A **private agent** is one with `visibility = private`. Who may keep one is an organisation setting (`nobody`, `agent_owner`, `member`) with a limit per person. Its owner manages its own secrets; an organisation secret still reaches it only by assignment, and only `org_admin` and `security` assign.
 
 ### The seat carries the role
 
@@ -35,7 +54,7 @@ A role is not a property of a person but of their **seat** — the row that ties
 
 ### The instance level is not an org role
 
-Above the five sits exactly one more level, and it is deliberately **not** in the table: `accounts.platform_role` (`user` | `system_admin`) belongs to the login, not to any seat. It governs the installation — the list of tenants, the switches under which registration happens, the waitlist codes.
+Above the org roles sits exactly one more level, and it is deliberately **not** in the table: `accounts.platform_role` (`user` | `system_admin`) belongs to the login, not to any seat. It governs the installation — the list of tenants, the switches under which registration happens, the waitlist codes.
 
 The separation is load-bearing on an instance that carries strangers. Every organisation hands out its own `org_admin`; if the tenant administration hung off that role, the first self-registered tenant could delete all the others. `system_admin` is therefore held where no organisation can reach it, and it is handed out either by the bootstrap, by `covey system-admin add` on the server, or by another system admin. It also does **not** imply a seat: whoever operates the installation need not be a member of any of its tenants, and every route that governs the instance hangs off authentication rather than off org RBAC.
 

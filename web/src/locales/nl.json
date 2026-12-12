@@ -199,7 +199,8 @@
     "security": "Beveiliging",
     "auditor": "Auditor",
     "controlling": "Controlling",
-    "platform_admin": "Platformbeheerder"
+    "platform_admin": "Platformbeheerder",
+    "member": "Lid"
   },
   "onboarding": {
     "title": "Eerste stappen",
@@ -940,7 +941,8 @@
       "subTrigger": "Triggers",
       "subBehaviour": "Gedrag",
       "subEgress": "Internettoegang",
-      "subSecrets": "Inloggegevens"
+      "subSecrets": "Inloggegevens",
+      "subAccess": "Toegang"
     },
     "skills": {
       "desc": "De vaardigheden die deze agent heeft — de eigen plus die uit de bibliotheek zijn gekoppeld. Precies deze lijst wordt voor elke run in zijn home geschreven; van elk item blijft alleen de beschrijving permanent in de context.",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "Kies een agent …",
     "connect": "Mijn Teams koppelen",
     "note": "De agent heeft ook `- system: teamsuser scope: read,write` nodig in zijn ACCESS.md. Een regel op teamsuser:send_chat kan voor elk bericht jouw goedkeuring vereisen."
+  },
+  "access": {
+    "title": "Toegang",
+    "yours": "Jouw toegang: {{level}}",
+    "owner": "Eigenaar: {{name}}",
+    "openModelNote": "Deze organisatie gebruikt het open toegangsmodel: iedereen ziet elke agent. Deze instellingen gelden zodra een org-admin overstapt op beperkte toegang.",
+    "visibility": "Zichtbaar voor",
+    "visibilityLevel": "Niveau voor die kring",
+    "vis": {
+      "private": "Alleen eigenaar en machtigingen",
+      "department": "Eigen afdeling",
+      "org": "De hele organisatie"
+    },
+    "visHint": {
+      "private": "Niemand behalve de eigenaar, de leidinggevende en de machtigingen hieronder. De organisatie houdt de metadata: naam, status, kosten.",
+      "department": "Leden en leiding van de afdeling van de agent, op het gekozen niveau.",
+      "org": "Iedereen in de organisatie, op het gekozen niveau."
+    },
+    "level": {
+      "none": "geen",
+      "meta": "metadata",
+      "view": "bekijken",
+      "work": "werk geven",
+      "own": "beheren"
+    },
+    "grants": "Machtigingen",
+    "noGrants": "Nog geen machtigingen.",
+    "department": "Afdeling {{name}}",
+    "remove": "Verwijderen",
+    "subjectKind": "Machtigen",
+    "person": "Persoon",
+    "departmentKind": "Afdeling",
+    "subject": "Wie",
+    "choose": "Kies…",
+    "grantLevel": "Niveau",
+    "add": "Toevoegen",
+    "save": "Toegang opslaan",
+    "discard": "Verwerpen",
+    "metaTitle": "Je ziet alleen de metadata van deze agent",
+    "metaLead": "Naam, status, kosten en de noodstop. Zijn werk, gesprekken en bestanden blijven bij wie toegang heeft.",
+    "breakGlassReason": "Reden om te openen",
+    "breakGlass": "Openen voor onderzoek",
+    "breakGlassHint": "Opent de agent 24 uur alleen-lezen. De reden komt in het auditlog en de eigenaar krijgt bericht.",
+    "org": {
+      "title": "Toegang tot agents",
+      "hint": "Open: iedereen ziet elke agent en agent-eigenaren wijzigen ze allemaal. Beperkt: elke agent heeft een eigenaar, een zichtbaarheid en machtigingen; je ziet en gebruikt wat je krijgt.",
+      "model": {
+        "open": "Model: open",
+        "scoped": "Model: beperkt"
+      },
+      "preview": "Overstap naar beperkt bekijken",
+      "backToOpen": "Terug naar open",
+      "noLosses": "Niemand verliest toegang door de overstap.",
+      "losses": "Deze {{count}} toegangen worden beperkter:",
+      "switch": "Overstappen naar beperkt",
+      "private": "Privé-agents",
+      "privateWho": {
+        "nobody": "Niemand",
+        "agent_owner": "Agent-eigenaren en admins",
+        "member": "Elk lid"
+      },
+      "privateMax": "Per persoon"
+    }
   }
 }

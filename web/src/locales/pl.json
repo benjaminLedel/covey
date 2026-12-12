@@ -199,7 +199,8 @@
     "security": "Bezpieczeństwo",
     "auditor": "Audytor",
     "controlling": "Controlling",
-    "platform_admin": "Administrator platformy"
+    "platform_admin": "Administrator platformy",
+    "member": "Członek"
   },
   "onboarding": {
     "title": "Pierwsze kroki",
@@ -940,7 +941,8 @@
       "subTrigger": "Wyzwalacze",
       "subBehaviour": "Zachowanie",
       "subEgress": "Dostęp do internetu",
-      "subSecrets": "Dane logowania"
+      "subSecrets": "Dane logowania",
+      "subAccess": "Dostęp"
     },
     "skills": {
       "desc": "Umiejętności tego agenta — własne oraz podpięte z biblioteki. Dokładnie ta lista trafia do jego katalogu domowego przed każdym przebiegiem; z każdej pozycji na stałe w kontekście zostaje tylko opis.",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "Wybierz agenta …",
     "connect": "Połącz mój Teams",
     "note": "Agent potrzebuje też `- system: teamsuser scope: read,write` w swoim ACCESS.md. Reguła dla teamsuser:send_chat może wymagać Twojej zgody na każdą wiadomość."
+  },
+  "access": {
+    "title": "Dostęp",
+    "yours": "Twój dostęp: {{level}}",
+    "owner": "Właściciel: {{name}}",
+    "openModelNote": "Ta organizacja korzysta z otwartego modelu dostępu: każdy widzi każdego agenta. Te ustawienia zaczną działać, gdy admin przełączy na model ograniczony.",
+    "visibility": "Widoczny dla",
+    "visibilityLevel": "Poziom dla tego kręgu",
+    "vis": {
+      "private": "Tylko właściciel i uprawnienia",
+      "department": "Jego dział",
+      "org": "Cała organizacja"
+    },
+    "visHint": {
+      "private": "Nikt poza właścicielem, przełożonym i uprawnieniami poniżej. Organizacja zachowuje metadane: nazwę, stan, koszt.",
+      "department": "Członkowie i kierownictwo działu agenta, na wybranym poziomie.",
+      "org": "Wszyscy w organizacji, na wybranym poziomie."
+    },
+    "level": {
+      "none": "brak",
+      "meta": "metadane",
+      "view": "podgląd",
+      "work": "zlecanie pracy",
+      "own": "zarządzanie"
+    },
+    "grants": "Uprawnienia",
+    "noGrants": "Brak uprawnień.",
+    "department": "Dział {{name}}",
+    "remove": "Usuń",
+    "subjectKind": "Nadaj dla",
+    "person": "Osoba",
+    "departmentKind": "Dział",
+    "subject": "Kto",
+    "choose": "Wybierz…",
+    "grantLevel": "Poziom",
+    "add": "Dodaj",
+    "save": "Zapisz dostęp",
+    "discard": "Odrzuć",
+    "metaTitle": "Widzisz tylko metadane tego agenta",
+    "metaLead": "Nazwę, stan, koszt i wyłącznik awaryjny. Jego praca, rozmowy i pliki zostają u osób z dostępem.",
+    "breakGlassReason": "Powód otwarcia",
+    "breakGlass": "Otwórz do dochodzenia",
+    "breakGlassHint": "Otwiera agenta tylko do odczytu na 24 godziny. Powód trafia do dziennika audytu, a właściciel dostaje powiadomienie.",
+    "org": {
+      "title": "Dostęp do agentów",
+      "hint": "Otwarty: każdy widzi każdego agenta, a właściciele agentów zmieniają wszystkie. Ograniczony: każdy agent ma właściciela, widoczność i uprawnienia; każdy widzi i używa tego, co mu przyznano.",
+      "model": {
+        "open": "Model: otwarty",
+        "scoped": "Model: ograniczony"
+      },
+      "preview": "Podgląd przejścia na ograniczony",
+      "backToOpen": "Wróć do otwartego",
+      "noLosses": "Nikt nie traci dostępu przy przejściu.",
+      "losses": "Te dostępy ({{count}}) zostaną zawężone:",
+      "switch": "Przełącz na ograniczony",
+      "private": "Prywatni agenci",
+      "privateWho": {
+        "nobody": "Nikt",
+        "agent_owner": "Właściciele agentów i admini",
+        "member": "Każdy członek"
+      },
+      "privateMax": "Na osobę"
+    }
   }
 }

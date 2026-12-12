@@ -7,6 +7,7 @@ import { VoiceProviderSettings } from "../components/VoiceProviderSettings";
 import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, OfficeFurnishing, PlatformRepo, PushSettings, ReachSettings, RecordingSettings, TeamSurfaceSettings, TriageSettings } from "./Org";
 import { ProfileFieldsSettings } from "./Organizations";
 import { OrgVoiceDefaults } from "./voices/Slots";
+import { OrgAccessSettings } from "../components/AgentAccess";
 import Users from "./Users";
 import SSOSettings from "../components/SSOSettings";
 import { fmtUSD } from "../format";
@@ -94,6 +95,7 @@ function Profile({ me }: { me: Principal }) {
       <ReachSettings me={me} />
       <PushSettings />
       <AccessProvisioningSettings />
+      <OrgAccessSettings isAdmin={me?.Role === "org_admin"} />
       <h2 className="settings-group">{t("administration.groupVoice")}</h2>
       <ChatToneSettings me={me} />
       <VoiceProviderSettings me={me} />

@@ -199,7 +199,8 @@
     "security": "Security",
     "auditor": "Auditor",
     "controlling": "Controlling",
-    "platform_admin": "Platform Admin"
+    "platform_admin": "Platform Admin",
+    "member": "Member"
   },
   "onboarding": {
     "title": "First steps",
@@ -940,7 +941,8 @@
       "subTrigger": "Triggers",
       "subBehaviour": "Behaviour",
       "subEgress": "Internet access",
-      "subSecrets": "Credentials"
+      "subSecrets": "Credentials",
+      "subAccess": "Access"
     },
     "skills": {
       "desc": "The capabilities this agent has — its own plus those linked from the library. Exactly this list is written into its home before every run; of each entry, only the description stays in context permanently.",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "Choose an agent …",
     "connect": "Connect my Teams",
     "note": "The agent also needs `- system: teamsuser scope: read,write` in its ACCESS.md. A guard rail on teamsuser:send_chat can require your approval for every message."
+  },
+  "access": {
+    "title": "Access",
+    "yours": "Your access: {{level}}",
+    "owner": "Owner: {{name}}",
+    "openModelNote": "This organisation uses the open access model: everyone sees every agent. These settings take effect once an org admin switches to scoped access.",
+    "visibility": "Visible to",
+    "visibilityLevel": "Level for that circle",
+    "vis": {
+      "private": "Only owner and grants",
+      "department": "Its department",
+      "org": "The whole organisation"
+    },
+    "visHint": {
+      "private": "Nobody beyond the owner, the supervisor and the grants below. The organisation keeps metadata: name, state, cost.",
+      "department": "Members and leads of the agent's department, at the level chosen.",
+      "org": "Everyone in the organisation, at the level chosen."
+    },
+    "level": {
+      "none": "none",
+      "meta": "metadata",
+      "view": "view",
+      "work": "work",
+      "own": "own"
+    },
+    "grants": "Grants",
+    "noGrants": "No grants yet.",
+    "department": "Department {{name}}",
+    "remove": "Remove",
+    "subjectKind": "Grant to",
+    "person": "Person",
+    "departmentKind": "Department",
+    "subject": "Who",
+    "choose": "Choose…",
+    "grantLevel": "Level",
+    "add": "Add",
+    "save": "Save access",
+    "discard": "Discard",
+    "metaTitle": "You see this agent's metadata only",
+    "metaLead": "Name, state, cost and the kill switch. Its work, conversations and files stay with those who have access to it.",
+    "breakGlassReason": "Reason for opening it",
+    "breakGlass": "Open for investigation",
+    "breakGlassHint": "Opens the agent read-only for 24 hours. The reason is recorded in the audit trail and the owner is notified.",
+    "org": {
+      "title": "Access to agents",
+      "hint": "Open: everyone sees every agent, and agent owners change all of them. Scoped: every agent has an owner, a visibility and grants; people see and use what they are given.",
+      "model": {
+        "open": "Model: open",
+        "scoped": "Model: scoped"
+      },
+      "preview": "Preview the switch to scoped",
+      "backToOpen": "Switch back to open",
+      "noLosses": "Nobody loses access with the switch.",
+      "losses": "These {{count}} accesses become narrower:",
+      "switch": "Switch to scoped",
+      "private": "Private agents",
+      "privateWho": {
+        "nobody": "Nobody",
+        "agent_owner": "Agent owners and admins",
+        "member": "Every member"
+      },
+      "privateMax": "Per person"
+    }
   }
 }

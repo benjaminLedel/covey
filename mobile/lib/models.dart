@@ -163,6 +163,7 @@ class InboxEntry {
     this.status = 'pending',
     this.pending = true,
     this.taskId,
+    this.canDecide,
     this.approval,
     this.item,
     this.question,
@@ -179,6 +180,7 @@ class InboxEntry {
     status: j['status'] as String? ?? 'pending',
     pending: j['pending'] as bool? ?? (j['status'] == null || j['status'] == 'pending'),
     taskId: j['task_id'] as String?,
+    canDecide: j['can_decide'] as bool?,
     approval: j['approval'] is Map<String, dynamic>
         ? ApprovalInfo.fromJson(j['approval'] as Map<String, dynamic>)
         : null,
@@ -193,6 +195,11 @@ class InboxEntry {
   final String agentId;
   final String agentName;
   final String agentSlug;
+
+  /// Whether this seat may decide the approval (FR-004: who may give the
+  /// agent work, and security). Null: the server did not say — an older
+  /// instance, or not an approval — and the role decides.
+  final bool? canDecide;
   final String title;
   final DateTime? createdAt;
   final String status;

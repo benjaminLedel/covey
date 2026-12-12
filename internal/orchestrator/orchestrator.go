@@ -3312,6 +3312,9 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		if found.Draft() {
 			return fail(fmt.Sprintf("agent %q has not been hired yet — no delegation", slug))
 		}
+		if ok, why := o.mayDelegate(ctx, agent, found); !ok {
+			return fail(why)
+		}
 		targetAgent = found
 	}
 

@@ -7,7 +7,8 @@ import { AgentFiles } from "../components/AgentFiles";
 import { PhaseBadge } from "../components/PhaseBadge";
 import { AgentHome } from "../components/AgentHome";
 import { HireDialog } from "../components/HireDialog";
-import { canFiles, canKill, canManage, canRecord, canSecrets } from "./agent/roles";
+import { MetaOnlyNotice } from "../components/AgentAccess";
+import { atLeast, canFiles, canKill, canManage, canRecord, canSecrets, canWork } from "./agent/roles";
 import { AgentTooling } from "./agent/Tooling";
 import { AgentSettings } from "./agent/Settings";
 import { CostBar } from "./agent/CostBar";
@@ -161,19 +162,19 @@ export default function AgentPage({ me }: { me: Principal }) {
         <span className="ml-auto" />
         {/* A draft has no first day — `wecken` would be the wrong button
             where `einstellen` stands. */}
-        {canManage(me.Role) && !isDraft(a) && (
+        {canManage(me.Role, a.access) && !isDraft(a) && (
           <button className="btn sm" onClick={() => act.mutate("wake")}>
             {t("agent.wake")}
           </button>
         )}
-        {canManage(me.Role) && isDraft(a) && (
+        {canManage(me.Role, a.access) && isDraft(a) && (
           <button className="btn sm primary" onClick={() => setHiring(true)}>
             {t("hire.action")}
           </button>
         )}
         {/* Kill switch only for one that can run. Stopping a draft
             is not an action — it has not started. */}
-        {canKill(me.Role) && !isDraft(a) &&
+        {canKill(me.Role, a.access) && !isDraft(a) &&
           (a.killed ? (
             <button className="btn sm" onClick={() => act.mutate("resume")}>
               {t("agent.resume")}
@@ -204,6 +205,12 @@ export default function AgentPage({ me }: { me: Principal }) {
         pausedUntil={a.budget_paused_until}
       />
 
+      {/* A seat with metadata only (FR-004) sees the record, the cost and the
+          kill switch above — not the agent's work. */}
+      {!atLeast(a.access, "view") ? (
+        <MetaOnlyNotice agent={a} role={me.Role} />
+      ) : (
+        <>
       <Performance agentId={a.id} />
 
       <LintFindings
@@ -228,8 +235,8 @@ export default function AgentPage({ me }: { me: Principal }) {
           // follows the same thought one step further (spec/21): a
           // cost total says what was spent, a record says how someone
           // worked — controlling does not see it.
-          .filter(([key]) => key !== "dateien" || canFiles(me.Role))
-          .filter(([key]) => key !== "akte" || canRecord(me.Role))
+          .filter(([key]) => key !== "dateien" || canFiles(me.Role, a.access))
+          .filter(([key]) => key !== "akte" || canRecord(me.Role, a.access))
           .map(([key, label]) => (
           <button
             key={key}
@@ -254,7 +261,8 @@ export default function AgentPage({ me }: { me: Principal }) {
         <Backlog
           agentId={a.id}
           phase={a.phase}
-          canManage={canManage(me.Role)}
+          canManage={canWork(me.Role, a.access)}
+          canEditBoard={canManage(me.Role, a.access)}
           onShowRecording={(id, title) => {
             setRecTask({ id, title });
             setTab("recording");
@@ -264,31 +272,33 @@ export default function AgentPage({ me }: { me: Principal }) {
       {tab === "recording" && (
         <Recording agentId={a.id} taskFilter={recTask} onClearFilter={() => setRecTask(null)} />
       )}
-      {tab === "akte" && canRecord(me.Role) && <WorkRecord agentId={a.id} />}
-      {tab === "memory" && <Memories agentId={a.id} canManage={canManage(me.Role)} />}
-      {tab === "dateien" && canFiles(me.Role) && (
+      {tab === "akte" && canRecord(me.Role, a.access) && <WorkRecord agentId={a.id} />}
+      {tab === "memory" && <Memories agentId={a.id} canManage={canManage(me.Role, a.access)} />}
+      {tab === "dateien" && canFiles(me.Role, a.access) && (
         <>
-          <AgentFiles agent={a} canWrite={canManage(me.Role)} />
+          <AgentFiles agent={a} canWrite={canManage(me.Role, a.access)} />
           {/* The home store next to the file browser (spec/16): what the home
               weighs, that only this agent holds it, and the snapshots. */}
-          <AgentHome agent={a} canWrite={canManage(me.Role)} />
+          <AgentHome agent={a} canWrite={canManage(me.Role, a.access)} />
         </>
       )}
       {tab === "werkzeuge" && (
         <AgentTooling
           agentId={a.id}
-          canManage={canManage(me.Role)}
-          canSecrets={canSecrets(me.Role)}
+          canManage={canManage(me.Role, a.access)}
+          canSecrets={canSecrets(me.Role, a.access, a.visibility)}
         />
       )}
       {tab === "einstellungen" && (
         <AgentSettings
           agent={a}
-          editable={canManage(me.Role)}
-          canManage={canManage(me.Role)}
-          canSecrets={canSecrets(me.Role)}
+          editable={canManage(me.Role, a.access)}
+          canManage={canManage(me.Role, a.access)}
+          canSecrets={canSecrets(me.Role, a.access, a.visibility)}
           isSecurity={me.Role === "security"}
         />
+      )}
+        </>
       )}
     </div>
   );

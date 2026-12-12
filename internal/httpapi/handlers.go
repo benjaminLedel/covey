@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	"covey/internal/access"
 	"covey/internal/agents"
 	"covey/internal/backlog"
 	"covey/internal/daemon"
@@ -37,6 +39,11 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 	if list == nil {
 		list = []agents.Agent{}
 	}
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	list = keepVisible(lv, access.Meta, list, func(a agents.Agent) uuid.UUID { return a.ID })
 	phasen := s.phases()
 	sorgen := map[uuid.UUID]orchestrator.WakeTrouble{}
 	if s.Orch != nil {
@@ -44,7 +51,11 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]agentWithPhase, 0, len(list))
 	for _, a := range list {
-		e := agentWithPhase{Agent: a}
+		acc := lv.Of(a.ID)
+		if acc.Level < access.View {
+			a = metaOnly(a)
+		}
+		e := agentWithPhase{Agent: a, Access: accessName(acc)}
 		if ph, ok := phasen[a.ID]; ok {
 			p := ph
 			e.Phase = &p
@@ -69,7 +80,10 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 // fields: the normal case is that an agent waits for nothing.
 type agentWithPhase struct {
 	agents.Agent
-	Phase *runner.Phase `json:"phase,omitempty"`
+	// Access is what the reading seat may do with the agent (FR-004): meta,
+	// view, work or own. The interfaces offer only what it allows.
+	Access string        `json:"access"`
+	Phase  *runner.Phase `json:"phase,omitempty"`
 	// Wake is set for an agent that cannot be woken: how often it has failed,
 	// what it said, and when the next attempt is due.
 	//
@@ -100,9 +114,31 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 		Slug        string `json:"slug"`
 		DisplayName string `json:"display_name"`
 		Runtime     string `json:"runtime"`
+		// Visibility (FR-004): private, department or org. Empty: org for the
+		// manage roles, as before, private for everybody else.
+		Visibility string `json:"visibility"`
 	}
 	if err := readJSON(r, &in); err != nil || in.Slug == "" || in.DisplayName == "" {
 		writeErr(w, http.StatusBadRequest, "slug and display_name are required")
+		return
+	}
+	manages := slices.Contains(manageRoles, p.Role)
+	if in.Visibility == "" {
+		in.Visibility = string(access.Org)
+		if !manages {
+			in.Visibility = string(access.Private)
+		}
+	}
+	if !access.ValidVisibility(in.Visibility) {
+		writeErr(w, http.StatusBadRequest, "visibility has to be private, department or org")
+		return
+	}
+	if in.Visibility == string(access.Private) {
+		if !s.privateAllowed(w, r) {
+			return
+		}
+	} else if !manages {
+		writeErr(w, http.StatusForbidden, "only org_admin and agent_owner create agents for the organisation; a private agent is yours to create where the organisation allows it")
 		return
 	}
 	// As a draft (spec/20). "Finish it later" left behind an agent that was
@@ -113,6 +149,14 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		mapErr(w, err)
 		return
+	}
+	if in.Visibility != string(access.Org) {
+		if err := s.accessStore().SetSettings(r.Context(), p.OrgID, a.ID, p.ID,
+			access.Settings{Visibility: access.Visibility(in.Visibility), VisibilityLevel: "work"}); err != nil {
+			mapErr(w, err)
+			return
+		}
+		a.Visibility, a.VisibilityLevel = in.Visibility, "work"
 	}
 	// Every agent starts out with a default board. Best-effort: the agent is
 	// already created, a seeding error must not topple that.
@@ -138,7 +182,11 @@ func (s *Server) handleGetAgent(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	out := agentWithPhase{Agent: a}
+	acc, _ := accessFrom(r)
+	if acc.Level < access.View {
+		a = metaOnly(a)
+	}
+	out := agentWithPhase{Agent: a, Access: accessName(acc)}
 	if s.RunnerPool != nil {
 		if ph, ok := s.RunnerPool.Phases.Of(a.ID); ok {
 			out.Phase = &ph
@@ -1440,7 +1488,11 @@ func (s *Server) handleOrgRunCosts(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, runs)
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusOK, keepVisible(lv, access.Meta, runs, func(c observability.RunCost) uuid.UUID { return c.AgentID }))
 }
 
 // handleAgentRunCosts is the same list for a single agent.
@@ -1642,7 +1694,17 @@ func (s *Server) handleListApprovals(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, list)
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	// Approvals are decided by who may give the agent work; security decides
+	// across all agents and sees them all.
+	need := access.Work
+	if p.Role == identity.RoleSecurity || p.Role == identity.RoleOrgAdmin {
+		need = access.Meta
+	}
+	writeJSON(w, http.StatusOK, keepVisible(lv, need, list, func(a observability.Approval) uuid.UUID { return a.AgentID }))
 }
 
 func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
@@ -1688,6 +1750,32 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 		if orchestrator.SecurityOwnedApproval(pending.Action) {
 			writeErr(w, http.StatusForbidden,
 				pending.Action+" changes what only org_admin or security may change — only they may decide it")
+			return
+		}
+	}
+	// Under the scoped access model the decision follows the agent (FR-004):
+	// who may give it work decides its approvals; security decides them all.
+	if p.Role != identity.RoleSecurity {
+		pending, err := s.Obs.GetApproval(r.Context(), p.OrgID, id)
+		if err != nil {
+			mapErr(w, err)
+			return
+		}
+		acc, m, err := s.accessStore().For(r.Context(), p.OrgID, p.ID, p.Role, pending.AgentID)
+		if err != nil {
+			mapErr(w, err)
+			return
+		}
+		if m == access.ModelScoped && acc.Level < access.Work {
+			if acc.Level < access.Meta {
+				writeErr(w, http.StatusNotFound, "not found")
+			} else {
+				writeErr(w, http.StatusForbidden, "only who may give this agent work decides its approvals")
+			}
+			return
+		}
+		if m == access.ModelOpen && !darfArbeitGeben(p.Role) {
+			writeErr(w, http.StatusForbidden, "only org_admin, agent_owner and security decide approvals")
 			return
 		}
 	}
@@ -1854,7 +1942,11 @@ func (s *Server) handleGuardrailEvents(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, events)
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusOK, keepVisible(lv, access.Meta, events, func(e observability.RecordingEvent) uuid.UUID { return e.AgentID }))
 }
 
 // --- Secrets (write-only API) ---

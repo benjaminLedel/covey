@@ -199,7 +199,8 @@
     "security": "Seguridad",
     "auditor": "Auditoría",
     "controlling": "Control de gestión",
-    "platform_admin": "Admin de plataforma"
+    "platform_admin": "Admin de plataforma",
+    "member": "Miembro"
   },
   "onboarding": {
     "title": "Primeros pasos",
@@ -940,7 +941,8 @@
       "subTrigger": "Disparadores",
       "subBehaviour": "Comportamiento",
       "subEgress": "Acceso a internet",
-      "subSecrets": "Credenciales"
+      "subSecrets": "Credenciales",
+      "subAccess": "Acceso"
     },
     "skills": {
       "desc": "Las capacidades que tiene este agente: las propias más las enlazadas desde la biblioteca. Exactamente esta lista se escribe en su directorio personal antes de cada ejecución; de cada entrada, solo la descripción permanece siempre en el contexto.",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "Elige un agente …",
     "connect": "Conectar mi Teams",
     "note": "El agente también necesita `- system: teamsuser scope: read,write` en su ACCESS.md. Una regla sobre teamsuser:send_chat puede exigir tu aprobación para cada mensaje."
+  },
+  "access": {
+    "title": "Acceso",
+    "yours": "Tu acceso: {{level}}",
+    "owner": "Propietario: {{name}}",
+    "openModelNote": "Esta organización usa el modelo de acceso abierto: todos ven todos los agentes. Estos ajustes se aplican cuando un admin cambie al modelo restringido.",
+    "visibility": "Visible para",
+    "visibilityLevel": "Nivel para ese círculo",
+    "vis": {
+      "private": "Solo propietario y permisos",
+      "department": "Su departamento",
+      "org": "Toda la organización"
+    },
+    "visHint": {
+      "private": "Nadie más que el propietario, el supervisor y los permisos de abajo. La organización conserva los metadatos: nombre, estado, coste.",
+      "department": "Miembros y responsables del departamento del agente, con el nivel elegido.",
+      "org": "Todos en la organización, con el nivel elegido."
+    },
+    "level": {
+      "none": "ninguno",
+      "meta": "metadatos",
+      "view": "ver",
+      "work": "encargar trabajo",
+      "own": "gestionar"
+    },
+    "grants": "Permisos",
+    "noGrants": "Aún no hay permisos.",
+    "department": "Departamento {{name}}",
+    "remove": "Quitar",
+    "subjectKind": "Conceder a",
+    "person": "Persona",
+    "departmentKind": "Departamento",
+    "subject": "Quién",
+    "choose": "Elegir…",
+    "grantLevel": "Nivel",
+    "add": "Añadir",
+    "save": "Guardar acceso",
+    "discard": "Descartar",
+    "metaTitle": "Solo ves los metadatos de este agente",
+    "metaLead": "Nombre, estado, coste y el interruptor de parada. Su trabajo, conversaciones y archivos quedan para quienes tienen acceso.",
+    "breakGlassReason": "Motivo para abrirlo",
+    "breakGlass": "Abrir para investigar",
+    "breakGlassHint": "Abre el agente en modo lectura durante 24 horas. El motivo queda en el registro de auditoría y se avisa al propietario.",
+    "org": {
+      "title": "Acceso a los agentes",
+      "hint": "Abierto: todos ven todos los agentes y los propietarios de agentes los cambian todos. Restringido: cada agente tiene propietario, visibilidad y permisos; cada uno ve y usa lo que se le concede.",
+      "model": {
+        "open": "Modelo: abierto",
+        "scoped": "Modelo: restringido"
+      },
+      "preview": "Previsualizar el cambio a restringido",
+      "backToOpen": "Volver a abierto",
+      "noLosses": "Nadie pierde acceso con el cambio.",
+      "losses": "Estos {{count}} accesos se reducen:",
+      "switch": "Cambiar a restringido",
+      "private": "Agentes privados",
+      "privateWho": {
+        "nobody": "Nadie",
+        "agent_owner": "Propietarios de agentes y admins",
+        "member": "Cada miembro"
+      },
+      "privateMax": "Por persona"
+    }
   }
 }

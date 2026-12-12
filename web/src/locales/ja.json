@@ -199,7 +199,8 @@
     "security": "セキュリティ",
     "auditor": "監査担当",
     "controlling": "管理会計",
-    "platform_admin": "プラットフォーム管理者"
+    "platform_admin": "プラットフォーム管理者",
+    "member": "メンバー"
   },
   "onboarding": {
     "title": "はじめの一歩",
@@ -940,7 +941,8 @@
       "subTrigger": "トリガー",
       "subBehaviour": "振る舞い",
       "subEgress": "インターネットアクセス",
-      "subSecrets": "認証情報"
+      "subSecrets": "認証情報",
+      "subAccess": "アクセス"
     },
     "skills": {
       "desc": "このエージェントが持つ能力です。自分のものと、ライブラリからリンクしたもの。実行のたびに、この一覧がそのままホームへ書き込まれます。各項目のうち、常に文脈に残るのは説明だけです。",
@@ -3936,5 +3938,68 @@
     "chooseAgent": "エージェントを選択 …",
     "connect": "自分の Teams を接続",
     "note": "エージェントの ACCESS.md にも `- system: teamsuser scope: read,write` が必要です。teamsuser:send_chat にガードレールを設定すると、メッセージごとにあなたの承認を求められます。"
+  },
+  "access": {
+    "title": "アクセス",
+    "yours": "あなたのアクセス: {{level}}",
+    "owner": "オーナー: {{name}}",
+    "openModelNote": "この組織はオープンなアクセスモデルを使っています。全員がすべてのエージェントを見られます。組織管理者が制限モデルに切り替えると、この設定が有効になります。",
+    "visibility": "公開範囲",
+    "visibilityLevel": "その範囲のレベル",
+    "vis": {
+      "private": "オーナーと付与先のみ",
+      "department": "所属部署",
+      "org": "組織全体"
+    },
+    "visHint": {
+      "private": "オーナー、上長、下の付与先以外には見えません。組織は名前・状態・コストのメタデータを保持します。",
+      "department": "エージェントの部署のメンバーと責任者に、選んだレベルで公開します。",
+      "org": "組織の全員に、選んだレベルで公開します。"
+    },
+    "level": {
+      "none": "なし",
+      "meta": "メタデータ",
+      "view": "閲覧",
+      "work": "依頼",
+      "own": "管理"
+    },
+    "grants": "付与",
+    "noGrants": "付与はまだありません。",
+    "department": "部署 {{name}}",
+    "remove": "削除",
+    "subjectKind": "付与先の種類",
+    "person": "個人",
+    "departmentKind": "部署",
+    "subject": "付与先",
+    "choose": "選択…",
+    "grantLevel": "レベル",
+    "add": "追加",
+    "save": "アクセスを保存",
+    "discard": "破棄",
+    "metaTitle": "このエージェントのメタデータのみ表示しています",
+    "metaLead": "名前、状態、コスト、緊急停止のみです。作業、会話、ファイルはアクセス権を持つ人だけが見られます。",
+    "breakGlassReason": "開く理由",
+    "breakGlass": "調査のために開く",
+    "breakGlassHint": "エージェントを24時間読み取り専用で開きます。理由は監査ログに記録され、オーナーに通知されます。",
+    "org": {
+      "title": "エージェントへのアクセス",
+      "hint": "オープン: 全員がすべてのエージェントを見られ、エージェントオーナーはすべてを変更できます。制限: 各エージェントにオーナー、公開範囲、付与があり、与えられたものだけを見て使います。",
+      "model": {
+        "open": "モデル: オープン",
+        "scoped": "モデル: 制限"
+      },
+      "preview": "制限モデルへの切り替えをプレビュー",
+      "backToOpen": "オープンに戻す",
+      "noLosses": "切り替えでアクセスを失う人はいません。",
+      "losses": "次の {{count}} 件のアクセスが狭くなります:",
+      "switch": "制限モデルに切り替える",
+      "private": "プライベートエージェント",
+      "privateWho": {
+        "nobody": "誰も不可",
+        "agent_owner": "エージェントオーナーと管理者",
+        "member": "すべてのメンバー"
+      },
+      "privateMax": "1人あたり"
+    }
   }
 }

@@ -342,7 +342,7 @@ func (s *Server) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 // agentFS resolves the agent from the URL, checks the organisation and opens
 // its home. On every failure the response has already been written.
 func (s *Server) agentFS(w http.ResponseWriter, r *http.Request) (sandboxfs.Tree, uuid.UUID, bool) {
-	// The agent comes checked out of agentScoped — ID and organisation have
+	// The agent comes checked out of agentAccess — ID and organisation have
 	// already been reconciled there.
 	id := agentFrom(r).ID
 	if s.Orch == nil {

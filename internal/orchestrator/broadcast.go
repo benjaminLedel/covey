@@ -120,6 +120,8 @@ const (
 	RosterUpdated     = "updated"
 	RosterDeleted     = "deleted"
 	RosterDepartments = "departments"
+	// RosterAccess: who may see which agent changed (FR-004).
+	RosterAccess = "access"
 )
 
 // PublishRoster says that the organisation's roster changed. Like every

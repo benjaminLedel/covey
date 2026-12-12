@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"covey/internal/access"
 	"covey/internal/accounts"
 	"covey/internal/agents"
 	"covey/internal/audit"
@@ -68,7 +69,10 @@ import (
 )
 
 type Server struct {
-	Pool     *pgxpool.Pool
+	Pool *pgxpool.Pool
+	// Access computes what a seat may do with an agent (FR-004); nil = built
+	// from Pool on first use.
+	Access   *access.Store
 	Registry *agents.Registry
 	Backlog  *backlog.Store
 	/* Das Gespräch. Es liegt neben dem Backlog und nicht darin: Der Backlog
@@ -406,8 +410,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Agents & backlog. All roles may read (role-scoped views in the MVP: same
 	// data, different write rights).
-	anyRole := []string{identity.RoleOrgAdmin, identity.RoleAgentOwner,
-		identity.RoleSecurity, identity.RoleAuditor, identity.RoleControlling}
+	anyRole := anyRoleList
 	manage := manageRoles
 	securityRoles := []string{identity.RoleOrgAdmin, identity.RoleSecurity}
 
@@ -434,46 +437,57 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/audit/legacy-threads/{id}", s.rbac(auditConversationRoles(), s.handleAuditLegacyThread))
 	mux.Handle("GET /api/v1/onboarding", s.rbac(anyRole, s.handleOnboarding))
 	mux.Handle("GET /api/v1/agents", s.rbac(anyRole, s.handleListAgents))
-	mux.Handle("POST /api/v1/agents", s.rbac(manage, s.roster(orchestrator.RosterCreated, s.handleCreateAgent)))
-	mux.Handle("GET /api/v1/agents/{id}", s.agentScoped(anyRole, s.handleGetAgent))
-	mux.Handle("DELETE /api/v1/agents/{id}", s.agentScoped(manage, s.roster(orchestrator.RosterDeleted, s.handleDeleteAgent)))
-	mux.Handle("GET /api/v1/agents/{id}/config", s.agentScoped(anyRole, s.handleGetConfig))
-	mux.Handle("GET /api/v1/agents/{id}/export", s.agentScoped(append(manage, identity.RoleSecurity), s.handleExportAgent))
-	mux.Handle("GET /api/v1/agents/{id}/diagnostics", s.agentScoped(append(manage, identity.RoleSecurity), s.handleAgentDiagnostics))
-	mux.Handle("GET /api/v1/agents/{id}/lint", s.agentScoped(append(manage, identity.RoleSecurity), s.handleAgentLint))
+	// Every seat reaches it; who may create what is decided inside: the manage
+	// roles any agent, the others a private one where the organisation lets
+	// them (FR-004).
+	mux.Handle("POST /api/v1/agents", s.rbac(anyRole, s.roster(orchestrator.RosterCreated, s.handleCreateAgent)))
+	// Access per agent (FR-004, access_api.go).
+	mux.Handle("GET /api/v1/agents/{id}/access", s.agentAccess(anyRole, level(access.Meta), s.handleGetAgentAccess))
+	mux.Handle("PUT /api/v1/agents/{id}/access", s.agentAccess(anyRole, level(access.Own), s.handlePutAgentAccess))
+	mux.Handle("PUT /api/v1/agents/{id}/owner", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.handleSetAgentOwner))
+	mux.Handle("POST /api/v1/agents/{id}/break-glass", s.agentAccess(breakGlassRoles, rolesOnly(breakGlassRoles, false), s.handleBreakGlass))
+	mux.Handle("GET /api/v1/org/access", s.rbac(anyRole, s.handleGetOrgAccess))
+	mux.Handle("PUT /api/v1/org/access", s.rbac([]string{identity.RoleOrgAdmin}, s.handlePutOrgAccess))
+	mux.Handle("GET /api/v1/org/access/preview", s.rbac([]string{identity.RoleOrgAdmin}, s.handleOrgAccessPreview))
+	mux.Handle("GET /api/v1/agents/{id}", s.agentAccess(anyRole, level(access.Meta), s.handleGetAgent))
+	mux.Handle("DELETE /api/v1/agents/{id}", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.roster(orchestrator.RosterDeleted, s.handleDeleteAgent)))
+	mux.Handle("GET /api/v1/agents/{id}/config", s.agentAccess(anyRole, level(access.View), s.handleGetConfig))
+	mux.Handle("GET /api/v1/agents/{id}/export", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleExportAgent))
+	mux.Handle("GET /api/v1/agents/{id}/diagnostics", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleAgentDiagnostics))
+	mux.Handle("GET /api/v1/agents/{id}/lint", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleAgentLint))
 	// The work record (workrecord.go, spec/21). It follows the recordings and
 	// not the cost figures: a sum says what was spent, a record
 	// says how someone worked.
-	mux.Handle("GET /api/v1/agents/{id}/work-record", s.agentScoped(workRecordRoles(), s.handleWorkRecord))
-	mux.Handle("GET /api/v1/agents/{id}/reviews", s.agentScoped(workRecordRoles(), s.handleAgentReviews))
+	mux.Handle("GET /api/v1/agents/{id}/work-record", s.agentAccess(append(workRecordRoles(), identity.RoleMember), level(access.View), s.handleWorkRecord))
+	mux.Handle("GET /api/v1/agents/{id}/reviews", s.agentAccess(append(workRecordRoles(), identity.RoleMember), level(access.View), s.handleAgentReviews))
 	// The workplace: the persistent home as a file tree (files.go). Security
 	// may read on top of that — whoever investigates an agent has to see what
 	// lies with it. Writing stays with the administrators: a file in the home
 	// is configuration of the agent, not an audit action.
-	mux.Handle("GET /api/v1/agents/{id}/files", s.agentScoped(append(manage, identity.RoleSecurity), s.handleListFiles))
-	mux.Handle("GET /api/v1/agents/{id}/files/content", s.agentScoped(append(manage, identity.RoleSecurity), s.handleReadFile))
-	mux.Handle("GET /api/v1/agents/{id}/files/download", s.agentScoped(append(manage, identity.RoleSecurity), s.handleDownloadFile))
-	mux.Handle("GET /api/v1/agents/{id}/files/preview", s.agentScoped(append(manage, identity.RoleSecurity), s.handlePreviewFile))
-	mux.Handle("GET /api/v1/agents/{id}/files/zip", s.agentScoped(append(manage, identity.RoleSecurity), s.handleZipFiles))
-	mux.Handle("GET /api/v1/agents/{id}/files/usage", s.agentScoped(append(manage, identity.RoleSecurity), s.handleFilesUsage))
-	mux.Handle("PUT /api/v1/agents/{id}/files/content", s.agentScoped(manage, s.handleWriteFile))
-	mux.Handle("POST /api/v1/agents/{id}/files/upload", s.agentScoped(manage, s.handleUploadFiles))
-	mux.Handle("POST /api/v1/agents/{id}/files/dir", s.agentScoped(manage, s.handleMkdir))
-	mux.Handle("POST /api/v1/agents/{id}/files/move", s.agentScoped(manage, s.handleMoveFile))
-	mux.Handle("DELETE /api/v1/agents/{id}/files", s.agentScoped(manage, s.handleDeleteFile))
+	mux.Handle("GET /api/v1/agents/{id}/files", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleListFiles))
+	mux.Handle("GET /api/v1/agents/{id}/files/content", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleReadFile))
+	mux.Handle("GET /api/v1/agents/{id}/files/download", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleDownloadFile))
+	mux.Handle("GET /api/v1/agents/{id}/files/preview", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handlePreviewFile))
+	mux.Handle("GET /api/v1/agents/{id}/files/zip", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleZipFiles))
+	mux.Handle("GET /api/v1/agents/{id}/files/usage", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleFilesUsage))
+	mux.Handle("PUT /api/v1/agents/{id}/files/content", s.agentAccess(anyRole, level(access.Own), s.handleWriteFile))
+	mux.Handle("POST /api/v1/agents/{id}/files/upload", s.agentAccess(anyRole, level(access.Own), s.handleUploadFiles))
+	mux.Handle("POST /api/v1/agents/{id}/files/dir", s.agentAccess(anyRole, level(access.Own), s.handleMkdir))
+	mux.Handle("POST /api/v1/agents/{id}/files/move", s.agentAccess(anyRole, level(access.Own), s.handleMoveFile))
+	mux.Handle("DELETE /api/v1/agents/{id}/files", s.agentAccess(anyRole, level(access.Own), s.handleDeleteFile))
 	mux.Handle("GET /api/v1/skills/covey-agent.zip", s.rbac(anyRole, s.handleDownloadSkill))
 	mux.Handle("POST /api/v1/agents/import", s.rbac(manage, s.roster(orchestrator.RosterCreated, s.handleImportAgent)))
-	mux.Handle("PUT /api/v1/agents/{id}/config", s.agentScoped(manage, s.handlePutConfig))
+	mux.Handle("PUT /api/v1/agents/{id}/config", s.agentAccess(anyRole, level(access.Own), s.handlePutConfig))
 	// Overwrite an existing agent from a bundle — the config files only.
-	mux.Handle("POST /api/v1/agents/{id}/config/import", s.agentScoped(manage, s.handleImportConfig))
+	mux.Handle("POST /api/v1/agents/{id}/config/import", s.agentAccess(anyRole, level(access.Own), s.handleImportConfig))
 	// AI assistant for adapting agents (config copilot, FR-001): available only
 	// when a Claude credential is stored org-wide.
 	mux.Handle("GET /api/v1/assist/status", s.rbac(anyRole, s.handleAssistStatus))
-	mux.Handle("POST /api/v1/agents/{id}/config/assist", s.agentScoped(manage, s.handleConfigAssist))
-	mux.Handle("GET /api/v1/agents/{id}/heartbeats", s.agentScoped(anyRole, s.handleHeartbeats))
-	mux.Handle("POST /api/v1/agents/{id}/heartbeats/{name}/fire", s.agentScoped(manage, s.handleFireHeartbeat))
-	mux.Handle("GET /api/v1/agents/{id}/backlog", s.agentScoped(anyRole, s.handleBacklog))
-	mux.Handle("POST /api/v1/agents/{id}/tasks", s.agentScoped(manage, s.handleCreateTask))
+	mux.Handle("POST /api/v1/agents/{id}/config/assist", s.agentAccess(anyRole, level(access.Own), s.handleConfigAssist))
+	mux.Handle("GET /api/v1/agents/{id}/heartbeats", s.agentAccess(anyRole, level(access.View), s.handleHeartbeats))
+	mux.Handle("POST /api/v1/agents/{id}/heartbeats/{name}/fire", s.agentAccess(anyRole, level(access.Work), s.handleFireHeartbeat))
+	mux.Handle("GET /api/v1/agents/{id}/backlog", s.agentAccess(anyRole, level(access.View), s.handleBacklog))
+	mux.Handle("POST /api/v1/agents/{id}/tasks", s.agentAccess(anyRole, level(access.Work), s.handleCreateTask))
 
 	// Conversations (#440): only members read and write. Every seat may talk
 	// to people; addressing an agent needs the right to create a task by
@@ -496,7 +510,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/chat/attachments/{id}", s.rbac(anyRole, s.handleChatAttachment))
 	// The chat with one agent (#298), since #440 an alias onto the person's
 	// direct conversation with it, so that the current app keeps working.
-	mux.Handle("GET /api/v1/agents/{id}/thread", s.agentScoped(anyRole, s.handleThread))
+	mux.Handle("GET /api/v1/agents/{id}/thread", s.agentAccess(anyRole, level(access.View), s.handleThread))
 	// What a person has not read yet (#378): per agent, and the point up to
 	// which they have.
 	mux.Handle("GET /api/v1/me/threads", s.rbac(anyRole, s.handleMyThreads))
@@ -506,15 +520,15 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/org/push", s.rbac(anyRole, s.handleGetPush))
 	mux.Handle("PATCH /api/v1/org/push", s.rbac(manage, s.handleSetPush))
 	mux.Handle("POST "+push.RelayPath, http.HandlerFunc(s.handlePushRelay))
-	mux.Handle("POST /api/v1/agents/{id}/thread/read", s.agentScoped(anyRole, s.handleThreadRead))
+	mux.Handle("POST /api/v1/agents/{id}/thread/read", s.agentAccess(anyRole, level(access.View), s.handleThreadRead))
 	// Every seat may write to an agent it reaches (#440, chat.Reach); the
 	// handler asks the organisation's setting.
-	mux.Handle("POST /api/v1/agents/{id}/messages", s.agentScoped(anyRole, s.handleChatMessage))
+	mux.Handle("POST /api/v1/agents/{id}/messages", s.agentAccess(anyRole, level(access.View), s.handleChatMessage))
 	mux.Handle("GET /api/v1/me/reachable-agents", s.rbac(anyRole, s.handleReachableAgents))
-	mux.Handle("POST /api/v1/agents/{id}/wake", s.agentScoped(manage, s.handleWake))
+	mux.Handle("POST /api/v1/agents/{id}/wake", s.agentAccess(anyRole, level(access.Work), s.handleWake))
 	// Hiring: the one way out of the draft state, and only a human walks it
 	// (hiring.go, spec/20).
-	mux.Handle("POST /api/v1/agents/{id}/hire", s.agentScoped(manage, s.roster(orchestrator.RosterHired, s.handleHire)))
+	mux.Handle("POST /api/v1/agents/{id}/hire", s.agentAccess(anyRole, level(access.Own), s.roster(orchestrator.RosterHired, s.handleHire)))
 	// The applications as one list, decided one by one or several at once —
 	// through the same two handlers as above and DELETE /agents/{id}
 	// (applications.go, #792).
@@ -526,22 +540,22 @@ func (s *Server) Handler() http.Handler {
 	// (hiring.go, spec/20).
 	mux.Handle("POST /api/v1/hiring/brief", s.rbac(manage, s.handleHiringBrief))
 	mux.Handle("GET /api/v1/hiring/brief/{id}", s.rbac(manage, s.handleHiringBriefStatus))
-	mux.Handle("POST /api/v1/agents/{id}/kill", s.agentScoped(append(manage, identity.RoleSecurity), s.handleKill))
-	mux.Handle("POST /api/v1/agents/{id}/resume", s.agentScoped(append(manage, identity.RoleSecurity), s.roster(orchestrator.RosterUpdated, s.handleResumeAgent)))
-	mux.Handle("POST /api/v1/agents/{id}/budget", s.agentScoped(manage, s.handleSetBudget))
-	mux.Handle("PATCH /api/v1/agents/{id}/name", s.agentScoped(manage, s.roster(orchestrator.RosterUpdated, s.handleRename)))
-	mux.Handle("PATCH /api/v1/agents/{id}/profile", s.agentScoped(manage, s.roster(orchestrator.RosterUpdated, s.handleUpdateAgentProfile)))
-	mux.Handle("PATCH /api/v1/agents/{id}/slug", s.agentScoped(manage, s.roster(orchestrator.RosterUpdated, s.handleSetSlug)))
-	mux.Handle("PATCH /api/v1/agents/{id}/runtime", s.agentScoped(manage, s.handleSetRuntime))
-	mux.Handle("PATCH /api/v1/agents/{id}/model", s.agentScoped(manage, s.handleSetModel))
-	mux.Handle("PATCH /api/v1/agents/{id}/effort", s.agentScoped(manage, s.handleSetEffort))
-	mux.Handle("PATCH /api/v1/agents/{id}/max-turns", s.agentScoped(manage, s.handleSetMaxTurns))
-	mux.Handle("PATCH /api/v1/agents/{id}/recording-level", s.agentScoped(manage, s.handleSetRecordingLevel))
-	mux.Handle("PATCH /api/v1/agents/{id}/recording-retention", s.agentScoped(manage, s.handleSetRecordingRetention))
-	mux.Handle("PATCH /api/v1/agents/{id}/warm-sandbox", s.agentScoped(manage, s.handleSetWarmSandbox))
-	mux.Handle("PATCH /api/v1/agents/{id}/sandbox-image", s.agentScoped(manage, s.handleSetSandboxImage))
-	mux.Handle("PATCH /api/v1/agents/{id}/runner-tags", s.agentScoped(manage, s.handleSetRunnerTags))
-	mux.Handle("PATCH /api/v1/agents/{id}/services", s.agentScoped(manage, s.handleSetServices))
+	mux.Handle("POST /api/v1/agents/{id}/kill", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin, identity.RoleSecurity}, access.Meta), s.handleKill))
+	mux.Handle("POST /api/v1/agents/{id}/resume", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin, identity.RoleSecurity}, access.Meta), s.roster(orchestrator.RosterUpdated, s.handleResumeAgent)))
+	mux.Handle("POST /api/v1/agents/{id}/budget", s.agentAccess(anyRole, level(access.Own), s.handleSetBudget))
+	mux.Handle("PATCH /api/v1/agents/{id}/name", s.agentAccess(anyRole, level(access.Own), s.roster(orchestrator.RosterUpdated, s.handleRename)))
+	mux.Handle("PATCH /api/v1/agents/{id}/profile", s.agentAccess(anyRole, level(access.Own), s.roster(orchestrator.RosterUpdated, s.handleUpdateAgentProfile)))
+	mux.Handle("PATCH /api/v1/agents/{id}/slug", s.agentAccess(anyRole, level(access.Own), s.roster(orchestrator.RosterUpdated, s.handleSetSlug)))
+	mux.Handle("PATCH /api/v1/agents/{id}/runtime", s.agentAccess(anyRole, level(access.Own), s.handleSetRuntime))
+	mux.Handle("PATCH /api/v1/agents/{id}/model", s.agentAccess(anyRole, level(access.Own), s.handleSetModel))
+	mux.Handle("PATCH /api/v1/agents/{id}/effort", s.agentAccess(anyRole, level(access.Own), s.handleSetEffort))
+	mux.Handle("PATCH /api/v1/agents/{id}/max-turns", s.agentAccess(anyRole, level(access.Own), s.handleSetMaxTurns))
+	mux.Handle("PATCH /api/v1/agents/{id}/recording-level", s.agentAccess(anyRole, level(access.Own), s.handleSetRecordingLevel))
+	mux.Handle("PATCH /api/v1/agents/{id}/recording-retention", s.agentAccess(anyRole, level(access.Own), s.handleSetRecordingRetention))
+	mux.Handle("PATCH /api/v1/agents/{id}/warm-sandbox", s.agentAccess(anyRole, level(access.Own), s.handleSetWarmSandbox))
+	mux.Handle("PATCH /api/v1/agents/{id}/sandbox-image", s.agentAccess(anyRole, level(access.Own), s.handleSetSandboxImage))
+	mux.Handle("PATCH /api/v1/agents/{id}/runner-tags", s.agentAccess(anyRole, level(access.Own), s.handleSetRunnerTags))
+	mux.Handle("PATCH /api/v1/agents/{id}/services", s.agentAccess(anyRole, level(access.Own), s.handleSetServices))
 
 	// Runners (spec/16). Reading is for everyone who may look at the platform;
 	// adding and decommissioning a host is a management act.
@@ -581,11 +595,11 @@ func (s *Server) Handler() http.Handler {
 	// The home store (spec/16, "Interface"). A store that grows quietly and
 	// whose content nobody can see is an operational risk — you notice it when
 	// the disk is full.
-	mux.Handle("GET /api/v1/agents/{id}/home", s.agentScoped(append(manage, identity.RoleSecurity), s.handleAgentHome))
-	mux.Handle("GET /api/v1/agents/{id}/placement", s.agentScoped(anyRole, s.handleAgentPlacement))
+	mux.Handle("GET /api/v1/agents/{id}/home", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleAgentHome))
+	mux.Handle("GET /api/v1/agents/{id}/placement", s.agentAccess(anyRole, level(access.View), s.handleAgentPlacement))
 	// One state per agent, so there is nothing to list and nothing to pick from
 	// (spec/16). What remains is forcing the sync that writes it.
-	mux.Handle("POST /api/v1/agents/{id}/home/snapshots", s.agentScoped(manage, s.handleBackupNow))
+	mux.Handle("POST /api/v1/agents/{id}/home/snapshots", s.agentAccess(anyRole, level(access.Own), s.handleBackupNow))
 	// Platform diagnostics: what a restart would run into, and which agent
 	// configs need catching up after an upgrade. Both existed only as
 	// subcommands, which is to say: only for whoever has a shell on the host.
@@ -671,8 +685,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/org/recording-level", s.rbac(anyRole, s.handleGetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-level", s.rbac(securityRoles, s.handleSetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-retention", s.rbac(securityRoles, s.handleSetOrgRecordingRetention))
-	mux.Handle("PATCH /api/v1/agents/{id}/supervisor", s.agentScoped(manage, s.roster(orchestrator.RosterUpdated, s.handleSetSupervisor)))
-	mux.Handle("PATCH /api/v1/agents/{id}/department", s.agentScoped(manage, s.roster(orchestrator.RosterUpdated, s.handleSetAgentDepartment)))
+	mux.Handle("PATCH /api/v1/agents/{id}/supervisor", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.roster(orchestrator.RosterUpdated, s.handleSetSupervisor)))
+	mux.Handle("PATCH /api/v1/agents/{id}/department", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.roster(orchestrator.RosterUpdated, s.handleSetAgentDepartment)))
 	mux.Handle("PATCH /api/v1/org/humans/{id}/department", s.rbac(manage, s.roster(orchestrator.RosterDepartments, s.handleSetHumanDepartment)))
 	mux.Handle("PATCH /api/v1/org/humans/{id}/manager", s.rbac(manage, s.roster(orchestrator.RosterDepartments, s.handleSetHumanManager)))
 	mux.Handle("GET /api/v1/departments", s.rbac(anyRole, s.handleListDepartments))
@@ -682,9 +696,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/departments/{id}", s.rbac(manage, s.roster(orchestrator.RosterDepartments, s.handleDeleteDepartment)))
 	mux.Handle("POST /api/v1/departments/{id}/leads", s.rbac(manage, s.roster(orchestrator.RosterDepartments, s.handleAddDepartmentLead)))
 	mux.Handle("DELETE /api/v1/departments/{id}/leads/{member}", s.rbac(manage, s.roster(orchestrator.RosterDepartments, s.handleRemoveDepartmentLead)))
-	mux.Handle("GET /api/v1/agents/{id}/webhook", s.agentScoped(manage, s.handleGetAgentWebhook))
-	mux.Handle("POST /api/v1/agents/{id}/webhook", s.agentScoped(manage, s.handleEnableAgentWebhook))
-	mux.Handle("DELETE /api/v1/agents/{id}/webhook", s.agentScoped(manage, s.handleDisableAgentWebhook))
+	mux.Handle("GET /api/v1/agents/{id}/webhook", s.agentAccess(anyRole, level(access.Own), s.handleGetAgentWebhook))
+	mux.Handle("POST /api/v1/agents/{id}/webhook", s.agentAccess(anyRole, level(access.Own), s.handleEnableAgentWebhook))
+	mux.Handle("DELETE /api/v1/agents/{id}/webhook", s.agentAccess(anyRole, level(access.Own), s.handleDisableAgentWebhook))
 	// The organisation's own master data: name and what this company does — the
 	// context every agent works in (spec/20).
 	mux.Handle("GET /api/v1/org", s.rbac(anyRole, s.handleGetOwnOrg))
@@ -709,7 +723,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/runtime-instances/{id}/credentials/order", s.rbac(securityRoles, s.handleReorderRuntimeCredentials))
 	mux.Handle("PATCH /api/v1/runtime-instances/{id}/credentials/{ord}", s.rbac(securityRoles, s.handlePatchRuntimeCredential))
 	mux.Handle("DELETE /api/v1/runtime-instances/{id}/credentials/{ord}", s.rbac(securityRoles, s.handleDeleteRuntimeCredential))
-	mux.Handle("POST /api/v1/agents/{id}/runtime-instance", s.agentScoped(manage, s.handleAssignRuntime))
+	mux.Handle("POST /api/v1/agents/{id}/runtime-instance", s.agentAccess(anyRole, level(access.Own), s.handleAssignRuntime))
 	mux.Handle("GET /api/v1/marketplace", s.rbac(anyRole, s.handleMarketplace))
 	mux.Handle("POST /api/v1/marketplace/{name}/install", s.rbac(securityRoles, s.handleMarketplaceInstall))
 	mux.Handle("GET /api/v1/targets", s.rbac(anyRole, s.handleListTargets))
@@ -723,58 +737,61 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/targets/{name}", s.rbac(securityRoles, s.handleDeleteTarget))
 	// What the agent can do in which target system — plugin, access and action
 	// list in one place (targets.go).
-	mux.Handle("GET /api/v1/agents/{id}/systems", s.agentScoped(anyRole, s.handleAgentSystems))
-	mux.Handle("GET /api/v1/agents/{id}/tools/{system}", s.agentScoped(anyRole, s.handleGetAgentTools))
-	mux.Handle("PUT /api/v1/agents/{id}/tools/{system}", s.agentScoped(securityRoles, s.handleSetAgentTools))
-	mux.Handle("GET /api/v1/agents/{id}/recording", s.agentScoped(anyRole, s.handleRecording))
+	mux.Handle("GET /api/v1/agents/{id}/systems", s.agentAccess(anyRole, level(access.View), s.handleAgentSystems))
+	mux.Handle("GET /api/v1/agents/{id}/tools/{system}", s.agentAccess(anyRole, level(access.View), s.handleGetAgentTools))
+	mux.Handle("PUT /api/v1/agents/{id}/tools/{system}", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleSetAgentTools))
+	mux.Handle("GET /api/v1/agents/{id}/recording", s.agentAccess(anyRole, recordingRule(), s.handleRecording))
 	mux.Handle("GET /api/v1/recordings/blobs/{id}", s.rbac(anyRole, s.handleRecordingBlob))
-	mux.Handle("GET /api/v1/agents/{id}/cost", s.agentScoped(anyRole, s.handleCost))
-	mux.Handle("GET /api/v1/agents/{id}/cost/series", s.agentScoped(anyRole, s.handleCostSeries))
+	mux.Handle("GET /api/v1/agents/{id}/cost", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCost))
+	mux.Handle("GET /api/v1/agents/{id}/cost/series", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCostSeries))
 	mux.Handle("GET /api/v1/cost/org", s.rbac(anyRole, s.handleOrgCost))
 	mux.Handle("GET /api/v1/cost/runs", s.rbac(anyRole, s.handleOrgRunCosts))
-	mux.Handle("GET /api/v1/agents/{id}/cost/runs", s.agentScoped(anyRole, s.handleAgentRunCosts))
+	mux.Handle("GET /api/v1/agents/{id}/cost/runs", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleAgentRunCosts))
 	// The price list: delivery next to the cost, same scope, same period
 	// (spec/17-kpis.md).
 	mux.Handle("GET /api/v1/cost/indicators", s.rbac(anyRole, s.handleOrgIndicators))
 	// The indicators of ONE agent are the indicator section of the record —
 	// the same boundary. The org-wide price list beside it stays open: it
 	// groups by indicator key, not by person (spec/17).
-	mux.Handle("GET /api/v1/agents/{id}/cost/indicators", s.agentScoped(workRecordRoles(), s.handleAgentIndicators))
-	mux.Handle("GET /api/v1/agents/{id}/memories", s.agentScoped(anyRole, s.handleMemories))
-	mux.Handle("POST /api/v1/agents/{id}/memories", s.agentScoped(manage, s.handleCreateMemory))
-	mux.Handle("GET /api/v1/agents/{id}/wiki/log", s.agentScoped(anyRole, s.handleWikiLog))
-	mux.Handle("GET /api/v1/agents/{id}/wiki/health", s.agentScoped(anyRole, s.handleWikiHealth))
-	mux.Handle("POST /api/v1/agents/{id}/wiki/consolidate", s.agentScoped(manage, s.handleWikiConsolidate))
-	mux.Handle("POST /api/v1/agents/{id}/dreams", s.agentScoped(manage, s.handleStartDream))
-	mux.Handle("GET /api/v1/agents/{id}/dreams", s.agentScoped(anyRole, s.handleListDreams))
+	mux.Handle("GET /api/v1/agents/{id}/cost/indicators", s.agentAccess(append(workRecordRoles(), identity.RoleMember), level(access.View), s.handleAgentIndicators))
+	mux.Handle("GET /api/v1/agents/{id}/memories", s.agentAccess(anyRole, level(access.View), s.handleMemories))
+	mux.Handle("POST /api/v1/agents/{id}/memories", s.agentAccess(anyRole, level(access.Own), s.handleCreateMemory))
+	mux.Handle("GET /api/v1/agents/{id}/wiki/log", s.agentAccess(anyRole, level(access.View), s.handleWikiLog))
+	mux.Handle("GET /api/v1/agents/{id}/wiki/health", s.agentAccess(anyRole, level(access.View), s.handleWikiHealth))
+	mux.Handle("POST /api/v1/agents/{id}/wiki/consolidate", s.agentAccess(anyRole, level(access.Own), s.handleWikiConsolidate))
+	mux.Handle("POST /api/v1/agents/{id}/dreams", s.agentAccess(anyRole, level(access.Own), s.handleStartDream))
+	mux.Handle("GET /api/v1/agents/{id}/dreams", s.agentAccess(anyRole, level(access.View), s.handleListDreams))
 	mux.Handle("POST /api/v1/dream-actions/{id}/undo", s.rbac(manage, s.handleUndoDreamAction))
-	mux.Handle("PATCH /api/v1/memories/{id}", s.pageScoped(manage, s.handleUpdateMemory))
-	mux.Handle("DELETE /api/v1/memories/{id}", s.pageScoped(manage, s.handleDeleteMemory))
-	mux.Handle("POST /api/v1/tasks/{id}/cancel", s.taskScoped(manage, s.handleCancelTask))
-	mux.Handle("POST /api/v1/tasks/{id}/retry", s.taskScoped(manage, s.handleRetryTask))
-	mux.Handle("POST /api/v1/tasks/{id}/archive", s.taskScoped(manage, s.handleArchiveTask))
-	mux.Handle("POST /api/v1/agents/{id}/backlog/cleanup", s.agentScoped(manage, s.handleCleanupBacklog))
-	mux.Handle("POST /api/v1/tasks/{id}/stage", s.taskScoped(manage, s.handleMoveTask))
-	mux.Handle("GET /api/v1/tasks/{id}/transitions", s.taskScoped(anyRole, s.handleTransitions))
-	mux.Handle("GET /api/v1/tasks/{id}/notes", s.taskScoped(anyRole, s.handleTaskNotes))
+	mux.Handle("PATCH /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleUpdateMemory))
+	mux.Handle("DELETE /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleDeleteMemory))
+	mux.Handle("POST /api/v1/tasks/{id}/cancel", s.taskScoped(anyRole, level(access.Work), s.handleCancelTask))
+	mux.Handle("POST /api/v1/tasks/{id}/retry", s.taskScoped(anyRole, level(access.Work), s.handleRetryTask))
+	mux.Handle("POST /api/v1/tasks/{id}/archive", s.taskScoped(anyRole, level(access.Work), s.handleArchiveTask))
+	mux.Handle("POST /api/v1/agents/{id}/backlog/cleanup", s.agentAccess(anyRole, level(access.Own), s.handleCleanupBacklog))
+	mux.Handle("POST /api/v1/tasks/{id}/stage", s.taskScoped(anyRole, level(access.Work), s.handleMoveTask))
+	mux.Handle("GET /api/v1/tasks/{id}/transitions", s.taskScoped(anyRole, level(access.View), s.handleTransitions))
+	mux.Handle("GET /api/v1/tasks/{id}/notes", s.taskScoped(anyRole, level(access.View), s.handleTaskNotes))
 	// Answering a task: the manage roles, and the responsible person (#440,
 	// darfAntworten in chat.go).
-	mux.Handle("POST /api/v1/tasks/{id}/reply", s.taskScoped(anyRole, s.handleTaskReply))
+	mux.Handle("POST /api/v1/tasks/{id}/reply", s.taskScoped(anyRole, level(access.View), s.handleTaskReply))
 	/* Reagieren darf jede Rolle: Ein Zeichen an einem Vorgang ändert nichts
 	   an ihm, und wer mitlesen darf, darf auch sagen, dass er es gelesen
 	   hat. */
-	mux.Handle("POST /api/v1/tasks/{id}/reactions", s.taskScoped(anyRole, s.handleReact))
+	mux.Handle("POST /api/v1/tasks/{id}/reactions", s.taskScoped(anyRole, level(access.View), s.handleReact))
 
 	// Custom stages (kanban overlay, per agent).
-	mux.Handle("GET /api/v1/agents/{id}/stages", s.agentScoped(anyRole, s.handleListStages))
-	mux.Handle("POST /api/v1/agents/{id}/stages", s.agentScoped(manage, s.handleCreateStage))
-	mux.Handle("POST /api/v1/agents/{id}/stages/reorder", s.agentScoped(manage, s.handleReorderStages))
-	mux.Handle("PATCH /api/v1/stages/{id}", s.stageScoped(manage, s.handleUpdateStage))
-	mux.Handle("DELETE /api/v1/stages/{id}", s.stageScoped(manage, s.handleDeleteStage))
+	mux.Handle("GET /api/v1/agents/{id}/stages", s.agentAccess(anyRole, level(access.View), s.handleListStages))
+	mux.Handle("POST /api/v1/agents/{id}/stages", s.agentAccess(anyRole, level(access.Own), s.handleCreateStage))
+	mux.Handle("POST /api/v1/agents/{id}/stages/reorder", s.agentAccess(anyRole, level(access.Own), s.handleReorderStages))
+	mux.Handle("PATCH /api/v1/stages/{id}", s.stageScoped(anyRole, level(access.Own), s.handleUpdateStage))
+	mux.Handle("DELETE /api/v1/stages/{id}", s.stageScoped(anyRole, level(access.Own), s.handleDeleteStage))
 
 	// Trust layer.
 	mux.Handle("GET /api/v1/approvals", s.rbac(anyRole, s.handleListApprovals))
-	mux.Handle("POST /api/v1/approvals/{id}/decide", s.rbac(append(manage, identity.RoleSecurity), s.handleDecideApproval))
+	// Every seat reaches it; the handler decides (FR-004): under the open
+	// model the manage roles and security, as before, under the scoped one
+	// who may give the agent work, and security.
+	mux.Handle("POST /api/v1/approvals/{id}/decide", s.rbac(anyRole, s.handleDecideApproval))
 
 	// The inbox (inbox.go): approvals and open points in ONE list,
 	// sortable, filterable and scrollable. Every role may fetch it —
@@ -809,11 +826,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/egress/stats", s.rbac(anyRole, s.handleEgressStats))
 	mux.Handle("GET /api/v1/egress/builtin", s.rbac(anyRole, s.handleListEgressBuiltins))
 	mux.Handle("POST /api/v1/egress/builtin/{slug}", s.rbac(securityRoles, s.handleImportEgressBuiltin))
-	mux.Handle("GET /api/v1/agents/{id}/egress", s.agentScoped(anyRole, s.handleAgentEgress))
-	mux.Handle("PUT /api/v1/agents/{id}/egress/templates/{tid}", s.agentScoped(securityRoles, s.handleAssignEgressTemplate))
-	mux.Handle("DELETE /api/v1/agents/{id}/egress/templates/{tid}", s.agentScoped(securityRoles, s.handleUnassignEgressTemplate))
-	mux.Handle("POST /api/v1/agents/{id}/egress/hosts", s.agentScoped(securityRoles, s.handleAddAgentEgressHost))
-	mux.Handle("DELETE /api/v1/agents/{id}/egress/hosts/{hid}", s.agentScoped(securityRoles, s.handleDeleteAgentEgressHost))
+	mux.Handle("GET /api/v1/agents/{id}/egress", s.agentAccess(anyRole, level(access.View), s.handleAgentEgress))
+	mux.Handle("PUT /api/v1/agents/{id}/egress/templates/{tid}", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleAssignEgressTemplate))
+	mux.Handle("DELETE /api/v1/agents/{id}/egress/templates/{tid}", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleUnassignEgressTemplate))
+	mux.Handle("POST /api/v1/agents/{id}/egress/hosts", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleAddAgentEgressHost))
+	mux.Handle("DELETE /api/v1/agents/{id}/egress/hosts/{hid}", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleDeleteAgentEgressHost))
 	mux.Handle("GET /api/v1/secrets", s.rbac(securityRoles, s.handleListSecrets))
 	mux.Handle("PUT /api/v1/secrets/{key}", s.rbac(securityRoles, s.handlePutSecret))
 	mux.Handle("PATCH /api/v1/secrets/{key}", s.rbac(securityRoles, s.handlePatchSecret))
@@ -824,10 +841,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/secrets/{key}/values/{slot}", s.rbac(securityRoles, s.handleDeleteSecretValue))
 	mux.Handle("PUT /api/v1/secrets/{key}/agents/{agentID}", s.rbac(securityRoles, s.handleAssignSecret))
 	mux.Handle("DELETE /api/v1/secrets/{key}/agents/{agentID}", s.rbac(securityRoles, s.handleUnassignSecret))
-	mux.Handle("GET /api/v1/agents/{id}/secrets", s.agentScoped(securityRoles, s.handleListAgentSecrets))
-	mux.Handle("PUT /api/v1/agents/{id}/secrets/{key}", s.agentScoped(securityRoles, s.handlePutAgentSecret))
-	mux.Handle("PATCH /api/v1/agents/{id}/secrets/{key}", s.agentScoped(securityRoles, s.handlePatchAgentSecret))
-	mux.Handle("DELETE /api/v1/agents/{id}/secrets/{key}", s.agentScoped(securityRoles, s.handleDeleteAgentSecret))
+	mux.Handle("GET /api/v1/agents/{id}/secrets", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handleListAgentSecrets))
+	mux.Handle("PUT /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePutAgentSecret))
+	mux.Handle("PATCH /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePatchAgentSecret))
+	mux.Handle("DELETE /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handleDeleteAgentSecret))
 	mux.Handle("POST /api/v1/fleet/kill", s.rbac(securityRoles, s.handleFleetKill))
 	mux.Handle("POST /api/v1/fleet/resume", s.rbac(securityRoles, s.roster(orchestrator.RosterUpdated, s.handleFleetResume)))
 	mux.Handle("GET /api/v1/fleet", s.rbac(anyRole, s.handleFleetStatus))
@@ -864,9 +881,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/skills/{id}", s.rbac(manage, s.handleDeleteSkill))
 	mux.Handle("PUT /api/v1/skills/{id}/agents/{agentID}", s.rbac(manage, s.handleAssignSkill))
 	mux.Handle("DELETE /api/v1/skills/{id}/agents/{agentID}", s.rbac(manage, s.handleUnassignSkill))
-	mux.Handle("GET /api/v1/agents/{id}/skills", s.agentScoped(anyRole, s.handleAgentSkills))
-	mux.Handle("POST /api/v1/agents/{id}/skills", s.agentScoped(manage, s.handleCreateAgentSkill))
-	mux.Handle("POST /api/v1/agents/{id}/skills/import", s.agentScoped(manage, s.handleImportAgentSkills))
+	mux.Handle("GET /api/v1/agents/{id}/skills", s.agentAccess(anyRole, level(access.View), s.handleAgentSkills))
+	mux.Handle("POST /api/v1/agents/{id}/skills", s.agentAccess(anyRole, level(access.Own), s.handleCreateAgentSkill))
+	mux.Handle("POST /api/v1/agents/{id}/skills/import", s.agentAccess(anyRole, level(access.Own), s.handleImportAgentSkills))
 
 	// Voices: the style library beside the skills (spec/24). Read for every
 	// role — a voice describes how to write, not a secret — changed by the
@@ -899,14 +916,14 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/voices/{id}/corrections", s.rbac(anyRole, s.handleListVoiceCorrections))
 	mux.Handle("POST /api/v1/voices/{id}/corrections", s.rbac(manage, s.handleAddVoiceCorrection))
 	mux.Handle("DELETE /api/v1/voices/{id}/corrections/{correctionID}", s.rbac(manage, s.handleDeleteVoiceCorrection))
-	mux.Handle("PUT /api/v1/agents/{id}/voice", s.agentScoped(manage, s.handleSetAgentVoice))
+	mux.Handle("PUT /api/v1/agents/{id}/voice", s.agentAccess(anyRole, level(access.Own), s.handleSetAgentVoice))
 	// Voices per occasion, chosen by who is spoken to (#471): the agent's
 	// slots, the organisation's defaults, a department's line and voices,
 	// and the table of who gets what.
-	mux.Handle("GET /api/v1/agents/{id}/voices", s.agentScoped(anyRole, s.handleGetAgentVoices))
+	mux.Handle("GET /api/v1/agents/{id}/voices", s.agentAccess(anyRole, level(access.View), s.handleGetAgentVoices))
 	// Which voice at the provider the agent speaks with in a call, and why (#518).
-	mux.Handle("GET /api/v1/agents/{id}/spoken-voice", s.agentScoped(anyRole, s.handleAgentSpokenVoice))
-	mux.Handle("PUT /api/v1/agents/{id}/voices", s.agentScoped(manage, s.handleSetAgentVoices))
+	mux.Handle("GET /api/v1/agents/{id}/spoken-voice", s.agentAccess(anyRole, level(access.View), s.handleAgentSpokenVoice))
+	mux.Handle("PUT /api/v1/agents/{id}/voices", s.agentAccess(anyRole, level(access.Own), s.handleSetAgentVoices))
 	mux.Handle("GET /api/v1/org/voices", s.rbac(anyRole, s.handleGetOrgVoices))
 	mux.Handle("PATCH /api/v1/org/voices", s.rbac(manage, s.handleSetOrgVoices))
 	mux.Handle("PATCH /api/v1/departments/{id}/audience", s.rbac(manage, s.handleSetDepartmentAudience))
@@ -1311,8 +1328,9 @@ func (s *Server) platformAdmin(next http.HandlerFunc) http.Handler {
 	})
 }
 
-// agentScoped is rbac PLUS the proof that the agent from the URL belongs to
-// the caller's organization. Every route under /agents/{id}/… runs through it.
+// agentAccess (access.go) is rbac PLUS the proof that the agent from the URL
+// belongs to the caller's organization, PLUS the caller's access to that agent
+// (FR-004). Every route under /agents/{id}/… runs through it.
 //
 // The reason for a middleware instead of one line in the handler: this check
 // used to be every single handler's business — and in 25 out of 67 it was
@@ -1323,26 +1341,8 @@ func (s *Server) platformAdmin(next http.HandlerFunc) http.Handler {
 //
 // The resolved agent then lies in the context — the handlers need it anyway
 // most of the time and save themselves the second query.
-func (s *Server) agentScoped(roles []string, next http.HandlerFunc) http.Handler {
-	return s.rbac(roles, func(w http.ResponseWriter, r *http.Request) {
-		id, err := uuid.Parse(r.PathValue("id"))
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "invalid id")
-			return
-		}
-		p := principalFrom(r)
-		agent, err := s.Registry.Get(r.Context(), id)
-		// Foreign or non-existent is the same answer: whether an agent with
-		// this id exists somewhere is no other organization's business.
-		if err != nil || agent.OrgID != p.OrgID {
-			writeErr(w, http.StatusNotFound, "agent not found")
-			return
-		}
-		next(w, r.WithContext(context.WithValue(r.Context(), agentKey, agent)))
-	})
-}
 
-// taskScoped/stageScoped/pageScoped are the same pattern as agentScoped for
+// taskScoped/stageScoped/pageScoped are the same pattern as agentAccess for
 // the remaining objects with an id of their own. Tasks, board columns and wiki
 // pages were readable and changeable from foreign organizations because the
 // check was the handler's business here too — and was missing there.
@@ -1351,48 +1351,67 @@ func (s *Server) agentScoped(roles []string, next http.HandlerFunc) http.Handler
 // this mine?" is answered differently per object (tasks carry the organization
 // themselves, columns and pages only via their agent). A generic one would have
 // to untangle that again anyway.
-func (s *Server) taskScoped(roles []string, next http.HandlerFunc) http.Handler {
-	return s.idScoped(roles, next, func(r *http.Request, orgID, id uuid.UUID) bool {
-		return s.Backlog.InOrg(r.Context(), orgID, id)
-	})
+func (s *Server) taskScoped(roles []string, rule accessRule, next http.HandlerFunc) http.Handler {
+	return s.objectAccess(roles, rule, next, `SELECT agent_id FROM backlog_tasks WHERE id=$1 AND org_id=$2`)
 }
 
-func (s *Server) stageScoped(roles []string, next http.HandlerFunc) http.Handler {
-	return s.idScoped(roles, next, func(r *http.Request, orgID, id uuid.UUID) bool {
-		return s.Backlog.StageInOrg(r.Context(), orgID, id)
-	})
+func (s *Server) stageScoped(roles []string, rule accessRule, next http.HandlerFunc) http.Handler {
+	return s.objectAccess(roles, rule, next, `SELECT st.agent_id FROM agent_stages st JOIN agents a ON a.id = st.agent_id
+		WHERE st.id=$1 AND a.org_id=$2`)
 }
 
-func (s *Server) pageScoped(roles []string, next http.HandlerFunc) http.Handler {
-	return s.idScoped(roles, next, func(r *http.Request, orgID, id uuid.UUID) bool {
-		return s.Memory.PageInOrg(r.Context(), orgID, id)
-	})
+func (s *Server) pageScoped(roles []string, rule accessRule, next http.HandlerFunc) http.Handler {
+	return s.objectAccess(roles, rule, next, `SELECT p.agent_id FROM wiki_pages p JOIN agents a ON a.id = p.agent_id
+		WHERE p.id=$1 AND a.org_id=$2`)
 }
 
-// idScoped is the shared body: id from the path, check the affiliation,
-// otherwise "not found" — never "forbidden", because the existence of an object
-// in another organization is itself already a disclosure.
-func (s *Server) idScoped(roles []string, next http.HandlerFunc,
-	gehoert func(*http.Request, uuid.UUID, uuid.UUID) bool) http.Handler {
+// objectAccess is the shared body: id from the path, the agent the object
+// hangs off (agentOf selects it for an id and an organisation), and that
+// agent's access (FR-004) — otherwise "not found", never "forbidden" for an
+// object the seat may not know of, because its existence is itself already a
+// disclosure.
+func (s *Server) objectAccess(roles []string, rule accessRule, next http.HandlerFunc, agentOf string) http.Handler {
 	return s.rbac(roles, func(w http.ResponseWriter, r *http.Request) {
 		id, err := uuid.Parse(r.PathValue("id"))
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "invalid id")
 			return
 		}
-		if !gehoert(r, principalFrom(r).OrgID, id) {
+		p := principalFrom(r)
+		var agentID uuid.UUID
+		if err := s.Pool.QueryRow(r.Context(), agentOf, id, p.OrgID).Scan(&agentID); err != nil {
 			writeErr(w, http.StatusNotFound, "not found")
 			return
 		}
-		next(w, r)
+		agent, err := s.Registry.Get(r.Context(), agentID)
+		if err != nil || agent.OrgID != p.OrgID {
+			writeErr(w, http.StatusNotFound, "not found")
+			return
+		}
+		acc, m, err := s.accessStore().For(r.Context(), p.OrgID, p.ID, p.Role, agentID)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "access cannot be checked")
+			return
+		}
+		if acc.Level < access.Meta {
+			writeErr(w, http.StatusNotFound, "not found")
+			return
+		}
+		if !rule.allows(acc, m, p, agent) {
+			writeErr(w, http.StatusForbidden, "your access to this agent does not allow this")
+			return
+		}
+		ctx := context.WithValue(r.Context(), agentKey, agent)
+		ctx = context.WithValue(ctx, accessKey, agentAccessCtx{acc: acc, model: m})
+		next(w, r.WithContext(ctx))
 	})
 }
 
 // agentKey carries the checked agent through the context.
 const agentKey ctxKey = "agent"
 
-// agentFrom returns the agent checked by agentScoped. Valid only in handlers
-// that are hooked in via agentScoped.
+// agentFrom returns the agent checked by agentAccess. Valid only in handlers
+// that are hooked in via agentAccess or one of the *Scoped object routes.
 func agentFrom(r *http.Request) agents.Agent {
 	a, _ := r.Context().Value(agentKey).(agents.Agent)
 	return a

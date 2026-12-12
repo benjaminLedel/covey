@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"covey/internal/access"
 	"covey/internal/backlog"
 	"covey/internal/chat"
 	"covey/internal/identity"
@@ -61,7 +62,7 @@ func (s *Server) conversationScoped(next func(http.ResponseWriter, *http.Request
 
 // anyRoleList is every seat role; the routes spell it out as anyRole.
 var anyRoleList = []string{identity.RoleOrgAdmin, identity.RoleAgentOwner,
-	identity.RoleSecurity, identity.RoleAuditor, identity.RoleControlling}
+	identity.RoleSecurity, identity.RoleAuditor, identity.RoleControlling, identity.RoleMember}
 
 // handleListConversations is the person's list, newest first.
 //
@@ -556,6 +557,17 @@ func (s *Server) handleRenameConversation(w http.ResponseWriter, r *http.Request
  * an agent the organisation's reach does not allow them. */
 func (s *Server) erreicht(w http.ResponseWriter, r *http.Request, agentID uuid.UUID) bool {
 	p := principalFrom(r)
+	// Writing to an agent gives it work (FR-004): under the scoped access
+	// model that takes Work on the agent, before the reach of the org.
+	acc, m, err := s.accessStore().For(r.Context(), p.OrgID, p.ID, p.Role, agentID)
+	if err != nil {
+		mapErr(w, err)
+		return false
+	}
+	if m == access.ModelScoped && acc.Level < access.Work {
+		writeErr(w, http.StatusForbidden, "your access to this agent does not let you give it work")
+		return false
+	}
 	ok, err := s.Chat.Reaches(r.Context(), p.OrgID, p.ID, agentID, p.Role == identity.RoleOrgAdmin)
 	if err != nil {
 		mapErr(w, err)
@@ -577,9 +589,15 @@ func (s *Server) handleReachableAgents(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
 	ids := make([]uuid.UUID, 0, len(alle))
 	for id := range alle {
-		ids = append(ids, id)
+		if lv.Sees(id, access.Work) {
+			ids = append(ids, id)
+		}
 	}
 	reach, _ := s.Chat.ReachOf(r.Context(), p.OrgID)
 	writeJSON(w, http.StatusOK, map[string]any{"reach": reach, "agents": ids})
