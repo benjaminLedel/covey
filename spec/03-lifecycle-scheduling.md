@@ -228,7 +228,7 @@ Every task created this way hangs via `parent_task_id` off the task it came from
 | Depth | How often **one** station may extend the same chain: after `maxAgentTaskDepth` it is over — no infinite decomposition |
 | Length | `maxAgentTaskChain` sits underneath as the backstop: however many stations pass the work around, the chain ends |
 | Width | A single run splits off at most `maxAgentTasksPerRun` tasks |
-| Duplicates | If an open task with the same title already exists at the target agent, no second one is created |
+| Duplicates | If an open task for the same work already exists at the target agent, no second one is created. The same work is the same title (case ignored), or the same issue or merge request named in the title (`group/project #123`, `!45`; a shortened namespace such as `project #123` matches, two different full paths do not). The refusal names the existing task, and for a `blocked` one says that its question is already with a person |
 
 **Depth is counted per station, not per chain.** A relay is not a decomposition: writer hands over, reviewer hands back, writer corrects, reviewer checks again — the chain gets one link longer at every step while nothing is being split up. Counted by length, the brake closed in the middle of the second round and every piece of work that needed more than one correction round died there, deterministically (#227). Counted per station, each side gets its rounds, and an endless ping-pong between two agents still runs into the brake — three rounds, then a human, the same rule the merge-request workflow follows. The two questions are different and need two counters: how long is this chain, and how often has *this* agent extended it.
 
