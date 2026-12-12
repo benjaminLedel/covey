@@ -172,12 +172,15 @@ func (l Levels) Of(id uuid.UUID) Access {
 	return l.of[id]
 }
 
-// Sees reports whether the agent is visible at least at level min.
-func (l Levels) Sees(id uuid.UUID, min Level) bool { return l.Of(id).Level >= min }
+// Sees reports whether the agent is visible at least at level min. Under the
+// open model lists are not filtered: every agent is in every list, and what a
+// seat may do with it is its org role's business, as before FR-004.
+func (l Levels) Sees(id uuid.UUID, min Level) bool {
+	return l.Model == ModelOpen || l.Of(id).Level >= min
+}
 
-// All reports whether no filtering is needed at level min: under the open
-// model every seat sees every agent.
-func (l Levels) All(min Level) bool { return l.Model == ModelOpen && l.open.Level >= min }
+// All reports whether no filtering is needed: the open model.
+func (l Levels) All(Level) bool { return l.Model == ModelOpen }
 
 // IDs are the agents visible at least at level min (nil under the open model;
 // check All first).
@@ -200,6 +203,13 @@ func (s *Store) LevelsFor(ctx context.Context, orgID, humanID uuid.UUID, role st
 	if m == ModelOpen {
 		return Levels{Model: m, open: Compute(m, Seat{ID: humanID, Role: role}, AgentFacts{}, nil, false)}, nil
 	}
+	return s.ScopedLevelsFor(ctx, orgID, humanID, role)
+}
+
+// ScopedLevelsFor computes Levels as the scoped model would, whatever the
+// organisation runs now — the preview of the switch.
+func (s *Store) ScopedLevelsFor(ctx context.Context, orgID, humanID uuid.UUID, role string) (Levels, error) {
+	m := ModelScoped
 	seat, err := s.SeatOf(ctx, orgID, humanID, role)
 	if err != nil {
 		return Levels{}, err

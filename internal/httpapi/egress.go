@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"covey/internal/access"
 	"covey/internal/egress"
 )
 
@@ -320,7 +321,16 @@ func (s *Server) handleEgressLog(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, entries)
+	lv, ok := s.visibleLevels(w, r)
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusOK, keepVisible(lv, access.Meta, entries, func(e egress.LogEntry) uuid.UUID {
+		if e.AgentID == nil {
+			return uuid.Nil
+		}
+		return *e.AgentID
+	}))
 }
 
 // handleEgressStats returns the 24h summary for the monitoring tiles.

@@ -51,23 +51,10 @@ CREATE TABLE agent_break_glass (
 );
 CREATE INDEX agent_break_glass_active ON agent_break_glass (human_id, agent_id, expires_at);
 
--- An org-wide secret may serve every agent (as before), or only the agents
--- and departments listed for its key. A key is restricted when it has a row
--- in secret_restrictions; secret_scopes then says whom it serves (none = no
--- agent). Per key and not per row, since a key can hold several slots.
--- Agent-scoped secrets are not affected: they serve their agent.
-CREATE TABLE secret_restrictions (
-    org_id     UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    secret_key TEXT NOT NULL,
-    PRIMARY KEY (org_id, secret_key)
-);
-CREATE TABLE secret_scopes (
-    org_id       UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-    secret_key   TEXT NOT NULL,
-    subject_kind TEXT NOT NULL CHECK (subject_kind IN ('agent', 'department')),
-    subject_id   UUID NOT NULL,
-    PRIMARY KEY (org_id, secret_key, subject_kind, subject_id)
-);
+-- Secrets need no table of their own: an org-wide secret already reaches only
+-- the agents it is assigned to (secret_assignments), and only org_admin and
+-- security assign. The owner of a private agent manages that agent's own
+-- secrets and nothing beyond them (httpapi: rolesOnly(…, ownPrivate)).
 
 -- member: a seat that uses the agents it is given.
 ALTER TABLE humans DROP CONSTRAINT humans_role_check;

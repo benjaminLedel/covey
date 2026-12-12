@@ -437,8 +437,19 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/audit/legacy-threads/{id}", s.rbac(auditConversationRoles(), s.handleAuditLegacyThread))
 	mux.Handle("GET /api/v1/onboarding", s.rbac(anyRole, s.handleOnboarding))
 	mux.Handle("GET /api/v1/agents", s.rbac(anyRole, s.handleListAgents))
-	mux.Handle("POST /api/v1/agents", s.rbac(manage, s.roster(orchestrator.RosterCreated, s.handleCreateAgent)))
-	mux.Handle("GET /api/v1/agents/{id}", s.agentAccess(anyRole, level(access.View), s.handleGetAgent))
+	// Every seat reaches it; who may create what is decided inside: the manage
+	// roles any agent, the others a private one where the organisation lets
+	// them (FR-004).
+	mux.Handle("POST /api/v1/agents", s.rbac(anyRole, s.roster(orchestrator.RosterCreated, s.handleCreateAgent)))
+	// Access per agent (FR-004, access_api.go).
+	mux.Handle("GET /api/v1/agents/{id}/access", s.agentAccess(anyRole, level(access.Meta), s.handleGetAgentAccess))
+	mux.Handle("PUT /api/v1/agents/{id}/access", s.agentAccess(anyRole, level(access.Own), s.handlePutAgentAccess))
+	mux.Handle("PUT /api/v1/agents/{id}/owner", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.handleSetAgentOwner))
+	mux.Handle("POST /api/v1/agents/{id}/break-glass", s.agentAccess(breakGlassRoles, rolesOnly(breakGlassRoles, false), s.handleBreakGlass))
+	mux.Handle("GET /api/v1/org/access", s.rbac(anyRole, s.handleGetOrgAccess))
+	mux.Handle("PUT /api/v1/org/access", s.rbac([]string{identity.RoleOrgAdmin}, s.handlePutOrgAccess))
+	mux.Handle("GET /api/v1/org/access/preview", s.rbac([]string{identity.RoleOrgAdmin}, s.handleOrgAccessPreview))
+	mux.Handle("GET /api/v1/agents/{id}", s.agentAccess(anyRole, level(access.Meta), s.handleGetAgent))
 	mux.Handle("DELETE /api/v1/agents/{id}", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.roster(orchestrator.RosterDeleted, s.handleDeleteAgent)))
 	mux.Handle("GET /api/v1/agents/{id}/config", s.agentAccess(anyRole, level(access.View), s.handleGetConfig))
 	mux.Handle("GET /api/v1/agents/{id}/export", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleExportAgent))

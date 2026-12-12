@@ -30,6 +30,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"covey/internal/access"
 	"covey/internal/agents"
 	"covey/internal/backlog"
 	"covey/internal/chat"
@@ -1678,6 +1679,13 @@ func (s *Server) gestoppt(w http.ResponseWriter, r *http.Request, agentID uuid.U
  * of the conversation the task reports to (its question stands there), or
  * the agent's supervisor, to whom a question from elsewhere goes. */
 func (s *Server) darfAntworten(ctx context.Context, p identity.Principal, t backlog.Task) bool {
+	// Under the scoped access model (FR-004) answering is giving work: Work on
+	// the agent decides, and a conversation membership alone does not.
+	if acc, m, err := s.accessStore().For(ctx, p.OrgID, p.ID, p.Role, t.AgentID); err != nil {
+		return false
+	} else if m == access.ModelScoped {
+		return acc.Level >= access.Work
+	}
 	if darfArbeitGeben(p.Role) {
 		return true
 	}

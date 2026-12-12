@@ -3,8 +3,6 @@ ALTER TABLE humans DROP CONSTRAINT humans_role_check;
 ALTER TABLE humans ADD CONSTRAINT humans_role_check
     CHECK (role IN ('org_admin','agent_owner','security','auditor','controlling',
                     'platform_admin'));
-DROP TABLE secret_scopes;
-DROP TABLE secret_restrictions;
 DROP TABLE agent_break_glass;
 DROP TABLE agent_grants;
 ALTER TABLE agents DROP COLUMN visibility_level;

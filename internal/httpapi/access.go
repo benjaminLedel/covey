@@ -8,6 +8,7 @@ import (
 	"covey/internal/access"
 	"covey/internal/agents"
 	"covey/internal/identity"
+	"covey/internal/org"
 
 	"github.com/google/uuid"
 )
@@ -134,4 +135,56 @@ func (s *Server) agentAccess(roles []string, rule accessRule, next http.HandlerF
 func (s *Server) levelsFor(r *http.Request) (access.Levels, error) {
 	p := principalFrom(r)
 	return s.accessStore().LevelsFor(r.Context(), p.OrgID, p.ID, p.Role)
+}
+
+// visibleLevels is levelsFor for a handler: on an error it has answered.
+func (s *Server) visibleLevels(w http.ResponseWriter, r *http.Request) (access.Levels, bool) {
+	lv, err := s.levelsFor(r)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "access cannot be checked")
+		return lv, false
+	}
+	return lv, true
+}
+
+// keepVisible drops the entries whose agent the seat does not see at level
+// min. Under the open model it returns xs unchanged.
+func keepVisible[T any](lv access.Levels, min access.Level, xs []T, agentOf func(T) uuid.UUID) []T {
+	if lv.All(min) {
+		return xs
+	}
+	out := xs[:0:0]
+	for _, x := range xs {
+		if lv.Sees(agentOf(x), min) {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// metaOnly reduces an agent to what Meta may know: the record an
+// organisation administers (name, owner, state, budget, kill switch), not
+// its profile — function, contact data and responsibilities say what it
+// works on.
+func metaOnly(a agents.Agent) agents.Agent {
+	a.Profile = org.Profile{}
+	a.Services = nil
+	a.RunnerTags = nil
+	return a
+}
+
+// accessName is the level as the API names it: what the interface may offer.
+func accessName(acc access.Access) string { return acc.Level.String() }
+
+// mayGiveWork answers whether the principal may give work to an agent: the
+// manage roles under the open model, Work on the agent under the scoped one.
+func (s *Server) mayGiveWork(ctx context.Context, p identity.Principal, agentID uuid.UUID) (bool, error) {
+	acc, m, err := s.accessStore().For(ctx, p.OrgID, p.ID, p.Role, agentID)
+	if err != nil {
+		return false, err
+	}
+	if m == access.ModelOpen {
+		return darfArbeitGeben(p.Role), nil
+	}
+	return acc.Level >= access.Work, nil
 }
