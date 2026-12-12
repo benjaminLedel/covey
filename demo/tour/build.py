@@ -4,7 +4,7 @@
     go run ./demo/tour -url http://localhost:8495 -out /tmp/tour
     python3 demo/tour/build.py /tmp/tour
 
-Erzeugt unter web/public/shots/:
+Erzeugt unter docs/assets/shots/ (dort verweisen README.md und README.de.md hin):
   * <name>.jpg  — die Screenshots, auf die das README verweist
   * tour.gif    — das Demo-GIF, das dieselben Stationen der Reihe nach zeigt
 
@@ -21,7 +21,7 @@ from pathlib import Path
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
-SHOTS = REPO / "web" / "public" / "shots"
+SHOTS = REPO / "docs" / "assets" / "shots"
 
 # Width of the GIF. 1280 would be sharper, but a README GIF loads over a
 # connection nobody should have to think about.

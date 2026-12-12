@@ -24,7 +24,7 @@ For bug fixes and self-contained improvements, just open a pull request.
 
 ## Development setup
 
-You need Go 1.26+, Node 20+ and Docker (for the Postgres with `pgvector`).
+You need Go 1.26+, Node 22+ and Docker (for the Postgres with `pgvector`).
 
 ```bash
 make dev-db        # Postgres with pgvector on port 5433
@@ -35,8 +35,21 @@ make run           # builds web/dist + both binaries, then starts the server
 Then open <http://localhost:8494>. `make bootstrap` prints the login it created.
 
 If you would rather not install a toolchain, the Docker path from the
-[README](README.md#start-in-two-minutes) works for development too — it is just
+[README](README.md#quick-start) works for development too — it is just
 slower to iterate on.
+
+**An agent needs engine credentials.** For Claude Code, set the secret
+`anthropic_api_key` (pay as you go) or `claude_code_oauth_token` (a
+subscription; create the token once with `claude setup-token`). Without one,
+tasks fail with "Not logged in · Please run /login": the sandbox has its own
+empty `HOME`, so your local `claude` login is not visible in it. The other
+engines are in [`docs/en/concepts/runtimes.md`](docs/en/concepts/runtimes.md).
+
+**No real Zammad at hand?** `go run ./demo/fakezammad` starts a double on port
+9999. Set the secrets `zammad_url` = `http://localhost:9999` and `zammad_token`
+(any value), and start covey with `COVEY_OUTBOUND_ALLOW=127.0.0.1` and
+`COVEY_UNSIGNED_WEBHOOKS=zammad`. [`demo/`](demo/README.md) has more doubles and
+the tool that records the README images.
 
 **A build is not a restart.** `go build ./...` only type-checks; it does not
 rewrite the `./covey` binary. To see a change live: `make build`, stop the
@@ -67,8 +80,10 @@ every push and pull request.
   `//go:embed` and run with an advisory lock at startup.
 - **`web/dist` must exist before the Go build.** `//go:embed` pulls the built
   frontend into the binary. `make build` does this for you.
-- **The UI is bilingual.** Every new user-facing string goes into *both*
-  `web/src/locales/de.json` and `web/src/locales/en.json`.
+- **The UI speaks ten languages.** Every new user-facing string goes into all
+  ten catalogues in `web/src/locales/` (de, en, es, fr, it, nl, pl, pt, ja,
+  zh); a parity test fails otherwise. The app copies its strings from there
+  with `cd mobile && dart run tool/sync_locales.dart`.
 - **Runtimes and target systems are plugins.** They register themselves in the
   daemon and target registries. Do not add a hardcoded list or a special case in
   the core — if the core needs to know a plugin's name, the design is wrong.

@@ -29,6 +29,7 @@ docker run -d --name covey-demo-pg \
 export COVEY_DATABASE_URL="postgres://covey:covey@localhost:5434/covey?sslmode=disable"
 export COVEY_MASTER_KEY=$(cat .covey.key)
 export COVEY_LISTEN_ADDR=":8495" COVEY_PUBLIC_URL="http://localhost:8495"
+export COVEY_PUSH_RELAY=off   # a throwaway instance has no business with the public push relay
 
 make build && ./covey bootstrap && ./covey serve &
 
@@ -45,7 +46,7 @@ python3 demo/tour/build.py /tmp/tour-de .de
 docker rm -f covey-demo-pg
 ```
 
-The results land in `web/public/shots/`: `<view>.jpg` and `<view>.de.jpg` for the
+The results land in `docs/assets/shots/`: `<view>.jpg` and `<view>.de.jpg` for the
 two READMEs, plus `tour.gif` and `tour.de.gif`.
 
 **Seed after the server is up, and record both languages in one go.** The
@@ -56,6 +57,12 @@ it; the dispatcher then picks the open tasks up and the agents show as woken. So
 start `covey serve`, *then* seed, then record. The heartbeats in the seeded
 configs fire on an interval, which gives you a comfortable window — but not an
 unlimited one.
+
+**The seed turns the team workspace on.** The root then belongs to it, so the
+tour starts there — the overview with what waits for a decision, a conversation
+with Ada, and the office below the overview — and finds the agent list under
+`/agents`. The approval, the open question and the two conversations it shows
+are written by the seed as well.
 
 ## Two things that will surprise you
 

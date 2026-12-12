@@ -35,6 +35,7 @@ import (
 
 	"covey/internal/agents"
 	"covey/internal/backlog"
+	"covey/internal/chat"
 	"covey/internal/memory"
 	"covey/internal/org"
 )
@@ -304,6 +305,11 @@ func run(ctx context.Context, dbURL string, force bool) error {
 	if _, err := pool.Exec(ctx, `DELETE FROM departments WHERE org_id=$1`, orgID); err != nil {
 		return err
 	}
+	// Conversations hang off nobody: their members are ids without a foreign
+	// key, so they would outlive the agents they were held with.
+	if _, err := pool.Exec(ctx, `DELETE FROM conversations WHERE org_id=$1`, orgID); err != nil {
+		return err
+	}
 
 	registry := agents.NewRegistry(pool)
 	tasks := backlog.NewStore(pool)
@@ -333,6 +339,12 @@ func run(ctx context.Context, dbURL string, force bool) error {
 	if _, err := pool.Exec(ctx, `UPDATE humans SET display_name='Mara Lindqvist', job_title='Head of Operations',
 		responsibilities='Runs the agent workforce: who gets hired, who gets which access, and what it may cost.'
 		WHERE id=$1`, adminID); err != nil {
+		return err
+	}
+	// The greeting and the avatar read the name off the account, not the
+	// seat — without this the overview says "Hello, Platform".
+	if _, err := pool.Exec(ctx, `UPDATE accounts SET display_name='Mara Lindqvist'
+		WHERE id=(SELECT account_id FROM humans WHERE id=$1)`, adminID); err != nil {
 		return err
 	}
 
@@ -488,6 +500,11 @@ func run(ctx context.Context, dbURL string, force bool) error {
 
 	// --- Recording of a completed run ---
 	if err := seedRecording(ctx, pool, orgID, agentIDs["ada"]); err != nil {
+		return err
+	}
+
+	// --- The team workspace ---
+	if err := seedTeam(ctx, pool, tasks, orgID, adminID, agentIDs); err != nil {
 		return err
 	}
 
@@ -665,6 +682,13 @@ func seedBoard(ctx context.Context, pool *pgxpool.Pool, tasks *backlog.Store, or
 				return err
 			}
 			if _, err := tasks.AddNote(ctx, task.ID, "agent", t.question); err != nil {
+				return err
+			}
+			// The edge into blocked carries the question — that is where the
+			// inbox reads an agent's open question from (#797).
+			if _, err := pool.Exec(ctx, `INSERT INTO task_transitions (task_id, from_state, to_state, note, created_at)
+				VALUES ($1, 'in_progress', 'blocked', $2, now() - make_interval(hours => $3))`,
+				task.ID, t.question, maxInt(0, t.ageHours-1)); err != nil {
 				return err
 			}
 		}
@@ -897,6 +921,131 @@ func seedRecording(ctx context.Context, pool *pgxpool.Pool, orgID, agentID uuid.
 			orgID, agentID, taskID, e.kind, payload, (len(events)-i)*7); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// --- The team workspace ---
+// The surface people work in (#328): the overview with what waits for them,
+// and their conversations with the agents. Switched on here, because it is
+// what someone who opens covey sees first — and it is off by default.
+
+type line struct {
+	human   bool // written by the admin, otherwise by the agent
+	text    string
+	minsAgo int    // how long ago, in minutes
+	kind    string // "" = text, or result
+	task    bool   // belongs to the task opened in this conversation
+}
+
+func seedTeam(ctx context.Context, pool *pgxpool.Pool, tasks *backlog.Store, orgID, adminID uuid.UUID, agentIDs map[string]uuid.UUID) error {
+	conv := chat.New(pool)
+	if err := conv.SetTeamSurface(ctx, orgID, true); err != nil {
+		return err
+	}
+
+	// One approval that waits: the refund Ada may not grant herself. Its
+	// task is already blocked with the question; with a pending approval the
+	// inbox shows it as the approval, not a second time as a question.
+	var refundTask uuid.UUID
+	if err := pool.QueryRow(ctx, `SELECT id FROM backlog_tasks WHERE agent_id=$1 AND title LIKE '#4805%'`,
+		agentIDs["ada"]).Scan(&refundTask); err != nil {
+		return fmt.Errorf("Erstattungsaufgabe: %w", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO approvals (id, org_id, agent_id, task_id, action, params, requested_at)
+		VALUES ($1, $2, $3, $4, $5, $6, now() - interval '2 hours')`,
+		uuid.New(), orgID, agentIDs["ada"], refundTask, "Refund €248.40 for order 88213 (duplicate charge)",
+		`{"amount": "248.40", "currency": "EUR", "order": "88213"}`); err != nil {
+		return err
+	}
+
+	// A conversation with Ada: a question she answered herself, and a
+	// request that became work and reported back.
+	ada := []line{
+		{human: true, minsAgo: 26 * 60, text: "How many of this week's tickets are about the blank invoice PDFs? Finance is asking whether we should warn the large accounts."},
+		{minsAgo: 26*60 - 1, text: "Four this week, all from accounts with orders above 50 line items — #4812 is the newest. Vera reproduced it at exactly 51 items, and Kilo's fix is tracked as #189. I tell customers it is acknowledged and offer the CSV export in the meantime, without promising a date."},
+		{human: true, minsAgo: 26*60 - 4, task: true, text: "Good. Please draft a short note for the account managers so they can get ahead of it."},
+		{minsAgo: 25*60 - 20, task: true, kind: chat.MessageResult, text: "The note for the account managers is ready: who is affected (orders above 50 line items), what the customer sees, the CSV export as the workaround, and that the fix is in review. No date in it."},
+		{minsAgo: 95, text: "One more thing — the refund for order 88213 (#4805) is waiting for an approval. Sam is out today; could you or Lena have a look? The duplicate charge is confirmed in the payment log."},
+		{human: true, minsAgo: 80, text: "I'll take it after the standup."},
+		{minsAgo: 79, text: "Thanks. I have told the customer a colleague decides within one working day."},
+	}
+	if err := seedConversation(ctx, pool, tasks, conv, orgID, adminID, agentIDs["ada"], ada,
+		"Note for account managers: blank invoice PDFs",
+		"Draft a short note for the account managers about the blank invoice PDFs.",
+		"Subject: Large invoices show blank pages — what to tell your accounts\n\nAffected: orders with more than 50 line items. The PDF downloads, pages after the first are blank. The order and the amounts are correct.\n\nWorkaround: the CSV export from the order page carries every line.\n\nStatus: the cause is found and the fix is in review. Please do not promise a date.",
+		true); err != nil {
+		return err
+	}
+
+	// And a shorter one with Kilo whose answer has not been read yet — the
+	// list shows it as new.
+	kilo := []line{
+		{human: true, minsAgo: 40, text: "Will the rate limiter for the public webhook make Thursday's release?"},
+		{minsAgo: 12, text: "Likely. The limiter works and returns a 429; the Retry-After header is still missing, about an hour of work. Vera has the test for !312 ready, so if review goes through tomorrow it makes Thursday."},
+	}
+	return seedConversation(ctx, pool, tasks, conv, orgID, adminID, agentIDs["kilo"], kilo, "", "", "", false)
+}
+
+// seedConversation opens the direct conversation between the admin and an
+// agent and writes its lines with their times. A line marked task belongs to
+// the one task the conversation opened — created here as done, so that no
+// dispatcher picks it up.
+func seedConversation(ctx context.Context, pool *pgxpool.Pool, tasks *backlog.Store, conv *chat.Store,
+	orgID, adminID, agentID uuid.UUID, lines []line, taskTitle, taskBody, taskResult string, read bool) error {
+	id, err := conv.Direct(ctx, orgID, chat.Human(adminID), chat.Agent(agentID), &adminID)
+	if err != nil {
+		return fmt.Errorf("Gespräch: %w", err)
+	}
+	var taskID *uuid.UUID
+	if taskTitle != "" {
+		// The origin names who wrote it, as a message to an agent does.
+		var email string
+		if err := pool.QueryRow(ctx, `SELECT email FROM humans WHERE id=$1`, adminID).Scan(&email); err != nil {
+			return err
+		}
+		task, err := tasks.Create(ctx, orgID, agentID, taskTitle, taskBody, "chat:"+email, 5)
+		if err != nil {
+			return err
+		}
+		// Into the agent's last column, where the other finished work stands.
+		if _, err := pool.Exec(ctx, `UPDATE backlog_tasks SET state='done', result=$2, conversation_id=$3,
+			stage_id=(SELECT id FROM agent_stages WHERE agent_id=$4 ORDER BY position DESC LIMIT 1),
+			created_at=now() - interval '26 hours', updated_at=now() - interval '25 hours'
+			WHERE id=$1`, task.ID, taskResult, id, agentID); err != nil {
+			return err
+		}
+		taskID = &task.ID
+	}
+	var last time.Time
+	for _, l := range lines {
+		m := chat.Message{ConversationID: id, Text: l.text, Kind: l.kind, AuthorKind: chat.MemberAgent, AuthorID: &agentID}
+		if l.human {
+			m.AuthorKind, m.AuthorID = chat.MemberHuman, &adminID
+		}
+		if l.task {
+			m.TaskID = taskID
+		}
+		posted, _, err := conv.Post(ctx, m)
+		if err != nil {
+			return fmt.Errorf("Nachricht: %w", err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE conversation_messages SET created_at = now() - make_interval(mins => $2) WHERE id=$1`,
+			posted.ID, l.minsAgo); err != nil {
+			return err
+		}
+		last = time.Now().Add(-time.Duration(l.minsAgo) * time.Minute)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE conversations SET created_at = $2, last_message_at = $3 WHERE id=$1`,
+		id, time.Now().Add(-time.Duration(lines[0].minsAgo)*time.Minute), last); err != nil {
+		return err
+	}
+	if _, err := pool.Exec(ctx, `UPDATE conversation_members SET joined_at = $2 WHERE conversation_id=$1`,
+		id, time.Now().Add(-time.Duration(lines[0].minsAgo+1)*time.Minute)); err != nil {
+		return err
+	}
+	if read {
+		return conv.MarkRead(ctx, id, adminID, last)
 	}
 	return nil
 }

@@ -68,7 +68,7 @@ Success is that an organisation can hand out work, set the limits, and read back
 ## Evidence on Hand
 
 - **A live instance:** covey.work runs this repository's `main` and is redeployed on every push. It carries a working QA agent and real target systems.
-- **Product footage:** `web/public/shots/tour.gif` (seventeen seconds through workforce, backlog, recording, wiki memory, org chart, cost) and the stills beside it in `web/public/shots/`.
+- **Product footage:** `docs/assets/shots/tour.gif` (about 25 seconds through the team view, a conversation, the office, the workforce, backlog, recording, wiki memory, org chart and cost) and the stills beside it in `docs/assets/shots/`.
 - **Written substance:** `spec/` (23 documents, English), `docs/en` and `docs/de`, `README.md`/`README.de.md`, `CONTRIBUTING.md`, `SECURITY.md`.
 - **Working demonstrations:** `demo/fakezammad` and the fakemail double; the acceptance checklist as a running integration suite in `internal/integration/`.
 - **Pitch material:** `praesentationen/*.pptx` — not to be edited unless asked.
