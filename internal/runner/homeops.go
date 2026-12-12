@@ -23,6 +23,12 @@ func (n *Node) homeTree(op HomeOp) (*sandboxfs.FS, error) {
 }
 
 func (n *Node) homeOp(ctx context.Context, t Transport, id string, op HomeOp) {
+	if h, ok := n.provider.(remoteHomes); ok {
+		if err := h.remoteHome(ctx, n, t, id, homeRequest{Agent: op.AgentID, Op: &op}); err != nil {
+			n.answer(ctx, t, id, HomeResult{}, err)
+		}
+		return
+	}
 	tree, err := n.homeTree(op)
 	if err != nil {
 		n.replyHome(ctx, t, id, HomeResult{Err: err.Error()}, true)

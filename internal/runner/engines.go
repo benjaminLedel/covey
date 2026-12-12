@@ -52,25 +52,32 @@ func (p *Docker) catalogueRelease(ctx context.Context, engine string) (engines.R
 // record, not a degraded one. So the reason goes back over the protocol and the
 // task fails with it.
 func (p *Docker) engineLayer(ctx context.Context, spec StartSandbox) (env, mount []string, err error) {
+	env, host, target, err := p.resolveEngine(ctx, spec)
+	if err != nil || host == "" {
+		return env, nil, err
+	}
+	return env, []string{"-v", host + ":" + target + ":ro"}, nil
+}
+
+func (p *Docker) resolveEngine(ctx context.Context, spec StartSandbox) (env []string, host, target string, err error) {
 	if spec.Engine == "" || p.Engines == nil || !p.Engines.Enabled() || p.EngineStore == nil {
-		return nil, nil, nil
+		return nil, "", "", nil
 	}
 	r, ok := p.catalogueRelease(ctx, spec.Engine)
 	if !ok {
-		return nil, nil, nil
+		return nil, "", "", nil
 	}
 	// An operator who names the binary on this host outranks the catalogue, in
 	// the same spirit as COVEY_SANDBOX_IMAGE_<PROFILE> outranking the workplace
 	// catalogue: the explicit local word wins, and an installation debugging a
 	// engine build must not have to edit a published document to do it.
 	if v := strings.TrimSpace(os.Getenv(r.BinaryEnvName(spec.Engine))); v != "" {
-		return nil, nil, nil
+		return nil, "", "", nil
 	}
 	layer, err := p.EngineStore.EnsureWatched(ctx, r, engines.Auth{Secret: spec.EngineAuth}, spec.EngineWatch)
 	if err != nil {
-		return nil, nil, fmt.Errorf("engine %s: %w", spec.Engine, err)
+		return nil, "", "", fmt.Errorf("engine %s: %w", spec.Engine, err)
 	}
 	host, container := engines.ContainerMount(layer)
-	return engines.ContainerEnv(layer, r),
-		[]string{"-v", host + ":" + container + ":ro"}, nil
+	return engines.ContainerEnv(layer, r), host, container, nil
 }
