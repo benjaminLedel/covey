@@ -105,6 +105,10 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l $(go list -f '{{.Dir}}' ./...) | tee /dev/stderr)"
       - run: go vet ./...
+      - name: Optional Kubernetes runner (fake client, no cluster)
+        run: |
+          go vet -tags kubernetes ./internal/runner ./cmd/covey-runner
+          go test -tags kubernetes ./internal/runner ./cmd/covey-runner
       # -coverpkg over our own package list: otherwise Go counts only what a
       # test covers in its OWN package, and the integration suite — which
       # drives half the server — would show as 0 %. The list comes from

@@ -1,0 +1,10 @@
+FROM golang:1.26 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN mkdir -p web/dist && touch web/dist/.placeholder && CGO_ENABLED=0 go build -tags kubernetes -trimpath -o /runner ./cmd/covey-runner
+FROM gcr.io/distroless/static:nonroot
+COPY --from=build /runner /runner
+ENTRYPOINT ["/runner"]
+CMD ["run","--config","/config/runner.toml"]
