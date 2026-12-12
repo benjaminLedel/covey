@@ -11,6 +11,16 @@ An upgrade is therefore usually "pull the new binary, restart".
 This page lists the upgrades where that is **not** enough — where something has
 to be built, backed up or decided beforehand. Newest first.
 
+## Separate migration and application roles
+
+If the application role has no schema creation privileges, run
+`covey migrate up` as the schema owner before starting the new release.
+Use the same database and search path for both roles. Grant the application
+role schema usage and read access to `schema_migrations` in addition to its
+normal table and sequence privileges. Once the schema is current, startup
+only reads the migration ledger. Pending migrations still run under the
+connected role and any permission error stops startup.
+
 ## Ask your own installation first
 
 ```bash

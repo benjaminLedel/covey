@@ -100,6 +100,10 @@ jobs:
           -c "ALTER SYSTEM SET synchronous_commit = off"
           -c "ALTER SYSTEM SET full_page_writes = off"
           -c "SELECT pg_reload_conf()"
+      - name: Check startup with a restricted database role
+        env:
+          COVEY_TEST_MIGRATION_URL: postgres://covey:covey@localhost:5433/covey?sslmode=disable
+        run: go test -count=1 -run '^TestMigrateUpRestrictedRole$' ./internal/db
       # Formatting is a condition, not a matter of taste: unformatted
       # code makes every later diff larger than the change.
       - name: gofmt
