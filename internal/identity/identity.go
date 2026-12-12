@@ -97,6 +97,9 @@ const (
 	RoleSecurity    = "security"
 	RoleAuditor     = "auditor"
 	RoleControlling = "controlling"
+	// RoleMember uses the agents it is given (FR-004): no administrative
+	// right of its own; what it may do with an agent is that agent's access.
+	RoleMember = "member"
 )
 
 // LegacyRoleOrgAdmin is what RoleOrgAdmin was called before migration 0061.

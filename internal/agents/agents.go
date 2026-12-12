@@ -63,6 +63,11 @@ type Agent struct {
 	SupervisorID *uuid.UUID `json:"supervisor_id,omitempty"`
 	// DepartmentID assigns the agent to a department; nil = none.
 	DepartmentID *uuid.UUID `json:"department_id,omitempty"`
+	// Visibility decides who sees the agent under the scoped access model
+	// (FR-004, internal/access): private, department or org; VisibilityLevel
+	// is what that visibility hands out (view or work).
+	Visibility      string `json:"visibility"`
+	VisibilityLevel string `json:"visibility_level"`
 	// Profile is the same employee master data as for humans
 	// (org.Profile): function, contact, platform identifiers and the values of
 	// the org-wide configurable profile fields — agents are employees (spec/02).
@@ -173,13 +178,13 @@ type Registry struct {
 
 func NewRegistry(pool *pgxpool.Pool) *Registry { return &Registry{pool: pool} }
 
-const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at"
+const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at, visibility, visibility_level"
 
 func scanAgent(row pgx.Row) (Agent, error) {
 	var a Agent
 	err := row.Scan(&a.ID, &a.OrgID, &a.Slug, &a.DisplayName, &a.Runtime, &a.Model, &a.Effort, &a.MaxTurns, &a.Status,
 		&a.OwnerID, &a.SupervisorID, &a.DepartmentID, &a.JobTitle, &a.Identities, &a.Phone, &a.Responsibilities, &a.Custom,
-		&a.Killed, &a.BudgetUSD, &a.BudgetPeriod, &a.BudgetPausedUntil, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt)
+		&a.Killed, &a.BudgetUSD, &a.BudgetPeriod, &a.BudgetPausedUntil, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt, &a.Visibility, &a.VisibilityLevel)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
 	}

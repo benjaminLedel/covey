@@ -61,7 +61,7 @@ func (s *Server) conversationScoped(next func(http.ResponseWriter, *http.Request
 
 // anyRoleList is every seat role; the routes spell it out as anyRole.
 var anyRoleList = []string{identity.RoleOrgAdmin, identity.RoleAgentOwner,
-	identity.RoleSecurity, identity.RoleAuditor, identity.RoleControlling}
+	identity.RoleSecurity, identity.RoleAuditor, identity.RoleControlling, identity.RoleMember}
 
 // handleListConversations is the person's list, newest first.
 //
