@@ -114,6 +114,11 @@ These rules come from real mistakes — always take them into account when desig
   (`"agent":"<slug>"`). The playbook step reads: close the partial result off cleanly, file the
   rest as a task. If an agent runs into the limit regularly, the assignment is cut too large or
   `max_turns` is too small.
+- **Name the issue in a task's title** (`group/project #123: …`, `!45` for a merge request).
+  covey creates no second open task for the same issue, however it is worded, so a playbook that
+  files one task per issue on every heartbeat does not flood the backlog. A refused duplicate
+  that is parked is waiting for a person's answer: the playbook must not ask the same question
+  again, and adds what is new as a note on that task instead.
 - **Stages are states, not headlines.** `covey/set_stage` creates missing columns automatically —
   prescribe a **fixed, small** set of column names in the playbook (e.g. `Triage`, `Analysis`,
   `Waiting for review`). Never the item in the column name (`#83 CSV import`), never synonyms for

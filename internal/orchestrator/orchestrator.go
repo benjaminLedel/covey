@@ -3265,9 +3265,11 @@ const (
 //   - Length (maxAgentTaskChain) — the backstop under it, for a relay across
 //     many stations.
 //   - Width (maxAgentTasksPerRun) — a run spins off a limited amount.
-//   - Duplicates — if an open task with the same title already exists at the
-//     target agent, no second one is created. That is exactly where loops fail
-//     in which every run creates the same task again.
+//   - Duplicates — if an open task for the same work already exists at the
+//     target agent (the same title, or the same issue or merge request named
+//     in it, backlog.SameWork), no second one is created. That is exactly
+//     where loops fail in which every run creates the same task again, worded
+//     a little differently each time.
 //
 // The delegation stays within the organization: the target agent is resolved by
 // its slug **within the sender's org**.
@@ -3350,12 +3352,15 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	if children >= maxAgentTasksPerRun {
 		return fail(fmt.Sprintf("this run has already created %d tasks — that is the limit", children))
 	}
-	dup, err := o.Backlog.OpenWithTitle(ctx, targetAgent.ID, title)
+	// The same work under another wording counts as well: an agent names the
+	// issue it is about the same way on every run, and the rest of the title
+	// differently (backlog.SameWork).
+	dup, err := o.Backlog.OpenDuplicate(ctx, targetAgent.ID, title)
 	if err != nil {
 		return fail("duplicate check failed")
 	}
-	if dup {
-		return fail(fmt.Sprintf("there is already an open task %q at %s — no second one created", title, targetAgent.Slug))
+	if dup != nil {
+		return fail(duplicateTaskMessage(*dup, targetAgent.Slug))
 	}
 
 	created, err := o.Backlog.CreateChild(ctx, taskID, backlog.ChildSpec{
@@ -3390,6 +3395,20 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 			targetAgent.Slug)
 	}
 	return resp
+}
+
+// duplicateTaskMessage tells the agent which task already carries the work,
+// and, for a parked one, that the question is already with a person: a run
+// that finds its question unanswered must not ask it a second time in a new
+// task, it only puts the same question into the inbox again.
+func duplicateTaskMessage(dup backlog.Task, slug string) string {
+	msg := fmt.Sprintf("there is already an open task for this at %s: %q (%s, state %s) — no second one created",
+		slug, dup.Title, dup.ID, dup.State)
+	if dup.State == backlog.StateBlocked {
+		msg += ". It is waiting for a person's answer to its question. Do not ask again in a new task; " +
+			"the task resumes by itself when the answer comes. Add what is new as a note on that task instead (covey/add_note)."
+	}
+	return msg
 }
 
 // brokerWiki serves the agent's wiki tools (covey/wiki_*, spec/05) against the
