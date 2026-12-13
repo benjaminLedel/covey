@@ -81,8 +81,8 @@ func (h *Host) Load(ctx context.Context) error {
 		return err
 	}
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	h.engines = map[uuid.UUID]*hosted{}
+	var loaded []*hosted
 	for _, st := range all {
 		hw, err := h.build(ctx, st)
 		if err != nil {
@@ -90,8 +90,22 @@ func (h *Host) Load(ctx context.Context) error {
 			continue
 		}
 		h.engines[st.ID] = hw
+		loaded = append(loaded, hw)
+	}
+	h.mu.Unlock()
+	// Outside the lock: taking a run up hands out a task, and that reads
+	// the host's engines.
+	for _, hw := range loaded {
+		h.takeUp(hw)
 	}
 	return nil
+}
+
+// takeUp starts what an observing version left standing, if this one steers.
+func (h *Host) takeUp(hw *hosted) {
+	if n := hw.eng.TakeUp(); n > 0 {
+		h.log().Info("workflow takes up observed runs", "org", hw.stored.OrgID, "workflow", hw.stored.Slug, "runs", n)
+	}
 }
 
 // Reload takes up the current version of one workflow after it was saved.
@@ -107,11 +121,12 @@ func (h *Host) Reload(ctx context.Context, orgID uuid.UUID, slug string) error {
 		return err
 	}
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	if h.engines == nil {
 		h.engines = map[uuid.UUID]*hosted{}
 	}
 	h.engines[st.ID] = hw
+	h.mu.Unlock()
+	h.takeUp(hw)
 	return nil
 }
 

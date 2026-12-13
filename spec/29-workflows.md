@@ -281,6 +281,12 @@ the trigger step, in the same terms:
   its last signature, and the next check that succeeds is compared with it.
 - **Modes.** A workflow that is off starts nothing. In observe mode a trigger
   starts runs that record positions and do nothing else.
+- **Changing the mode.** A version that steers takes up the runs an observing
+  one left *watching*: each starts at the step it stands at, as if the case had
+  just arrived there — a colleague step hands out, a wait waits — and its
+  history says so. Without it a watching run held its case and no colleague was
+  ever picked (#578). Steer to observe leaves running steps alone: a task handed
+  out stays handed out; only new runs are not driven.
 
 ## 8. Actions — as a colleague
 

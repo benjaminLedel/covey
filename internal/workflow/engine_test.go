@@ -599,6 +599,54 @@ func TestOffStartsNothingObserveOnlyRecords(t *testing.T) {
 	expect(t, at(t, watch, r.ID), "e", StateDone)
 }
 
+// A workflow switched from observe to steer takes up the runs it watched
+// (#578): they stood "watching", held their cases, and no colleague was ever
+// picked.
+func TestSteeringTakesUpTheRunsObserveModeLeft(t *testing.T) {
+	w := &world{}
+	watch, _ := engine(t, strings.Replace(straight, "mode: steer", "mode: watch", 1), w)
+	r, _ := watch.Start("#1", map[string]string{"title": "Login fails", "customer": "ACME"})
+	expect(t, r, "b", StateWatching)
+
+	// The next version steers and gets the runs back from storage.
+	steer, _ := engine(t, straight, w)
+	must(t, steer.Restore(watch.Runs()))
+	if n := steer.TakeUp(); n != 1 {
+		t.Fatalf("took up %d runs, want 1", n)
+	}
+	got := at(t, steer, r.ID)
+	expect(t, got, "b", StateWorking)
+	if got.Assignee != "mia" || w.handedOut() != "b:mia" {
+		t.Fatalf("the step went to %q, tasks %s", got.Assignee, w.handedOut())
+	}
+	if !strings.Contains(logOf(got), "taken up") {
+		t.Errorf("the history says why the step started now:\n%s", logOf(got))
+	}
+	// The case is the same run, not a second one.
+	again, err := steer.Start("#1", nil)
+	must(t, err)
+	if again.ID != r.ID {
+		t.Errorf("a second run for the case: %s", again.ID)
+	}
+	// Taking up twice does not hand the step out twice.
+	if n := steer.TakeUp(); n != 0 || len(w.tasks) != 1 {
+		t.Errorf("a second take-up did %d, tasks %s", n, w.handedOut())
+	}
+}
+
+// Steer to watch leaves what runs alone: a handed-out step stays handed out.
+func TestObservingLeavesRunningStepsAlone(t *testing.T) {
+	w := &world{}
+	steer, _ := engine(t, straight, w)
+	r, _ := steer.Start("#1", nil)
+	watch, _ := engine(t, strings.Replace(straight, "mode: steer", "mode: watch", 1), w)
+	must(t, watch.Restore(steer.Runs()))
+	if n := watch.TakeUp(); n != 0 {
+		t.Fatalf("observe mode took up %d runs", n)
+	}
+	expect(t, at(t, watch, r.ID), "b", StateWorking)
+}
+
 // ---------- the guard ----------
 
 func TestALoopThatNeverWaitsIsStopped(t *testing.T) {

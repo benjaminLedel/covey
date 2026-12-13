@@ -176,6 +176,36 @@ func (e *Engine) Restore(runs []Run) error {
 	return nil
 }
 
+// TakeUp starts the runs an observing version left standing, now that this
+// one steers (#578). A watching run holds its case, so without it the case
+// never got a colleague and later firings only met the open run. Each starts
+// at the step it stands at, as if the case had just arrived there: a
+// colleague step hands out, a wait waits. It returns how many it took up.
+//
+// The other way round, steer to watch, leaves running steps alone: a task
+// handed out stays handed out, and only new runs are not driven.
+//
+// It reaches outside the engine (tasks, messages), so the host calls it
+// after the engine is in place, never from Restore.
+func (e *Engine) TakeUp() int {
+	e.mu.Lock()
+	defer e.unlockAndTell()
+	if e.def.Mode != ModeSteer {
+		return 0
+	}
+	n := 0
+	for _, r := range e.ordered() {
+		cur := e.runs[r.ID]
+		if cur.State != StateWatching {
+			continue
+		}
+		e.log(cur, cur.Step, "taken up: the workflow steers now")
+		e.enter(cur, cur.Step)
+		n++
+	}
+	return n
+}
+
 // Seq is a run's place in the order runs were started; storage keeps it so
 // a restored engine queues in the same order.
 func (r Run) Seq() int { return r.seq }
