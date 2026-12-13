@@ -64,6 +64,19 @@ func TestAgentAccessDecisionsAndOwnership(t *testing.T) {
 	owner.expect(http.MethodPut, base+"/access", map[string]any{"visibility": "department"}, http.StatusOK)
 	owner.expect(http.MethodPut, base+"/access", map[string]any{"visibility": "private"}, http.StatusOK)
 
+	// Handing a private agent on makes the new owner keep it: the
+	// organisation's limit counts for them.
+	mine := worker.expect(http.MethodPost, "/api/v1/agents",
+		map[string]string{"slug": "work-helper", "display_name": "Mine", "runtime": "mock"}, http.StatusCreated)
+	worker.expect(http.MethodPut, "/api/v1/agents/"+mine["id"].(string)+"/access",
+		map[string]any{"visibility": "private"}, http.StatusOK)
+	admin.expect(http.MethodPut, "/api/v1/org/access", map[string]any{"private_agent_max": 1}, http.StatusOK)
+	owner.expect(http.MethodPut, base+"/owner", map[string]string{"owner_id": workerID.String()}, http.StatusConflict)
+	owner.expect(http.MethodPut, base+"/owner", map[string]string{"owner_id": uuid.NewString()}, http.StatusBadRequest)
+	// Nobody takes an agent for themselves: without a grant the worker does
+	// not even see it.
+	worker.expect(http.MethodPut, base+"/owner", map[string]string{"owner_id": workerID.String()}, http.StatusNotFound)
+
 	// The owner leaves: the private agent stops and waits, ownerless, for
 	// org_admin to hand it on.
 	admin.expect(http.MethodDelete, "/api/v1/users/"+ownerID.String(), nil, http.StatusOK)
@@ -75,9 +88,18 @@ func TestAgentAccessDecisionsAndOwnership(t *testing.T) {
 	if !killed || owned != nil {
 		t.Fatalf("a private agent without owner must stop and be ownerless: killed=%v owner=%v", killed, owned)
 	}
+	// org_admin sets the limit and is not held to it.
 	admin.expect(http.MethodPut, base+"/owner", map[string]string{"owner_id": workerID.String()}, http.StatusOK)
 	if got := worker.expect(http.MethodGet, base, nil, http.StatusOK); got["access"] != "own" {
 		t.Fatalf("the new owner must own it, got %v", got["access"])
+	}
+	var told int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM notifications n JOIN accounts a ON a.id=n.account_id
+		WHERE n.kind='owner_changed' AND a.email='work@test.local'`).Scan(&told); err != nil {
+		t.Fatal(err)
+	}
+	if told != 1 {
+		t.Fatalf("the new owner must hear of the handover once, got %d", told)
 	}
 }
 

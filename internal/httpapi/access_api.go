@@ -104,11 +104,41 @@ func (s *Server) handleSetAgentOwner(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "owner_id is required")
 		return
 	}
+	if a.OwnerID != nil && *a.OwnerID == in.OwnerID {
+		writeJSON(w, http.StatusOK, map[string]any{"owner_id": in.OwnerID})
+		return
+	}
+	// A private agent stays private: whoever takes it on keeps a private
+	// agent, so the organisation's rule and limit apply to them — except
+	// when org_admin hands it on, who sets the rule.
+	if a.Visibility == string(access.Private) && principalFrom(r).Role != identity.RoleOrgAdmin {
+		var role string
+		err := s.Pool.QueryRow(r.Context(), `SELECT role FROM humans WHERE id=$1 AND org_id=$2`,
+			in.OwnerID, a.OrgID).Scan(&role)
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeErr(w, http.StatusBadRequest, "no such person in this organisation")
+			return
+		}
+		if err != nil {
+			mapErr(w, err)
+			return
+		}
+		if !s.privateAllowedFor(w, r, in.OwnerID, role, false) {
+			return
+		}
+	}
 	if err := s.accessStore().SetOwner(r.Context(), a.OrgID, a.ID, in.OwnerID); err != nil {
 		writeAccessErr(w, err)
 		return
 	}
 	s.publishAccessChange(a.OrgID)
+	if p := principalFrom(r); p.ID != in.OwnerID && s.Orch != nil && s.Orch.Notify != nil {
+		_ = s.Orch.Notify.Emit(r.Context(), notify.Event{
+			OrgID: a.OrgID, AgentID: a.ID, Class: notify.ClassOps, Kind: notify.KindOwnerChanged,
+			Title: fmt.Sprintf("%s handed %s on to you", p.Email, a.DisplayName),
+			Link:  "/agents/" + a.ID.String(),
+		})
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"owner_id": in.OwnerID})
 }
 
@@ -278,6 +308,14 @@ func (s *Server) handleOrgAccessPreview(w http.ResponseWriter, r *http.Request) 
 // agent, and that the seat is within its limit. On a refusal it has answered.
 func (s *Server) privateAllowed(w http.ResponseWriter, r *http.Request) bool {
 	p := principalFrom(r)
+	return s.privateAllowedFor(w, r, p.ID, p.Role, true)
+}
+
+// privateAllowedFor is privateAllowed for any person of the caller's
+// organisation, the one who would keep the private agent: the caller
+// themselves (self) or the person an agent is handed on to.
+func (s *Server) privateAllowedFor(w http.ResponseWriter, r *http.Request, keeper uuid.UUID, role string, self bool) bool {
+	p := principalFrom(r)
 	o, err := s.readOrgAccess(r, p.OrgID)
 	if err != nil {
 		mapErr(w, err)
@@ -286,8 +324,12 @@ func (s *Server) privateAllowed(w http.ResponseWriter, r *http.Request) bool {
 	switch o.PrivateAgents {
 	case "member":
 	case "agent_owner":
-		if !slices.Contains(manageRoles, p.Role) {
-			writeErr(w, http.StatusForbidden, "this organisation lets only agent owners keep private agents")
+		if !slices.Contains(manageRoles, role) {
+			msg := "this organisation lets only agent owners keep private agents"
+			if !self {
+				msg += "; this person is no agent owner"
+			}
+			writeErr(w, http.StatusForbidden, msg)
 			return false
 		}
 	default:
@@ -297,12 +339,16 @@ func (s *Server) privateAllowed(w http.ResponseWriter, r *http.Request) bool {
 	if o.PrivateAgentMax > 0 {
 		var n int
 		if err := s.Pool.QueryRow(r.Context(), `SELECT count(*) FROM agents
-			WHERE org_id=$1 AND owner_id=$2 AND visibility='private'`, p.OrgID, p.ID).Scan(&n); err != nil {
+			WHERE org_id=$1 AND owner_id=$2 AND visibility='private'`, p.OrgID, keeper).Scan(&n); err != nil {
 			mapErr(w, err)
 			return false
 		}
 		if n >= o.PrivateAgentMax {
-			writeErr(w, http.StatusConflict, fmt.Sprintf("you already keep %d private agents, the limit of this organisation", n))
+			who := "you already keep"
+			if !self {
+				who = "this person already keeps"
+			}
+			writeErr(w, http.StatusConflict, fmt.Sprintf("%s %d private agents, the limit of this organisation", who, n))
 			return false
 		}
 	}

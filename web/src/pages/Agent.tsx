@@ -296,6 +296,7 @@ export default function AgentPage({ me }: { me: Principal }) {
           canManage={canManage(me.Role, a.access)}
           canSecrets={canSecrets(me.Role, a.access, a.visibility)}
           isSecurity={me.Role === "security"}
+          role={me.Role}
         />
       )}
         </>

@@ -75,6 +75,9 @@ const (
 	// KindBreakGlass: security or an auditor opened one of the owner's
 	// agents for an investigation (FR-004). The owner hears of it.
 	KindBreakGlass = "break_glass"
+	// KindOwnerChanged: somebody handed an agent on; its new owner hears
+	// of it (FR-004).
+	KindOwnerChanged = "owner_changed"
 )
 
 // Defaults per class, applied while nobody has decided otherwise.
@@ -262,6 +265,22 @@ func (s *Store) recipients(ctx context.Context, ev Event) ([]uuid.UUID, error) {
 		if ev.OrgID == uuid.Nil {
 			// The instance's own business: the people who administer it.
 			query = `SELECT id FROM accounts WHERE platform_role='system_admin'`
+			break
+		}
+		if ev.Kind == KindOwnerChanged {
+			// News for the agent's new owner alone.
+			query = `SELECT h.account_id FROM humans h
+				WHERE h.org_id=$1 AND h.id = (SELECT owner_id FROM agents WHERE id=$2)`
+			args = []any{ev.OrgID, ev.AgentID}
+			break
+		}
+		if ev.Kind == KindBreakGlass {
+			// An investigation is not done behind the owner's back: the
+			// administrators and the agent's owner hear of it.
+			query = `SELECT DISTINCT h.account_id FROM humans h
+				WHERE h.org_id=$1 AND (h.role = ANY($2)
+					OR h.id = (SELECT owner_id FROM agents WHERE id=$3))`
+			args = []any{ev.OrgID, []string{"org_admin", "platform_admin"}, ev.AgentID}
 			break
 		}
 		roles := []string{"org_admin", "platform_admin"}

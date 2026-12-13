@@ -30,12 +30,14 @@ export function AgentSettings({
   canManage,
   canSecrets,
   isSecurity,
+  role,
 }: {
   agent: Agent;
   editable: boolean;
   canManage: boolean;
   canSecrets: boolean;
   isSecurity: boolean;
+  role?: string;
 }) {
   const { t } = useTranslation();
   const [sp, setSp] = useSearchParams();
@@ -99,7 +101,7 @@ export function AgentSettings({
         )}
         {sub === "egress" && <AgentEgress agentId={agent.id} canEdit={canSecrets} />}
         {sub === "secrets" && canSecrets && <AgentSecrets agentId={agent.id} />}
-        {sub === "zugriff" && <AgentAccessPanel agent={agent} />}
+        {sub === "zugriff" && <AgentAccessPanel agent={agent} role={role} />}
       </div>
     </div>
   );
