@@ -66,6 +66,8 @@ export type Agent = {
   services?: SandboxService[];
   warm_sandbox: boolean; // keeps the sandbox alive between wake phases (opt-in)
   status: string;
+  /** The person who answers for the agent (FR-004); none once they left. */
+  owner_id?: string;
   supervisor_id?: string;
   department_id?: string;
   /** What the reading seat may do with this agent (FR-004): meta, view, work

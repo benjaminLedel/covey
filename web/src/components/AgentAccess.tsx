@@ -5,6 +5,7 @@ import { api, post, put, type Agent } from "../api";
 
 /* Access per agent (FR-004). Three pieces:
  *   AgentAccessPanel   — who sees the agent and how; its owner changes it.
+ *   OwnerHandover      — hands the agent on: its owner, or org_admin.
  *   MetaOnlyNotice     — what a seat with metadata only sees instead of the
  *                        agent's work, with break glass for security/auditor.
  *   OrgAccessSettings  — the organisation's switch, with a preview of what
@@ -28,7 +29,7 @@ type Chart = {
 
 const useChart = () => useQuery({ queryKey: ["org-chart"], queryFn: () => api<Chart>("/org/chart") });
 
-export function AgentAccessPanel({ agent }: { agent: Agent }) {
+export function AgentAccessPanel({ agent, role }: { agent: Agent; role?: string }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const info = useQuery({
@@ -74,8 +75,12 @@ export function AgentAccessPanel({ agent }: { agent: Agent }) {
       <h2 className="text-sm mb-1" style={{ fontWeight: 600 }}>{t("access.title")}</h2>
       <p className="muted text-xs mt-0 mb-3" style={{ maxWidth: 640 }}>
         {t("access.yours", { level: t(`access.level.${info.data.access}`) })}
-        {info.data.owner_id && <> · {t("access.owner", { name: humanName(info.data.owner_id) })}</>}
+        {" · "}
+        {info.data.owner_id ? t("access.owner", { name: humanName(info.data.owner_id) }) : t("access.noOwner")}
       </p>
+      {(editable || role === "org_admin") && (
+        <OwnerHandover agent={agent} ownerId={info.data.owner_id} self={editable && role !== "org_admin"} />
+      )}
       {info.data.model === "open" && (
         <p className="muted text-xs mt-0 mb-3" style={{ maxWidth: 640 }} role="note">
           {t("access.openModelNote")}
@@ -175,6 +180,46 @@ export function AgentAccessPanel({ agent }: { agent: Agent }) {
   );
 }
 
+/** Hands an agent on to another person of the organisation. Its owner does
+ *  it (and keeps afterwards only what grants give them), or org_admin — the
+ *  way back for an agent whose owner has left. */
+export function OwnerHandover({ agent, ownerId, self }: { agent: Agent; ownerId?: string; self: boolean }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const chart = useChart();
+  const [to, setTo] = useState("");
+  const hand = useMutation({
+    mutationFn: (owner_id: string) => put(`/agents/${agent.id}/owner`, { owner_id }),
+    onSuccess: () => {
+      setTo("");
+      qc.invalidateQueries({ queryKey: ["agent-access", agent.id] });
+      qc.invalidateQueries({ queryKey: ["agent", agent.id] });
+      qc.invalidateQueries({ queryKey: ["agents"] });
+    },
+  });
+  const people = (chart.data?.humans ?? []).filter((h) => h.id !== ownerId);
+  return (
+    <div className="mb-3">
+      <div className="flex gap-2" style={{ flexWrap: "wrap", alignItems: "center" }}>
+        <label className="text-xs" htmlFor={`owner-${agent.id}`}>{t("access.ownerNew")}</label>
+        <select id={`owner-${agent.id}`} value={to} onChange={(e) => setTo(e.target.value)}>
+          <option value="">{t("access.choose")}</option>
+          {people.map((h) => (
+            <option key={h.id} value={h.id}>{h.display_name || h.email}</option>
+          ))}
+        </select>
+        <button className="btn sm" disabled={!to || hand.isPending} onClick={() => hand.mutate(to)}>
+          {t("access.ownerHandOn")}
+        </button>
+      </div>
+      <p className="muted text-xs mt-1 mb-0" style={{ maxWidth: 640 }}>
+        {t(self ? "access.ownerHintSelf" : "access.ownerHint")}
+      </p>
+      {hand.isError && <p className="text-xs" role="alert" style={{ color: "var(--text-danger)" }}>{(hand.error as Error).message}</p>}
+    </div>
+  );
+}
+
 /** What a seat with metadata only sees in place of the agent's work. */
 export function MetaOnlyNotice({ agent, role }: { agent: Agent; role: string }) {
   const { t } = useTranslation();
@@ -214,6 +259,12 @@ export function MetaOnlyNotice({ agent, role }: { agent: Agent; role: string }) 
         </form>
       )}
       {mayBreak && <p className="muted text-xs mt-1" style={{ maxWidth: 640 }}>{t("access.breakGlassHint")}</p>}
+      {role === "org_admin" && (
+        <div className="mt-2">
+          {!agent.owner_id && <p className="text-xs mt-0 mb-1" style={{ maxWidth: 640 }}>{t("access.noOwner")}</p>}
+          <OwnerHandover agent={agent} ownerId={agent.owner_id} self={false} />
+        </div>
+      )}
       {open.isError && <p className="text-xs" role="alert" style={{ color: "var(--text-danger)" }}>{(open.error as Error).message}</p>}
     </div>
   );

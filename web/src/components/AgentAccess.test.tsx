@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { AgentAccessPanel, MetaOnlyNotice, OrgAccessSettings } from "./AgentAccess";
 import { canManage, canSecrets, canWork } from "../pages/agent/roles";
 import { mockFetch, renderWithProviders, useGerman } from "../test/render";
@@ -55,6 +55,26 @@ describe("AgentAccessPanel", () => {
     await waitFor(() => expect(calls).toContain("PUT /api/v1/agents/aaaa/access"));
   });
 
+  it("lets the owner hand the agent on, but not to themselves", async () => {
+    const { calls } = mockFetch({
+      "PUT /api/v1/agents/aaaa/owner": { owner_id: "h2" },
+      "/api/v1/agents/aaaa/access": {
+        model: "scoped", access: "own", break_glass: false, owner_id: "h1",
+        visibility: "private", visibility_level: "view", grants: [],
+      },
+      "/api/v1/org/chart": { ...chart, humans: [...chart.humans, { id: "h2", display_name: "Kai Klar", email: "kai@x" }] },
+    });
+    renderWithProviders(<AgentAccessPanel agent={agent} role="member" />);
+
+    const pick = await screen.findByLabelText("Owner übergeben an");
+    await within(pick).findByRole("option", { name: "Kai Klar" });
+    expect(pick).not.toHaveTextContent("Mia Muster");
+    expect(screen.getByText(/behältst danach nur/)).toBeInTheDocument();
+    fireEvent.change(pick, { target: { value: "h2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Übergeben" }));
+    await waitFor(() => expect(calls).toContain("PUT /api/v1/agents/aaaa/owner"));
+  });
+
   it("shows the settings read-only below own and notes the open model", async () => {
     mockFetch({
       "/api/v1/agents/aaaa/access": {
@@ -68,6 +88,8 @@ describe("AgentAccessPanel", () => {
     expect(await screen.findByText(/offene Zugriffsmodell/)).toBeInTheDocument();
     expect(screen.getByLabelText("Sichtbar für")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Hinzufügen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Übergeben" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Kein Owner/)).toBeInTheDocument();
   });
 });
 
@@ -85,8 +107,21 @@ describe("MetaOnlyNotice", () => {
   });
 
   it("offers nothing to other roles", () => {
-    renderWithProviders(<MetaOnlyNotice agent={agent} role="org_admin" />);
+    renderWithProviders(<MetaOnlyNotice agent={agent} role="controlling" />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("lets org_admin hand on an agent whose owner has left", async () => {
+    const { calls } = mockFetch({
+      "PUT /api/v1/agents/aaaa/owner": { owner_id: "h1" },
+      "/api/v1/org/chart": chart,
+    });
+    renderWithProviders(<MetaOnlyNotice agent={agent} role="org_admin" />);
+    expect(screen.getByText(/Kein Owner/)).toBeInTheDocument();
+    await screen.findByRole("option", { name: "Mia Muster" });
+    fireEvent.change(screen.getByLabelText("Owner übergeben an"), { target: { value: "h1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Übergeben" }));
+    await waitFor(() => expect(calls).toContain("PUT /api/v1/agents/aaaa/owner"));
   });
 });
 
