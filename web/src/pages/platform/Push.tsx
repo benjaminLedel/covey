@@ -75,7 +75,11 @@ export default function Push() {
 
   const creds = cfg.credentials;
   const status =
-    cfg.mode === "off"
+    cfg.problem === "relay_self"
+      ? t("platform.push.statusRelaySelf", { url: cfg.relay_url })
+      : cfg.problem === "relay_accept_without_credentials" && cfg.mode !== "direct"
+        ? t("platform.push.statusAcceptMissing")
+        : cfg.mode === "off"
       ? t("platform.push.statusOff")
       : cfg.mode === "relay"
         ? t("platform.push.statusRelay", { url: cfg.relay_url })
@@ -84,7 +88,7 @@ export default function Push() {
           : cfg.relay_accept
             ? t("platform.push.statusDirectRelaying", { project: creds.project_id })
             : t("platform.push.statusDirect", { project: creds.project_id });
-  const warn = cfg.mode === "direct" && (!creds.set || !!creds.error);
+  const warn = !!cfg.problem || (cfg.mode === "direct" && (!creds.set || !!creds.error));
   const mutationError = (save.error ?? upload.error ?? remove.error) as Error | null;
 
   return (
@@ -99,6 +103,9 @@ export default function Push() {
       >
         {status}
       </p>
+      {cfg.mode_chosen === false && (
+        <p className="muted text-xs mb-3" style={{ maxWidth: 640 }}>{t("platform.push.modeAuto")}</p>
+      )}
 
       <div className="card mb-3" style={{ padding: "15px 17px", maxWidth: 640 }}>
         <div className="text-sm font-medium mb-2">{t("platform.push.mode")}</div>
@@ -154,6 +161,11 @@ export default function Push() {
             <div className="mono muted">{creds.client_email}</div>
             <div className="muted">
               {creds.source === "environment" ? t("platform.push.fromEnvironment") : t("platform.push.fromSettings")}
+            </div>
+            <div data-testid="push-account-use">
+              {cfg.mode === "direct"
+                ? t("platform.push.accountInUse")
+                : t("platform.push.accountUnused", { mode: t(`platform.push.mode_${cfg.mode}`) })}
             </div>
             {creds.error && (
               <div className="mono" style={{ color: "var(--text-danger)" }}>{creds.error}</div>

@@ -1505,7 +1505,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	// settings say, read anew each round. The environment gives the
 	// defaults; an account file named there is read once, here, and a broken
 	// one stops the start as it did before it could be set elsewhere.
-	pushEnv := settings.PushEnv{RelayURL: cfg.PushRelay, RelayAccept: cfg.PushRelayAccept}
+	pushEnv := settings.PushEnv{RelayURL: cfg.PushRelay, RelayAccept: cfg.PushRelayAccept, PublicURL: cfg.PublicURL}
 	if cfg.FCMCredentialsFile != "" {
 		raw, err := os.ReadFile(cfg.FCMCredentialsFile)
 		if err != nil {

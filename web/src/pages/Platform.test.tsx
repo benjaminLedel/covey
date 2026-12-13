@@ -157,7 +157,11 @@ describe("Plattform-Panel", () => {
     };
     const { calls } = mockFetch({
       ...routen,
-      "PATCH /api/v1/platform/push": { ...push, mode: "off" },
+      "PATCH /api/v1/platform/push": {
+        ...push,
+        mode: "off",
+        credentials: { set: true, source: "settings", project_id: "covey-test", client_email: "push@example.org" },
+      },
       "PUT /api/v1/platform/push/credentials": {
         ...push,
         credentials: { set: true, source: "settings", project_id: "covey-test", client_email: "push@example.org" },
@@ -183,5 +187,21 @@ describe("Plattform-Panel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
     expect(calls).toContain("PATCH /api/v1/platform/push");
     expect(await screen.findByTestId("push-status")).toHaveTextContent("Push-Mitteilungen sind aus");
+    // The account stands there, and the page says it is not used while "off" is chosen.
+    expect(screen.getByTestId("push-account-use")).toHaveTextContent("Wird nicht genutzt, solange „Aus“ gewählt ist.");
+  });
+
+  it("sagt, wenn das Relay diese Installation selbst ist (#489)", async () => {
+    mockFetch({
+      ...routen,
+      "/api/v1/platform/push": {
+        mode: "relay", mode_chosen: false, problem: "relay_self",
+        relay_url: "https://app.covey.work", relay_accept: false,
+        credentials: { set: false }, last_test_at: "", last_test_error: "",
+      },
+    });
+    renderWithProviders(<Platform me={systemadmin} />, { route: "/platform/push", path: "/platform/*" });
+    expect(await screen.findByTestId("push-status")).toHaveTextContent("ist diese Installation selbst");
+    expect(screen.getByText(/Der Modus ist nicht gewählt/)).toBeInTheDocument();
   });
 });

@@ -156,6 +156,9 @@ type PushEnv struct {
 	// Credentials is the content of COVEY_FCM_CREDENTIALS_FILE, read once at
 	// startup.
 	Credentials string
+	// PublicURL is this installation's own address (COVEY_PUBLIC_URL). A
+	// relay there is the instance handing its notifications to itself (#489).
+	PublicURL string
 }
 
 // Push is the effective configuration.
@@ -169,6 +172,56 @@ type Push struct {
 	CredentialsFrom string
 	LastTestAt      string
 	LastTestError   string
+	// ModeChosen: somebody set push.mode. False = the mode follows from what
+	// the installation has (#451).
+	ModeChosen bool
+	// PublicURL is the installation's own address, for Problem.
+	PublicURL string
+}
+
+// Why push cannot work as configured; empty when it can.
+const (
+	// PushProblemRelaySelf: relay mode, and the relay is this instance.
+	PushProblemRelaySelf = "relay_self"
+	// PushProblemNoCredentials: direct mode without a service account.
+	PushProblemNoCredentials = "direct_without_credentials"
+	// PushProblemAcceptWithoutCredentials: relaying for others is on, and
+	// there is no account to deliver with.
+	PushProblemAcceptWithoutCredentials = "relay_accept_without_credentials"
+)
+
+// Problem says why push cannot work as configured, or "" when it can. The
+// platform page and `covey doctor` say it, so a quiet failure has a name.
+func (p Push) Problem() string {
+	switch {
+	case p.Mode == PushRelay && SameOrigin(p.RelayURL, p.PublicURL):
+		return PushProblemRelaySelf
+	case p.Mode == PushDirect && p.Credentials == "":
+		return PushProblemNoCredentials
+	case p.RelayAccept && p.Credentials == "":
+		return PushProblemAcceptWithoutCredentials
+	}
+	return ""
+}
+
+// SameOrigin reports whether two addresses name the same scheme, host and
+// port — a relay URL with a path still names the instance at its root.
+func SameOrigin(a, b string) bool {
+	ua, err1 := url.Parse(strings.TrimSpace(a))
+	ub, err2 := url.Parse(strings.TrimSpace(b))
+	if err1 != nil || err2 != nil || ua.Host == "" || ub.Host == "" {
+		return false
+	}
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		if strings.EqualFold(u.Scheme, "http") {
+			return "80"
+		}
+		return "443"
+	}
+	return strings.EqualFold(ua.Scheme, ub.Scheme) && strings.EqualFold(ua.Hostname(), ub.Hostname()) && port(ua) == port(ub)
 }
 
 // Push reads the configuration, the sealed account included. Called per
@@ -178,11 +231,20 @@ func (s *Store) Push(ctx context.Context, env PushEnv) (Push, error) {
 	if err != nil {
 		return Push{}, err
 	}
-	p := Push{LastTestAt: all[PushLastTestAt], LastTestError: all[PushLastTestError]}
 	creds, err := s.GetSecret(ctx, PushCredentials)
 	if err != nil {
-		return p, err
+		return Push{LastTestAt: all[PushLastTestAt], LastTestError: all[PushLastTestError]}, err
 	}
+	return ResolvePush(all, creds, env), nil
+}
+
+// ResolvePush is the effective configuration from the stored settings, the
+// stored (unsealed) account and the environment. Apart from the store so
+// that `covey doctor`, which holds no master key, can ask the same question
+// with a stand-in for an account it knows is set.
+func ResolvePush(all map[string]string, creds string, env PushEnv) Push {
+	p := Push{LastTestAt: all[PushLastTestAt], LastTestError: all[PushLastTestError],
+		PublicURL: strings.TrimRight(strings.TrimSpace(env.PublicURL), "/")}
 	switch {
 	case creds != "":
 		p.Credentials, p.CredentialsFrom = creds, "settings"
@@ -190,17 +252,6 @@ func (s *Store) Push(ctx context.Context, env PushEnv) (Push, error) {
 		p.Credentials, p.CredentialsFrom = env.Credentials, "environment"
 	}
 	envRelay := strings.TrimSpace(env.RelayURL)
-	p.Mode = all[PushMode]
-	if p.Mode == "" {
-		switch {
-		case strings.TrimSpace(env.Credentials) != "":
-			p.Mode = PushDirect
-		case strings.EqualFold(envRelay, Off):
-			p.Mode = PushOff
-		default:
-			p.Mode = PushRelay
-		}
-	}
 	p.RelayURL = all[PushRelayURL]
 	if p.RelayURL == "" && envRelay != "" && !strings.EqualFold(envRelay, Off) {
 		p.RelayURL = envRelay
@@ -209,6 +260,26 @@ func (s *Store) Push(ctx context.Context, env PushEnv) (Push, error) {
 		p.RelayURL = DefaultPushRelay
 	}
 	p.RelayURL = strings.TrimRight(p.RelayURL, "/")
+	p.Mode = all[PushMode]
+	p.ModeChosen = p.Mode != ""
+	if p.Mode == "" {
+		switch {
+		// An account, wherever it came from, means sending with it: one
+		// uploaded on the platform page as much as one from the environment
+		// (#451). A mode somebody chose stays as chosen.
+		case p.Credentials != "":
+			p.Mode = PushDirect
+		case strings.EqualFold(envRelay, Off):
+			p.Mode = PushOff
+		// The instance that IS the relay does not hand its notifications to
+		// itself by default (#489): it sends directly, and says what is
+		// missing for that.
+		case SameOrigin(p.RelayURL, p.PublicURL):
+			p.Mode = PushDirect
+		default:
+			p.Mode = PushRelay
+		}
+	}
 	switch all[PushRelayAccept] {
 	case On:
 		p.RelayAccept = true
@@ -217,7 +288,7 @@ func (s *Store) Push(ctx context.Context, env PushEnv) (Push, error) {
 	default:
 		p.RelayAccept = env.RelayAccept
 	}
-	return p, nil
+	return p
 }
 
 // RecordPushTest writes down what the last test did; `testErr` empty means

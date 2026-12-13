@@ -111,3 +111,33 @@ func TestPushDefaultsFromTheEnvironment(t *testing.T) {
 		}
 	}
 }
+
+// An uploaded account switches an unset mode to direct (#451); a chosen mode
+// stays. The instance that is the relay does not relay to itself (#489), and
+// what cannot work has a name.
+func TestResolvePushModesAndProblems(t *testing.T) {
+	self := PushEnv{PublicURL: "https://app.covey.work/"}
+	for name, c := range map[string]struct {
+		all     map[string]string
+		creds   string
+		env     PushEnv
+		mode    string
+		chosen  bool
+		problem string
+	}{
+		"uploaded account":        {map[string]string{}, "{}", PushEnv{}, PushDirect, false, ""},
+		"uploaded, relay chosen":  {map[string]string{PushMode: PushRelay}, "{}", PushEnv{}, PushRelay, true, ""},
+		"the relay itself":        {map[string]string{}, "", self, PushDirect, false, PushProblemNoCredentials},
+		"the relay, with account": {map[string]string{}, "{}", self, PushDirect, false, ""},
+		"relay to itself, chosen": {map[string]string{PushMode: PushRelay}, "", self, PushRelay, true, PushProblemRelaySelf},
+		"self by path and port":   {map[string]string{PushMode: PushRelay, PushRelayURL: "https://app.covey.work:443/x"}, "", self, PushRelay, true, PushProblemRelaySelf},
+		"another relay":           {map[string]string{}, "", PushEnv{PublicURL: "https://covey.example.org"}, PushRelay, false, ""},
+		"direct without account":  {map[string]string{PushMode: PushDirect}, "", PushEnv{}, PushDirect, true, PushProblemNoCredentials},
+		"accepting, no account":   {map[string]string{PushMode: PushOff, PushRelayAccept: On}, "", PushEnv{}, PushOff, true, PushProblemAcceptWithoutCredentials},
+	} {
+		p := ResolvePush(c.all, c.creds, c.env)
+		if p.Mode != c.mode || p.ModeChosen != c.chosen || p.Problem() != c.problem {
+			t.Errorf("%s: mode %q chosen %v problem %q; want %q %v %q", name, p.Mode, p.ModeChosen, p.Problem(), c.mode, c.chosen, c.problem)
+		}
+	}
+}
