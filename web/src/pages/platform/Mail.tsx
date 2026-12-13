@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, post, put, type Setting } from "../../api";
 import PlatformHeader from "./Header";
+import { secretValueProps } from "../../noAutofill";
 
 /** Mail delivery of this installation (#167).
  *
@@ -94,6 +95,7 @@ export default function Mail() {
               </select>
             ) : (
               <input
+                {...(f.type === "secret" ? secretValueProps : {})}
                 type={f.type === "secret" ? "password" : "text"}
                 value={draft[f.key] ?? ""}
                 placeholder={

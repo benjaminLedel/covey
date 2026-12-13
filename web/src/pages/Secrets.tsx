@@ -13,6 +13,7 @@ import {
   type SecretLifetime as Lifetime,
   type SecretPreview,
 } from "../api";
+import { secretKeyProps, secretValueProps } from "../noAutofill";
 
 const canEdit = (role: string) => role === "org_admin" || role === "security";
 
@@ -71,11 +72,11 @@ export default function Secrets({ me }: { me: Principal }) {
         >
           <div className="min-w-48">
             <label>{t("secrets.key")}</label>
-            <input value={key} onChange={(e) => setKey(e.target.value)} className="mono" placeholder="zammad_token" required />
+            <input {...secretKeyProps} value={key} onChange={(e) => setKey(e.target.value)} className="mono" placeholder="zammad_token" required />
           </div>
           <div className="flex-1 min-w-52">
             <label>{t("secrets.value")}</label>
-            <input type={sensitive ? "password" : "text"} value={value} onChange={(e) => setValue(e.target.value)} required />
+            <input {...secretValueProps} type={sensitive ? "password" : "text"} value={value} onChange={(e) => setValue(e.target.value)} required />
           </div>
           <label className="flex items-center gap-2 text-xs" style={{ marginBottom: 7 }}>
             <input type="checkbox" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} />
@@ -324,6 +325,7 @@ function Pool({ secret, canEdit }: { secret: SecretPreview; canEdit: boolean }) 
                   <label htmlFor={`pool-value-${secret.key}`}>{t("secrets.pool.newValue")}</label>
                   <input
                     id={`pool-value-${secret.key}`}
+                    {...secretValueProps}
                     type={secret.sensitive ? "password" : "text"}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}

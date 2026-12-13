@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, patch, post, put, type ConfigVersion } from "../../api";
 import { Modal } from "../../components/Modal";
 import { GitHubAppPanel, type GitHubAppStatus } from "./GitHubApp";
+import { secretValueProps } from "../../noAutofill";
 
 /* The setup assistant of a target system.
  *
@@ -284,6 +285,7 @@ function CredentialStep({
           </label>
           <div className="flex gap-2">
             <input
+              {...secretValueProps}
               type={c.kind === "token" ? "password" : "text"}
               value={values[c.key] ?? ""}
               placeholder={c.kind === "url" ? "https://…" : "••••••"}

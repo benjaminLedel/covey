@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, istSystemAdmin, post, put, ROLES, type Principal } from "../api";
+import { secretValueProps } from "../noAutofill";
 
 // Single sign-on for the organisation (#723): the provider, the e-mail
 // domains it speaks for (proven by a DNS record), and whether it is required.
@@ -99,8 +100,8 @@ export default function SSOSettings({ me }: { me: Principal }) {
       <span className="block mb-1">{label}</span>
       <input
         className="w-full"
+        {...(key === "secret" ? secretValueProps : { autoComplete: "off" })}
         type={key === "secret" ? "password" : "text"}
-        autoComplete="off"
         value={form[key]}
         placeholder={hint}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}

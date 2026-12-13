@@ -127,6 +127,16 @@ describe("App ohne gültige Sitzung", () => {
     expect(await screen.findByLabelText("Passwort")).toBeInTheDocument();
     expect(screen.queryByText(/Sitzung ist abgelaufen/)).not.toBeInTheDocument();
   });
+
+  it("zeigt den Fehler einer gescheiterten Single-Sign-on-Anmeldung auf der Wurzel (#736)", async () => {
+    /* The callback answers 303 to /?sso_error=<code>; the redirect to the
+       sign-in path used to drop the query and with it the reason. */
+    serverMitSitzung(() => false);
+    renderApp(<App />, "/?sso_error=token");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Client-Secret und Weiterleitungsadresse/);
+    expect(screen.queryByText(/Sitzung ist abgelaufen/)).not.toBeInTheDocument();
+  });
 });
 
 describe("App bei ablaufender Sitzung", () => {

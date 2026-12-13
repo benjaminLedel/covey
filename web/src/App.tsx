@@ -125,9 +125,14 @@ function Abgemeldet({
        Otherwise it would stand in front of every first visitor who calls /
        and has never been signed in. */
     const mitZiel = ausDerOberflaeche || pathname !== "/";
+    /* A failed single sign-on comes back to "/?sso_error=<code>" (sso.go,
+       ssoFail). It is no destination, it is what the login card has to say,
+       so it travels on as itself — dropping it left an empty card (#736). */
+    const ssoError = new URLSearchParams(search).get("sso_error");
+    const sso = ssoError ? `sso_error=${encodeURIComponent(ssoError)}` : "";
     const ziel = mitZiel
-      ? `${anmeldung}?weiter=${encodeURIComponent(pathname + search)}`
-      : anmeldung;
+      ? `${anmeldung}?weiter=${encodeURIComponent(pathname + search)}${sso ? `&${sso}` : ""}`
+      : `${anmeldung}${sso ? `?${sso}` : ""}`;
     return <Navigate to={ziel} replace />;
   }
   return <SignedOut onLogin={onLogin} />;

@@ -94,3 +94,23 @@ describe("Secrets — mehrere Werte je Schlüssel", () => {
     expect(screen.queryByRole("button", { name: "Wert hinzufügen" })).not.toBeInTheDocument();
   });
 });
+
+describe("Secrets — no password manager in the form (#665)", () => {
+  beforeEach(() => useGerman());
+
+  it("keeps autofill out of the key and the value, also when sensitive is ticked", async () => {
+    mockFetch(routen);
+    renderWithProviders(<Secrets me={testPrincipal()} />);
+    const key = await screen.findByPlaceholderText("zammad_token");
+    const form = key.closest("form")!;
+    const sensitive = form.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    await userEvent.click(sensitive);
+    const value = form.querySelector<HTMLInputElement>('input[type="password"]')!;
+    expect(value).not.toBeNull();
+    expect(value).toHaveAttribute("autocomplete", "new-password");
+    expect(value).toHaveAttribute("data-1p-ignore");
+    expect(value).toHaveAttribute("data-lpignore", "true");
+    expect(key).toHaveAttribute("autocomplete", "off");
+    expect(key).toHaveAttribute("data-1p-ignore");
+  });
+});
