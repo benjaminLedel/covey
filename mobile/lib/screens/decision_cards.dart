@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../api.dart';
 import '../chat_text.dart';
+import '../enter_sends.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../live.dart';
@@ -303,18 +304,22 @@ class _QuestionCardState extends State<QuestionCard> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: TextField(
-                key: ValueKey('question-reply:${widget.entry.id}'),
+              child: EnterSends(
                 controller: _text,
-                enabled: !_busy,
-                minLines: 1,
-                maxLines: 5,
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: context.t('chat.placeholderAnswer'),
-                  isDense: true,
-                  border: const OutlineInputBorder(),
+                onSend: _busy || _text.text.trim().isEmpty ? null : _send,
+                child: TextField(
+                  key: ValueKey('question-reply:${widget.entry.id}'),
+                  controller: _text,
+                  enabled: !_busy,
+                  minLines: 1,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: context.t('chat.placeholderAnswer'),
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
               ),
             ),
