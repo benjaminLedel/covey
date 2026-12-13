@@ -233,3 +233,35 @@ func TestANoticeForNobodyGoesToTheAdministrators(t *testing.T) {
 		t.Fatalf("the notice went to %s", email)
 	}
 }
+
+// Saving an observing workflow as steering takes up the runs it watched
+// (#578): the case standing at the build step becomes the builder's task.
+func TestSwitchingToSteerHandsOutWhatWasWatched(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	builder := s.newSupportAgent("builder")
+	s.newSupportAgent("tester")
+	st := workflow.NewStore(s.pool)
+	steering := strings.Replace(handOverWorkflow, "%s", "accepted", 1)
+	if _, err := st.Save(ctx, s.orgID, "handover", strings.Replace(steering, "mode: steer", "mode: watch", 1), nil); err != nil {
+		t.Fatal(err)
+	}
+	eng, _, _ := hostWorkflows(t, s, "handover").Engine(s.orgID, "handover")
+	r, err := eng.Start("#46", map[string]string{"title": "Import"})
+	if err != nil || r.State != workflow.StateWatching {
+		t.Fatalf("observe mode placed the run %s (%v)", r.State, err)
+	}
+
+	if _, err := st.Save(ctx, s.orgID, "handover", steering, nil); err != nil {
+		t.Fatal(err)
+	}
+	eng, _, _ = hostWorkflows(t, s, "handover").Engine(s.orgID, "handover")
+	waitFor(t, "the builder's task", 10*time.Second, func() bool {
+		tasks, _ := s.backlog.ListByAgent(ctx, builder.ID, true)
+		return len(tasks) == 1
+	})
+	cur, _ := eng.Run(r.ID)
+	if cur.State == workflow.StateWatching {
+		t.Fatalf("the run still watches at %s", cur.Step)
+	}
+}
