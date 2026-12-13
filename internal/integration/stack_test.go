@@ -425,7 +425,8 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 
 	// Workflows as serve wires them: the host, and the backlog's completion
 	// hook that moves a run on when its step's task ends.
-	s.workflows = &workflowhost.Host{Store: workflow.NewStore(pool), Backlog: s.backlog, Agents: s.registry, Platform: s.orch}
+	s.workflows = &workflowhost.Host{Store: workflow.NewStore(pool), Backlog: s.backlog, Agents: s.registry, Platform: s.orch,
+		Notices: notify.New(pool).WithSettings(s.settings)}
 	if err := s.workflows.Load(ctx); err != nil {
 		t.Fatal(err)
 	}
