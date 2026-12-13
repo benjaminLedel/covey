@@ -173,6 +173,7 @@ func (n *Node) Run(ctx context.Context, t Transport) error {
 		Running:  n.runningAgents(),
 
 		MaxSandboxes: n.MaxSandboxes,
+		Egress:       n.Docker.EgressMode(),
 	})
 	if err != nil {
 		return err
@@ -609,7 +610,7 @@ func (n *Node) start(ctx context.Context, t Transport, id string, spec StartSand
 			"agent", spec.AgentID, "snapshot", short8(spec.Snapshot))
 		n.say(ctx, t, Progress{AgentID: spec.AgentID, Phase: PhaseHome, Done: true,
 			Detail: "the working copy on this host is the snapshot — nothing to bring"})
-		homestore.MarkInUse(home)
+		homestore.MarkInUseOn(home, spec.Snapshot)
 	} else if spec.Snapshot != "" && n.Blobs != nil {
 		home, uid, gid := n.Docker.AgentHome(spec.AgentID)
 		// Whose the restored files are. The runner is root on a runner host,
@@ -702,8 +703,14 @@ func (n *Node) start(ctx context.Context, t Transport, id string, spec StartSand
 			// It now runs where every sandbox start passes — the provider,
 			// beside the chown of the home's top directory.
 			// From here a sandbox will soon run in it: the copy counts as
-			// changed until a sync records the opposite.
-			homestore.MarkInUse(home)
+			// changed until a sync records the opposite. Only a copy that IS
+			// the snapshot now (pruned to it) is that snapshot plus the run;
+			// one that kept files the snapshot does not know names no base.
+			if raeumen {
+				homestore.MarkInUseOn(home, hash)
+			} else {
+				homestore.MarkInUse(home)
+			}
 			n.Log.Info("home materialised", "agent", spec.AgentID,
 				"bytes_in", res.BytesIn, "ms", time.Since(began).Milliseconds())
 			n.say(ctx, t, Progress{
@@ -801,6 +808,16 @@ func (n *Node) copyPrevails(spec StartSandbox) string {
 		}
 		return ""
 	}
+	// In use on top of the very snapshot asked for: the copy is that state
+	// plus what the sandbox did since, so it is the later one — no clock
+	// needed. The clocks got it wrong for a copy secured at a start: the
+	// in-use mark is the runner's moment BEFORE the control plane records
+	// the secured state, so an hour of work read as older than its own
+	// snapshot, and the snapshot was materialised over it (#275).
+	if base := homestore.InUseOn(home); base != "" && base == spec.Snapshot {
+		return fmt.Sprintf("the working copy has been in use on top of %s since %s and was not synced since",
+			short8(base), homestore.InUseSince(home).Format(time.RFC3339))
+	}
 	if since := homestore.InUseSince(home); !since.IsZero() && since.After(spec.SnapshotAt) {
 		return fmt.Sprintf("the working copy has been in use since %s and was not synced since, the snapshot the control plane holds is from %s",
 			since.Format(time.RFC3339), spec.SnapshotAt.Format(time.RFC3339))
@@ -844,7 +861,10 @@ func (n *Node) secureCopyBeforeStart(ctx context.Context, t Transport, spec Star
 		AgentID: spec.AgentID, ManifestHash: res.ManifestHash,
 		TotalSize: res.TotalSize, Blocks: res.Blocks, BytesUp: res.BytesUp,
 	})
-	homestore.MarkInUse(home)
+	// In use on top of the state just secured: when the next wake asks for
+	// that very snapshot, the copy is it plus this run, whatever the two
+	// clocks say (#275).
+	homestore.MarkInUseOn(home, res.ManifestHash)
 }
 
 // ensureImage fetches an image if this host does not have it, and says how far

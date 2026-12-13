@@ -68,6 +68,7 @@ One JSON object per line, the CLI's own event union written out unchanged. The a
 |---|---|
 | `text_delta` | appends `text` to the result — the status line may sit in the last turn |
 | `usage` | adds `inputTokens` / `outputTokens`; the figures are per turn, not cumulative |
+| `tool_start` | counts the call — a run without one and without text did nothing |
 | `error` | collects `message` for the run's error text |
 | `done` | reads `turns` and `stoppedBy` |
 
@@ -84,6 +85,8 @@ The feed gives SevenCode's own lines and every `*_delta` no line of their own.
 **It resumes — from the session file, not from the stream.** No session id stands in the stream, and `--resume` with an id the CLI has never seen exits 0 having written nothing. So the adapter takes the session from where the CLI keeps it (`<home>/.sevencode/projects/<slug>/<id>.jsonl`) and refuses a resume whose file is not there before the child starts. `Capabilities.Resume` is `true`; a resumed run sends only the new input.
 
 **It says why it stopped.** `done.stoppedBy` is `model` when the run finished, `turns` or `truncated` when it was cut off with work left. A cut-off run is recorded as an error, not as done. The limit itself cannot be set.
+
+**Doing nothing is not done.** A run that ends with no tool call, no text and so no status line has not worked the task. It is recorded as failed, with the reason naming what was missing, not as done. Otherwise the heartbeat would move its watermark past work nobody looked at, and the task would leave the backlog (#299).
 
 **It counts tokens, not money.** There is no cost field, so `Prices()` stays empty for the reason educa's does ([`23`](23-educa-adapter.md)): what a token costs follows from a contract, not a published table.
 

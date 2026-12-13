@@ -214,6 +214,8 @@ type Pool struct {
 
 // conn is one connected runner.
 type conn struct {
+	// egress is how the host said it enforces egress (Registered.Egress).
+	egress   string
 	runnerID uuid.UUID
 	orgID    uuid.UUID
 	builtin  bool
@@ -456,7 +458,7 @@ func (p *Pool) Attach(ctx context.Context, t Transport, builtin bool) error {
 // noteCapabilities receives what the runner reported about itself, so that
 // version drift becomes visible instead of merely being suspected.
 func (p *Pool) AttachRemote(ctx context.Context, t Transport, runnerID, orgID uuid.UUID,
-	noteCapabilities func(version, arch string, protocol int)) error {
+	noteCapabilities func(version, arch string, protocol int, egress string)) error {
 	c, err := p.handshake(ctx, t, false)
 	if err != nil {
 		return err
@@ -472,7 +474,7 @@ func (p *Pool) AttachRemote(ctx context.Context, t Transport, runnerID, orgID uu
 	}
 	p.admit(ctx, c)
 	if noteCapabilities != nil {
-		noteCapabilities(c.version, c.arch, c.protocol)
+		noteCapabilities(c.version, c.arch, c.protocol, c.egress)
 	}
 	defer p.detach(c)
 	return c.readLoop(ctx)
@@ -530,7 +532,7 @@ func (p *Pool) handshake(ctx context.Context, t Transport, builtin bool) (*conn,
 		protocol: reg.Protocol, version: reg.Version, arch: reg.Arch,
 		tags: reg.Tags, images: reg.Images,
 		reportedTags: reg.Tags, reportedImages: reg.Images,
-		features: reg.Features, maxSandboxes: reg.MaxSandboxes,
+		features: reg.Features, maxSandboxes: reg.MaxSandboxes, egress: reg.Egress,
 		t: t, pool: p, waiters: map[string]chan Message{}, streams: map[string]bool{},
 		strays:    map[uuid.UUID]chan struct{}{},
 		lastHeard: time.Now(), openedAt: time.Now(), gone: make(chan struct{}),

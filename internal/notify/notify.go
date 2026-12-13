@@ -26,6 +26,7 @@ package notify
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -78,6 +79,12 @@ const (
 	// KindOwnerChanged: somebody handed an agent on; its new owner hears
 	// of it (FR-004).
 	KindOwnerChanged = "owner_changed"
+	// KindWorkflowNotice: a workflow tells a person something — a notify
+	// step, a step over its limit, a run that stopped (#657). Class
+	// decision: it is what the workflow cannot resolve itself, and it waits
+	// on the person it names, which the task class (off by default) would
+	// leave unread.
+	KindWorkflowNotice = "workflow_notice"
 )
 
 // Defaults per class, applied while nobody has decided otherwise.
@@ -117,6 +124,10 @@ type Event struct {
 	Title string
 	// Link is where it can be dealt with, as a path (/inbox, /agents/…).
 	Link string
+	// Person names the recipient where it is a person and not a role or an
+	// agent's owner: by e-mail, the part before the @, or display name, as a
+	// workflow names its people (spec/29 §10). Read for workflow notices.
+	Person string
 }
 
 type Store struct {
@@ -234,6 +245,22 @@ func (s *Store) recipients(ctx context.Context, ev Event) ([]uuid.UUID, error) {
 
 	switch ev.Class {
 	case ClassDecision:
+		if ev.Kind == KindWorkflowNotice {
+			// The person the workflow names. Nobody by that name in the
+			// organisation, the administrators: a notice that reaches no
+			// one is the silence #657 is about.
+			query = `WITH named AS (
+					SELECT h.account_id FROM humans h JOIN accounts acc ON acc.id = h.account_id
+					WHERE h.org_id=$1 AND $2 <> '' AND (lower(acc.email) = $2
+						OR split_part(lower(acc.email), '@', 1) = $2
+						OR lower(trim(coalesce(nullif(h.display_name, ''), acc.display_name))) = $2))
+				SELECT account_id FROM named
+				UNION
+				SELECT h.account_id FROM humans h
+					WHERE h.org_id=$1 AND h.role='org_admin' AND NOT EXISTS (SELECT 1 FROM named)`
+			args = []any{ev.OrgID, strings.ToLower(strings.TrimSpace(ev.Person))}
+			break
+		}
 		if ev.Kind == KindImprovement {
 			// An open point from covey Doctor (spec/21) is a proposal about
 			// how the organisation runs its agents. It blocks nothing, and

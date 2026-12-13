@@ -275,6 +275,34 @@ EOF`, RunSpec{})
 	}
 }
 
+// A run that thought, called nothing and answered nothing ended "done" and the
+// task left the backlog (#299). It fails now, and says what was missing.
+func TestSevenCodeAnEmptyTurnIsNotDone(t *testing.T) {
+	res, _, _ := runSevenCode(t, `cat <<'EOF'
+{"type":"turn_start","model":"sevenai-qwen"}
+{"type":"thinking_delta","text":"There is no previous thinking memory to translate."}
+{"type":"usage","usage":{"inputTokens":21165,"outputTokens":10}}
+{"type":"turn_end","stopReason":"end_turn"}
+{"type":"done","turns":1,"stoppedBy":"model"}
+EOF`, RunSpec{})
+	if res.Status != "failed" {
+		t.Fatalf("a run that did nothing is not done: %+v", res)
+	}
+	if !strings.Contains(res.Error, "1 turn without a tool call") {
+		t.Fatalf("the reason names what was missing: %q", res.Error)
+	}
+
+	// A tool call without a closing sentence is work, and stays done.
+	res, _, _ = runSevenCode(t, `cat <<'EOF'
+{"type":"tool_start","id":"t1","name":"bash","input":{"command":"true"}}
+{"type":"tool_end","id":"t1","name":"bash","output":"","isError":false}
+{"type":"done","turns":2,"stoppedBy":"model"}
+EOF`, RunSpec{})
+	if res.Status != "done" {
+		t.Fatalf("a run that called a tool did something: %+v", res)
+	}
+}
+
 func TestSevenCodeEnvironment(t *testing.T) {
 	home := t.TempDir()
 	// The daemon's own variables must not reach the child, and the brokered token

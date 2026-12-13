@@ -171,26 +171,20 @@ handover state (max. 15 lines, Markdown) in exactly this structure:
 Write it so that a colleague without your context can carry on from it: concrete
 names (issue, MR, branch, file, path), no hints.`
 
-// maxTurnsSummaryTimeout caps the summary run. It is a single turn without
-// tools; if it takes longer, something is broken and the task should rather
+// maxTurnsSummaryTimeout caps the summary run. It is a single turn that is
+// asked not to call a tool; if it takes longer, something is broken and the task should rather
 // fail without a handover than occupy the sandbox.
 const maxTurnsSummaryTimeout = 2 * time.Minute
 
-func (c *ClaudeCode) buildArgs(spec RunSpec) ([]string, string) {
-	prompt := spec.Title + "\n\n" + spec.Body
-	if spec.ResumeSessionID != "" {
-		// Resumption: Claude Code restores the context itself, we only feed in
-		// the correlated event as the new input.
-		prompt = spec.ResumeInput
-		if prompt == "" {
-			prompt = "The event you were waiting for has occurred. Continue the task."
-		}
-	}
-	args := []string{"-p", prompt, "--output-format", "stream-json", "--verbose",
-		"--dangerously-skip-permissions"}
-	if spec.ResumeSessionID != "" {
-		args = append(args, "--resume", spec.ResumeSessionID)
-	}
+// prefixArgs are the flags that shape the prompt's cached prefix: the system
+// prompt, the tool schemas (--tools, --allowedTools, the MCP server's), the
+// model and the effort. The Messages API caches by prefix in the order tools
+// → system → messages, so a resumed run that passes a different set rebuilds
+// the whole context at the cache-write rate instead of reading it. The run
+// and its handover after a turn limit therefore take them from here, both
+// (#284).
+func prefixArgs(spec RunSpec) []string {
+	var args []string
 	systemPrompt := spec.SystemPrompt
 	if spec.MemoryContext != "" {
 		systemPrompt += "\n\n" + spec.MemoryContext
@@ -223,14 +217,33 @@ func (c *ClaudeCode) buildArgs(spec RunSpec) ([]string, string) {
 	if builtin := BuiltinTools(spec.AllowedTools, spec.Skills); len(builtin) > 0 {
 		args = append(args, "--tools", strings.Join(builtin, ","))
 	}
-	if spec.MaxTurns > 0 {
-		args = append(args, "--max-turns", strconv.Itoa(spec.MaxTurns))
-	}
 	if spec.Model != "" {
 		args = append(args, "--model", spec.Model)
 	}
 	if spec.Effort != "" {
 		args = append(args, "--effort", spec.Effort)
+	}
+	return args
+}
+
+func (c *ClaudeCode) buildArgs(spec RunSpec) ([]string, string) {
+	prompt := spec.Title + "\n\n" + spec.Body
+	if spec.ResumeSessionID != "" {
+		// Resumption: Claude Code restores the context itself, we only feed in
+		// the correlated event as the new input.
+		prompt = spec.ResumeInput
+		if prompt == "" {
+			prompt = "The event you were waiting for has occurred. Continue the task."
+		}
+	}
+	args := []string{"-p", prompt, "--output-format", "stream-json", "--verbose",
+		"--dangerously-skip-permissions"}
+	if spec.ResumeSessionID != "" {
+		args = append(args, "--resume", spec.ResumeSessionID)
+	}
+	args = append(args, prefixArgs(spec)...)
+	if spec.MaxTurns > 0 {
+		args = append(args, "--max-turns", strconv.Itoa(spec.MaxTurns))
 	}
 	return args, prompt
 }
@@ -443,8 +456,17 @@ func (c *ClaudeCode) Run(ctx context.Context, spec RunSpec, onEvent func(kind st
 	return res, nil
 }
 
+// summaryArgs are the handover run's flags: one turn on the resumed session,
+// with the prefix of the run it resumes.
+func summaryArgs(spec RunSpec, sessionID string) []string {
+	args := []string{"-p", maxTurnsSummaryPrompt, "--output-format", "stream-json", "--verbose",
+		"--dangerously-skip-permissions", "--resume", sessionID, "--max-turns", "1"}
+	return append(args, prefixArgs(spec)...)
+}
+
 // summarize asks the session cut off at the turn limit for its handover state:
-// a single turn via --resume on the already cached context, without tools. The
+// a single turn via --resume on the already cached context, asked not to call
+// a tool. The
 // result becomes the task's interim state and the brief of its follow-up task.
 //
 // Best-effort: if the extra run fails (no session ID, timeout, error), the main
@@ -455,11 +477,12 @@ func (c *ClaudeCode) summarize(ctx context.Context, spec RunSpec, sessionID stri
 	if sessionID == "" {
 		return ""
 	}
-	args := []string{"-p", maxTurnsSummaryPrompt, "--output-format", "stream-json", "--verbose",
-		"--dangerously-skip-permissions", "--resume", sessionID, "--max-turns", "1"}
-	if spec.Model != "" {
-		args = append(args, "--model", spec.Model)
-	}
+	// The same prefix as the run it resumes (#284): without --tools the
+	// runtime's whole built-in set comes back, without the system prompt the
+	// prefix changes, and either way the turn re-writes the whole context at
+	// the cache-write rate — about 20 times the read. The prompt still asks
+	// for no tool call, and one turn is all it gets.
+	args := summaryArgs(spec, sessionID)
 	sctx, cancel := context.WithTimeout(ctx, maxTurnsSummaryTimeout)
 	defer cancel()
 

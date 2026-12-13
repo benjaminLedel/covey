@@ -151,15 +151,31 @@ function HowItWorks() {
 
 function StatusBanner({ status }: { status: EgressStatus }) {
   const { t } = useTranslation();
+  // "Enforced" is the control plane's own sandboxes. A host of the
+  // organisation's enforces on its own, or not, and says which (#448).
+  const loose = (status.runners ?? []).filter((r) => !r.enforced);
+  const ok = status.enforced && loose.length === 0;
   return (
     <div
       className="card mb-4 text-xs"
+      data-testid="egress-status"
       style={{
         padding: "10px 14px",
-        borderLeft: `3px solid ${status.enforced ? "var(--text-success)" : "var(--text-warning)"}`,
+        borderLeft: `3px solid ${ok ? "var(--text-success)" : "var(--text-warning)"}`,
       }}
     >
       <span>{status.enforced ? t("egress.enforced") : t("egress.notEnforced")}</span>
+      {loose.length > 0 && (
+        <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+          {loose.map((r) => (
+            <li key={r.id}>
+              {r.egress === "off"
+                ? t("egress.runnerOff", { name: r.name })
+                : t("egress.runnerSilent", { name: r.name })}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
