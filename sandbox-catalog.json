@@ -1148,7 +1148,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:ad6cd63aadf4cb8ee348e0a4bf5a0a707a6a8c403af62d2954989caa735cae1f",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:c82e4adf19d499f95763e493234859163f06982d35765139745f2b50faa454d0",
           "tag": "dev-full-latest",
           "platforms": [
             "linux/amd64",
@@ -1329,5 +1329,5 @@
       ]
     }
   ],
-  "generated_at": "2026-12-13T14:40:40Z"
+  "generated_at": "2026-12-13T14:41:29Z"
 }
