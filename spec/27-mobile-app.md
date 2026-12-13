@@ -133,15 +133,15 @@ When the person ends the conversation by voice, the agent's answer is its goodby
 
 ## Push
 
-Nothing exists for this, and it is the hardest part of the app, not the last one.
+Built (#379, #424, #431; `internal/push`, the platform page's Push tab).
 
-A self-hosted instance cannot talk to APNs or FCM without credentials, and those credentials belong to whoever ships the app — not to whoever runs the instance. Three ways, and they are a real choice:
+Apple delivers to an app only for whoever holds the app's APNs key, and Google the same for its Firebase project, so a third party running covey with the app from the stores cannot send to it directly. The key sits in the app's Firebase project, and Firebase Cloud Messaging carries both platforms. Behind one port there are two senders:
 
-- **(a) No push.** The app fetches when it is opened and while it is open. Honest, cheap, and it fails at exactly the job the app exists for.
-- **(b) The operator configures it.** APNs key / FCM credentials as instance settings; the instance talks to Apple and Google itself. Works, keeps everything on the operator's machine, and asks a self-hoster to obtain push credentials — which for APNs means an Apple developer account.
-- **(c) A relay the project runs.** The instance sends an opaque wakeup ("something is waiting for device X") to a relay that holds the credentials; the payload never carries content. Easy for the operator, and it means a service we run learns which installation has somebody waiting, and when. For a product whose argument is that nothing leaves the house, that is a high price for a convenience.
+- **Direct.** The instance holds a service account of the app's Firebase project (uploaded on the platform page or `COVEY_FCM_CREDENTIALS_FILE`) and sends through FCM itself. Such an instance can also **relay for others** (`push.relay_accept`, `COVEY_PUSH_RELAY_ACCEPT`).
+- **Relay.** The instance hands each notification to an instance that holds the account — by default the public one (`DefaultPushRelay`), otherwise `push.relay_url` / `COVEY_PUSH_RELAY`. The relay learns which installation has somebody waiting, and when; the content stays at home (below).
+- **Off.** Nothing is sent; the app fetches when it is opened and while it is open.
 
-**Recommendation: (b), with (a) as the default state.** An instance without push credentials is a working instance with a quieter app. The relay is decision 2 and needs an answer that is a position, not a shrug.
+The mode is an instance setting (`push.mode`). Unset, it follows what the instance has: an account means direct, `COVEY_PUSH_RELAY=off` means off, anything else relays.
 
 Whatever is chosen: **the notification carries no content.** Not the question, not the task title, not the agent's name. A lock screen is a public surface, and an agent's question can quote a customer. It says that something waits and how much; the app fetches the rest behind the lock. It goes to the conversation's members, except the author of the line and whoever muted the conversation.
 
@@ -178,7 +178,7 @@ One thing the app adds that the web does not need: **the thumb**. The compose bo
 | # | Decision | Whose |
 |---|---|---|
 | 1 | The device badge: how a phone logs in, how the token is bound and revoked, where it shows up beside the sessions — and whether anything answers "I am a covey, build X" before that login | covey |
-| 2 | Push: operator-configured credentials, a project relay, or neither | product |
+| 2 | ~~Push: operator-configured credentials, a project relay, or neither~~ — both, chosen per instance (see Push) | product |
 | 3 | The idempotency key on writes, so a retry cannot double a task | covey |
 | 4 | A certificate the app cannot verify: refuse, or trust per host after an explicit dialogue | mobile + security |
 | 5 | Which role may write from the app. Settled by #440 for reading and writing a conversation: membership decides, not the seat role. Still open: which seat roles may start a conversation with an agent, and the seat role that sees only the chat (decision 1 of #298) | covey |
