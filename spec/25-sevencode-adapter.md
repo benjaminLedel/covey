@@ -72,7 +72,15 @@ One JSON object per line, the CLI's own event union written out unchanged. The a
 | `error` | collects `message` for the run's error text |
 | `done` | reads `turns` and `stoppedBy` |
 
-The stream also carries `thinking_delta`, `reasoning_summary`, `tool_delta`, `tool_output`, `assistant_message`, `turn_end` and more. The activity feed does not yet render them as it renders Claude Code's (#319).
+The stream also carries `thinking_delta`, `reasoning_summary`, `tool_delta`, `turn_end` and more; they stay in the recording.
+
+**It speaks the feed's vocabulary.** The activity feed reads Claude Code's events. Beside each raw line that says what the agent does, the adapter records its Claude-shaped twin, marked `covey_translated: "sevencode"` (#319):
+
+- `assistant_message` becomes `assistant`; its blocks are already `text`, `thinking` and `tool_use` in that shape.
+- `tool_output`, or `tool_end` for a call without output, becomes `user` with a `tool_result`, which closes the call.
+- `done` becomes `result`, with the turns, the tokens so far and whether the run was cut off.
+
+The feed gives SevenCode's own lines and every `*_delta` no line of their own.
 
 **It resumes — from the session file, not from the stream.** No session id stands in the stream, and `--resume` with an id the CLI has never seen exits 0 having written nothing. So the adapter takes the session from where the CLI keeps it (`<home>/.sevencode/projects/<slug>/<id>.jsonl`) and refuses a resume whose file is not there before the child starts. `Capabilities.Resume` is `true`; a resumed run sends only the new input.
 
