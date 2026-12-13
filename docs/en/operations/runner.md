@@ -690,7 +690,10 @@ start of the control plane, and a leftover container would carry the old one
 and — fail-closed, correctly — block everything.
 
 `egress_enforce = false` leaves the sandboxes on this host open. The runner
-says so in its log at every start.
+says so in its log at every start, and it tells the control plane when it
+connects: the egress page lists every runner of the organisation that does not
+enforce, and `covey doctor` names it (`runner egress`). A runner too old to say
+is listed as unknown until it is updated.
 
 ## Behind a reverse proxy
 

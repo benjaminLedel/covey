@@ -1994,6 +1994,8 @@
     "monitoringDesc": "Cada decisão de saída de todos os agentes. Grupos de «bloqueada» indicam entradas em falta na lista de permissões — ou um agente a tentar ir onde não lhe compete.",
     "enforced": "Aplicação ativa (docker) — o proxy impõe as listas de permissões dos agentes em fail-closed.",
     "notEnforced": "Aplicação inativa — as entradas são guardadas e passam a valer quando o servidor correr com COVEY_SANDBOX_PROVIDER=docker e COVEY_EGRESS_ENFORCE=true.",
+    "runnerOff": "No runner «{{name}}» nada é aplicado: as sandboxes dele chegam a qualquer host. Ative egress_enforce na configuração dele.",
+    "runnerSilent": "O runner «{{name}}» não diz se aplica as regras: é uma versão anterior. Atualize-o para a versão atual.",
     "openTitle": "Tráfego de saída desta organização",
     "openDesc": "Aberto, o proxy deixa passar qualquer host para todos os agentes desta organização. Continua a registar cada ligação, mas deixa de verificar listas permitidas.",
     "openIsOpen": "Aberto — os agentes alcançam qualquer host.",

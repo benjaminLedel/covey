@@ -173,6 +173,7 @@ func (n *Node) Run(ctx context.Context, t Transport) error {
 		Running:  n.runningAgents(),
 
 		MaxSandboxes: n.MaxSandboxes,
+		Egress:       n.Docker.EgressMode(),
 	})
 	if err != nil {
 		return err

@@ -376,7 +376,26 @@ type Registered struct {
 	// its limit anyway. An older control plane that does not know the field
 	// still cannot overload a runner that does.
 	MaxSandboxes int `json:"max_sandboxes,omitempty"`
+	// Egress is how this host keeps its sandboxes to their allowlists (#448):
+	// EgressNetwork, EgressProxy or EgressOff. The allowlist lives on the
+	// control plane, but it is enforced where the sandbox runs, and an
+	// installation that says "enforced" while one of its hosts lets
+	// everything out says something untrue. Empty: a build from before the
+	// field, which says nothing either way.
+	Egress string `json:"egress,omitempty"`
 }
+
+// How a runner enforces egress for its sandboxes (Registered.Egress).
+const (
+	// EgressNetwork: the sandbox sits on an internal network whose only way
+	// out is the proxy — it cannot connect around it.
+	EgressNetwork = "network"
+	// EgressProxy: the proxy is set as HTTP(S)_PROXY; a sandbox that ignores
+	// the variables gets around it (cooperative).
+	EgressProxy = "proxy"
+	// EgressOff: nothing is enforced on this host.
+	EgressOff = "off"
+)
 
 // FeatureSelfUpdate: this runner understands `update` and can replace its own
 // binary. Missing from every build before it existed — those are installed once

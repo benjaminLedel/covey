@@ -59,9 +59,13 @@ type Runner struct {
 	ImagesDecided bool `json:"images_decided"`
 	// Version, Arch and Protocol are what the runner reported when it
 	// connected — the basis for making version drift visible.
-	Version    string     `json:"version,omitempty"`
-	Arch       string     `json:"arch,omitempty"`
-	Protocol   int        `json:"protocol,omitempty"`
+	Version  string `json:"version,omitempty"`
+	Arch     string `json:"arch,omitempty"`
+	Protocol int    `json:"protocol,omitempty"`
+	// Egress is how the runner said it enforces egress when it last
+	// connected (#448): network, proxy, off — empty for a build that does
+	// not say, or one that never connected.
+	Egress     string     `json:"egress,omitempty"`
 	CreatedAt  time.Time  `json:"created_at"`
 	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
 	// PausedAt: this host takes no new sandboxes. Set by an operator, not by a
@@ -115,13 +119,13 @@ func NewToken() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-const columns = `id, org_id, kind, name, description, tags, extra_tags, assigned_images, version, arch, protocol, created_at, last_seen_at, paused_at, log_level, update_to, update_planned_at`
+const columns = `id, org_id, kind, name, description, tags, extra_tags, assigned_images, version, arch, protocol, egress, created_at, last_seen_at, paused_at, log_level, update_to, update_planned_at`
 
 func scan(row pgx.Row) (Runner, error) {
 	var r Runner
 	var images []string
 	err := row.Scan(&r.ID, &r.OrgID, &r.Kind, &r.Name, &r.Description, &r.Tags, &r.ExtraTags, &images,
-		&r.Version, &r.Arch, &r.Protocol, &r.CreatedAt, &r.LastSeenAt, &r.PausedAt, &r.LogLevel,
+		&r.Version, &r.Arch, &r.Protocol, &r.Egress, &r.CreatedAt, &r.LastSeenAt, &r.PausedAt, &r.LogLevel,
 		&r.UpdateTo, &r.UpdatePlannedAt)
 	if images != nil {
 		r.AssignedImages, r.ImagesDecided = images, true
@@ -454,6 +458,14 @@ func (s *Store) NoteCapabilities(ctx context.Context, id uuid.UUID, version, arc
 	_, err := s.pool.Exec(ctx,
 		`UPDATE runners SET version = $2, arch = $3, protocol = $4, last_seen_at = now() WHERE id = $1`,
 		id, version, arch, protocol)
+	return err
+}
+
+// NoteEgress records how the runner enforces egress, as its handshake said
+// (#448). Written on every connect: a host reconfigured to enforce, or to
+// stop enforcing, is described as it is now.
+func (s *Store) NoteEgress(ctx context.Context, id uuid.UUID, egress string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE runners SET egress = $2 WHERE id = $1`, id, egress)
 	return err
 }
 
