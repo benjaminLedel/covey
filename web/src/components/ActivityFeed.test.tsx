@@ -94,6 +94,42 @@ describe("tool_progress", () => {
   });
 });
 
+describe("SevenCode (#319)", () => {
+  it("zeigt Stimme, Werkzeug und Ende aus den übersetzten Zeilen, nicht die rohen", () => {
+    const items = buildFeed([
+      ev({ type: "thinking_delta", text: "hm" }),
+      ev({ type: "assistant_message", message: { content: [{ type: "text", text: "Ich prüfe die Tests." }] } }),
+      ev({
+        type: "assistant",
+        covey_translated: "sevencode",
+        message: {
+          content: [
+            { type: "text", text: "Ich prüfe die Tests." },
+            { type: "tool_use", id: "t1", name: "Bash", input: { command: "pytest" } },
+          ],
+        },
+      }),
+      ev({ type: "tool_start", id: "t1", name: "bash", input: { command: "pytest" } }),
+      ev({ type: "tool_output", id: "t1", text: "2 passed" }),
+      ev({
+        type: "user",
+        covey_translated: "sevencode",
+        message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "2 passed", is_error: false }] },
+      }),
+      ev({ type: "usage", usage: { inputTokens: 40 } }),
+      ev({ type: "done", turns: 1, stoppedBy: "model" }),
+      ev({ type: "result", covey_translated: "sevencode", num_turns: 1, is_error: false, result: "Alles grün." }),
+    ]);
+    // No "runtime event: …" line for the raw ones or the deltas.
+    expect(texts(items)).toEqual([]);
+    const turn = items.find((i) => i.kind === "turn") as any;
+    expect(turn.voice).toEqual(["Ich prüfe die Tests."]);
+    expect(turn.rows[0].call.result).toContain("2 passed");
+    expect(turn.rows[0].call.pending).toBe(false);
+    expect(items.some((i) => i.kind === "result")).toBe(true);
+  });
+});
+
 describe("unbekannte Runtime-Ereignisse", () => {
   it("werden benannt und nicht als JSON ausgeschüttet", () => {
     const items = buildFeed([ev({ type: "kommt_erst_noch", secret: "langer roher payload" })]);

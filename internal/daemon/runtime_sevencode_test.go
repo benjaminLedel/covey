@@ -147,8 +147,8 @@ func TestSevenCodeRunsTheMeasuredSurface(t *testing.T) {
 		t.Fatalf("the config goes in front of the task in the one message: %q", prompt)
 	}
 
-	if len(events) != 9 {
-		t.Fatalf("every line belongs in the recording as it came: %d", len(events))
+	if n := len(rawLines(events)); n != 9 {
+		t.Fatalf("every line belongs in the recording as it came: %d", n)
 	}
 	if res.Status != "done" || res.Result != "Ticket beantwortet" || res.Memory != "Kunde nutzt Firefox" {
 		t.Fatalf("the closing line decides what the run was: %+v", res)
@@ -325,8 +325,8 @@ cat <<'EOF'
 {"type":"text_delta","text":"Fertig."}
 {"type":"done","turns":1,"stoppedBy":"model"}
 EOF`, RunSpec{})
-	if len(events) != 3 {
-		t.Fatalf("the plain line is recorded too: %d", len(events))
+	if n := len(rawLines(events)); n != 3 {
+		t.Fatalf("the plain line is recorded too: %d", n)
 	}
 	if res.Status != "done" || res.Result != "Fertig." {
 		t.Fatalf("%+v", res)
@@ -350,4 +350,70 @@ func hasArg(args []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// rawLines are the events as the CLI wrote them, without the feed's
+// translations beside them.
+func rawLines(events []json.RawMessage) []json.RawMessage {
+	var out []json.RawMessage
+	for _, e := range events {
+		if !strings.Contains(string(e), `"covey_translated"`) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// The activity feed reads Claude Code's vocabulary and was blind to this one
+// (#319). Beside each raw line that says what the agent does stands its
+// Claude-shaped twin: the assistant's blocks, a tool's result, the end.
+func TestSevenCodeSpeaksTheFeedsVocabulary(t *testing.T) {
+	_, _, events := runSevenCode(t, `cat <<'EOF'
+{"type":"assistant_message","message":{"role":"assistant","content":[{"type":"text","text":"Ich prüfe die Tests."},{"type":"tool_use","id":"t1","name":"bash","input":{"command":"pytest"}}]}}
+{"type":"tool_start","id":"t1","name":"bash","input":{"command":"pytest"},"summary":"pytest"}
+{"type":"tool_output","id":"t1","text":"2 passed"}
+{"type":"tool_end","id":"t1","name":"bash","output":"2 passed","isError":false}
+{"type":"tool_start","id":"t2","name":"read","input":{"path":"x"}}
+{"type":"tool_end","id":"t2","name":"read","output":"no such file","isError":true}
+{"type":"usage","usage":{"inputTokens":40,"outputTokens":9}}
+{"type":"text_delta","text":"Alles grün."}
+{"type":"done","turns":2,"stoppedBy":"model"}
+EOF`, RunSpec{})
+	var feed []map[string]any
+	for _, e := range events {
+		if strings.Contains(string(e), `"covey_translated"`) {
+			var m map[string]any
+			if err := json.Unmarshal(e, &m); err != nil {
+				t.Fatal(err)
+			}
+			feed = append(feed, m)
+		}
+	}
+	types := []string{}
+	for _, m := range feed {
+		types = append(types, m["type"].(string))
+	}
+	// assistant, t1's result once (tool_end adds nothing), t2's error, result.
+	if strings.Join(types, " ") != "assistant user user result" {
+		t.Fatalf("feed lines: %v", types)
+	}
+	blocks := feed[0]["message"].(map[string]any)["content"].([]any)
+	if len(blocks) != 2 || blocks[1].(map[string]any)["type"] != "tool_use" {
+		t.Errorf("the assistant's blocks pass as they are: %v", blocks)
+	}
+	r1 := feed[1]["message"].(map[string]any)["content"].([]any)[0].(map[string]any)
+	if r1["tool_use_id"] != "t1" || r1["content"] != "2 passed" || r1["is_error"] != false {
+		t.Errorf("tool_output closes the call: %v", r1)
+	}
+	r2 := feed[2]["message"].(map[string]any)["content"].([]any)[0].(map[string]any)
+	if r2["tool_use_id"] != "t2" || r2["is_error"] != true {
+		t.Errorf("a failed call without output is closed by tool_end: %v", r2)
+	}
+	end := feed[3]
+	if end["num_turns"] != float64(2) || end["is_error"] != false || end["result"] != "Alles grün." {
+		t.Errorf("the end: %v", end)
+	}
+	if u := end["usage"].(map[string]any); u["input_tokens"] != float64(40) {
+		t.Errorf("the tokens so far: %v", u)
+	}
 }

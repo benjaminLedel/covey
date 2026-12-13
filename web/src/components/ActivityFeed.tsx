@@ -106,6 +106,22 @@ export function subAgentMark(e: RecordingEvent): SubAgentMark | null {
   };
 }
 
+/** Runtime lines that make no feed line of their own: SevenCode's, which its
+ * adapter repeats in the shape the feed reads (#319), and its bookkeeping. */
+const quietTypes = new Set([
+  "assistant_message",
+  "tool_start",
+  "tool_output",
+  "tool_end",
+  "done",
+  "usage",
+  "turn_start",
+  "turn_end",
+  "thinking_time",
+  "context_stats",
+  "reasoning_summary",
+]);
+
 // runKey identifies the run that a line belongs to. The identifier of the
 // daemon is the reliable source; for recordings made before it was
 // introduced, the directory has to stand in.
@@ -466,7 +482,13 @@ function buildItems(events: RecordingEvent[], nested: boolean): FeedItem[] {
           // enough to see that something unhandled arrives here — and pushEvt
           // groups equal lines into one with
           // a counter.
+          //
+          // Except what has no line of its own: a delta is a piece of
+          // something the feed shows whole, and SevenCode's own lines stand
+          // beside their Claude-shaped twins, which the cases above read
+          // (#319).
           default:
+            if (quietTypes.has(String(p.type)) || String(p.type ?? "").endsWith("_delta")) break;
             closeTurn();
             pushEvt({
               key: k,

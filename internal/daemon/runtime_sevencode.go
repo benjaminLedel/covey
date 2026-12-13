@@ -345,6 +345,7 @@ type sevencodeOutcome struct {
 	errors    []string
 	in, out   int64
 	turns     int
+	closed    map[string]bool // tool calls the feed has closed
 	stoppedBy string
 	sawDone   bool
 	waitErr   error
@@ -463,6 +464,11 @@ func (s *SevenCode) stream(ctx context.Context, spec RunSpec,
 		}
 		raw := json.RawMessage(append([]byte(nil), line...))
 		onEvent("runtime", raw)
+		// Beside the raw line, what the activity feed reads: it knows one
+		// vocabulary, Claude Code's, and was blind to this one (#319).
+		if feed := sevencodeFeedLine(line, &out); feed != nil {
+			onEvent("runtime", feed)
+		}
 
 		var ev sevencodeEvent
 		if err := json.Unmarshal(line, &ev); err != nil {
@@ -503,6 +509,97 @@ func (s *SevenCode) stream(ctx context.Context, spec RunSpec,
 	}
 	out.stderr = errBuf.String()
 	return out, nil
+}
+
+// sevencodeFeedLine translates the lines that say what the agent does into
+// the Claude-shaped events the activity feed renders (#319):
+//
+//   - assistant_message → assistant: its blocks are already text, thinking
+//     and tool_use in that shape;
+//   - tool_output, or tool_end for a call without output → user with a
+//     tool_result, closing the call;
+//   - done → result, with the turns, the tokens so far and whether it was
+//     cut off.
+//
+// The raw line stays in the recording; everything else (the deltas, usage,
+// turn markers) has no feed line of its own. nil: nothing to add.
+func sevencodeFeedLine(line []byte, out *sevencodeOutcome) json.RawMessage {
+	var ev struct {
+		Type    string          `json:"type"`
+		ID      string          `json:"id"`
+		Text    string          `json:"text"`
+		Output  string          `json:"output"`
+		IsError bool            `json:"isError"`
+		Content json.RawMessage `json:"content"`
+		Message json.RawMessage `json:"message"`
+		Turns   int             `json:"turns"`
+		Stopped string          `json:"stoppedBy"`
+	}
+	if json.Unmarshal(line, &ev) != nil {
+		return nil
+	}
+	var v any
+	switch ev.Type {
+	case "assistant_message":
+		content := ev.Content
+		if len(content) == 0 && len(ev.Message) > 0 && ev.Message[0] == '{' {
+			var m struct {
+				Content json.RawMessage `json:"content"`
+			}
+			if json.Unmarshal(ev.Message, &m) == nil {
+				content = m.Content
+			}
+		}
+		if len(content) == 0 || content[0] != '[' {
+			return nil
+		}
+		v = map[string]any{"type": "assistant", "message": map[string]any{"role": "assistant", "content": content}}
+	case "tool_output", "tool_end":
+		if ev.ID == "" {
+			return nil
+		}
+		text := ev.Text
+		if ev.Type == "tool_end" {
+			// tool_end closes a call; if tool_output already did, it adds
+			// nothing but the error flag, which the closing line carries.
+			if out.closed[ev.ID] && !ev.IsError {
+				return nil
+			}
+			text = ev.Output
+		}
+		if out.closed == nil {
+			out.closed = map[string]bool{}
+		}
+		out.closed[ev.ID] = true
+		v = map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": []any{map[string]any{
+			"type": "tool_result", "tool_use_id": ev.ID, "content": text, "is_error": ev.IsError,
+		}}}}
+	case "done":
+		cut := ev.Stopped != "" && ev.Stopped != "model"
+		res := map[string]any{
+			"type":      "result",
+			"num_turns": ev.Turns,
+			"is_error":  cut,
+			"usage":     map[string]any{"input_tokens": out.in, "output_tokens": out.out},
+		}
+		if t := strings.TrimSpace(out.text.String()); t != "" {
+			res["result"] = t
+		}
+		if cut {
+			res["subtype"] = "error_" + ev.Stopped
+		}
+		v = res
+	default:
+		return nil
+	}
+	// Marked, so that whoever reads the recording tells the translation
+	// from what the CLI said.
+	v.(map[string]any)["covey_translated"] = "sevencode"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	return b
 }
 
 // limitWriter keeps the first n bytes written to it and drops the rest, so a
