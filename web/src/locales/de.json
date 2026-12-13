@@ -1994,6 +1994,8 @@
     "monitoringDesc": "Jede Egress-Entscheidung über alle Agenten. Häufungen von „blockiert“ deuten auf fehlende Allowlist-Einträge — oder auf einen Agenten, der wohin will, wo er nicht hingehört.",
     "enforced": "Enforcement aktiv (docker) — der Proxy erzwingt die Allowlists aller Agenten fail-closed.",
     "notEnforced": "Enforcement nicht aktiv — Einträge werden gespeichert und greifen, sobald der Server mit COVEY_SANDBOX_PROVIDER=docker und COVEY_EGRESS_ENFORCE=true läuft.",
+    "runnerOff": "Auf dem Runner „{{name}}“ wird nichts erzwungen: Seine Sandboxen erreichen jeden Host. In seiner Konfiguration egress_enforce einschalten.",
+    "runnerSilent": "Der Runner „{{name}}“ sagt nicht, ob er erzwingt: eine ältere Version. Auf die aktuelle aktualisieren.",
     "openTitle": "Ausgehender Verkehr dieser Organisation",
     "openDesc": "Offen lässt der Proxy für alle Agenten dieser Organisation jeden Host durch. Er protokolliert weiter jede Verbindung, prüft aber keine Allowlist mehr.",
     "openIsOpen": "Offen — Agenten erreichen jeden Host.",

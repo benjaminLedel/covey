@@ -220,7 +220,7 @@ The two tables are the reference and are kept in step with `internal/runner/prot
 
 | Message | Purpose |
 |---|---|
-| `registered` | The first message: identity, protocol version, own version and architecture, tags, images, features this build has beyond the base protocol, the sandbox limit — and the agents whose sandboxes this host is running right now (reconciled, see below) |
+| `registered` | The first message: identity, protocol version, own version and architecture, tags, images, features this build has beyond the base protocol, the sandbox limit, the agents whose sandboxes this host is running right now (reconciled, see below) — and how it enforces egress: `network`, `proxy` or `off` (#448). The allowlist lives on the control plane but is enforced where the sandbox runs, so "enforced" holds per host: the mode is recorded on the runner's row, and the egress status and `covey doctor` name a host that does not enforce, or a build too old to say |
 | `sandbox_started` / `sandbox_failed` | The result of a `start_sandbox`, with the services that came up and the image each actually started from (the `ready` proof still comes from the daemon itself) |
 | `sandbox_stopped` | The result of a `stop_sandbox` |
 | `sandbox_exited` | The sandbox ended on its own (crash, OOM) — the control plane learns of it as a fact instead of inferring it from the `ReadyTimeout` |
