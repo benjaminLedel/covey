@@ -1198,11 +1198,22 @@ const inUseMark = "in-use"
 
 // MarkInUse takes the synced mark back: a sandbox starts, and from now on the
 // copy counts as changed until a sync proves otherwise. The moment is kept.
-func MarkInUse(root string) {
+// Where the state the use starts from is not known; see MarkInUseOn.
+func MarkInUse(root string) { MarkInUseOn(root, "") }
+
+// MarkInUseOn is MarkInUse with the snapshot the use starts from: the copy is
+// that snapshot plus whatever the sandbox does from here. It is what lets the
+// next wake tell, without comparing two clocks, that a request for that very
+// snapshot asks for an older state than the copy (#275).
+func MarkInUseOn(root, base string) {
 	if root == "" {
 		return
 	}
-	_ = os.WriteFile(stateFile(root), []byte(inUseMark+" "+time.Now().UTC().Format(time.RFC3339Nano)), 0o600)
+	mark := inUseMark + " " + time.Now().UTC().Format(time.RFC3339Nano)
+	if base != "" {
+		mark += " " + base
+	}
+	_ = os.WriteFile(stateFile(root), []byte(mark), 0o600)
 }
 
 // SyncedHash reads the mark. Empty = the copy has been used since its last
@@ -1237,7 +1248,19 @@ func InUseSince(root string) time.Time {
 	return at
 }
 
-// readState parses the mark: "<hash>", "<hash> <time>" or "in-use <time>".
+// InUseOn is the snapshot the copy has been in use on top of since its last
+// sync. Empty when it is synced, never used, or the mark does not say (written
+// by MarkInUse, or before #275).
+func InUseOn(root string) string {
+	hash, _, inUse := readState(root)
+	if !inUse {
+		return ""
+	}
+	return hash
+}
+
+// readState parses the mark: "<hash>", "<hash> <time>", "in-use <time>" or
+// "in-use <time> <base>". In use, hash is the base the use started from.
 // The bare hash is what versions before #153 wrote; it still reads as synced,
 // only without a time.
 func readState(root string) (hash string, at time.Time, inUse bool) {
@@ -1251,12 +1274,18 @@ func readState(root string) (hash string, at time.Time, inUse bool) {
 	if err != nil {
 		return "", time.Time{}, false
 	}
-	first, rest, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
-	if rest != "" {
-		at, _ = time.Parse(time.RFC3339Nano, strings.TrimSpace(rest))
+	fields := strings.Fields(string(b))
+	if len(fields) == 0 {
+		return "", time.Time{}, false
 	}
-	if first == inUseMark {
-		return "", at, true
+	if len(fields) > 1 {
+		at, _ = time.Parse(time.RFC3339Nano, fields[1])
 	}
-	return first, at, false
+	if fields[0] == inUseMark {
+		if len(fields) > 2 {
+			hash = fields[2]
+		}
+		return hash, at, true
+	}
+	return fields[0], at, false
 }

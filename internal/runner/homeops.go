@@ -75,8 +75,8 @@ func (n *Node) homeOp(ctx context.Context, t Transport, id string, op HomeOp) {
 // mark here is the one that survives a control-plane restart.
 func (n *Node) touched(op HomeOp) {
 	home, _, _ := n.Docker.AgentHome(op.AgentID)
-	if homestore.SyncedHash(home) != "" {
-		homestore.MarkInUse(home)
+	if h := homestore.SyncedHash(home); h != "" {
+		homestore.MarkInUseOn(home, h)
 	}
 }
 
