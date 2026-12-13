@@ -139,17 +139,30 @@ class _SpaceScrollState extends State<SpaceScroll> {
 /// A section title inside a space: more room above than below, so it
 /// belongs to what follows.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.trailing});
+  const SectionTitle(this.text, {super.key, this.trailing, this.oneLine = false});
 
   final String text;
   final Widget? trailing;
+
+  /// Keep the title on one line, shrinking it a little where the room is
+  /// short, instead of breaking it inside a word (#485). For one-word titles;
+  /// a long name still wraps where this is off.
+  final bool oneLine;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),
     child: Row(
       children: [
-        Expanded(child: Text(text, style: context.type.titleLarge)),
+        Expanded(
+          child: oneLine
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(text, style: context.type.titleLarge, maxLines: 1, softWrap: false),
+                )
+              : Text(text, style: context.type.titleLarge),
+        ),
         ?trailing,
       ],
     ),

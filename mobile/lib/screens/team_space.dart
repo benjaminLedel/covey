@@ -300,18 +300,7 @@ class _TeamSpaceState extends State<TeamSpace> {
       if (q.isNotEmpty && visible.isEmpty && (convs?.isEmpty ?? true))
         SliverToBoxAdapter(child: EmptyNote(context.t('team.nichtsGefunden'))),
       if (convs != null && (convs.isNotEmpty || (q.isEmpty && open))) ...[
-        SliverToBoxAdapter(
-          child: SectionTitle(
-            context.t('conversation.title'),
-            trailing: open
-                ? TextButton.icon(
-                    onPressed: () => _startConversation(data.agents),
-                    icon: Icon(AppIcons.add.of(context), size: 20),
-                    label: Text(context.t('conversation.new')),
-                  )
-                : null,
-          ),
-        ),
+        SliverToBoxAdapter(child: ConversationsHeading(onNew: open ? () => _startConversation(data.agents) : null)),
         if (convs.isNotEmpty)
           SliverToBoxAdapter(
             child: InsetGroup(
@@ -582,6 +571,56 @@ class _UnreadRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The heading of the conversations, with the action that starts one (#485).
+///
+/// In a narrow list pane — an iPad in portrait gives it about 320 pt — the
+/// heading and the labelled action did not fit side by side, and the heading
+/// broke inside the word ("Conversati / ons"). Where both do not fit, the
+/// action shrinks to its icon, with the label as tooltip and for screen
+/// readers; the heading keeps the room it needs, in every locale.
+class ConversationsHeading extends StatelessWidget {
+  const ConversationsHeading({super.key, this.onNew});
+
+  /// Starts a conversation; null = the action is not offered.
+  final VoidCallback? onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = context.t('conversation.title');
+    final label = context.t('conversation.new');
+    final onNew = this.onNew;
+    if (onNew == null) return SectionTitle(title, oneLine: true);
+    return LayoutBuilder(
+      builder: (context, box) {
+        double width(String text, TextStyle? style) => (TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout()).width;
+        // SectionTitle's padding (16 + 16), the button's icon, gap and its
+        // own padding (20 + 8 + 2 × 12), and a little air between the two.
+        final needed =
+            32 +
+            width(title, context.type.titleLarge) +
+            width(label, Theme.of(context).textTheme.labelLarge) +
+            20 +
+            8 +
+            24 +
+            12;
+        final icon = Icon(AppIcons.add.of(context), size: 20);
+        return SectionTitle(
+          title,
+          oneLine: true,
+          trailing: needed <= box.maxWidth
+              ? TextButton.icon(onPressed: onNew, icon: icon, label: Text(label))
+              : IconButton(onPressed: onNew, icon: icon, tooltip: label),
+        );
+      },
     );
   }
 }
