@@ -9,6 +9,7 @@ import { CatalogTab } from "./targets/Catalog";
 import { TeamsAppPanel } from "./targets/TeamsApp";
 import { TeamsUserPanel } from "./targets/TeamsUser";
 import { GitHubAppOutcome } from "./targets/GitHubApp";
+import { secretValueProps } from "../noAutofill";
 
 const kindKey: Record<TargetPlugin["kind"], string> = {
   builtin: "targets.kindBuiltin",
@@ -466,6 +467,7 @@ function TargetDetail({
           {canEdit && (
             <div className="flex items-center gap-2 mt-3">
               <input
+                {...secretValueProps}
                 type="password"
                 placeholder={t("targets.tokenPlaceholder")}
                 className="mono"
@@ -642,7 +644,7 @@ function AddMCP({ onClose, onDone }: { onClose: () => void; onDone: () => void }
       </div>
       <label className="text-xs">
         {t("targets.mcpToken")}
-        <input type="password" className="mono" value={f.token} onChange={set("token")} />
+        <input {...secretValueProps} type="password" className="mono" value={f.token} onChange={set("token")} />
       </label>
       {msg && (
         <p className="text-xs mt-2" style={{ color: "var(--text-danger)" }}>

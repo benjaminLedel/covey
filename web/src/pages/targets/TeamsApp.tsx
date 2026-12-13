@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, put, type Agent, type Principal } from "../../api";
+import { secretValueProps } from "../../noAutofill";
 
 // An organisation's own Teams bot (#710, #715): entered here, sealed on the
 // server, effective at once. One bot serves every agent of the organisation.
@@ -73,8 +74,8 @@ export function TeamsAppPanel({ me }: { me: Principal }) {
       <span className="block mb-1">{label}</span>
       <input
         className="w-full"
+        {...(opts.secret ? secretValueProps : { autoComplete: "off" })}
         type={opts.secret ? "password" : "text"}
-        autoComplete="off"
         value={form[key]}
         placeholder={opts.hint}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
