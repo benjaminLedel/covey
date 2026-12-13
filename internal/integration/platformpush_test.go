@@ -94,6 +94,16 @@ func TestPushIsConfiguredOnThePlatformPage(t *testing.T) {
 		creds["client_email"] != "push@covey-test.iam.example.org" {
 		t.Fatalf("credentials: %v", creds)
 	}
+	// Uploading the account switches a mode nobody chose to direct (#451).
+	if answer["mode"] != "direct" || answer["mode_chosen"] != false || answer["problem"] != nil {
+		t.Fatalf("an uploaded account has to mean sending with it: %v", answer)
+	}
+	// And the installation cannot be named as its own relay (#489).
+	before := s.srv.Push.Env.PublicURL
+	s.srv.Push.Env.PublicURL = "https://covey.test.example"
+	admin.expect(http.MethodPatch, "/api/v1/platform/push",
+		map[string]any{"mode": "relay", "relay_url": "https://covey.test.example/"}, http.StatusBadRequest)
+	s.srv.Push.Env.PublicURL = before
 
 	// Sealed, and handed back by neither route.
 	var value *string

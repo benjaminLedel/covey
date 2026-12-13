@@ -1028,6 +1028,10 @@ export type Setting = {
  *  which project and account it names — neither is secret. */
 export type PlatformPush = {
   mode: "direct" | "relay" | "off";
+  /** Somebody chose the mode; false = it follows from what the installation has (#451). */
+  mode_chosen?: boolean;
+  /** Why push cannot work as configured (#489). */
+  problem?: "relay_self" | "direct_without_credentials" | "relay_accept_without_credentials";
   relay_url: string;
   relay_accept: boolean;
   credentials: {

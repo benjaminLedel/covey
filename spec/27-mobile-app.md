@@ -141,7 +141,7 @@ Apple delivers to an app only for whoever holds the app's APNs key, and Google t
 - **Relay.** The instance hands each notification to an instance that holds the account — by default the public one (`DefaultPushRelay`), otherwise `push.relay_url` / `COVEY_PUSH_RELAY`. The relay learns which installation has somebody waiting, and when; the content stays at home (below).
 - **Off.** Nothing is sent; the app fetches when it is opened and while it is open.
 
-The mode is an instance setting (`push.mode`). Unset, it follows what the instance has: an account means direct, `COVEY_PUSH_RELAY=off` means off, anything else relays.
+The mode is an instance setting (`push.mode`). Unset, it follows what the instance has: an account — from the environment or uploaded on the page — means direct (#451), `COVEY_PUSH_RELAY=off` means off, an instance whose relay is its own address sends directly, anything else relays. A relay address that is the instance's own is refused, and the platform page and `covey doctor` name what keeps push from working: a relay to itself, direct without an account, relaying for others without one (#489).
 
 Whatever is chosen: **the notification carries no content.** Not the question, not the task title, not the agent's name. A lock screen is a public surface, and an agent's question can quote a customer. It says that something waits and how much; the app fetches the rest behind the lock. It goes to the conversation's members, except the author of the line and whoever muted the conversation.
 

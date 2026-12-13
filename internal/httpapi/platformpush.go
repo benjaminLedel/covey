@@ -36,7 +36,14 @@ type pushCredentialsView struct {
 }
 
 type platformPushView struct {
-	Mode          string              `json:"mode"`
+	Mode string `json:"mode"`
+	// ModeChosen: somebody set the mode; false = it follows from what the
+	// installation has (an account means direct, #451).
+	ModeChosen bool `json:"mode_chosen"`
+	// Problem names why push cannot work as configured (#489): relay_self,
+	// direct_without_credentials, relay_accept_without_credentials. Empty =
+	// nothing in the way.
+	Problem       string              `json:"problem,omitempty"`
 	RelayURL      string              `json:"relay_url"`
 	RelayAccept   bool                `json:"relay_accept"`
 	Credentials   pushCredentialsView `json:"credentials"`
@@ -50,7 +57,8 @@ func (s *Server) platformPush(ctx context.Context) (platformPushView, error) {
 		return platformPushView{}, err
 	}
 	v := platformPushView{
-		Mode: cfg.Mode, RelayURL: cfg.RelayURL, RelayAccept: cfg.RelayAccept,
+		Mode: cfg.Mode, ModeChosen: cfg.ModeChosen, Problem: cfg.Problem(),
+		RelayURL: cfg.RelayURL, RelayAccept: cfg.RelayAccept,
 		LastTestAt: cfg.LastTestAt, LastTestError: cfg.LastTestError,
 	}
 	if cfg.Credentials != "" {
@@ -133,6 +141,12 @@ func (s *Server) handleSetPlatformPush(w http.ResponseWriter, r *http.Request) {
 			settingErr(w, err)
 			return
 		}
+	}
+	// The instance cannot be its own relay: it would hand every notification
+	// to itself, which refuses relayed ones without an account (#489).
+	if in.RelayURL != nil && settings.SameOrigin(*in.RelayURL, s.Push.Env.PublicURL) {
+		writeErr(w, http.StatusBadRequest, "the relay is this installation's own address — choose \"Directly\" with a service account instead, or another instance's address")
+		return
 	}
 	for key, v := range set {
 		if v == nil {
