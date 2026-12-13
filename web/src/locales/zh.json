@@ -1994,6 +1994,8 @@
     "monitoringDesc": "所有智能体的每一次出站判定。成片的“拦截”说明允许清单里缺了条目——或者有智能体想去它不该去的地方。",
     "enforced": "强制生效（docker）——代理以默认拒绝的方式执行各智能体的允许清单。",
     "notEnforced": "强制未生效——条目会保存下来，等服务器带着 COVEY_SANDBOX_PROVIDER=docker 和 COVEY_EGRESS_ENFORCE=true 运行时才起作用。",
+    "runnerOff": "运行器“{{name}}”上没有任何强制：它的沙箱可以访问任何主机。请在其配置中开启 egress_enforce。",
+    "runnerSilent": "运行器“{{name}}”没有说明是否强制：这是旧版本。请将其更新到当前版本。",
     "openTitle": "本组织的出站流量",
     "openDesc": "开放后，代理会为本组织的所有智能体放行任何主机。它仍会记录每个连接，但不再检查允许列表。",
     "openIsOpen": "已开放 — 智能体可访问任何主机。",

@@ -157,6 +157,83 @@ func TestAStepThatEndsWithoutItsReportStopsTheRun(t *testing.T) {
 	}
 }
 
+// A run that stops tells the workflow's owner (#657). The message went to a
+// Messenger nobody had wired and was lost; now it is the owner's notification,
+// and with nobody by the owner's name, the administrators'.
+func TestAStoppedRunReachesTheWorkflowsOwner(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	s.newSupportAgent("builder")
+	s.newSupportAgent("tester")
+	alex := s.mitglied(t, "alex@test.local", "Alex Berger", "member", "alex-passwort")
+	src := strings.Replace(handOverWorkflow, `'Test {{b.mr}} [mock:action covey/report {"result":"%s"}]'`, `'Test {{b.mr}}'`, 1)
+	if _, err := workflow.NewStore(s.pool).Save(ctx, s.orgID, "handover", src, nil); err != nil {
+		t.Fatal(err)
+	}
+	h := hostWorkflows(t, s, "handover")
+	eng, _, _ := h.Engine(s.orgID, "handover")
+	r, _ := eng.Start("#44", map[string]string{"title": "Import"})
+	waitFor(t, "the run to stop", 30*time.Second, func() bool {
+		cur, _ := eng.Run(r.ID)
+		return cur.State == workflow.StateFailed
+	})
+
+	// The notice is written right after the state turns; wait for it.
+	waitFor(t, "the owner's notice", 10*time.Second, func() bool {
+		var n int
+		_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM notifications WHERE kind='workflow_notice'`).Scan(&n)
+		return n > 0
+	})
+	var who []string
+	rows, err := s.pool.Query(ctx, `SELECT h.email, n.title, n.link FROM notifications n
+		JOIN humans h ON h.account_id = n.account_id AND h.org_id = n.org_id
+		WHERE n.kind = 'workflow_notice' AND n.org_id = $1`, s.orgID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var email, title, link string
+		if err := rows.Scan(&email, &title, &link); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(title, "#44 stopped") || link != "/workflows/handover" {
+			t.Errorf("the notice names the case and links the workflow: %q %q", title, link)
+		}
+		who = append(who, email)
+	}
+	rows.Close()
+	if len(who) != 1 || who[0] != "alex@test.local" {
+		t.Fatalf("the owner alex (%s) hears of it, and only they: %v", alex, who)
+	}
+}
+
+// An owner nobody in the organisation answers to does not swallow the notice:
+// the administrators hear of it instead (#657).
+func TestANoticeForNobodyGoesToTheAdministrators(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	s.newSupportAgent("builder")
+	s.newSupportAgent("tester")
+	src := strings.Replace(handOverWorkflow, `'Test {{b.mr}} [mock:action covey/report {"result":"%s"}]'`, `'Test {{b.mr}}'`, 1)
+	src = strings.Replace(src, "owner: alex", "owner: niemand", 1)
+	if _, err := workflow.NewStore(s.pool).Save(ctx, s.orgID, "handover", src, nil); err != nil {
+		t.Fatal(err)
+	}
+	eng, _, _ := hostWorkflows(t, s, "handover").Engine(s.orgID, "handover")
+	if _, err := eng.Start("#45", map[string]string{"title": "Import"}); err != nil {
+		t.Fatal(err)
+	}
+	var email string
+	waitFor(t, "the administrators' notice", 30*time.Second, func() bool {
+		return s.pool.QueryRow(ctx, `SELECT h.email FROM notifications n
+			JOIN humans h ON h.account_id = n.account_id AND h.org_id = n.org_id
+			WHERE n.kind = 'workflow_notice'`).Scan(&email) == nil
+	})
+	if email != "admin@test.local" {
+		t.Fatalf("the notice went to %s", email)
+	}
+}
+
 // Saving an observing workflow as steering takes up the runs it watched
 // (#578): the case standing at the build step becomes the builder's task.
 func TestSwitchingToSteerHandsOutWhatWasWatched(t *testing.T) {

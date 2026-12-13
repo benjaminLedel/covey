@@ -20,6 +20,7 @@ import '../mention.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../theme.dart';
+import '../enter_sends.dart';
 import '../ui.dart';
 import 'decision_cards.dart';
 
@@ -1143,25 +1144,9 @@ class _Composer extends StatelessWidget {
                   else
                     const SizedBox(width: 12),
                   Expanded(
-                    child: Focus(
-                      // On the desktop Enter sends and Shift+Enter breaks the
-                      // line, as in every chat there (#374). A word an input
-                      // method is still composing keeps its Enter.
-                      canRequestFocus: false,
-                      skipTraversal: true,
-                      onKeyEvent: MacChrome.active
-                          ? (_, event) {
-                              if (event is! KeyDownEvent ||
-                                  (event.logicalKey != LogicalKeyboardKey.enter &&
-                                      event.logicalKey != LogicalKeyboardKey.numpadEnter) ||
-                                  HardwareKeyboard.instance.isShiftPressed ||
-                                  controller.value.composing.isValid) {
-                                return KeyEventResult.ignored;
-                              }
-                              if (enabled && !sending) onSend();
-                              return KeyEventResult.handled;
-                            }
-                          : null,
+                    child: EnterSends(
+                      controller: controller,
+                      onSend: enabled && !sending ? onSend : null,
                       child: TextField(
                         controller: controller,
                         enabled: enabled,

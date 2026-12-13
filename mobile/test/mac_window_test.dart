@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/chrome.dart';
+import 'package:covey_mobile/host.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/thread.dart';
@@ -25,49 +26,68 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('on the Mac Enter sends and Shift+Enter breaks the line (#374)', (tester) async {
-    final sent = <String>[];
-    final api = CoveyApi(
-      Uri.parse('https://c.example'),
-      'k',
-      client: MockClient((req) async {
-        if (req.url.path.endsWith('/messages') && req.method == 'POST') {
-          sent.add((jsonDecode(req.body) as Map<String, Object?>)['text'] as String);
-          return _json({'message': {}, 'pending': true});
-        }
-        return _json({'entries': [], 'pending': false});
-      }),
-    );
-    final strings = await tester.runAsync(() => Strings.load(const Locale('de')));
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: coveyTheme(Brightness.light),
-        builder: (context, child) => StringsScope(strings: strings!, child: child!),
-        home: ThreadScreen(
-          api: api,
-          agentId: 'a1',
-          agentName: 'Bea',
-          me: Me(email: 'a@example.org', displayName: 'Ada', role: 'org_admin', teamSurface: true),
+  // A hardware keyboard sends with Enter on every system but Android, whose
+  // on-screen keyboards may send Enter as a key (#374, #490): the iPhone app
+  // on a Mac, an iPad with a keyboard, Windows and Linux as well as the Mac.
+  for (final (platform, sends) in const [
+    (TargetPlatform.macOS, true),
+    (TargetPlatform.iOS, true),
+    (TargetPlatform.windows, true),
+    (TargetPlatform.linux, true),
+    (TargetPlatform.android, false),
+  ]) {
+    testWidgets('Enter ${sends ? 'sends' : 'breaks the line'} on ${platform.name}, Shift+Enter breaks it (#490)', (
+      tester,
+    ) async {
+      Host.debugOverride = platform;
+      addTearDown(() => Host.debugOverride = null);
+      final sent = <String>[];
+      final api = CoveyApi(
+        Uri.parse('https://c.example'),
+        'k',
+        client: MockClient((req) async {
+          if (req.url.path.endsWith('/messages') && req.method == 'POST') {
+            sent.add((jsonDecode(req.body) as Map<String, Object?>)['text'] as String);
+            return _json({'message': {}, 'pending': true});
+          }
+          return _json({'entries': [], 'pending': false});
+        }),
+      );
+      final strings = await tester.runAsync(() => Strings.load(const Locale('de')));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: coveyTheme(Brightness.light),
+          builder: (context, child) => StringsScope(strings: strings!, child: child!),
+          home: ThreadScreen(
+            api: api,
+            agentId: 'a1',
+            agentName: 'Bea',
+            me: Me(email: 'a@example.org', displayName: 'Ada', role: 'org_admin', teamSurface: true),
+          ),
         ),
-      ),
-    );
-    await _settle(tester);
+      );
+      await _settle(tester);
 
-    await tester.tap(find.byType(TextField));
-    await tester.enterText(find.byType(TextField), 'erste Zeile');
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await _settle(tester);
-    expect(sent, isEmpty, reason: 'Shift+Enter is a line break');
+      await tester.tap(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'erste Zeile');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await _settle(tester);
+      expect(sent, isEmpty, reason: 'Shift+Enter is a line break');
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await _settle(tester);
-    expect(sent, hasLength(1), reason: 'Enter sends');
-    expect(sent.single, contains('erste Zeile'));
-  });
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await _settle(tester);
+      if (!sends) {
+        expect(sent, isEmpty, reason: 'Enter breaks the line on ${platform.name}');
+        return;
+      }
+      expect(sent, hasLength(1), reason: 'Enter sends');
+      expect(sent.single, contains('erste Zeile'));
+    });
+  }
 
   testWidgets('the Mac window is drawn at a zoom that ⌘− ⌘+ ⌘0 change (#375)', (tester) async {
     WindowZoom.scale.value = WindowZoom.standard;

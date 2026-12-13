@@ -345,6 +345,7 @@ type sevencodeOutcome struct {
 	errors    []string
 	in, out   int64
 	turns     int
+	tools     int // tool_start lines: a run that called nothing and said nothing did nothing (#299)
 	stoppedBy string
 	sawDone   bool
 	waitErr   error
@@ -407,8 +408,25 @@ func (s *SevenCode) Run(ctx context.Context, spec RunSpec, onEvent func(kind str
 			out.turns, out.stoppedBy)
 		return res, nil
 	}
+	// A run that called no tool, wrote no status line and returns nothing has
+	// not done the work, and "done" would be the one failure that looks like
+	// success: the heartbeat's watermark moves on, the task leaves the backlog
+	// and the record counts a good run (#299). Name what was missing; why the
+	// model stopped is the engine's business.
+	if out.tools == 0 && strings.TrimSpace(out.text.String()) == "" {
+		res.Error = fmt.Sprintf("sevencode ended after %d %s without a tool call, an answer or a status — nothing was done",
+			out.turns, plural(out.turns, "turn", "turns"))
+		return res, nil
+	}
 	applyStatus(&res, out.text.String())
 	return res, nil
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }
 
 // stream starts the CLI and reads its events. Every line reaches the recording as
@@ -483,10 +501,11 @@ func (s *SevenCode) stream(ctx context.Context, spec RunSpec,
 			// recording, where the line that carried it stands.
 			out.in += ev.Usage.InputTokens
 			out.out += ev.Usage.OutputTokens
-		// `tool_start` and its result need no case of their own: they are in the
-		// recording like every other line, and a tool call that was refused is
-		// not a run that failed — the model usually goes on and tries something
-		// else.
+		// A tool call is counted and nothing more: it is in the recording like
+		// every other line, and a call that was refused is not a run that
+		// failed — the model usually goes on and tries something else.
+		case "tool_start":
+			out.tools++
 		case "error":
 			if msg := strings.TrimSpace(ev.Message); msg != "" {
 				out.errors = append(out.errors, msg)

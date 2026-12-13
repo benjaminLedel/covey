@@ -99,6 +99,21 @@ type Docker struct {
 	proxyFresh bool
 }
 
+// EgressMode says how this host's sandboxes are kept to their allowlists, as
+// the handshake reports it (#448).
+func (p *Docker) EgressMode() string {
+	switch {
+	case p == nil:
+		return ""
+	case p.EgressIsolation == "network" && p.EgressProxyImage != "":
+		return EgressNetwork
+	case p.EgressProxyURL != "":
+		return EgressProxy
+	default:
+		return EgressOff
+	}
+}
+
 // egressProxyAlias is the proxy's DNS name on its internal network. It may stay
 // the same for every runner because the networks are separate — the name only
 // has to be unambiguous within one segment.

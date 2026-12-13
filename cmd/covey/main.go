@@ -1455,6 +1455,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Store:   workflow.NewStore(pool),
 		Backlog: backlogStore,
 		Agents:  registry,
+		Notices: notifyStore,
 		Log:     log,
 	}
 	// Gates and actions are the orchestrator's (#566): the heartbeat's gate,

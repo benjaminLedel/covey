@@ -12,6 +12,7 @@ package workflowhost
 
 import (
 	"context"
+	"covey/internal/notify"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -44,6 +45,11 @@ type Messenger interface {
 	Notify(ctx context.Context, orgID uuid.UUID, m workflow.Message) error
 }
 
+// Notices is the notification store's side the host needs (notify.Store).
+type Notices interface {
+	Emit(ctx context.Context, ev notify.Event) error
+}
+
 // Platform is what a workflow borrows from the orchestrator (#566): the
 // heartbeat's gate, and an action run as a colleague under its rules.
 type Platform interface {
@@ -60,7 +66,11 @@ type Host struct {
 	Agents    *agents.Registry
 	Platform  Platform  // nil: gates fire, actions refuse
 	Messenger Messenger // may be nil
-	Log       *slog.Logger
+	// Notices delivers a message where no Messenger does: as the person's
+	// notification mail (#657). nil, and with no Messenger, messages are
+	// refused as before.
+	Notices Notices
+	Log     *slog.Logger
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 
@@ -496,12 +506,56 @@ func (o *outside) Ask(q workflow.Question) error {
 }
 
 func (o *outside) Notify(m workflow.Message) error {
-	if o.h.Messenger == nil {
-		return fmt.Errorf("messages are %w", ErrNotConnected)
-	}
 	ctx, cancel := o.ctx()
 	defer cancel()
-	return o.h.Messenger.Notify(ctx, o.orgID, m)
+	if o.h.Messenger != nil {
+		return o.h.Messenger.Notify(ctx, o.orgID, m)
+	}
+	if o.h.Notices == nil {
+		return fmt.Errorf("messages are %w", ErrNotConnected)
+	}
+	// Until the chat carries workflows (#441), a message is the person's
+	// notification: a step over its limit, a run that stopped, a notify
+	// step. It names the workflow and links to it, where the run stands.
+	name, slug := o.h.workflowName(o.workflowID)
+	run := m.Run
+	err := o.h.Notices.Emit(ctx, notify.Event{
+		OrgID:     o.orgID,
+		Class:     notify.ClassDecision,
+		Kind:      notify.KindWorkflowNotice,
+		SubjectID: runSubject(run),
+		Title:     name + ": " + m.Text,
+		Link:      "/workflows/" + slug,
+		Person:    m.To,
+	})
+	if err != nil {
+		// The engine goes on either way; the log keeps why nobody heard.
+		o.h.log().Warn("workflow notice not written", "workflow", slug, "to", m.To, "err", err)
+	}
+	return err
+}
+
+// workflowName is the workflow's name and slug, for a notice about it.
+func (h *Host) workflowName(workflowID uuid.UUID) (name, slug string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if hw := h.engines[workflowID]; hw != nil {
+		name = hw.stored.Def.Name
+		slug = hw.stored.Slug
+	}
+	if name == "" {
+		name = slug
+	}
+	return name, slug
+}
+
+// runSubject is a run's id as the notification's subject, where it is one.
+func runSubject(run string) *uuid.UUID {
+	id, err := uuid.Parse(run)
+	if err != nil {
+		return nil
+	}
+	return &id
 }
 
 func stepTitle(h *Host, workflowID uuid.UUID, step string) string {

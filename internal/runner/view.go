@@ -34,6 +34,9 @@ type Live struct {
 	Sandboxes      int      `json:"sandboxes"`
 	// MaxSandboxes is what this host says it will carry at once, 0 = no limit.
 	MaxSandboxes int `json:"max_sandboxes,omitempty"`
+	// Egress is how the host enforces egress (Registered.Egress); empty from
+	// a build that does not say.
+	Egress string `json:"egress,omitempty"`
 	// Outdated: it speaks an older protocol than this control plane. Named
 	// rather than merely tolerated — version drift between separately delivered
 	// parts is a thing you want to see before it becomes a symptom.
@@ -68,6 +71,7 @@ func (p *Pool) LiveFor(orgID uuid.UUID) map[uuid.UUID]Live {
 			ReportedTags: reportedTags, ReportedImages: reportedImages,
 			Features:  c.features,
 			Sandboxes: running, MaxSandboxes: c.maxSandboxes, Outdated: c.protocol < Protocol,
+			Egress:       c.egress,
 			Unresponsive: !c.answering(),
 		}
 	}

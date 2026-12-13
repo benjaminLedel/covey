@@ -131,9 +131,12 @@ func (s *Server) handleRunnerWS(w http.ResponseWriter, r *http.Request, rn runne
 	// identity from the handshake against the token's: a runner that named a
 	// foreign ID would otherwise take another one's place in the pool.
 	transport := runner.NewWSTransport(conn)
-	if err := s.RunnerPool.AttachRemote(s.baseCtx(), transport, rn.ID, rn.OrgID, func(version, arch string, protocol int) {
+	if err := s.RunnerPool.AttachRemote(s.baseCtx(), transport, rn.ID, rn.OrgID, func(version, arch string, protocol int, egress string) {
 		if err := s.Runners.NoteCapabilities(context.WithoutCancel(r.Context()), rn.ID, version, arch, protocol); err != nil {
 			s.Log.Warn("runner capabilities not recorded", "runner", rn.ID, "err", err)
+		}
+		if err := s.Runners.NoteEgress(context.WithoutCancel(r.Context()), rn.ID, egress); err != nil {
+			s.Log.Warn("runner egress not recorded", "runner", rn.ID, "err", err)
 		}
 	}); err != nil {
 		s.Log.Warn("runner connection ended", "runner", rn.ID, "err", err)
