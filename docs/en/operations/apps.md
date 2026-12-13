@@ -25,7 +25,7 @@ In the web interface, the user menu has an entry **covey app**. It lists the fou
 
 | Platform | Where it comes from |
 |---|---|
-| iPhone and iPad | **Not in the App Store yet.** Every release uploads the build to App Store Connect, where TestFlight hands it to the project's internal testers; nothing is submitted for review. iOS 15 or later. |
+| iPhone and iPad | **Not in the App Store yet.** Every release uploads the build to App Store Connect, where TestFlight hands it to the project's internal testers; nothing is submitted for review. iOS 16 or later. |
 | Android | **Not on Google Play yet**, and the release publishes no Android build. Build it from `mobile/` with Flutter. |
 | Mac | `covey-app_<version>_macos.zip`, attached to the GitHub release. macOS 12 or later. It updates itself through Sparkle when the release carries an update feed. |
 | Windows | `covey-app_<version>_windows.zip`, attached to the GitHub release. Unpack it anywhere and start `covey_mobile.exe`; there is no installer. |

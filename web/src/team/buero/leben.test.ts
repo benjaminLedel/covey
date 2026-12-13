@@ -250,6 +250,15 @@ describe("leben", () => {
   });
 
   it("moves everybody on both floors, and wanders only onto free floor where there is a grid", () => {
+    /* A fixed sequence instead of Math.random (#813): with chance, one figure
+       now and then drew a long pause or its own seat for the whole run. */
+    let seed = 42; /* mulberry32 */
+    vi.spyOn(Math, "random").mockImplementation(() => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    });
     const l = erschaffeLeben(zweiStock, [felder, null], vierLeute(["frei", "frei", "frei", "frei"]), false);
     const start = new Map(l.figuren.map((f) => [f.id, { ...f.pos }]));
     const bewegt = new Set<string>();
