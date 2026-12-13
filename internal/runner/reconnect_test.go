@@ -443,3 +443,85 @@ func TestAStartOnTheHostThatHoldsTheSnapshotReadsNothing(t *testing.T) {
 		t.Fatal("a started sandbox takes the synced mark back")
 	}
 }
+
+// A copy secured at a start and worked in afterwards is that snapshot plus
+// the work — even though the control plane stamps the secured snapshot later
+// than the runner stamped the copy's use (#275). The next start, after a
+// restart that left no sync behind, used to compare the two clocks, find the
+// copy older than its own snapshot and materialise it over an hour of work:
+// deleted files came back, changed ones were rewritten.
+func TestACopySecuredAtAStartIsNotRevertedToItsOwnSnapshot(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake binary is a shell script")
+	}
+	dir := t.TempDir()
+	orgID, runnerID, agentID := uuid.New(), uuid.New(), uuid.New()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	blobs, err := homestore.NewDir(filepath.Join(dir, "blocks"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	newNode := func() *Node {
+		n := NewNode(runnerID, orgID, &Docker{
+			RunnerID: runnerID, Image: "covey-sandbox:test", DataDir: dir,
+			DockerBin: fakeDockerBin(t, dir, "nothing"),
+		}, quietLog())
+		n.Blobs = blobs
+		t.Cleanup(n.Close)
+		return n
+	}
+	node := newNode()
+
+	// The state the control plane holds, and a newer copy here.
+	home, _, _ := node.Docker.AgentHome(agentID)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(os.MkdirAll(filepath.Join(home, "repos", "old-checkout"), 0o755))
+	must(os.WriteFile(filepath.Join(home, "work.md"), []byte("v1"), 0o644))
+	old := syncedHome(t, ctx, blobs, orgID, home)
+	snapshotAt := time.Now()
+	time.Sleep(20 * time.Millisecond)
+	homestore.MarkInUse(home)
+	must(os.WriteFile(filepath.Join(home, "work.md"), []byte("v2"), 0o644))
+	must(os.WriteFile(filepath.Join(home, "repos", "old-checkout", "big.bin"), []byte("23 GB, nearly"), 0o644))
+
+	// First start: the copy is secured and the sandbox starts on it.
+	control, _ := startNodeOn(t, ctx, node)
+	start, _ := encode(TypeStartSandbox, "1", StartSandbox{AgentID: agentID, OrgID: orgID, Snapshot: old, SnapshotAt: snapshotAt})
+	must(control.Send(ctx, start))
+	res, err := decode[HomeSynced](warteAufTyp(t, control, TypeHomeSynced))
+	must(err)
+	secured := res.ManifestHash
+	warteAufTyp(t, control, TypeSandboxStarted)
+	// The control plane records it when the message arrives: later than the
+	// runner's in-use stamp, and a skewed clock can make it later still.
+	recordedAt := time.Now().Add(2 * time.Minute)
+
+	// An hour of work in the same sandbox: a housekeeping delete, an edit.
+	must(os.RemoveAll(filepath.Join(home, "repos", "old-checkout")))
+	must(os.WriteFile(filepath.Join(home, "work.md"), []byte("v3"), 0o644))
+
+	// A restart, no sync, and the next wake asks for the secured snapshot.
+	node.Close()
+	again := newNode()
+	control2, _ := startNodeOn(t, ctx, again)
+	start2, _ := encode(TypeStartSandbox, "2", StartSandbox{AgentID: agentID, OrgID: orgID, Snapshot: secured, SnapshotAt: recordedAt})
+	must(control2.Send(ctx, start2))
+	res2, err := decode[HomeSynced](warteAufTyp(t, control2, TypeHomeSynced))
+	if err != nil || res2.ManifestHash == secured {
+		t.Fatalf("the copy has to be secured again as a newer state: %+v (%v)", res2, err)
+	}
+	warteAufTyp(t, control2, TypeSandboxStarted)
+
+	if b, _ := os.ReadFile(filepath.Join(home, "work.md")); string(b) != "v3" {
+		t.Fatalf("the edit was reverted: work.md = %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(home, "repos", "old-checkout")); !os.IsNotExist(err) {
+		t.Fatalf("the deleted checkout came back (%v)", err)
+	}
+}
