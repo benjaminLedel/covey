@@ -138,7 +138,12 @@ type Release struct {
 	// whether a layer may run.
 	AuthHeader string `json:"auth_header,omitempty"`
 	AuthSecret string `json:"auth_secret,omitempty"`
-	AuthEnv    string `json:"auth_env,omitempty"`
+	// AuthSecretFallback is a second secret name, read when the agent holds
+	// nothing under AuthSecret — the name an older entry used, so that an
+	// installation which set only that one keeps working when the entry moves
+	// to another (#664). A covey that predates the field ignores it.
+	AuthSecretFallback string `json:"auth_secret_fallback,omitempty"`
+	AuthEnv            string `json:"auth_env,omitempty"`
 	// Follow, when set, makes Version and Integrity the floor rather than the
 	// answer: the release installed is the one the publisher's endpoint announces
 	// at the start, verified against the digest it announces (follow.go, #662).
@@ -186,6 +191,14 @@ func (r Release) Valid() error {
 		if secretName != "" && !isSecretName(secretName) {
 			return fmt.Errorf("%s %s has %s %q, which is not the name of a secret", r.engine, r.Version, "auth_secret", secretName)
 		}
+		if fb := strings.TrimSpace(r.AuthSecretFallback); fb != "" {
+			if secretName == "" {
+				return fmt.Errorf("%s %s names %s without %s — a fallback needs a first choice", r.engine, r.Version, "auth_secret_fallback", "auth_secret")
+			}
+			if !isSecretName(fb) {
+				return fmt.Errorf("%s %s has %s %q, which is not the name of a secret", r.engine, r.Version, "auth_secret_fallback", fb)
+			}
+		}
 		if env != "" && !isDownloadTokenEnv(env) {
 			return fmt.Errorf("%s %s has %s %q; only a variable named COVEY_<NAME>_DOWNLOAD_TOKEN may be read for a download", r.engine, r.Version, "auth_env", env)
 		}
@@ -197,7 +210,8 @@ func (r Release) Valid() error {
 		// header declared on it would be read by nothing — an inert flag is worse
 		// than a missing one, because it says the installation is protected when it
 		// is not. A private registry is the `registry` field's decision.
-		if strings.TrimSpace(r.AuthHeader) != "" || strings.TrimSpace(r.AuthEnv) != "" || strings.TrimSpace(r.AuthSecret) != "" {
+		if strings.TrimSpace(r.AuthHeader) != "" || strings.TrimSpace(r.AuthEnv) != "" || strings.TrimSpace(r.AuthSecret) != "" ||
+			strings.TrimSpace(r.AuthSecretFallback) != "" {
 			return fmt.Errorf("%s %s is installed by the package manager, so %s would be read by nothing", r.engine, r.Version, "auth_header")
 		}
 	default:
@@ -281,6 +295,20 @@ func isSecretName(s string) bool {
 // or empty when the entry does not name one (an artefact that needs a host
 // variable instead, or none at all).
 func (r Release) SecretName() string { return strings.TrimSpace(r.AuthSecret) }
+
+// SecretNames are the secrets that may open this artefact, in the order they
+// are tried: SecretName, then the fallback (#664). Empty when none is named.
+func (r Release) SecretNames() []string {
+	first := r.SecretName()
+	if first == "" {
+		return nil
+	}
+	names := []string{first}
+	if fb := strings.TrimSpace(r.AuthSecretFallback); fb != "" && fb != first {
+		names = append(names, fb)
+	}
+	return names
+}
 
 // Authenticated says whether this artefact sits behind a login at all.
 func (r Release) Authenticated() bool {

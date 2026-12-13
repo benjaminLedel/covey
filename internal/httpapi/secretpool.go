@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"covey/internal/secrets"
 )
@@ -19,7 +20,9 @@ func (s *Server) handleAddSecretValue(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Value string `json:"value"`
 	}
-	if err := readJSON(r, &in); err != nil || key == "" || in.Value == "" {
+	if err := readJSON(r, &in); err != nil || key == "" || strings.TrimSpace(in.Value) == "" {
+		// Only whitespace is no value: trimmed at use, it is empty, and an
+		// agent-scoped one would shadow the organisation's secret (#442).
 		writeErr(w, http.StatusBadRequest, "value missing")
 		return
 	}

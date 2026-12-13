@@ -455,6 +455,11 @@ type StartSandbox struct {
 	// an older control plane. The digest is checked either way, so this value
 	// opens a door and decides nothing.
 	EngineAuth string `json:"engine_auth,omitempty"`
+	// EngineAuthMissing says, when EngineAuth is empty although the entry
+	// names a secret, why the control plane found none: not set, not assigned
+	// to this agent, empty. The refusal of the download then says that instead
+	// of a fixed "not set" (#443). An older runner ignores it.
+	EngineAuthMissing string `json:"engine_auth_missing,omitempty"`
 	// EngineWatch is how the host reports the engine install while it runs.
 	//
 	// It is not part of the wire — `json:"-"`, and no control plane can set it.

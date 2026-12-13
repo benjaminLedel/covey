@@ -23,6 +23,7 @@ import (
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/runner"
+	"covey/internal/runtimes"
 	"covey/internal/sandbox"
 	"covey/internal/secrets"
 )
@@ -973,11 +974,27 @@ func (s *Server) handleSetRuntime(w http.ResponseWriter, r *http.Request) {
 			// runner host cannot see the store, and the doctor deliberately does
 			// not read it. Asked once, at the moment the engine is assigned, and
 			// answered by naming the key — naming it is what setting it takes.
-			if _, err := s.Secrets.Resolve(r.Context(), a.OrgID, a.ID, origin.AuthSecret); errors.Is(err, secrets.ErrNotFound) {
+			_, err := s.Secrets.Resolve(r.Context(), a.OrgID, a.ID, origin.AuthSecret)
+			if errors.Is(err, secrets.ErrNotFound) && origin.AuthSecretFallback != "" {
+				// The name an older entry used still opens it (#664).
+				_, err = s.Secrets.Resolve(r.Context(), a.OrgID, a.ID, origin.AuthSecretFallback)
+			}
+			if errors.Is(err, secrets.ErrNotFound) {
 				out["warning"] = "the engine " + in.Runtime + " runs on a release whose artefact sits behind a login, which the secret " +
 					origin.AuthSecret + " opens — and this agent has no such secret. Set it, or the runner cannot download the engine and the first task fails before the sandbox starts."
 			}
 		}
+	}
+	// An engine without resume carries an agent that finishes in one run, and
+	// not one that waits for an answer: a parked task fails when the answer
+	// comes back. Every agent can park, so this is said, not refused — refusing
+	// would make the engine unusable (#450).
+	if _, known := daemon.Describe(in.Runtime); known && !runtimes.CanCarryBlocking(in.Runtime) {
+		msg := "the engine " + in.Runtime + " cannot resume a session: a task of this agent that waits for an answer fails when the answer comes back, instead of going on. Fine for work that finishes in one run."
+		if prev, _ := out["warning"].(string); prev != "" {
+			msg = prev + " " + msg
+		}
+		out["warning"] = msg
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -1974,7 +1991,9 @@ func (s *Server) handlePutSecret(w http.ResponseWriter, r *http.Request) {
 		Value     string `json:"value"`
 		Sensitive bool   `json:"sensitive"`
 	}
-	if err := readJSON(r, &in); err != nil || key == "" || in.Value == "" {
+	if err := readJSON(r, &in); err != nil || key == "" || strings.TrimSpace(in.Value) == "" {
+		// Only whitespace is no value: trimmed at use, it is empty, and an
+		// agent-scoped one would shadow the organisation's secret (#442).
 		writeErr(w, http.StatusBadRequest, "value missing")
 		return
 	}
@@ -2173,7 +2192,9 @@ func (s *Server) handlePutAgentSecret(w http.ResponseWriter, r *http.Request) {
 		Value     string `json:"value"`
 		Sensitive bool   `json:"sensitive"`
 	}
-	if err := readJSON(r, &in); err != nil || key == "" || in.Value == "" {
+	if err := readJSON(r, &in); err != nil || key == "" || strings.TrimSpace(in.Value) == "" {
+		// Only whitespace is no value: trimmed at use, it is empty, and an
+		// agent-scoped one would shadow the organisation's secret (#442).
 		writeErr(w, http.StatusBadRequest, "value missing")
 		return
 	}

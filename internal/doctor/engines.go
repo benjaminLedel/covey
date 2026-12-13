@@ -63,6 +63,8 @@ type EngineOrigin struct {
 	// about it is therefore what the entry asks for, never whether it stands — a
 	// check that cannot be answered from here would be furniture.
 	AuthSecret string
+	// AuthSecretFallback is the second name the entry accepts (#664).
+	AuthSecretFallback string
 }
 
 // Settled reports whether the CLI's origin is known rather than assumed: the
@@ -155,6 +157,9 @@ func EngineOrigins(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, l
 				// resolved per agent at the start (#289) — nothing this loop can
 				// or should check for it.
 				o.AuthSecret = r.SecretName()
+				if names := r.SecretNames(); len(names) > 1 {
+					o.AuthSecretFallback = names[1]
+				}
 			}
 		}
 		out[engine] = o

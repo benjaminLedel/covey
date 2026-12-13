@@ -103,7 +103,11 @@ func fetchArtifact(ctx context.Context, httpc *http.Client, r Release, limit int
 			// what a permanent warning would not.
 			var places []string
 			if r.AuthSecret != "" {
-				places = append(places, "the secret it names ("+r.SecretName()+") is not set for this agent")
+				why := strings.TrimSpace(auth.Missing)
+				if why == "" {
+					why = "is not set for this agent"
+				}
+				places = append(places, "the secret it names ("+r.SecretName()+") "+why)
 			}
 			if r.AuthEnv != "" {
 				places = append(places, "the variable holding it ("+r.AuthEnv+") is not set on this host")
