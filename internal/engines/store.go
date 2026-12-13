@@ -146,6 +146,10 @@ func (s *Store) Lookup(engine, version string) (Layer, bool) {
 // nothing, and one behind a login says so rather than asking anonymously.
 type Auth struct {
 	Secret string
+	// Missing is why Secret is empty although the entry names one, as the
+	// control plane found it ("is not assigned to this agent", …). Empty =
+	// not known, and the refusal says "is not set for this agent" (#443).
+	Missing string
 }
 
 // Ensure installs the release if it is not standing there already, and returns

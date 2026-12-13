@@ -9,9 +9,10 @@
 //
 // Concretely: Capabilities.Resume is false. That is not a claim that Codex
 // cannot resume; it is the honest state of our knowledge, and it has a real
-// consequence — the assignment refuses to put an agent that blocks on this
-// engine (spec/18). Whoever verifies resume against the binary flips the flag
-// and the restriction disappears.
+// consequence — a task that parks on a question cannot go on here. Every agent
+// can park one, so the assignment warns rather than refuses (spec/18, #450),
+// and a resume that arrives anyway fails plainly below. Whoever verifies
+// resume against the binary flips the flag and the warning disappears.
 package daemon
 
 import (
@@ -124,10 +125,10 @@ func (c *Codex) Run(ctx context.Context, spec RunSpec, onEvent func(kind string,
 	res := RunResult{Status: "failed", Model: spec.Model}
 
 	if spec.ResumeSessionID != "" {
-		// The control plane should not get here — the assignment refuses a
-		// blocking agent on an engine without Resume. If it does anyway, say so
-		// plainly rather than starting a fresh run that silently loses the
-		// conversation it was supposed to continue.
+		// The assignment warned that this engine cannot resume (#450). A task
+		// that parked anyway ends here: say so plainly rather than starting a
+		// fresh run that silently loses the conversation it was supposed to
+		// continue.
 		res.Error = "codex: continuing a session is not verified for this engine — " +
 			"the task cannot be resumed here (see spec/19)"
 		return res, nil

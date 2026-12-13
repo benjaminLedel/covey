@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -131,25 +132,48 @@ func (s *Store) Get(ctx context.Context, orgID uuid.UUID, key string) (string, e
 // (internal/runtimes, spec/18); this path serves target systems, where a key
 // carries exactly one value.
 func (s *Store) Resolve(ctx context.Context, orgID, agentID uuid.UUID, key string) (string, error) {
-	var (
-		nonce, ct []byte
-		rowAgent  *uuid.UUID
-		slot      int
-	)
-	err := s.pool.QueryRow(ctx, `SELECT nonce, ciphertext, agent_id, slot FROM secrets s
+	rows, err := s.pool.Query(ctx, `SELECT nonce, ciphertext, agent_id, slot FROM secrets s
 		WHERE s.org_id=$1 AND s.key=$2 AND (
 			s.agent_id=$3
 			OR (s.agent_id IS NULL AND EXISTS (SELECT 1 FROM secret_assignments a
 				WHERE a.org_id=$1 AND a.key=$2 AND a.agent_id=$3)))
-		ORDER BY s.agent_id NULLS LAST, s.slot LIMIT 1`,
-		orgID, key, agentID).Scan(&nonce, &ct, &rowAgent, &slot)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", secrets.ErrNotFound
-	}
+		ORDER BY s.agent_id NULLS LAST, s.slot`,
+		orgID, key, agentID)
 	if err != nil {
 		return "", err
 	}
-	return s.open(key, aad(orgID, rowAgent, key, slot), nonce, ct)
+	type row struct {
+		nonce, ct []byte
+		agent     *uuid.UUID
+		slot      int
+	}
+	var found []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.nonce, &r.ct, &r.agent, &r.slot); err != nil {
+			rows.Close()
+			return "", err
+		}
+		found = append(found, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	// The agent's own value wins — unless it holds nothing. A value that is
+	// only whitespace (stored before such values were refused) is empty once
+	// trimmed at use, and it must not shadow a good organisation secret
+	// silently (#442): the next candidate applies.
+	for _, r := range found {
+		v, err := s.open(key, aad(orgID, r.agent, key, r.slot), r.nonce, r.ct)
+		if err != nil {
+			return "", err
+		}
+		if strings.TrimSpace(v) != "" {
+			return v, nil
+		}
+	}
+	return "", secrets.ErrNotFound
 }
 
 func (s *Store) Delete(ctx context.Context, orgID uuid.UUID, key string) error {

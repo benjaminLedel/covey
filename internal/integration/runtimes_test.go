@@ -732,4 +732,18 @@ func TestTheSeatFollowsTheEngine(t *testing.T) {
 	if got := seatOf(); got != second.ID {
 		t.Fatalf("a seat of the right engine must not be taken away: %s, expected %s", got, second.ID)
 	}
+
+	// An engine without resume is said at assignment, not refused (#450):
+	// every agent can park a task, and refusing would make the engine
+	// unusable.
+	got := c.expect(http.MethodPatch, "/api/v1/agents/"+agent.ID.String()+"/runtime",
+		map[string]string{"runtime": "codex"}, http.StatusOK)
+	if w, _ := got["warning"].(string); !strings.Contains(w, "cannot resume") {
+		t.Fatalf("putting an agent on codex has to warn that it cannot resume, got %v", got)
+	}
+	got = c.expect(http.MethodPatch, "/api/v1/agents/"+agent.ID.String()+"/runtime",
+		map[string]string{"runtime": "claude-code"}, http.StatusOK)
+	if w, _ := got["warning"].(string); strings.Contains(w, "cannot resume") {
+		t.Fatalf("an engine that resumes gets no such warning, got %q", w)
+	}
 }

@@ -1603,16 +1603,18 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 		}
 	}
 
+	engineAuth, engineAuthMissing := o.engineDownloadSecret(ctx, agent)
 	sandbox, err := o.Provider.Start(ctx, SandboxSpec{
-		AgentID:     agent.ID,
-		OrgID:       agent.OrgID,
-		Image:       agent.SandboxImage,
-		Engine:      agent.Runtime,
-		EngineAuth:  o.engineDownloadSecret(ctx, agent),
-		RunnerTags:  agent.RunnerTags,
-		EgressToken: egressToken,
-		Env:         env,
-		Services:    agent.Services,
+		AgentID:           agent.ID,
+		OrgID:             agent.OrgID,
+		Image:             agent.SandboxImage,
+		Engine:            agent.Runtime,
+		EngineAuth:        engineAuth,
+		EngineAuthMissing: engineAuthMissing,
+		RunnerTags:        agent.RunnerTags,
+		EgressToken:       egressToken,
+		Env:               env,
+		Services:          agent.Services,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -3746,24 +3748,34 @@ func (o *Orchestrator) systemCredentialKey(ctx context.Context, agent agents.Age
 // secret_request makes below, and it is ACCESS.md's and the agent's assignment's
 // to make — here the secret opens the download of bytes the catalogue already
 // pinned by digest, so a value in the wrong hands buys a 401 and nothing else.
-func (o *Orchestrator) engineDownloadSecret(ctx context.Context, agent agents.Agent) string {
+func (o *Orchestrator) engineDownloadSecret(ctx context.Context, agent agents.Agent) (value, missing string) {
 	if o.Engines == nil || agent.Runtime == "" {
-		return ""
+		return "", ""
 	}
 	r, ok := o.Engines.For(ctx, agent.Runtime, "")
 	if !ok || r.SecretName() == "" {
-		return ""
+		return "", ""
 	}
 	value, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, r.SecretName())
+	// The first name is the one the entry wants; a fallback is the name an
+	// older entry used (#664), read only when the first holds nothing.
+	for _, fb := range r.SecretNames()[1:] {
+		if err == nil && strings.TrimSpace(value) != "" {
+			break
+		}
+		if v, ferr := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, fb); ferr == nil && strings.TrimSpace(v) != "" {
+			value, err = v, nil
+		}
+	}
 	if err != nil || strings.TrimSpace(value) == "" {
 		// A named secret that does not arrive is exactly as rare as it is
 		// unexplainable from the outside — the field case behind issue #293
 		// refused for two hours while the secret stood in the store, assigned,
-		// and nothing said why. The download refuses too, but its sentence
-		// names the places it looked, never what this side found; one entry
-		// here says store or seal or empty, and the search ends at the first
-		// reading. An unassigned secret lands here too: naming it is what the
-		// assignment screen cannot see from its own side.
+		// and nothing said why. One entry here says what this side found, and
+		// the same words go to the download's refusal (#443), so the search
+		// ends at the first reading. An unassigned secret lands here too:
+		// naming it is what the assignment screen cannot see from its own side.
+		missing = o.whyNoSecret(ctx, agent, r.SecretName(), err)
 		if o.Obs != nil {
 			why := "empty"
 			if err != nil {
@@ -3771,12 +3783,35 @@ func (o *Orchestrator) engineDownloadSecret(ctx context.Context, agent agents.Ag
 			}
 			_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindLifecycle, map[string]any{
 				"status": "engine_auth_unavailable", "engine": agent.Runtime,
-				"secret": r.SecretName(), "reason": why,
+				"secret": r.SecretName(), "reason": why, "missing": missing,
 			})
 		}
-		return ""
+		return "", missing
 	}
-	return strings.TrimSpace(value)
+	return strings.TrimSpace(value), ""
+}
+
+// whyNoSecret says, in the words a refusal ends with, why an agent's secret
+// did not resolve: a read failure, nothing of that name in the organisation, a
+// value that holds nothing, or one that exists but is not assigned to it.
+func (o *Orchestrator) whyNoSecret(ctx context.Context, agent agents.Agent, key string, resolveErr error) string {
+	if resolveErr != nil && !errors.Is(resolveErr, secrets.ErrNotFound) {
+		return "could not be read (" + resolveErr.Error() + ")"
+	}
+	org, err := o.Secrets.Get(ctx, agent.OrgID, key)
+	switch {
+	case errors.Is(err, secrets.ErrNotFound):
+		return "is not set in this organisation, nor for this agent"
+	case err != nil:
+		return "could not be read (" + err.Error() + ")"
+	case strings.TrimSpace(org) == "":
+		return "is set but empty"
+	case resolveErr == nil:
+		// Resolved, and empty: the agent's own value holds nothing.
+		return "is set for this agent but empty"
+	default:
+		return "exists in the organisation but is not assigned to this agent"
+	}
 }
 
 // brokerTarget passes the definition of a manifest plugin into the sandbox —

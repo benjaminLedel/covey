@@ -49,6 +49,9 @@ type SandboxSpec struct {
 	// a credential the organisation already holds should not have to be
 	// replicated onto every host that could carry this agent.
 	EngineAuth string
+	// EngineAuthMissing is why EngineAuth is empty when the entry names a
+	// secret (#443), for the refusal to say.
+	EngineAuthMissing string
 	// EgressToken is the per-sandbox token the sandbox uses to identify itself
 	// as this agent to the egress proxy (Proxy-Authorization). Empty = no
 	// egress enforcement for this sandbox.

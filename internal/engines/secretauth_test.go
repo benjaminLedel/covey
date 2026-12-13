@@ -79,6 +79,17 @@ func TestSecretOfTheOrganisationOpensTheArtefact(t *testing.T) {
 	if strings.Contains(strings.ToLower(err.Error()), "sc-organ") {
 		t.Errorf("a refusal that quotes the token turns a log line into a credential: %v", err)
 	}
+	if !strings.Contains(err.Error(), "is not set for this agent") {
+		t.Errorf("without a reason from the control plane the refusal keeps its words: %v", err)
+	}
+
+	// With the reason the control plane found, the refusal says that instead
+	// of a fixed "not set" (#443).
+	store4 := &Store{Dir: filepath.Join(t.TempDir(), "engines")}
+	_, err = store4.Ensure(t.Context(), base(), Auth{Missing: "exists in the organisation but is not assigned to this agent"})
+	if err == nil || !strings.Contains(err.Error(), "(sevencode_api_token) exists in the organisation but is not assigned to this agent") {
+		t.Errorf("the refusal has to carry the reason, got: %v", err)
+	}
 }
 
 // What a secret field holds is the token the vendor handed out — `sc_…`, `glpat…`
