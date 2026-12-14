@@ -8,7 +8,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:5f586b9bbfaec51c4f79c454165b33920e00be463f91a4cd71226063d9bf298a",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:2a0c6f415380d90f89488d2d7f549c5219c2401a3af71dcac5364ae244230de7",
           "tag": "base-latest",
           "platforms": [
             "linux/amd64",
@@ -263,11 +263,11 @@
     {
       "name": "dev",
       "label": "dev",
-      "description": "Everything from base plus PHP, JDK, fvm, uv and the node-gyp toolchain \u2014 the union, for an agent whose field is not settled.",
+      "description": "Everything from base plus PHP, JDK, Go, fvm, uv and the node-gyp toolchain \u2014 the union, for an agent whose field is not settled.",
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:0d4f8bedde4888f84de4392f32c16f66be365467cacb80b91e83b36d8cd7b63d",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:2cc6006c40b935e11ec0f6d2bc589c0dc18ead19488e26297aec61472fa0890d",
           "tag": "dev-latest",
           "platforms": [
             "linux/amd64",
@@ -526,7 +526,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:4066c2a98209ce6a7f2f9b667a3549053dbc071a001d932035510a4511d263d7",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:8219dcbd841d5609839c34f6a899040979ceef7396dabad1ca425b45c2159e13",
           "tag": "dev-flutter-latest",
           "platforms": [
             "linux/amd64",
@@ -713,7 +713,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:097042b3326afce3398ef138fcaa3ad9800ba1ccef232c57abee208a673969a4",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:83f0983944ac0093bd25962f323c8b6074cd86e3bf72a8b08d11fe99e5f145f9",
           "tag": "dev-php-latest",
           "platforms": [
             "linux/amd64",
@@ -900,7 +900,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:6cf38becd20d8601b2de1152343f407d70ce79e14e6eb8a93118daf1ae8f24fa",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:ff115beea3414c700466dc1ab2fb09e14dde437dc1c7a93d833a14eecb02409b",
           "tag": "dev-php84-latest",
           "platforms": [
             "linux/amd64",
@@ -955,13 +955,29 @@
       ]
     },
     {
+      "name": "dev-go",
+      "label": "dev \u00b7 Go",
+      "description": "Base plus the Go toolchain in the image and a C toolchain for cgo \u2014 for agents that build Go backends.",
+      "images": [
+        {
+          "covey_version": "main",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:d7a2fed9bbf8752848cebb104850ae46c604ad82a5dff04bd66ae8176cd5f759",
+          "tag": "dev-go-latest",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
+        }
+      ]
+    },
+    {
       "name": "dev-web",
       "label": "dev \u00b7 Web",
       "description": "Base plus the native build toolchain for npm packages \u2014 for Node and TypeScript projects.",
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:e30a19bb54f742ccc704e1577857ce4de683ae3aeb0ab82d309de72d8e068b46",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:708a2b208e0dc1bc43a0cef48bafcacd65602a491cb50d6bb2bf4c23e50ae164",
           "tag": "dev-web-latest",
           "platforms": [
             "linux/amd64",
@@ -1148,7 +1164,7 @@
       "images": [
         {
           "covey_version": "main",
-          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:0ffe53048437701306cc3c7bd3ab6fe7e2776d95bfcf1d39b6bbecb4bd1ef39a",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:06ecc8cfbaa9c4095ede8bf18eafdcc1d843b1f673d2d97eaa1a977b2d39155d",
           "tag": "dev-full-latest",
           "platforms": [
             "linux/amd64",
@@ -1329,5 +1345,5 @@
       ]
     }
   ],
-  "generated_at": "2026-12-14T12:07:37Z"
+  "generated_at": "2026-12-14T19:57:53Z"
 }
