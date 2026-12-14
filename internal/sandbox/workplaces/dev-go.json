@@ -1,0 +1,18 @@
+{
+  "profile": "dev-go",
+  "summary": "The base workplace plus the Go toolchain: go and gofmt in the image, a C toolchain for cgo and the race detector, module and build caches in your home.",
+  "tools": [
+    { "name": "go", "version": "1.27", "note": "with gofmt and go vet; GOPATH=~/go, GOCACHE=~/.cache/go-build. A newer version pinned in go.mod (toolchain line) is fetched by go itself" },
+    { "name": "build-essential", "note": "gcc for cgo and `go test -race`" },
+    { "name": "node", "version": "26", "note": "npm global installs land in ~/.npm-global" },
+    { "name": "chromium", "note": "used by the browser plugin, headless" }
+  ],
+  "sdk_dirs": {},
+  "notes": [
+    "Go is in the image. Do not download another toolchain into your home — if a project pins a newer Go in go.mod, `go` fetches exactly that one by itself.",
+    "The module cache (~/go/pkg/mod) and the build cache (~/.cache/go-build) live in your home and survive every run. Do not clear them and do not copy them anywhere.",
+    "Tools you install with `go install` land in ~/go/bin, which is on your PATH.",
+    "No PHP, no JDK and no Flutter here. This workplace is for Go work; if your ticket needs another toolchain, that is worth saying out loud rather than fetching it into your home.",
+    "You are not root and apt is not available to you. If a tool is missing, say so instead of building a way around it — that is a request, not a defeat."
+  ]
+}

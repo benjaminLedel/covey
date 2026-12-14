@@ -34,7 +34,7 @@ RUN FLUTTER_VERSION="$FLUTTER_VERSION" FVM_VERSION="$FVM_VERSION" \
 # `dev` already installed fvm and put ~/fvm/default on the PATH; what is new
 # here is the SDK from the image, which goes behind it: a project that pins its
 # own version through `fvm use` has made an explicit decision and keeps winning.
-ENV PATH=/home/agent/fvm/default/bin:/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/home/agent/.npm-global/bin:/home/agent/.local/bin:${PATH}
+ENV PATH=/home/agent/fvm/default/bin:/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/home/agent/.npm-global/bin:/home/agent/.local/bin:/home/agent/go/bin:/usr/local/go/bin:${PATH}
 ENV FLUTTER_ROOT=/opt/flutter \
     FLUTTER_SUPPRESS_ANALYTICS=true \
     DART_SUPPRESS_ANALYTICS=true

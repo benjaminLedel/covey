@@ -1,6 +1,6 @@
 {
   "profile": "dev-full",
-  "summary": "Everything the developer workplaces carry, in one image: PHP, Java, Flutter, the Python and Flutter version managers, a database and the native build toolchain. The all-rounder — nothing here has to be fetched first.",
+  "summary": "Everything the developer workplaces carry, in one image: PHP, Java, Go, Flutter, the Python and Flutter version managers, a database and the native build toolchain. The all-rounder — nothing here has to be fetched first.",
   "tools": [
     { "name": "flutter", "version": "3.47.2", "note": "in /opt/flutter and on your PATH, warmed up for web builds. This is the baseline — you do not download it. The version is the one the image was built with, so `flutter --version` is the authority, not this line." },
     { "name": "dart", "note": "the SDK's own, /opt/flutter/bin/cache/dart-sdk/bin" },
@@ -8,6 +8,7 @@
     { "name": "php", "version": "8.2", "note": "with xml, mbstring, curl, zip, gd, ldap, sqlite3, mysql, pgsql, bcmath, intl, and pcov as the coverage driver" },
     { "name": "composer", "note": "for PHP projects" },
     { "name": "openjdk", "version": "21", "note": "JAVA_HOME=/opt/java; gradlew downloads its own Gradle" },
+    { "name": "go", "version": "1.27", "note": "with gofmt; GOPATH=~/go, GOCACHE=~/.cache/go-build. A newer version pinned in go.mod (toolchain line) is fetched by go itself" },
     { "name": "node", "version": "26", "note": "npm global installs land in ~/.npm-global" },
     { "name": "build-essential, python3", "note": "so npm packages with a native part (sharp, bcrypt, node-sass) build instead of failing halfway" },
     { "name": "uv", "note": "Python interpreters, version from .python-version; they land in ~/.local/share/uv" },

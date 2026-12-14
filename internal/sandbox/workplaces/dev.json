@@ -1,6 +1,6 @@
 {
   "profile": "dev",
-  "summary": "The base workplace plus the tool-chains a developer agent builds with: PHP, Java, native npm builds, and version managers for Flutter/Dart and Python.",
+  "summary": "The base workplace plus the tool-chains a developer agent builds with: PHP, Java, Go, native npm builds, and version managers for Flutter/Dart and Python.",
   "tools": [
     {
       "name": "node",
@@ -20,6 +20,11 @@
       "name": "openjdk",
       "version": "21",
       "note": "JAVA_HOME=/opt/java; gradlew downloads its own Gradle"
+    },
+    {
+      "name": "go",
+      "version": "1.27",
+      "note": "with gofmt; GOPATH=~/go, GOCACHE=~/.cache/go-build. A newer version pinned in go.mod (toolchain line) is fetched by go itself"
     },
     {
       "name": "build-essential, python3",

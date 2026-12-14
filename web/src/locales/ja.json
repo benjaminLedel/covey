@@ -913,10 +913,11 @@
       "servicesRemove": "サービスを削除",
       "sandboxProfile": {
         "base": "base — Node、git、chromium、ripgrep",
-        "dev": "dev — さらに PHP、JDK、fvm、uv",
+        "dev": "dev — さらに PHP、JDK、Go、fvm、uv",
         "dev-flutter": "dev · Flutter — イメージに Flutter SDK、fvm、JDK",
         "dev-php": "dev · PHP — PHP 8.2、Composer、MariaDB",
         "dev-php84": "dev · PHP 8.4 — PHP 8.4、Composer、MariaDB",
+        "dev-go": "dev · Go — Go ツールチェーン、cgo 用 gcc",
         "dev-web": "dev · Web — node-gyp ツールチェーン、chromium",
         "dev-full": "dev · フルスタック — すべて、Flutter SDK も含む"
       },
