@@ -76,7 +76,7 @@ func init() {
 	Register(Profile{
 		Name:  "dev",
 		Label: "dev",
-		Description: "Everything from base plus PHP, JDK, fvm, uv and the node-gyp toolchain — " +
+		Description: "Everything from base plus PHP, JDK, Go, fvm, uv and the node-gyp toolchain — " +
 			"the union, for an agent whose field is not settled when it wakes. An agent that " +
 			"only ever gets tickets of one kind is better off in a role workplace: it carries " +
 			"the same toolchain and not the three it never calls.",
@@ -123,6 +123,16 @@ func init() {
 		Image:      "covey-sandbox-dev-php84:latest",
 		Build:      "make sandbox-image-dev-php84",
 		Dockerfile: "Dockerfile.sandbox.dev-php84",
+	})
+	Register(Profile{
+		Name:  "dev-go",
+		Label: "dev · Go",
+		Description: "Base plus the Go toolchain in the image, a C toolchain for cgo and the race " +
+			"detector, and module and build caches in the home — for agents that build Go " +
+			"backends, without the PHP, JDK and database server of dev.",
+		Image:      "covey-sandbox-dev-go:latest",
+		Build:      "make sandbox-image-dev-go",
+		Dockerfile: "Dockerfile.sandbox.dev-go",
 	})
 	Register(Profile{
 		Name:  "dev-web",

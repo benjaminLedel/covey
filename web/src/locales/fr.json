@@ -913,10 +913,11 @@
       "servicesRemove": "retirer le service",
       "sandboxProfile": {
         "base": "base — Node, git, chromium, ripgrep",
-        "dev": "dev — plus PHP, JDK, fvm, uv",
+        "dev": "dev — plus PHP, JDK, Go, fvm, uv",
         "dev-flutter": "dev · Flutter — SDK Flutter dans l'image, fvm, JDK",
         "dev-php": "dev · PHP — PHP 8.2, Composer, MariaDB",
         "dev-php84": "dev · PHP 8.4 — PHP 8.4, Composer, MariaDB",
+        "dev-go": "dev · Go — chaîne Go, gcc pour cgo",
         "dev-web": "dev · Web — chaîne node-gyp, chromium",
         "dev-full": "dev · Full stack — tout, SDK Flutter compris"
       },

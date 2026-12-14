@@ -110,7 +110,17 @@ RUN set -eux; \
 # fvm links the active SDK into ~/fvm/default — that belongs in the PATH, or the
 # agent does not find again the SDK it fetched itself. The rest of the
 # PATH already stands in the base image.
-ENV PATH=/home/agent/.npm-global/bin:/home/agent/.local/bin:/home/agent/fvm/default/bin:${PATH}
+# Go, through the same script dev-go runs (internal/sandbox/install-go.sh).
+# The union carries it because Go backends are one of the fields an agent here
+# may be handed; without it such an agent stood still. build-essential above
+# already provides gcc for cgo and the race detector.
+COPY internal/sandbox/install-go.sh /tmp/install-go.sh
+RUN sh /tmp/install-go.sh && rm -f /tmp/install-go.sh
+ENV GOPATH=/home/agent/go \
+    GOCACHE=/home/agent/.cache/go-build \
+    GOTOOLCHAIN=auto
+
+ENV PATH=/home/agent/.npm-global/bin:/home/agent/.local/bin:/home/agent/fvm/default/bin:/home/agent/go/bin:/usr/local/go/bin:${PATH}
 
 # The profile describes itself — the same file the interface shows.
 # It overwrites the one of the base image: whoever starts `dev` should read

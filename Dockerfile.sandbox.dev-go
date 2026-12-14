@@ -1,0 +1,41 @@
+# Sandbox image, profile `dev-go`: base plus the Go toolchain. Build:
+# `make sandbox-image-dev-go` (builds base along with it).
+#
+# For an agent whose field is Go backends. Before this image an agent on Go
+# work had two choices, both bad: `dev`, which carried PHP, a JDK and a database
+# server and no Go at all, or fetching Go into its home — ~250 MB written back
+# after every run. An agent that may not install anything itself simply stood
+# still ("go/gofmt fehlen").
+#
+# A ROLE, not a language cut — see Dockerfile.sandbox.dev-flutter for the
+# reasoning. `dev` carries Go as well, for an agent whose field is not settled.
+ARG BASE_IMAGE=covey-sandbox:latest
+FROM ${BASE_IMAGE}
+
+USER root
+
+# Go, through the install script every Go image shares
+# (internal/sandbox/install-go.sh — version, checksums and reasoning stand there).
+COPY internal/sandbox/install-go.sh /tmp/install-go.sh
+RUN sh /tmp/install-go.sh && rm -f /tmp/install-go.sh
+
+# A C toolchain for cgo. Pure-Go code does not need it, but `go test -race`
+# does, and so does every module with a cgo part (sqlite drivers, for one).
+# Without it the race detector fails with a message about gcc that reads like a
+# broken project.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Module and build cache in the home: survives every run, so a second build of
+# the same project downloads and compiles nothing again.
+ENV GOPATH=/home/agent/go \
+    GOCACHE=/home/agent/.cache/go-build \
+    GOTOOLCHAIN=auto \
+    PATH=/home/agent/go/bin:/usr/local/go/bin:${PATH}
+
+COPY internal/sandbox/workplaces/dev-go.json /etc/covey/workplace.json
+
+USER agent
+WORKDIR /home/agent
+ENTRYPOINT ["/usr/local/bin/coveyd"]
