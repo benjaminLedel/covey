@@ -3268,7 +3268,7 @@ const (
 	// reviewer hands back, writer corrects, reviewer checks again — makes the
 	// chain longer at every step without anybody decomposing anything. Counted
 	// by length it died deterministically in the middle of the second round;
-	// counted per station each side gets its three rounds, and an endless
+	// counted per station each side gets its rounds, and an endless
 	// ping-pong still runs into the brake. Three rounds proved too tight in
 	// practice: a fix, a re-check, a rebase and a merge hand-off already use
 	// them up on an ordinary merge request, so each station gets five.

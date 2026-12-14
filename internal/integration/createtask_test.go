@@ -473,17 +473,17 @@ func TestCreateTaskRelayChainCeiling(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Twenty-four links, every station four times — none of them has handed it
-	// on five times, so the round count lets each of them through.
+	// Exactly twenty links around six stations, none of which has handed it on
+	// more than four times: the round count lets each of them through, so the
+	// one refusal left is the length — at the ceiling, not somewhere past it.
 	var links []relayLink
-	for round := 0; round < 4; round++ {
-		for i, slug := range slugs {
-			links = append(links, relayLink{
-				from:    slug,
-				agentID: ids[slugs[(i+1)%len(slugs)]],
-				title:   "Station " + slug + " " + strconv.Itoa(round),
-			})
-		}
+	for n := 0; n < 20; n++ {
+		i := n % len(slugs)
+		links = append(links, relayLink{
+			from:    slugs[i],
+			agentID: ids[slugs[(i+1)%len(slugs)]],
+			title:   "Station " + slugs[i] + " " + strconv.Itoa(n/len(slugs)),
+		})
 	}
 	links[len(links)-1].body = handOn
 	last := relayChain(t, s, root.ID, links)
