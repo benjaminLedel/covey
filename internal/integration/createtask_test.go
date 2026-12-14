@@ -149,7 +149,7 @@ func TestCreateTaskDepthLimit(t *testing.T) {
 
 	// Now a chain that has already exhausted the limit.
 	deep := root.ID
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 5; i++ {
 		child, err := s.backlog.CreateChild(ctx, deep, backlog.ChildSpec{
 			Title: "Kettenglied " + strconv.Itoa(i), Body: split, Origin: "agent:tiefengraber",
 		})
@@ -409,7 +409,7 @@ func TestCreateTaskRelaySecondRound(t *testing.T) {
 }
 
 // TestCreateTaskRelayRoundLimit is the other half: the brake still closes. A
-// station that has handed the same chain on three times does not get a fourth —
+// station that has handed the same chain on five times does not get a sixth —
 // otherwise two agents keep a piece of work moving between them until the
 // budget is empty, which is exactly what the depth brake exists against.
 func TestCreateTaskRelayRoundLimit(t *testing.T) {
@@ -418,7 +418,7 @@ func TestCreateTaskRelayRoundLimit(t *testing.T) {
 	writer := s.newSupportAgent("runden-schreiber")
 	reviewer := s.newSupportAgent("runden-pruefer")
 
-	handBack := `[mock:action covey/create_task {"title":"Rückgabe vierte Runde","body":"noch ein Einwand","agent":"runden-schreiber"}]
+	handBack := `[mock:action covey/create_task {"title":"Rückgabe sechste Runde","body":"noch ein Einwand","agent":"runden-schreiber"}]
 [mock:result versucht]`
 
 	root, err := s.backlog.Create(ctx, s.orgID, writer.ID, "Entwurf", idleRun, "manual", 3)
@@ -426,16 +426,16 @@ func TestCreateTaskRelayRoundLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	var links []relayLink
-	for i := 1; i <= 3; i++ {
+	for i := 1; i <= 5; i++ {
 		links = append(links,
 			relayLink{from: "runden-schreiber", agentID: reviewer.ID, title: "Übergabe " + strconv.Itoa(i)},
 			relayLink{from: "runden-pruefer", agentID: writer.ID, title: "Rückgabe " + strconv.Itoa(i)})
 	}
 	links = append(links, relayLink{from: "runden-schreiber", agentID: reviewer.ID,
-		title: "Übergabe vierte Runde", body: handBack})
+		title: "Übergabe sechste Runde", body: handBack})
 	last := relayChain(t, s, root.ID, links)
 
-	waitFor(t, "fourth round terminal", 30*time.Second, func() bool {
+	waitFor(t, "sixth round terminal", 30*time.Second, func() bool {
 		st := s.taskState(last.ID)
 		return st == backlog.StateDone || st == backlog.StateFailed
 	})
@@ -445,7 +445,7 @@ func TestCreateTaskRelayRoundLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n != 0 {
-		t.Fatalf("after three rounds nothing may be handed back, created: %d", n)
+		t.Fatalf("after five rounds nothing may be handed back, created: %d", n)
 	}
 	// And the reason says what to do instead — an agent that reads "do not
 	// decompose further" after a hand-back learns nothing it can act on.
@@ -473,17 +473,17 @@ func TestCreateTaskRelayChainCeiling(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Twelve links, every station twice — none of them has handed it on three
-	// times, so the round count lets each of them through.
+	// Exactly twenty links around six stations, none of which has handed it on
+	// more than four times: the round count lets each of them through, so the
+	// one refusal left is the length — at the ceiling, not somewhere past it.
 	var links []relayLink
-	for round := 0; round < 2; round++ {
-		for i, slug := range slugs {
-			links = append(links, relayLink{
-				from:    slug,
-				agentID: ids[slugs[(i+1)%len(slugs)]],
-				title:   "Station " + slug + " " + strconv.Itoa(round),
-			})
-		}
+	for n := 0; n < 20; n++ {
+		i := n % len(slugs)
+		links = append(links, relayLink{
+			from:    slugs[i],
+			agentID: ids[slugs[(i+1)%len(slugs)]],
+			title:   "Station " + slugs[i] + " " + strconv.Itoa(n/len(slugs)),
+		})
 	}
 	links[len(links)-1].body = handOn
 	last := relayChain(t, s, root.ID, links)

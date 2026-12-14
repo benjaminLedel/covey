@@ -3268,17 +3268,18 @@ const (
 	// reviewer hands back, writer corrects, reviewer checks again — makes the
 	// chain longer at every step without anybody decomposing anything. Counted
 	// by length it died deterministically in the middle of the second round;
-	// counted per station each side gets its three rounds, and an endless
-	// ping-pong still runs into the brake. Three rounds then a human is the
-	// rule the merge-request workflow already follows.
-	maxAgentTaskDepth = 3
+	// counted per station each side gets its rounds, and an endless
+	// ping-pong still runs into the brake. Three rounds proved too tight in
+	// practice: a fix, a re-check, a rebase and a merge hand-off already use
+	// them up on an ordinary merge request, so each station gets five.
+	maxAgentTaskDepth = 5
 
 	// maxAgentTaskChain is the backstop underneath it: however many stations
 	// pass a piece of work around, the chain ends here. Without it a cycle
 	// across enough distinct agents could grow on and on, each of them staying
 	// under its own count. Wide enough for a four-station workflow to play its
-	// three rounds, narrow enough to stay a brake.
-	maxAgentTaskChain = 12
+	// five rounds, narrow enough to stay a brake.
+	maxAgentTaskChain = 20
 
 	// maxAgentTasksPerRun limits the width: this many tasks a single run may
 	// spin off. An agent that needs more has not decomposed its work but copied
