@@ -1,4 +1,9 @@
-# Example agents (bundles)
+# Examples
+
+See the [optional Kubernetes deployment](kubernetes/README.md) for a runner
+with gVisor, network isolation and persistent agent homes.
+
+## Example agents (bundles)
 
 Importable agent configurations (`kind: covey.agent-config`). Import through
 `POST /api/v1/agents/import` or in the UI ("Agent from bundle").

@@ -25,6 +25,12 @@ permissions:
   contents: read
 
 jobs:
+  kubernetes-example:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I -B examples/kubernetes/test_render.py
+
   frontend:
     runs-on: ubuntu-latest
     steps:
