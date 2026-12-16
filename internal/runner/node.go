@@ -26,7 +26,8 @@ import (
 type Node struct {
 	RunnerID uuid.UUID
 	OrgID    uuid.UUID
-	Docker   *Docker
+	Docker   *Docker // local home operations only
+	provider sandboxProvider
 	Log      *slog.Logger
 	Tags     []string
 	// Images this host holds. On a runner the image is a statement of
@@ -65,7 +66,8 @@ type Node struct {
 	watchers sync.WaitGroup
 	// turn holds, per agent, the end of the line: the channel the message
 	// currently being worked on closes when it is done. See inOrder.
-	turn map[uuid.UUID]chan struct{}
+	turn          map[uuid.UUID]chan struct{}
+	homeTransfers map[uuid.UUID]map[*context.CancelFunc]struct{}
 	// streams are the chunked answers under way, by correlation id, for the
 	// credits that let them continue (see pump).
 	streams map[string]*stream
@@ -140,11 +142,16 @@ func NewNode(runnerID, orgID uuid.UUID, docker *Docker, log *slog.Logger) *Node 
 	// own stderr as before, and into the ring the control plane reads. Wrapping
 	// in the constructor rather than at the call sites is what makes that true
 	// for the whole package — a logger passed on with WithAttrs keeps shipping.
+	var provider sandboxProvider
+	if docker != nil {
+		provider = docker
+	}
 	ring := newLogRing(slog.LevelInfo)
 	return &Node{
 		RunnerID: runnerID,
 		OrgID:    orgID,
 		Docker:   docker,
+		provider: provider,
 		Log:      shippingLogger(log, ring),
 		logs:     ring,
 		running:  map[uuid.UUID]*sandboxProc{},
@@ -173,7 +180,7 @@ func (n *Node) Run(ctx context.Context, t Transport) error {
 		Running:  n.runningAgents(),
 
 		MaxSandboxes: n.MaxSandboxes,
-		Egress:       n.Docker.EgressMode(),
+		Egress:       n.egressMode(),
 	})
 	if err != nil {
 		return err
@@ -280,6 +287,7 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 			n.reply(ctx, t, msg.ID, TypeSandboxFailed, SandboxResult{Err: err.Error()})
 			return
 		}
+		n.cancelTransfers(spec.AgentID)
 		n.inOrder(spec.AgentID, func() { n.start(ctx, t, msg.ID, spec) })
 	case TypeStopSandbox:
 		spec, err := decode[StopSandbox](msg)
@@ -287,6 +295,7 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 			n.reply(ctx, t, msg.ID, TypeSandboxStopped, SandboxResult{Err: err.Error()})
 			return
 		}
+		n.cancelTransfers(spec.AgentID)
 		n.inOrder(spec.AgentID, func() { n.stop(ctx, t, msg.ID, spec.AgentID) })
 	case TypeSyncHome:
 		req, err := decode[SyncHome](msg)
@@ -294,6 +303,7 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 			n.reply(ctx, t, msg.ID, TypeHomeSynced, HomeSynced{Err: err.Error()})
 			return
 		}
+		n.cancelTransfers(req.AgentID)
 		n.inOrder(req.AgentID, func() { n.sync(ctx, t, msg.ID, req) })
 	case TypeHomeOp:
 		op, err := decode[HomeOp](msg)
@@ -301,9 +311,13 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 			n.reply(ctx, t, msg.ID, TypeHomeResult, HomeResult{Err: err.Error()})
 			return
 		}
-		// In its own goroutine: a download of a few gigabytes must not stop the
-		// runner from starting a sandbox in the meantime.
-		go n.homeOp(context.WithoutCancel(ctx), t, msg.ID, op)
+		// A remote helper shares the single-writer claim. Queue file operations
+		// in order but let lifecycle requests preempt long transfers.
+		if _, ok := n.provider.(remoteHomes); ok {
+			n.queueHome(ctx, t, msg.ID, op)
+		} else {
+			go n.homeOp(context.WithoutCancel(ctx), t, msg.ID, op)
+		}
 	case TypeAddServices:
 		req, err := decode[AddServices](msg)
 		if err != nil {
@@ -313,6 +327,7 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 		// In order with the starts and stops of the same agent: bringing a
 		// service up while its sandbox is being torn down would leave a
 		// container that belongs to nothing.
+		n.cancelTransfers(req.AgentID)
 		n.inOrder(req.AgentID, func() { n.addServices(ctx, t, msg.ID, req) })
 	case TypeStreamCredit:
 		credit, err := decode[StreamCredit](msg)
@@ -336,7 +351,7 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 		// sandboxes would only have
 		// postponed the waiting.
 		go func(req PullImage) {
-			out, err := n.Docker.Pull(context.WithoutCancel(ctx), req.Image)
+			out, err := n.provider.Pull(context.WithoutCancel(ctx), req.Image)
 			res := PullResult{Image: req.Image}
 			if err != nil {
 				res.Err = firstLine(out, err)
@@ -376,7 +391,7 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 		// diagnosis that blocks the host it is diagnosing is the last thing
 		// anybody needs from it.
 		go func() {
-			problems, present := n.Docker.Check(ctx, req)
+			problems, present := n.provider.Check(ctx, req)
 			n.reply(ctx, t, msg.ID, TypeCheckResult, CheckResult{Problems: problems, Present: present})
 		}()
 	default:
@@ -389,6 +404,10 @@ func (n *Node) handle(ctx context.Context, t Transport, msg Message) {
 // plane that only saw it drop could not tell a successful update from a host
 // that fell over.
 func (n *Node) update(ctx context.Context, t Transport, id string, req Update) {
+	if _, ok := n.provider.(remoteHomes); ok {
+		n.reply(ctx, t, id, TypeUpdateResult, UpdateResult{Err: "update the runner image via GitOps"})
+		return
+	}
 	res := n.updateSelf(ctx, req)
 	n.reply(ctx, t, id, TypeUpdateResult, res)
 	if !res.Restarting {
@@ -423,10 +442,10 @@ func (n *Node) update(ctx context.Context, t Transport, id string, req Update) {
 // report goes into the outbox and follows the handshake.
 func (n *Node) adopt(ctx context.Context) {
 	n.adopted.Do(func() {
-		if n.Docker == nil {
+		if n.provider == nil {
 			return
 		}
-		found, err := n.Docker.Running(ctx)
+		found, err := n.provider.Running(ctx)
 		if err != nil {
 			n.Log.Warn("could not look for sandboxes a predecessor left running", "err", err)
 			return
@@ -463,6 +482,39 @@ func (n *Node) runningAgents() []uuid.UUID {
 	return out
 }
 
+func (n *Node) queueHome(parent context.Context, t Transport, id string, op HomeOp) {
+	ctx, cancel := context.WithCancel(parent)
+	n.mu.Lock()
+	if n.homeTransfers == nil {
+		n.homeTransfers = make(map[uuid.UUID]map[*context.CancelFunc]struct{})
+	}
+	pending := n.homeTransfers[op.AgentID]
+	if pending == nil {
+		pending = make(map[*context.CancelFunc]struct{})
+		n.homeTransfers[op.AgentID] = pending
+	}
+	pending[&cancel] = struct{}{}
+	n.mu.Unlock()
+	n.inOrder(op.AgentID, func() {
+		defer cancel()
+		n.homeOp(ctx, t, id, op)
+		n.mu.Lock()
+		delete(pending, &cancel)
+		if len(pending) == 0 {
+			delete(n.homeTransfers, op.AgentID)
+		}
+		n.mu.Unlock()
+	})
+}
+
+func (n *Node) cancelTransfers(agent uuid.UUID) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for cancel := range n.homeTransfers[agent] {
+		(*cancel)()
+	}
+}
+
 // inOrder runs the work of a message beside the read loop, but keeps the
 // messages of ONE agent in the order they arrived.
 //
@@ -482,8 +534,7 @@ func (n *Node) runningAgents() []uuid.UUID {
 // next — the handover is arranged here in the read loop, which is what makes
 // the order the arrival order.
 //
-// Not for home_op: that is the file browser, and browsing an agent's home has
-// no business waiting an hour for its sandbox to start.
+// Local home operations can run independently. Remote ones share the claim.
 func (n *Node) inOrder(agentID uuid.UUID, work func()) {
 	n.mu.Lock()
 	prev := n.turn[agentID]
@@ -512,6 +563,12 @@ func (n *Node) inOrder(agentID uuid.UUID, work func()) {
 func (n *Node) sync(ctx context.Context, t Transport, id string, req SyncHome) {
 	if n.Blobs == nil {
 		n.reply(ctx, t, id, TypeHomeSynced, HomeSynced{AgentID: req.AgentID, Err: "no home store configured"})
+		return
+	}
+	if h, ok := n.provider.(remoteHomes); ok {
+		if err := h.remoteHome(ctx, n, t, id, homeRequest{Agent: req.AgentID, Sync: &req}); err != nil {
+			n.reply(ctx, t, id, TypeHomeSynced, HomeSynced{AgentID: req.AgentID, Err: err.Error()})
+		}
 		return
 	}
 	home, _, _ := n.Docker.AgentHome(req.AgentID)
@@ -586,175 +643,24 @@ func (n *Node) start(ctx context.Context, t Transport, id string, spec StartSand
 	}
 	n.Log.Info("sandbox start requested", "agent", spec.AgentID, "image", spec.Image,
 		"snapshot", spec.Snapshot != "")
-	// The home comes out of the store before the sandbox goes in. Only what
-	// differs is written — on the runner an agent last ran on that is the
-	// normal case, and then this costs nothing at all.
-	if why := n.copyPrevails(spec); why != "" && n.Blobs != nil {
-		// The copy on this host is a LATER state than the snapshot the control
-		// plane asked for — a sync whose answer never arrived, or a run whose
-		// sync failed. Materialising the snapshot over it would rewrite every
-		// file that run changed and bring back every file it deleted; prune=false
-		// only spares the files it added (#153). So the copy is secured first and
-		// the sandbox starts on it, and the control plane learns the state it
-		// did not know.
-		n.secureCopyBeforeStart(ctx, t, spec, why)
-	} else if home, _, _ := n.Docker.AgentHome(spec.AgentID); spec.Snapshot != "" && n.Blobs != nil &&
-		homestore.SyncedHash(home) == spec.Snapshot {
-		// The copy IS the snapshot — the mark says so, written after the sync
-		// of this very copy and taken back by every use since. Materialising
-		// would walk every entry and read every file to the end to find that
-		// it already matches: gigabytes of reading for nothing, on every wake,
-		// on precisely the host the scheduler prefers because the copy is warm
-		// there (#173). Nothing to bring; the sandbox starts on what lies here.
-		n.Log.Info("working copy is the snapshot — nothing to materialise",
-			"agent", spec.AgentID, "snapshot", short8(spec.Snapshot))
-		n.say(ctx, t, Progress{AgentID: spec.AgentID, Phase: PhaseHome, Done: true,
-			Detail: "the working copy on this host is the snapshot — nothing to bring"})
-		homestore.MarkInUseOn(home, spec.Snapshot)
-	} else if spec.Snapshot != "" && n.Blobs != nil {
-		home, uid, gid := n.Docker.AgentHome(spec.AgentID)
-		// Whose the restored files are. The runner is root on a runner host,
-		// so without this every file it writes belongs to root and the agent
-		// inside — uid 1001 — can read its home and change nothing in it
-		// (#120). It was asked to tidy up caches it had no permission to
-		// delete, and reported exactly that.
-		besitzer := &homestore.Owner{UID: uid, GID: gid}
-		// Said before it happens, not after: on a host the agent has not
-		// worked on, this is minutes of copying, and afterwards is exactly
-		// when nobody needs to be told any more.
-		n.say(ctx, t, Progress{AgentID: spec.AgentID, Phase: PhaseHome})
-		began := time.Now()
-
-		// The state asked for, then whatever older ones travel with it. Today
-		// none do — the store keeps one snapshot per agent (#162) — and a
-		// snapshot whose manifest cannot be read then ends in the one fallback
-		// left, the working copy on this host, below. Until #138 an unreadable
-		// state ended the agent for good: the control plane offered it again
-		// every thirty seconds, for ever.
-		//
-		// Falling back does not delete from the working copy: pruning happens
-		// only when the copy IS the snapshot being restored, and against an
-		// older one it never is. Files the older snapshot knows are still
-		// brought to its state — which is why copyPrevails runs before this,
-		// and a copy that is the later state never gets here (#153).
-		var err error
-		for i, hash := range append([]string{spec.Snapshot}, spec.Fallbacks...) {
-			var m homestore.Manifest
-			m, err = homestore.Load(ctx, n.Blobs, spec.OrgID, hash)
-			if err != nil {
-				n.Log.Warn("snapshot unreadable", "agent", spec.AgentID,
-					"snapshot", short8(hash), "err", err)
-				continue
-			}
-			if i > 0 {
-				// Not a log line: whoever looks at this agent has to see that
-				// it is not running on the state it last saved.
-				n.say(ctx, t, Progress{
-					AgentID: spec.AgentID, Phase: PhaseHome,
-					Detail: fmt.Sprintf("the last snapshot could not be read — going back %d state(s), to %s", i, short8(hash)),
-				})
-				n.Log.Warn("falling back to an older snapshot", "agent", spec.AgentID,
-					"wanted", short8(spec.Snapshot), "using", short8(hash), "back", i)
-			}
-
-			// Only whoever knows this copy is the snapshot unchanged may clear it —
-			// so, since the last successful sync, no sandbox has worked inside it.
-			// Otherwise it carries work the snapshot does not know, and deleting it
-			// would mean throwing away the memory of an unfinished run: the session
-			// transcripts lie in the home, and the continuation of a run aborted at
-			// the turn limit wants to carry on exactly those.
-			// One file too many costs space,
-			// one deleted costs work
-			// that no one can take back.
-			stand := homestore.SyncedHash(home)
-			raeumen := stand != "" && stand == hash
-			var res homestore.MaterializeResult
-			res, err = homestore.MaterializeOwned(ctx, n.Blobs, spec.OrgID, home, m, raeumen,
-				n.ticker(ctx, t, spec.AgentID, PhaseHome, began, int64(len(m.Entries))), besitzer)
-			if err != nil {
-				break
-			}
-			if !raeumen {
-				// Precisely what that means: files the snapshot does not know
-				// stay; files it does know are brought to ITS state, changed
-				// ones included. That is right here, because copyPrevails has
-				// already ruled out that the copy is the later state — an
-				// older snapshot is only ever written over a copy whose run it
-				// supersedes, or one whose age nothing can tell (#153).
-				n.Log.Warn("working copy carries files this snapshot does not know — keeping those, the rest is brought to the snapshot",
-					"agent", spec.AgentID, "snapshot", short8(hash), "working_copy", short8(stand))
-			}
-			// Files the store no longer holds are named rather than fatal
-			// (#138) — but they are named. A gap in a home that nobody
-			// mentions is the one outcome worse than a refused start.
-			if len(res.Missing) > 0 {
-				n.Log.Warn("files missing from the store — restored without them",
-					"agent", spec.AgentID, "snapshot", short8(hash), "files", len(res.Missing),
-					"first", strings.Join(cut(res.Missing, 5), ", "))
-				n.say(ctx, t, Progress{
-					AgentID: spec.AgentID, Phase: PhaseHome,
-					Detail: fmt.Sprintf("%d file(s) are no longer in the store and could not be restored: %s",
-						len(res.Missing), strings.Join(cut(res.Missing, 5), ", ")),
-				})
-			}
-			// The handover of the whole tree used to stand here, and that was
-			// the fault: three ordinary paths never reach this branch, and
-			// they are the ones whose homes stayed root-owned (#170, #201).
-			// It now runs where every sandbox start passes — the provider,
-			// beside the chown of the home's top directory.
-			// From here a sandbox will soon run in it: the copy counts as
-			// changed until a sync records the opposite. Only a copy that IS
-			// the snapshot now (pruned to it) is that snapshot plus the run;
-			// one that kept files the snapshot does not know names no base.
-			if raeumen {
-				homestore.MarkInUseOn(home, hash)
-			} else {
-				homestore.MarkInUse(home)
-			}
-			n.Log.Info("home materialised", "agent", spec.AgentID,
-				"bytes_in", res.BytesIn, "ms", time.Since(began).Milliseconds())
-			n.say(ctx, t, Progress{
-				AgentID: spec.AgentID, Phase: PhaseHome, Bytes: res.BytesIn,
-				MS: time.Since(began).Milliseconds(), Done: true,
-				Count: int64(len(m.Entries)), CountTotal: int64(len(m.Entries)),
-			})
-			err = nil
-			break
-		}
-		// A copy that says it IS the requested state never gets here — it is
-		// started on without asking the store at all (#173). That is also what
-		// #138's last resort has become: the store losing a state this disk
-		// still holds costs nothing, because the disk is never asked to prove
-		// it against the store.
-		if err != nil {
-			// Refused rather than started on a home that is not the one the
-			// snapshot describes: an agent that silently works on a half state
-			// produces work nobody can place afterwards. A copy that says
-			// nothing, or says a different state, is not the snapshot.
-			n.Log.Error("materialising the home failed — sandbox refused",
-				"agent", spec.AgentID, "snapshot", spec.Snapshot,
-				"fallbacks", len(spec.Fallbacks), "err", err)
-			n.reply(ctx, t, id, TypeSandboxFailed, SandboxResult{
-				AgentID: spec.AgentID,
-				Err:     "materialising the home failed: " + err.Error(),
-			})
-			return
-		}
+	if _, remote := n.provider.(remoteHomes); !remote && !n.restoreHome(ctx, t, id, spec) {
+		return
 	}
-
 	// `docker run` fetches a missing image by itself — silently, and for
 	// several gigabytes. That silence is what makes a start look like a hang,
 	// and it is the sentence this whole message type exists for.
-	n.ensureImage(ctx, t, spec.AgentID, spec.Image)
-	// The services' images are fetched the same way and for the same reason. A
-	// project's database is a few hundred megabytes rather than a few gigabytes
-	// — but it is fetched on the FIRST wake after somebody declared it, which
-	// is exactly the moment they are watching to see whether the declaration
-	// worked.
-	for _, image := range sandbox.ServiceImages(spec.Services) {
-		n.ensureImage(ctx, t, spec.AgentID, image)
-	}
+	if _, remote := n.provider.(remoteHomes); !remote {
+		n.ensureImage(ctx, t, spec.AgentID, spec.Image)
+		// The services' images are fetched the same way and for the same reason. A
+		// project's database is a few hundred megabytes rather than a few gigabytes
+		// — but it is fetched on the FIRST wake after somebody declared it, which
+		// is exactly the moment they are watching to see whether the declaration
+		// worked.
+		for _, image := range sandbox.ServiceImages(spec.Services) {
+			n.ensureImage(ctx, t, spec.AgentID, image)
+		}
 
+	}
 	// An engine from the catalogue is installed by the provider inside the start
 	// (spec/26) — but it says how far it has got through this closure, so that a
 	// phase is reported by the component holding the transport, as the image
@@ -763,12 +669,12 @@ func (n *Node) start(ctx context.Context, t Transport, id string, spec StartSand
 		spec.EngineWatch = n.engineWatch(ctx, t, spec.AgentID)
 	}
 
-	container, services, err := n.Docker.Start(ctx, spec)
+	container, services, err := n.provider.Start(ctx, spec)
 	if err != nil {
 		// Docker's own words. A wrapped "start failed" hides which of "no such
 		// image", "port in use" and "no space left" it was — and those call for
 		// three different people.
-		n.Log.Error("docker start failed", "agent", spec.AgentID, "image", spec.Image, "err", err)
+		n.Log.Error("sandbox start failed", "agent", spec.AgentID, "image", spec.Image, "err", err)
 		n.reply(ctx, t, id, TypeSandboxFailed, SandboxResult{AgentID: spec.AgentID, Err: err.Error()})
 		return
 	}
@@ -873,7 +779,7 @@ func (n *Node) ensureImage(ctx context.Context, t Transport, agentID uuid.UUID, 
 	if image == "" {
 		return
 	}
-	if !n.Docker.HasImage(ctx, image) {
+	if !n.provider.HasImage(ctx, image) {
 		// The one line that explains an hour: this host does not have the
 		// image and is about to fetch several gigabytes of it.
 		n.Log.Info("image not present — fetching it", "agent", agentID, "image", image)
@@ -884,7 +790,7 @@ func (n *Node) ensureImage(ctx context.Context, t Transport, agentID uuid.UUID, 
 		pullBegan := time.Now()
 		melden := n.gate(ctx, t)
 		var letzte Progress
-		out, err := n.Docker.PullWatched(ctx, image, func(pr PullProgress) {
+		out, err := n.provider.PullWatched(ctx, image, func(pr PullProgress) {
 			letzte = Progress{
 				AgentID: agentID, Phase: PhaseImage, Detail: image,
 				Bytes: pr.Bytes, BytesTotal: pr.Total,
@@ -999,7 +905,7 @@ func (n *Node) watchSandbox(ctx context.Context, t Transport, id string, spec St
 	// lives (#217).
 	n.reply(ctx, t, id, TypeSandboxStarted, SandboxResult{
 		AgentID: spec.AgentID, Services: services,
-		Image: spec.Image, ImageID: n.Docker.imageIDOf(ctx, container),
+		Image: spec.Image, ImageID: n.provider.imageIDOf(ctx, container),
 	})
 }
 
@@ -1020,10 +926,13 @@ func (n *Node) addServices(ctx context.Context, t Transport, id string, req AddS
 		})
 		return
 	}
-	for _, image := range sandbox.ServiceImages(req.Services) {
-		n.ensureImage(ctx, t, req.AgentID, image)
+	// Remote service aliases are resolved to approved digests by the provider.
+	if _, remote := n.provider.(remoteHomes); !remote {
+		for _, image := range sandbox.ServiceImages(req.Services) {
+			n.ensureImage(ctx, t, req.AgentID, image)
+		}
 	}
-	started, err := n.Docker.AddServices(ctx, req.AgentID, proc.container, req.Services)
+	started, err := n.provider.AddServices(ctx, req.AgentID, proc.container, req.Services)
 	if err != nil {
 		n.Log.Warn("adding services failed", "agent", req.AgentID, "err", err)
 		n.reply(ctx, t, id, TypeServicesAdded, SandboxResult{AgentID: req.AgentID, Err: err.Error()})
@@ -1038,7 +947,7 @@ func (n *Node) addServices(ctx context.Context, t Transport, id string, req AddS
 // the control plane notices only at the ReadyTimeout, and by then the reason
 // is gone with the container.
 func (n *Node) watch(ctx context.Context, t Transport, agentID uuid.UUID, proc *sandboxProc) {
-	reason := n.Docker.Wait(ctx, proc.container)
+	reason := n.provider.Wait(ctx, proc.container)
 	if ctx.Err() != nil {
 		return
 	}
@@ -1093,7 +1002,7 @@ func (n *Node) stop(ctx context.Context, t Transport, id string, agentID uuid.UU
 		n.reply(ctx, t, id, TypeSandboxStopped, SandboxResult{AgentID: agentID})
 		return
 	}
-	err := n.Docker.Stop(ctx, proc.container)
+	err := n.provider.Stop(ctx, proc.container)
 	proc.cancel()
 	res := SandboxResult{AgentID: agentID}
 	if err != nil {
@@ -1259,7 +1168,7 @@ func (n *Node) capacity() CapacityReport {
 	running := len(n.running)
 	n.mu.Unlock()
 
-	work := n.Docker.DataDir
+	work := n.provider.workDir()
 	total, free := diskSpace(work)
 	return CapacityReport{Sandboxes: running, MaxSandboxes: n.MaxSandboxes,
 		TotalBytes: total, FreeBytes: free, WorkDir: work}
@@ -1332,4 +1241,170 @@ func cut(list []string, n int) []string {
 		return list
 	}
 	return append(append([]string{}, list[:n]...), "…")
+}
+
+func (n *Node) restoreHome(ctx context.Context, t Transport, id string, spec StartSandbox) bool {
+	// The home comes out of the store before the sandbox goes in. Only what
+	// differs is written — on the runner an agent last ran on that is the
+	// normal case, and then this costs nothing at all.
+	if why := n.copyPrevails(spec); why != "" && n.Blobs != nil {
+		// The copy on this host is a LATER state than the snapshot the control
+		// plane asked for — a sync whose answer never arrived, or a run whose
+		// sync failed. Materialising the snapshot over it would rewrite every
+		// file that run changed and bring back every file it deleted; prune=false
+		// only spares the files it added (#153). So the copy is secured first and
+		// the sandbox starts on it, and the control plane learns the state it
+		// did not know.
+		n.secureCopyBeforeStart(ctx, t, spec, why)
+	} else if home, _, _ := n.Docker.AgentHome(spec.AgentID); spec.Snapshot != "" && n.Blobs != nil &&
+		homestore.SyncedHash(home) == spec.Snapshot {
+		// The copy IS the snapshot — the mark says so, written after the sync
+		// of this very copy and taken back by every use since. Materialising
+		// would walk every entry and read every file to the end to find that
+		// it already matches: gigabytes of reading for nothing, on every wake,
+		// on precisely the host the scheduler prefers because the copy is warm
+		// there (#173). Nothing to bring; the sandbox starts on what lies here.
+		n.Log.Info("working copy is the snapshot — nothing to materialise",
+			"agent", spec.AgentID, "snapshot", short8(spec.Snapshot))
+		n.say(ctx, t, Progress{AgentID: spec.AgentID, Phase: PhaseHome, Done: true,
+			Detail: "the working copy on this host is the snapshot — nothing to bring"})
+		homestore.MarkInUseOn(home, spec.Snapshot)
+	} else if spec.Snapshot != "" && n.Blobs != nil {
+		home, uid, gid := n.Docker.AgentHome(spec.AgentID)
+		// Whose the restored files are. The runner is root on a runner host,
+		// so without this every file it writes belongs to root and the agent
+		// inside — uid 1001 — can read its home and change nothing in it
+		// (#120). It was asked to tidy up caches it had no permission to
+		// delete, and reported exactly that.
+		besitzer := &homestore.Owner{UID: uid, GID: gid}
+		// Said before it happens, not after: on a host the agent has not
+		// worked on, this is minutes of copying, and afterwards is exactly
+		// when nobody needs to be told any more.
+		n.say(ctx, t, Progress{AgentID: spec.AgentID, Phase: PhaseHome})
+		began := time.Now()
+
+		// The state asked for, then whatever older ones travel with it. Today
+		// none do — the store keeps one snapshot per agent (#162) — and a
+		// snapshot whose manifest cannot be read then ends in the one fallback
+		// left, the working copy on this host, below. Until #138 an unreadable
+		// state ended the agent for good: the control plane offered it again
+		// every thirty seconds, for ever.
+		//
+		// Falling back does not delete from the working copy: pruning happens
+		// only when the copy IS the snapshot being restored, and against an
+		// older one it never is. Files the older snapshot knows are still
+		// brought to its state — which is why copyPrevails runs before this,
+		// and a copy that is the later state never gets here (#153).
+		var err error
+		for i, hash := range append([]string{spec.Snapshot}, spec.Fallbacks...) {
+			var m homestore.Manifest
+			m, err = homestore.Load(ctx, n.Blobs, spec.OrgID, hash)
+			if err != nil {
+				n.Log.Warn("snapshot unreadable", "agent", spec.AgentID,
+					"snapshot", short8(hash), "err", err)
+				continue
+			}
+			if i > 0 {
+				// Not a log line: whoever looks at this agent has to see that
+				// it is not running on the state it last saved.
+				n.say(ctx, t, Progress{
+					AgentID: spec.AgentID, Phase: PhaseHome,
+					Detail: fmt.Sprintf("the last snapshot could not be read — going back %d state(s), to %s", i, short8(hash)),
+				})
+				n.Log.Warn("falling back to an older snapshot", "agent", spec.AgentID,
+					"wanted", short8(spec.Snapshot), "using", short8(hash), "back", i)
+			}
+
+			// Only whoever knows this copy is the snapshot unchanged may clear it —
+			// so, since the last successful sync, no sandbox has worked inside it.
+			// Otherwise it carries work the snapshot does not know, and deleting it
+			// would mean throwing away the memory of an unfinished run: the session
+			// transcripts lie in the home, and the continuation of a run aborted at
+			// the turn limit wants to carry on exactly those.
+			// One file too many costs space,
+			// one deleted costs work
+			// that no one can take back.
+			stand := homestore.SyncedHash(home)
+			raeumen := stand != "" && stand == hash
+			var res homestore.MaterializeResult
+			res, err = homestore.MaterializeOwned(ctx, n.Blobs, spec.OrgID, home, m, raeumen,
+				n.ticker(ctx, t, spec.AgentID, PhaseHome, began, int64(len(m.Entries))), besitzer)
+			if err != nil {
+				break
+			}
+			if !raeumen {
+				// Precisely what that means: files the snapshot does not know
+				// stay; files it does know are brought to ITS state, changed
+				// ones included. That is right here, because copyPrevails has
+				// already ruled out that the copy is the later state — an
+				// older snapshot is only ever written over a copy whose run it
+				// supersedes, or one whose age nothing can tell (#153).
+				n.Log.Warn("working copy carries files this snapshot does not know — keeping those, the rest is brought to the snapshot",
+					"agent", spec.AgentID, "snapshot", short8(hash), "working_copy", short8(stand))
+			}
+			// Files the store no longer holds are named rather than fatal
+			// (#138) — but they are named. A gap in a home that nobody
+			// mentions is the one outcome worse than a refused start.
+			if len(res.Missing) > 0 {
+				n.Log.Warn("files missing from the store — restored without them",
+					"agent", spec.AgentID, "snapshot", short8(hash), "files", len(res.Missing),
+					"first", strings.Join(cut(res.Missing, 5), ", "))
+				n.say(ctx, t, Progress{
+					AgentID: spec.AgentID, Phase: PhaseHome,
+					Detail: fmt.Sprintf("%d file(s) are no longer in the store and could not be restored: %s",
+						len(res.Missing), strings.Join(cut(res.Missing, 5), ", ")),
+				})
+			}
+			// The handover of the whole tree used to stand here, and that was
+			// the fault: three ordinary paths never reach this branch, and
+			// they are the ones whose homes stayed root-owned (#170, #201).
+			// It now runs where every sandbox start passes — the provider,
+			// beside the chown of the home's top directory.
+			// From here a sandbox will soon run in it: the copy counts as
+			// changed until a sync records the opposite. Only a copy that IS
+			// the snapshot now (pruned to it) is that snapshot plus the run;
+			// one that kept files the snapshot does not know names no base.
+			if raeumen {
+				homestore.MarkInUseOn(home, hash)
+			} else {
+				homestore.MarkInUse(home)
+			}
+			n.Log.Info("home materialised", "agent", spec.AgentID,
+				"bytes_in", res.BytesIn, "ms", time.Since(began).Milliseconds())
+			n.say(ctx, t, Progress{
+				AgentID: spec.AgentID, Phase: PhaseHome, Bytes: res.BytesIn,
+				MS: time.Since(began).Milliseconds(), Done: true,
+				Count: int64(len(m.Entries)), CountTotal: int64(len(m.Entries)),
+			})
+			err = nil
+			break
+		}
+		// A copy that says it IS the requested state never gets here — it is
+		// started on without asking the store at all (#173). That is also what
+		// #138's last resort has become: the store losing a state this disk
+		// still holds costs nothing, because the disk is never asked to prove
+		// it against the store.
+		if err != nil {
+			// Refused rather than started on a home that is not the one the
+			// snapshot describes: an agent that silently works on a half state
+			// produces work nobody can place afterwards. A copy that says
+			// nothing, or says a different state, is not the snapshot.
+			n.Log.Error("materialising the home failed — sandbox refused",
+				"agent", spec.AgentID, "snapshot", spec.Snapshot,
+				"fallbacks", len(spec.Fallbacks), "err", err)
+			n.reply(ctx, t, id, TypeSandboxFailed, SandboxResult{
+				AgentID: spec.AgentID,
+				Err:     "materialising the home failed: " + err.Error(),
+			})
+			return false
+		}
+	}
+	return true
+}
+
+func (n *Node) egressMode() string {
+	if _, remote := n.provider.(remoteHomes); remote {
+		return EgressProxy
+	}
+	return n.Docker.EgressMode()
 }

@@ -550,3 +550,16 @@ func TestEngineCatalogueFallsBackToThePublishedDocument(t *testing.T) {
 		t.Fatalf("the set variable did not win: %q", got)
 	}
 }
+
+func TestProviderValidationBeforeConfig(t *testing.T) {
+	for _, provider := range []string{"misspelt", "kubernetes"} {
+		if provider == "kubernetes" && enableKubernetes != nil {
+			continue
+		}
+		t.Setenv("COVEY_RUNNER_PROVIDER", provider)
+		err := runRun(t.Context(), []string{"--config", t.TempDir() + "/missing"}, quietLogger())
+		if err == nil || !strings.Contains(err.Error(), provider) {
+			t.Fatalf("provider %q: %v", provider, err)
+		}
+	}
+}

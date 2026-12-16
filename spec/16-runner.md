@@ -719,6 +719,10 @@ The figure this produces is larger than it sounds. With one state per agent, eac
 
 The store's fill level additionally belongs on the dashboard: total size, growth, and a warning before the disk runs short — not after.
 
+## Optional Kubernetes provider
+
+Docker remains the default. A registered runner built with `-tags kubernetes` and configured with `COVEY_RUNNER_PROVIDER=kubernetes` can run each agent in a Pod with a single-writer home and isolated temporary services over the same protocol. See the [operator guide](../docs/en/operations/kubernetes-runner.md) for runtime, network and storage requirements.
+
 ## Not in the first pass
 
 Deliberately left out so that the first pass stays small:
@@ -728,7 +732,7 @@ Deliberately left out so that the first pass stays small:
 - **Migration back** after a runner failure (see "The home": the preference stays sticky).
 - **Several simultaneous sandboxes per agent** — "serial before parallel" still applies.
 - **The runner as a promise of dedicated hardware.** That a runner belongs to exactly one organisation is decided (see "One runner, one organisation") — its state, its blocks and its network segment are the property of one tenant. What is *not* promised is that no second organisation's runner runs on the same machine: two built-in runners share a host by construction. Whether covey ever guarantees a tenant its own iron is a question of the offering, not of this protocol, and it belongs in [`09-enterprise-model.md`](09-enterprise-model.md).
-- **Non-Docker runners** (Firecracker, Kubernetes pods). The runner protocol is cut so that they fit behind it later — the Docker runner is built first.
+- **Firecracker runners** remain outside the current implementation.
 
 ## Build order
 
