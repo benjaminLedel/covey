@@ -38,6 +38,10 @@ import (
 // able to put its result somewhere.
 const defaultConfigPath = "/etc/covey-runner/config.toml"
 
+// Only the optional runner build registers the Kubernetes provider and helper commands.
+var enableKubernetes func(context.Context, *runner.Node, config, *slog.Logger) (func(), error)
+var helper func(context.Context, string) error
+
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(log)
@@ -66,8 +70,11 @@ func main() {
 		fmt.Println("AGPL-3.0 · source: " + buildinfo.SourceURL)
 		return
 	default:
-		usage()
-		os.Exit(2)
+		if helper == nil {
+			usage()
+			os.Exit(2)
+		}
+		err = helper(ctx, os.Args[1])
 	}
 	if err != nil && !errors.Is(err, context.Canceled) {
 		log.Error(os.Args[1], "err", err)
@@ -207,6 +214,16 @@ func verifyConnection(ctx context.Context, cfg config) error {
 }
 
 func runRun(ctx context.Context, args []string, log *slog.Logger) error {
+	provider := os.Getenv("COVEY_RUNNER_PROVIDER")
+	switch provider {
+	case "", "docker":
+	case "kubernetes":
+		if enableKubernetes == nil {
+			return errors.New("Kubernetes requires covey-runner built with -tags kubernetes")
+		}
+	default:
+		return fmt.Errorf("unknown runner provider %q", provider)
+	}
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	configPath := fs.String("config", defaultConfigPath, "the configuration written by register")
 	if err := fs.Parse(args); err != nil {
@@ -269,8 +286,15 @@ func runRun(ctx context.Context, args []string, log *slog.Logger) error {
 		defer closeEgress()
 	}
 	node := runner.NewNode(me.RunnerID, me.OrgID, docker, log)
-	node.Tags = cfg.Tags
 	node.Images = cfg.Images
+	if provider == "kubernetes" {
+		closeMetrics, err := enableKubernetes(ctx, node, cfg, log)
+		if err != nil {
+			return err
+		}
+		defer closeMetrics()
+	}
+	node.Tags = cfg.Tags
 	node.MaxSandboxes = cfg.MaxSandboxes
 	// The blocks come through the control plane: a runner never gets the
 	// store's credentials (spec/16, "Trust boundary").

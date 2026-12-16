@@ -145,7 +145,15 @@ func wireEgress(ctx context.Context, docker *runner.Docker, cfg config, inContai
 			"and publish 8495:8495, or use egress_isolation = \"network\"")
 	}
 	resolver := egress.NewAPIResolver(ctx, cfg.URL, cfg.Token, eg.Allow, 15*time.Second, log)
-	proxyURL, closeProxy, err := runner.StartCooperativeProxy(resolver, eg.ListenAddr, log)
+	proxy := egress.New(resolver, log)
+	if os.Getenv("COVEY_RUNNER_PROVIDER") == "kubernetes" {
+		var err error
+		proxy, err = egress.NewRestricted(resolver, log, os.Getenv("COVEY_PROXY_DESTINATION_IPS"))
+		if err != nil {
+			return nil, fmt.Errorf("COVEY_PROXY_DESTINATION_IPS: %w", err)
+		}
+	}
+	proxyURL, closeProxy, err := runner.StartProxy(proxy, eg.ListenAddr)
 	if err != nil {
 		return nil, err
 	}

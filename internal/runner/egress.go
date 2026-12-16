@@ -76,7 +76,10 @@ func controlPlaneHosts(controlURL string) []string {
 // connection. It keeps cooperating tools on the list; it does not stop a
 // sandbox that wants to send data elsewhere. That is the hard mode's job.
 func StartCooperativeProxy(resolver egress.Resolver, listen string, log *slog.Logger) (string, func(), error) {
-	proxy := egress.New(resolver, log)
+	return StartProxy(egress.New(resolver, log), listen)
+}
+
+func StartProxy(proxy *egress.Proxy, listen string) (string, func(), error) {
 	if listen == "" {
 		listen = ":0"
 	}

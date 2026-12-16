@@ -21,7 +21,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/google/uuid"
@@ -127,17 +129,47 @@ const refusedMessage = "egress denied (destination address refused: loopback, li
 
 // Proxy is an HTTP/HTTPS forward proxy with a per-agent allowlist.
 type Proxy struct {
-	resolve Resolver
-	log     *slog.Logger
-	ln      net.Listener
-	srv     *http.Server
+	resolve   Resolver
+	dialer    *net.Dialer
+	transport *http.Transport
+	log       *slog.Logger
+	ln        net.Listener
+	srv       *http.Server
 }
 
 func New(resolver Resolver, log *slog.Logger) *Proxy {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Proxy{resolve: resolver, log: log}
+	return &Proxy{resolve: resolver, log: log, dialer: upstreamDialer, transport: upstreamTransport}
+}
+
+// NewRestricted keeps the runner's own API access out of the sandbox
+// proxy. Check the actual dial address after DNS for HTTP and CONNECT.
+// The runner's authenticated Kubernetes client uses a separate transport.
+func NewRestricted(resolver Resolver, log *slog.Logger, destinations string) (*Proxy, error) {
+	shared := netip.MustParsePrefix("100.64.0.0/10")
+	nat64 := netip.MustParsePrefix("64:ff9b::/96")
+	ips := make(map[netip.Addr]bool)
+	for _, raw := range strings.Split(destinations, ",") {
+		ip, err := netip.ParseAddr(strings.TrimSpace(raw))
+		ip = ip.Unmap()
+		if err != nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || shared.Contains(ip) || nat64.Contains(ip) || ip.Zone() != "" {
+			return nil, errors.New("expected a list of public proxy destination IPs")
+		}
+		ips[ip] = true
+	}
+	p := New(resolver, log)
+	p.dialer = &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: func(network, address string, conn syscall.RawConn) error {
+		dst, err := netip.ParseAddrPort(address)
+		if err != nil || !ips[dst.Addr().Unmap()] || (dst.Port() != 443 && dst.Port() != 80) {
+			return netguard.ErrRefused
+		}
+		return netguard.Control(network, address, conn)
+	}}
+	p.transport = upstreamTransport.Clone()
+	p.transport.DialContext = p.dialer.DialContext
+	return p, nil
 }
 
 // Start binds the proxy to addr (e.g. ":0") and serves requests in the background.
@@ -165,6 +197,9 @@ func (p *Proxy) Close() error {
 	// BECAUSE their context has expired.
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	if p.transport != upstreamTransport {
+		p.transport.CloseIdleConnections()
+	}
 	return p.srv.Shutdown(ctx)
 }
 
@@ -200,11 +235,11 @@ func (p *Proxy) handleConnect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "egress denied (not on allowlist)", http.StatusForbidden)
 		return
 	}
-	dstConn, err := upstreamDialer.DialContext(r.Context(), "tcp", host)
+	dstConn, err := p.dialer.DialContext(r.Context(), "tcp", host)
 	if err != nil {
 		p.resolve.Log(agent, host, "CONNECT", false)
 		if errors.Is(err, netguard.ErrRefused) {
-			http.Error(w, refusedMessage, http.StatusForbidden)
+			http.Error(w, p.refusedMessage(), http.StatusForbidden)
 			return
 		}
 		http.Error(w, "upstream unreachable", http.StatusBadGateway)
@@ -247,10 +282,10 @@ func (p *Proxy) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	outReq := r.Clone(r.Context())
 	outReq.RequestURI = ""
 	stripHopByHop(outReq.Header)
-	resp, err := upstreamTransport.RoundTrip(outReq)
+	resp, err := p.transport.RoundTrip(outReq)
 	if errors.Is(err, netguard.ErrRefused) {
 		p.resolve.Log(agent, r.URL.Host, r.Method, false)
-		http.Error(w, refusedMessage, http.StatusForbidden)
+		http.Error(w, p.refusedMessage(), http.StatusForbidden)
 		return
 	}
 	p.resolve.Log(agent, r.URL.Host, r.Method, true)
@@ -312,4 +347,11 @@ func tunnel(a, b net.Conn) {
 	go cp(a, b)
 	go cp(b, a)
 	<-done
+}
+
+func (p *Proxy) refusedMessage() string {
+	if p.transport != upstreamTransport {
+		return "egress denied (destination address or port not approved)"
+	}
+	return refusedMessage
 }
