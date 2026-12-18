@@ -23,7 +23,8 @@ import { useSignupState } from "./signupState";
 import { LANGS, PUBLIC_ROUTES, matchRoute, pathOf, type Lang } from "./routes";
 
 /* The sign-in page: wordmark, one line, the card. */
-function AnmeldenPage({ onLogin }: { onLogin: () => void }) {
+function AnmeldenPage({ onLogin, direct = false }: { onLogin: () => void; direct?: boolean }) {
+  const error = new URLSearchParams(useLocation().search).get("sso_error");
   const { t } = useTranslation();
   return (
     <div className="landing pub-signin">
@@ -37,7 +38,20 @@ function AnmeldenPage({ onLogin }: { onLogin: () => void }) {
       >
         {t("login.subtitle")}
       </p>
-      <LoginCard onLogin={onLogin} />
+      {direct ? (
+        <div className="login-card login-rise">
+          {error && (
+            <p className="danger-text text-xs mb-3" role="alert">
+              {t(`login.ssoError.${error}`, t("login.ssoError.failed"))}
+            </p>
+          )}
+          <a className="btn primary w-full justify-center" href="/api/sso/start">
+            {t("login.companyLogin")}
+          </a>
+        </div>
+      ) : (
+        <LoginCard onLogin={onLogin} />
+      )}
     </div>
   );
 }
@@ -60,7 +74,8 @@ export default function SignedOut({ onLogin }: { onLogin: () => void }) {
   /* The same query the sign-in card makes anyway (TanStack does not cache
      it, but the hook keeps it per page) — here for the address of the
      source code. */
-  const { state: installation } = useSignupState();
+  const { t } = useTranslation();
+  const { state: installation, loading, failed } = useSignupState();
   useTitel(pathname);
 
   // The language follows the address (see lang.ts).
@@ -96,19 +111,25 @@ export default function SignedOut({ onLogin }: { onLogin: () => void }) {
         <LangPicker onSelect={wechsleSprache} />
       </div>
       <main className="pub-main">
-        <Routes>
-          {PUBLIC_ROUTES.flatMap((route) =>
-            LANGS.map((l: Lang) => (
-              <Route key={`${route.id}-${l}`} path={route.path[l]} element={elemente[route.id]} />
-            )),
-          )}
-          {/* No language in the path — they come from a mail (routes.ts). */}
-          <Route path="/verify" element={<Verify onLogin={onLogin} />} />
-          <Route path="/reset" element={<Reset />} />
-          {/* The query travels along: the single sign-on callback names its
-              failure in ?sso_error=, and the card is what shows it (#734). */}
-          <Route path="*" element={<Navigate to={ziel + search} replace />} />
-        </Routes>
+        {loading ? null : failed ? (
+          <p role="alert">{t("login.ssoError.unavailable")}</p>
+        ) : installation.sso_only ? (
+          <AnmeldenPage onLogin={onLogin} direct />
+        ) : (
+          <Routes>
+            {PUBLIC_ROUTES.flatMap((route) =>
+              LANGS.map((l: Lang) => (
+                <Route key={`${route.id}-${l}`} path={route.path[l]} element={elemente[route.id]} />
+              )),
+            )}
+            {/* No language in the path — they come from a mail (routes.ts). */}
+            <Route path="/verify" element={<Verify onLogin={onLogin} />} />
+            <Route path="/reset" element={<Reset />} />
+            {/* The query travels along: the single sign-on callback names its
+                failure in ?sso_error=, and the card is what shows it (#734). */}
+            <Route path="*" element={<Navigate to={ziel + search} replace />} />
+          </Routes>
+        )}
       </main>
     </div>
   );

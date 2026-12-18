@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, isNotFound } from "../api";
 
 /* Whether this installation accepts registrations — the one question that both
    the signup page and the sign-in card must ask.
@@ -14,6 +14,7 @@ export type SignupMode = "off" | "waitlist" | "open";
 
 export type SignupState = {
   mode: SignupMode;
+  sso_only?: boolean;
   /* What this installation calls itself — stands on the page and later in the
      mails. */
   site_name: string;
@@ -28,26 +29,27 @@ export type SignupState = {
    installation) or does not answer, the UI offers nothing. */
 const GESCHLOSSEN: SignupState = { mode: "off", site_name: "covey", source: "" };
 
-export function useSignupState(): { state: SignupState; loading: boolean } {
+export function useSignupState(): { state: SignupState; loading: boolean; failed: boolean } {
   /* During prerendering (prerender.mjs) no effect runs, so the page is made
      in the loading state — and that is how the browser renders it first. If
      this already said "closed", the first paint would differ from the
      prerendered HTML and React would discard it (same as in LoginCard). */
   const [state, setState] = useState<SignupState>(GESCHLOSSEN);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let abgebrochen = false;
     api<SignupState>("/public/signup-state")
       .then((s) => !abgebrochen && setState(s))
-      .catch(() => !abgebrochen && setState(GESCHLOSSEN))
+      .catch((err) => !abgebrochen && setFailed(!isNotFound(err)))
       .finally(() => !abgebrochen && setLoading(false));
     return () => {
       abgebrochen = true;
     };
   }, []);
 
-  return { state, loading };
+  return { state, loading, failed };
 }
 
 /* Start a registration. The code is checked together with the data — there is

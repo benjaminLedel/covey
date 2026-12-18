@@ -281,6 +281,7 @@
     "localOnly": "apenas local",
     "demoLogin": "Entrada de demonstração (admin)",
     "sso": "Entrar com login único",
+    "companyLogin": "Entrar com a conta da empresa",
     "ssoWith": "Entrar com {{org}}",
     "orPassword": "ou com senha",
     "ssoRequired": "Este endereço entra com login único.",

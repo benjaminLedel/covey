@@ -281,6 +281,7 @@
     "localOnly": "仅本地",
     "demoLogin": "演示登录（管理员）",
     "sso": "使用单点登录",
+    "companyLogin": "使用公司账户登录",
     "ssoWith": "使用 {{org}} 登录",
     "orPassword": "或使用密码",
     "ssoRequired": "此地址通过单点登录进行登录。",
