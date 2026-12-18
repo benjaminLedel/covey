@@ -89,6 +89,8 @@ Bidirectional (WebSocket or gRPC stream) between control plane and daemon. The p
 | `pause` / `kill` | Stop the agent immediately (kill switch) |
 | `sleep` | Task finished/parked → shut the sandbox down |
 
+The outer runtime receives `COVEY_AGENT_ID` (the agent's stable UUID) and `COVEY_AGENT_SLUG` (its current slug, unique within the organisation). The control plane sends the slug in `inject_config.agent_slug` at each dispatch so a warm sandbox can pick up a rename. With an older control plane the variable stays unset. These values identify the agent for scripts and integrations. They provide no proof of identity. The daemon passes them explicitly to the outer runtime and keeps them out of isolated sub-runs.
+
 ### Daemon → control plane
 
 | Message | Purpose |

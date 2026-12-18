@@ -309,11 +309,14 @@ fi`)
 // missing action proxy keeps away. The brokered LLM key, by contrast, must
 // arrive, otherwise the runtime does not run.
 func TestSubAgentEnvIsHermetic(t *testing.T) {
+	t.Setenv("COVEY_AGENT_ID", "parent")
+	t.Setenv("COVEY_AGENT_SLUG", "parent-slug")
 	t.Setenv("COVEY_DAEMON_TOKEN", "daemon-jwt-geheim")
 	t.Setenv("COVEY_WS_URL", "wss://covey.example/api/daemon/ws")
 	bin, home := fakeClaude(t, `
 printf 'port=%s key=%s token=%s ws=%s\n' "$COVEY_ACTION_PORT" "$ANTHROPIC_API_KEY" \
   "$COVEY_DAEMON_TOKEN" "$COVEY_WS_URL" > "$HOME/env.txt"
+printf 'id=%s slug=%s\n' "$COVEY_AGENT_ID" "$COVEY_AGENT_SLUG" >> "$HOME/env.txt"
 cat <<'EOF'
 {"type":"result","subtype":"success","session_id":"s","result":"fertig"}
 EOF`)
@@ -321,7 +324,7 @@ EOF`)
 		creds: map[string]InjectCredentials{
 			"anthropic": {Granted: true, Token: "sk-ant-api-geheim", EnvVar: "ANTHROPIC_API_KEY"},
 		},
-		cfg: InjectConfig{Runtime: "claude-code"}}
+		agentID: "parent", cfg: InjectConfig{Runtime: "claude-code", AgentSlug: "parent-slug"}}
 
 	if _, err := c.runSubAgent(t.Context(), "task-1", target.SubAgentRequest{Dir: home, Task: "x"}); err != nil {
 		t.Fatal(err)
@@ -329,6 +332,9 @@ EOF`)
 	got, err := os.ReadFile(filepath.Join(home, "env.txt"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "id= slug=\n") {
+		t.Fatalf("the sub-run must not receive the parent agent's identity: %q", got)
 	}
 	if !strings.HasPrefix(string(got), "port= ") {
 		t.Fatalf("the sub-run must not see an action proxy: %q", got)
