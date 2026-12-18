@@ -281,6 +281,7 @@
     "localOnly": "local only",
     "demoLogin": "Demo Login (Admin)",
     "sso": "Sign in with single sign-on",
+    "companyLogin": "Sign in with your company account",
     "ssoWith": "Sign in with {{org}}",
     "orPassword": "or with password",
     "ssoRequired": "This address signs in with single sign-on.",

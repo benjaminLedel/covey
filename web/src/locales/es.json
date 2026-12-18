@@ -281,6 +281,7 @@
     "localOnly": "solo local",
     "demoLogin": "Acceso de demostración (admin)",
     "sso": "Iniciar sesión con inicio de sesión único",
+    "companyLogin": "Iniciar sesión con la cuenta de empresa",
     "ssoWith": "Iniciar sesión con {{org}}",
     "orPassword": "o con contraseña",
     "ssoRequired": "Esta dirección inicia sesión con inicio de sesión único.",

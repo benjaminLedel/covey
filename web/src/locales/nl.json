@@ -281,6 +281,7 @@
     "localOnly": "alleen lokaal",
     "demoLogin": "Demo-login (beheerder)",
     "sso": "Inloggen met single sign-on",
+    "companyLogin": "Inloggen met je bedrijfsaccount",
     "ssoWith": "Inloggen met {{org}}",
     "orPassword": "of met wachtwoord",
     "ssoRequired": "Dit adres logt in met single sign-on.",

@@ -32,12 +32,15 @@ function renderApp(ui: ReactElement, route: string) {
 /* A server that knows the session and then does not. Everything except
    /auth/me is beside the point, the shell asks for a number of things while it
    builds that carry nothing here. */
-function serverMitSitzung(angemeldet: () => boolean, teamSurface = false) {
+function serverMitSitzung(angemeldet: () => boolean, teamSurface = false, ssoOnly = false) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
       const abgelehnt = new Response(JSON.stringify({ error: "session expired" }), { status: 401 });
+      if (url.includes("/public/signup-state")) {
+        return Response.json({ mode: "off", site_name: "covey", source: "", sso_only: ssoOnly });
+      }
       if (!angemeldet()) return abgelehnt;
       if (url.includes("/auth/me")) {
         return new Response(JSON.stringify({ ...testPrincipal(), TeamSurface: teamSurface }), {
@@ -91,6 +94,16 @@ beforeEach(() => {
 });
 
 describe("App ohne gültige Sitzung", () => {
+  it.each(["/", "/reset", "/verify", "/registrieren"])("nur Firmenlogin auf %s", async (path) => {
+    serverMitSitzung(() => false, false, true);
+    renderApp(<App />, path + "?sso_error=provider");
+    expect(await screen.findByRole("link", { name: "Mit Firmenkonto anmelden" })).toHaveAttribute(
+      "href", "/api/sso/start",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(/Anmeldedienst/);
+    expect(document.querySelector("input")).toBeNull();
+  });
+
   it("leitet von einer Adresse der Oberfläche auf die Anmeldung um", async () => {
     serverMitSitzung(() => false);
     renderApp(<App />, "/agents/1234");

@@ -281,6 +281,7 @@
     "localOnly": "tylko lokalnie",
     "demoLogin": "Logowanie demo (admin)",
     "sso": "Zaloguj się przez logowanie jednokrotne",
+    "companyLogin": "Zaloguj się kontem firmowym",
     "ssoWith": "Zaloguj się przez {{org}}",
     "orPassword": "lub hasłem",
     "ssoRequired": "Ten adres loguje się przez logowanie jednokrotne.",
