@@ -2638,6 +2638,7 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 		maxTurns = agents.DefaultMaxTurns
 	}
 	if err := o.sendMsg(ctx, link, daemon.TypeInjectConfig, daemon.InjectConfig{
+		AgentSlug:    agent.Slug,
 		SystemPrompt: compiled,
 		Runtime:      agent.Runtime,
 		Model:        agent.Model,

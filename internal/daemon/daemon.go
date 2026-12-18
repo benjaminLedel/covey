@@ -605,7 +605,14 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 	}
 	defer proxy.Close()
 
-	env := append([]string{"COVEY_ACTION_PORT=" + proxy.Port()}, c.runtimeKeyEnv()...)
+	// Only the outer run gets the agent's identity. A warm sandbox can
+	// outlive a rename, so take the slug from this dispatch's config.
+	env := []string{"COVEY_ACTION_PORT=" + proxy.Port(), "COVEY_AGENT_ID=" + c.agentID}
+	if cfg.AgentSlug != "" { // Older control planes omit the slug.
+		env = append(env, "COVEY_AGENT_SLUG="+cfg.AgentSlug)
+	}
+	env = append(env, c.runtimeKeyEnv()...)
+
 	// The same port into the daemon's OWN environment, and not as a
 	// convenience: `dev exec` and `dev start` spawn their shells as children of
 	// this process, and every compiled prompt tells the agent to reach its
