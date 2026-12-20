@@ -1,9 +1,40 @@
 package daemon
 
 import (
+	"log/slog"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
+
+// Exercise the actual runtime subprocess across dispatches on one daemon.
+// The daemon's inherited environment must never supply a missing slug.
+func TestRunTaskAgentIdentity(t *testing.T) {
+	t.Setenv("COVEY_AGENT_ID", "wrong-id")
+	t.Setenv("COVEY_AGENT_SLUG", "stale")
+	t.Setenv("COVEY_DAEMON_TOKEN", "daemon-only")
+	t.Setenv("COVEY_WS_URL", "wss://example.org")
+	bin, home := fakeClaude(t, `
+printf '%s %s %s %s\n' "$COVEY_AGENT_ID" "${COVEY_AGENT_SLUG-unset}" \
+  "${COVEY_DAEMON_TOKEN-unset}" "${COVEY_WS_URL-unset}" >> "$HOME/identity.txt"
+echo '{"type":"result","subtype":"success","result":"done"}'`)
+	const id = "c902502d-800e-40de-87ea-47bc068159bf"
+	c := NewClient("", "", id, home, slog.Default())
+	c.runtimes["claude-code"] = &ClaudeCode{Binary: bin}
+	for _, slug := range []string{"agent1", "renamed", ""} {
+		c.cfg = InjectConfig{Runtime: "claude-code", AgentSlug: slug}
+		c.runTask(t.Context(), AssignTask{TaskID: "task", Title: "check identity"})
+	}
+	got, err := os.ReadFile(filepath.Join(home, "identity.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := id + " agent1 unset unset\n" + id + " renamed unset unset\n" + id + " unset unset unset\n"
+	if string(got) != want {
+		t.Fatalf("runtime identity across dispatches: got %q, want %q", got, want)
+	}
+}
 
 // TestCredFreshExpiresWithTTL guards the bug this replaces: a credential (or,
 // before the fix, a custom secret) cached for the whole life of a warm

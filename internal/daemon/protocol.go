@@ -88,6 +88,7 @@ const (
 )
 
 type InjectConfig struct {
+	AgentSlug    string   `json:"agent_slug,omitempty"`
 	SystemPrompt string   `json:"system_prompt"`
 	Runtime      string   `json:"runtime"`
 	Model        string   `json:"model,omitempty"`  // empty = runtime default
