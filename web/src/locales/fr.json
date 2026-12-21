@@ -1478,7 +1478,12 @@
         "error": "détourné — sa propre capacité a été refusée",
         "return": "de retour sur son poste d'origine",
         "paused": "déplacé — sa propre capacité est en pause"
-      }
+      },
+      "env": "Environnement",
+      "envLabel": "Variables d'environnement du sandbox",
+      "envHint": "Une ligne par NOM=valeur. Chaque sandbox démarré pour un agent sur ce poste les reçoit ; un sandbox déjà en cours garde son environnement jusqu'au prochain démarrage. Pas pour les secrets : les valeurs sont enregistrées et affichées en clair — un jeton va dans Secrets. COVEY_* et les variables de proxy appartiennent à la plateforme et sont refusées.",
+      "envSave": "Enregistrer l'environnement",
+      "envBadLine": "La ligne {{line}} n'est pas de la forme NOM=valeur."
     },
     "engines": {
       "title": "Moteurs",

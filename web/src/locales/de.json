@@ -1478,7 +1478,12 @@
         "error": "ausgewichen — die eigene Kapazität wurde abgewiesen",
         "return": "zurück auf dem Stammplatz",
         "paused": "ausgewichen — die eigene Kapazität ist pausiert"
-      }
+      },
+      "env": "Umgebung",
+      "envLabel": "Umgebungsvariablen der Sandbox",
+      "envHint": "Eine Zeile je NAME=Wert. Jede Sandbox, die für einen Agenten auf diesem Platz startet, bekommt sie mit; eine bereits laufende Sandbox behält ihre Umgebung bis zum nächsten Start. Nicht für Geheimnisse: Die Werte werden im Klartext gespeichert und angezeigt — ein Token gehört unter Secrets. COVEY_* und die Proxy-Variablen gehören der Plattform und werden abgelehnt.",
+      "envSave": "Umgebung speichern",
+      "envBadLine": "Zeile {{line}} hat nicht die Form NAME=Wert."
     },
     "engines": {
       "title": "Engines",

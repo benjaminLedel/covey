@@ -4,6 +4,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -182,6 +183,35 @@ func (s *Server) handleUpdateRuntime(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := s.Runtimes.Update(r.Context(), p.OrgID, id, in.DisplayName, in.Model); err != nil {
+		mapErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// handleSetRuntimeEnv replaces the environment variables of a seat's sandboxes
+// (#858). The whole set at once: the interface edits it as one list, and a
+// partial update would need a way to say "remove this one".
+func (s *Server) handleSetRuntimeEnv(w http.ResponseWriter, r *http.Request) {
+	p := principalFrom(r)
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var in struct {
+		Env map[string]string `json:"env"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		writeErr(w, http.StatusBadRequest, "env is required")
+		return
+	}
+	if err := s.Runtimes.SetEnv(r.Context(), p.OrgID, id, in.Env); err != nil {
+		var invalid *runtimes.InvalidEnv
+		if errors.As(err, &invalid) {
+			writeErr(w, http.StatusBadRequest, invalid.Reason)
+			return
+		}
 		mapErr(w, err)
 		return
 	}

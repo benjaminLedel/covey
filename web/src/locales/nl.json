@@ -1478,7 +1478,12 @@
         "error": "uitgeweken — de eigen capaciteit werd geweigerd",
         "return": "terug op de eigen werkplek",
         "paused": "uitgeweken — de eigen capaciteit is gepauzeerd"
-      }
+      },
+      "env": "Omgeving",
+      "envLabel": "Omgevingsvariabelen van de sandbox",
+      "envHint": "Eén regel per NAAM=waarde. Elke sandbox die voor een agent op deze werkplek start, krijgt ze mee; een sandbox die al draait houdt zijn omgeving tot de volgende start. Niet voor geheimen: de waarden worden leesbaar opgeslagen en getoond — een token hoort onder Secrets. COVEY_* en de proxyvariabelen zijn van het platform en worden geweigerd.",
+      "envSave": "Omgeving opslaan",
+      "envBadLine": "Regel {{line}} heeft niet de vorm NAAM=waarde."
     },
     "engines": {
       "title": "Engines",

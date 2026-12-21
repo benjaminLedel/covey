@@ -22,7 +22,8 @@ A runtime carries:
 - the **engine** it runs on,
 - one **or several credentials** — its capacity (see the pool in [`04-identity-secrets.md`](04-identity-secrets.md)),
 - the **model** it uses, because that is a property of the contract and not of the agent (a subscription seat can afford the large model where a metered key cannot),
-- its **limits**, in the sense given below.
+- its **limits**, in the sense given below,
+- the **environment** of its sandboxes — see below.
 
 A runtime belongs to **exactly one organisation**. It carries credentials, and a credential reaching across tenants would be a channel between them — the same reason a runner serves exactly one covey instance and, within it, exactly one organisation ([`16-runner.md`](16-runner.md)). It is not only policy: the built-in secret store binds every ciphertext to its organisation through the AES-GCM AAD ([`04-identity-secrets.md`](04-identity-secrets.md)), so a shared credential would not decrypt for the second tenant in the first place. The schema follows the storage rather than fighting it.
 
@@ -31,6 +32,20 @@ The price is worth stating: a group with one provider contract and three subsidi
 Several credentials under one runtime are not redundancy, they are its size. An organisation with three subscription seats has one runtime with three values, not three runtimes — the seats are substitutable for the same work, and whoever administers them wants to think about "our Claude subscriptions" and not about three separate seats that happen to be interchangeable.
 
 This is also why the pool hangs off the runtime and not off the secret's *name*. Two credentials of the same provider can live under different names (`claude_code_oauth_token` and `anthropic_api_key`) and still belong to the same pot; a pot cut along key names cannot express "use the subscriptions first, then the API key", because those halves are called different things.
+
+### The environment of a seat's sandboxes
+
+A seat carries a set of environment variables, and every sandbox started for an agent on it is started with them: a time zone, a switch an engine reads, an internal package mirror. They sit on the seat because the seat is what a sandbox is started *for*, and because a row an administrator edits beats a patched orchestrator and a rebuilt image.
+
+They are **configuration, never credentials**. A value entered here is stored in the clear, shown in the interface and present in the container for as long as it lives — the opposite of how a credential travels ([`04-identity-secrets.md`](04-identity-secrets.md)). So the names are checked where they are entered and again at the wake, and three groups are refused:
+
+- **`COVEY_*`** altogether. The namespace is the platform's — the daemon's connection, the engine binaries the runner mounts ([`26-engine-catalogue.md`](26-engine-catalogue.md)), the plugin configuration that travels from the control plane's own environment — and each of those values has exactly one source.
+- **the variables an engine takes its credential under** (`ANTHROPIC_API_KEY`, …), read from the engines' declarations rather than from a list. A token belongs in the secret store and on the seat as a credential.
+- **the proxy variables and `HOME`**. The proxy variables are how a sandbox is pointed at the egress proxy ([`06-observability-control.md`](06-observability-control.md)); in the cooperative mode they *are* the enforcement, and a seat that set one would have switched the allowlist off for its agents.
+
+At the wake the seat's variables are written first, the plugin configuration after them and the daemon's connection last, so that nothing typed on a seat can replace what the platform sets. A seat's environment that does not pass the check is dropped whole, with a log line — half an environment is the state nobody can reason about.
+
+A change takes effect at the next sandbox **start**. A sandbox kept warm keeps the environment it was created with.
 
 ## Two kinds of capacity, pulling in opposite directions
 
@@ -193,6 +208,8 @@ CREATE TABLE runtimes (
     engine       TEXT NOT NULL,              -- 'claude-code' | 'codex' | 'mock'
     display_name TEXT NOT NULL,
     model        TEXT NOT NULL DEFAULT '',   -- belongs to the contract, not the agent
+    env          JSONB NOT NULL DEFAULT '{}', -- sandbox environment: configuration,
+                                             -- never credentials
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );

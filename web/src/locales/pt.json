@@ -1478,7 +1478,12 @@
         "error": "desviado — a sua própria capacidade foi recusada",
         "return": "de volta ao lugar de origem",
         "paused": "mudou-se — a própria capacidade está em pausa"
-      }
+      },
+      "env": "Ambiente",
+      "envLabel": "Variáveis de ambiente do sandbox",
+      "envHint": "Uma linha por NOME=valor. Todo sandbox iniciado para um agente neste lugar as recebe; um sandbox já em execução mantém o seu ambiente até ao próximo arranque. Não é para segredos: os valores são guardados e mostrados em claro — um token pertence a Secrets. COVEY_* e as variáveis de proxy pertencem à plataforma e são recusadas.",
+      "envSave": "Guardar ambiente",
+      "envBadLine": "A linha {{line}} não tem a forma NOME=valor."
     },
     "engines": {
       "title": "Motores",

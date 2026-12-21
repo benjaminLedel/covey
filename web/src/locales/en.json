@@ -1478,7 +1478,12 @@
         "error": "dodged — its own capacity was rejected",
         "return": "back on its home seat",
         "paused": "moved — its own capacity is paused"
-      }
+      },
+      "env": "Environment",
+      "envLabel": "Environment variables of the sandbox",
+      "envHint": "One NAME=value per line. Every sandbox started for an agent on this seat carries them; a sandbox that is already running keeps its environment until its next start. Not for secrets: the values are stored and shown in the clear — a token belongs under Secrets. COVEY_* and the proxy variables belong to the platform and are refused.",
+      "envSave": "Save environment",
+      "envBadLine": "Line {{line}} is not of the form NAME=value."
     },
     "engines": {
       "title": "Engines",

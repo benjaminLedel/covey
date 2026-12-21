@@ -1478,7 +1478,12 @@
         "error": "przekierowany — własna zdolność została odrzucona",
         "return": "z powrotem na swoim stanowisku",
         "paused": "przeniesiony — własna pojemność jest wstrzymana"
-      }
+      },
+      "env": "Środowisko",
+      "envLabel": "Zmienne środowiskowe sandboxa",
+      "envHint": "Jedna linia na NAZWA=wartość. Każdy sandbox uruchamiany dla agenta na tym stanowisku je otrzymuje; działający już sandbox zachowuje swoje środowisko do następnego startu. Nie dla sekretów: wartości są zapisywane i wyświetlane jawnie — token należy do Secrets. COVEY_* i zmienne proxy należą do platformy i są odrzucane.",
+      "envSave": "Zapisz środowisko",
+      "envBadLine": "Linia {{line}} nie ma postaci NAZWA=wartość."
     },
     "engines": {
       "title": "Silniki",

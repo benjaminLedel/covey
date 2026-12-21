@@ -33,7 +33,34 @@ func (s *Store) Create(ctx context.Context, orgID uuid.UUID, engine, displayName
 		VALUES ($1,$2,$3,$4,$5) RETURNING created_at, updated_at`,
 		r.ID, orgID, engine, displayName, model).Scan(&r.CreatedAt, &r.UpdatedAt)
 	r.Credentials = []Credential{}
+	r.Env = map[string]string{}
 	return r, err
+}
+
+// SetEnv replaces the seat's sandbox environment as a whole (env.go). The
+// names are validated here and not only in the handler: this is the one place
+// every writer passes, and what it lets through ends up in a container.
+//
+// It takes effect at the next sandbox START. A sandbox kept warm keeps the
+// environment it was created with — a container's environment cannot be
+// changed from outside, and tearing down running work for a time zone would be
+// the wrong trade.
+func (s *Store) SetEnv(ctx context.Context, orgID, id uuid.UUID, env map[string]string) error {
+	if env == nil {
+		env = map[string]string{}
+	}
+	if err := ValidateEnv(env); err != nil {
+		return &InvalidEnv{Reason: err.Error()}
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE runtimes SET env=$3, updated_at=now()
+		WHERE org_id=$1 AND id=$2`, orgID, id, env)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) Update(ctx context.Context, orgID, id uuid.UUID, displayName, model string) error {
@@ -63,7 +90,7 @@ func (s *Store) Delete(ctx context.Context, orgID, id uuid.UUID) error {
 }
 
 func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Runtime, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, org_id, engine, display_name, model, created_at, updated_at
+	rows, err := s.pool.Query(ctx, `SELECT id, org_id, engine, display_name, model, env, created_at, updated_at
 		FROM runtimes WHERE org_id=$1 ORDER BY display_name`, orgID)
 	if err != nil {
 		return nil, err
@@ -72,7 +99,7 @@ func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Runtime, error) {
 	out := []Runtime{}
 	for rows.Next() {
 		var r Runtime
-		if err := rows.Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model,
+		if err := rows.Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model, &r.Env,
 			&r.CreatedAt, &r.UpdatedAt); err != nil {
 			return nil, err
 		}
@@ -91,9 +118,9 @@ func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Runtime, error) {
 
 func (s *Store) Get(ctx context.Context, orgID, id uuid.UUID) (Runtime, error) {
 	var r Runtime
-	err := s.pool.QueryRow(ctx, `SELECT id, org_id, engine, display_name, model, created_at, updated_at
+	err := s.pool.QueryRow(ctx, `SELECT id, org_id, engine, display_name, model, env, created_at, updated_at
 		FROM runtimes WHERE org_id=$1 AND id=$2`, orgID, id).
-		Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model, &r.CreatedAt, &r.UpdatedAt)
+		Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model, &r.Env, &r.CreatedAt, &r.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Runtime{}, ErrNotFound
 	}

@@ -2,11 +2,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { fmtCount, fmtUSD } from "../format";
+import { envToText, parseEnvText } from "./runtimeEnv";
 import {
   api,
   del,
   patch,
   post,
+  put,
   type Agent,
   type RuntimeCredential,
   type RuntimeInfo,
@@ -152,6 +154,8 @@ function RuntimeCard({
     },
   });
   const [addingCred, setAddingCred] = useState(false);
+  const [editingEnv, setEditingEnv] = useState(false);
+  const envCount = Object.keys(rt.env ?? {}).length;
 
   const name = (id: string) => agents.find((a) => a.id === id)?.display_name ?? id.slice(0, 8);
   const seats = (ord: number) => rt.bindings.filter((b) => b.ord === ord);
@@ -180,6 +184,14 @@ function RuntimeCard({
           </span>
         )}
         <span className="flex-1" />
+        {/* Shown to everyone who sees the seat, with the count: what a sandbox
+            is started with is not a detail only its editor should know. */}
+        {(canEdit || envCount > 0) && (
+          <button className="btn sm" onClick={() => setEditingEnv(!editingEnv)}>
+            {t("runtimes.instances.env")}
+            {envCount > 0 ? ` (${envCount})` : ""}
+          </button>
+        )}
         {canEdit && (
           <button
             className="btn sm"
@@ -191,6 +203,18 @@ function RuntimeCard({
           </button>
         )}
       </div>
+
+      {editingEnv && (
+        <EnvForm
+          runtimeID={rt.id}
+          env={rt.env ?? {}}
+          canEdit={canEdit}
+          onSaved={() => {
+            setEditingEnv(false);
+            invalidate();
+          }}
+        />
+      )}
 
       <div className="mt-2 text-xs">
         {rt.creds.length === 0 && (
@@ -258,6 +282,69 @@ function RuntimeCard({
         </div>
       )}
     </div>
+  );
+}
+
+// The seat's sandbox environment as text, one NAME=value per line — the form
+// these variables have everywhere else somebody meets them (#858). The rules
+// about which names are allowed live in the server; its sentence is shown as
+// it comes, because it names the variable and the reason.
+function EnvForm({
+  runtimeID,
+  env,
+  canEdit,
+  onSaved,
+}: {
+  runtimeID: string;
+  env: Record<string, string>;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState(envToText(env));
+  const [badLine, setBadLine] = useState(0);
+  const save = useMutation({
+    mutationFn: (vars: Record<string, string>) =>
+      put<{ ok: boolean }>(`/runtime-instances/${runtimeID}/env`, { env: vars }),
+    onSuccess: onSaved,
+  });
+
+  return (
+    <form
+      className="mt-2 text-xs"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const parsed = parseEnvText(text);
+        if (typeof parsed === "number") {
+          setBadLine(parsed);
+          return;
+        }
+        setBadLine(0);
+        save.mutate(parsed);
+      }}
+    >
+      <label htmlFor={`env-${runtimeID}`}>{t("runtimes.instances.envLabel")}</label>
+      <textarea
+        id={`env-${runtimeID}`}
+        className="mono"
+        rows={Math.max(3, text.split("\n").length)}
+        value={text}
+        readOnly={!canEdit}
+        spellCheck={false}
+        placeholder={"TZ=Europe/Berlin"}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <p className="muted m-0 mt-1" style={{ maxWidth: 680 }}>
+        {t("runtimes.instances.envHint")}
+      </p>
+      {badLine > 0 && <p className="danger-text m-0 mt-1">{t("runtimes.instances.envBadLine", { line: badLine })}</p>}
+      {save.isError && <p className="danger-text m-0 mt-1">{(save.error as Error).message}</p>}
+      {canEdit && (
+        <button className="btn primary sm mt-2" disabled={save.isPending}>
+          {t("runtimes.instances.envSave")}
+        </button>
+      )}
+    </form>
   );
 }
 

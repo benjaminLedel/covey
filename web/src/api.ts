@@ -1119,6 +1119,9 @@ export type RuntimeInstance = {
   engine: string;
   display_name: string;
   model: string;
+  /** Environment variables every sandbox started for an agent on this seat
+   *  carries. Configuration, shown in the clear — never credentials. */
+  env: Record<string, string>;
   creds: RuntimeCredential[];
   bindings: RuntimeBinding[];
   /** Whether the engine can continue a session. Without that it carries no
