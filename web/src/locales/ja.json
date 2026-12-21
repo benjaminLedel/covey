@@ -281,6 +281,7 @@
     "localOnly": "ローカルのみ",
     "demoLogin": "デモログイン（管理者）",
     "sso": "シングルサインオンでログイン",
+    "companyLogin": "会社のアカウントでログイン",
     "ssoWith": "{{org}} でログイン",
     "orPassword": "またはパスワードで",
     "ssoRequired": "このアドレスはシングルサインオンでログインします。",

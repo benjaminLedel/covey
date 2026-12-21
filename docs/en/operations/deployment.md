@@ -524,3 +524,71 @@ The setup is deliberately lean. For real operation, additionally (cf.
   the end back, so only an *unused* session runs out. Installations on shared
   machines can shorten it (`COVEY_SESSION_TTL=8h`); what protects an unattended
   browser is still the screen lock, not the hour count.
+
+## Optional instance policy for organisation SSO
+
+Set `COVEY_SSO_LOGIN_POLICY` on the server to a JSON object to confine
+organisation OIDC sign-in to one issuer and client. For example,
+
+```json
+{"issuer":"https://id.example.org","client_id":"workspace","domains":["example.org"],"groups":["/workspace/users"],"local_only":["support@example.org"]}
+```
+
+A nonempty policy requires an HTTPS issuer, client ID, exact lowercase
+domains and groups. Invalid configuration stops startup. The signed ID
+token must include an email, a boolean `email_verified` set to true and
+a `groups` array containing at least one exact match. Configure the IdP
+to supply these claims in the ID token. The server requests the existing
+`openid`, `email` and `profile` scopes. Providers may need a claim mapping
+to emit `groups` with these scopes. Group values can be names, paths or
+opaque IDs. They are compared as exact, case-sensitive strings. By default,
+group membership only controls admission.
+The organisation still has to verify ownership of the email domain.
+
+To manage seat roles, first enable mandatory SSO with a linked organisation
+administrator and retain a separate recovery administrator. Then add
+`"org_admin_groups":["/workspace/owners"]` to the policy and include
+`/workspace/owners` in `groups`. Each admin group must be explicitly allowed.
+At every successful sign-in an exact admin group match grants organisation
+administrator access. Other admitted users receive the auditor role, including
+existing seats. Role changes end existing browser sessions for the account.
+Removing the last administrator or signing in without mandatory SSO fails
+closed in this mode. Removing a group at the provider does not immediately
+invalidate existing sessions or API keys. Revoke them separately when needed.
+
+With this policy active, system administrators and local-only addresses
+cannot sign in via organisation SSO. Linked accounts must keep their email.
+Use a tested local system administrator for recovery. A local-only entry
+does not override an organisation password restriction. Test the policy
+before requiring SSO. Checks occur at sign-in. Empty or unset leaves default behaviour
+unchanged.
+
+## Optional SSO-only sign-in
+
+By default (`COVEY_AUTH_MODE=default` or unset) each organisation keeps
+its usual sign-in flow. To offer one company sign-in button, first configure
+OIDC, verify a domain and require SSO in that organisation. Test the provider
+and prepare recovery access before changing the server environment.
+
+```sh
+COVEY_AUTH_MODE=sso_only
+COVEY_SSO_DEFAULT_DOMAIN=example.org
+# Optional, requires a system administrator listed in the policy's local_only
+COVEY_RECOVERY_LISTEN_ADDR=127.0.0.1:8496
+```
+
+The verified domain selects the organisation. Its other verified domains
+and the instance login policy still apply. The server checks the routing
+domain at startup. The browser starts OIDC without an email hint. Public
+password login, signup, verification and reset are closed even during an
+identity provider outage. Existing browser sessions must sign in again.
+Ordinary API keys and runner authentication continue to work.
+
+The optional recovery listener accepts only system administrators whose
+addresses are in the login policy's local_only list. These accounts and
+system administrators cannot use public sessions or API keys. Use a
+trusted local client, SSH tunnel or Kubernetes pod port-forward to the
+loopback listener. Keep it out of services, ingress and reverse proxies.
+Restrict access to the network namespace and port-forward permission.
+Use a separate browser profile with HTTPS for secure cookies or a local
+API client. To return to the default mode remove all three settings.

@@ -281,6 +281,7 @@
     "localOnly": "local uniquement",
     "demoLogin": "Connexion de démonstration (admin)",
     "sso": "Se connecter avec l'authentification unique",
+    "companyLogin": "Se connecter avec le compte professionnel",
     "ssoWith": "Se connecter avec {{org}}",
     "orPassword": "ou avec un mot de passe",
     "ssoRequired": "Cette adresse se connecte par authentification unique.",

@@ -281,6 +281,7 @@
     "localOnly": "solo locale",
     "demoLogin": "Accesso demo (admin)",
     "sso": "Accedi con single sign-on",
+    "companyLogin": "Accedi con l’account aziendale",
     "ssoWith": "Accedi con {{org}}",
     "orPassword": "oppure con password",
     "ssoRequired": "Questo indirizzo accede con single sign-on.",

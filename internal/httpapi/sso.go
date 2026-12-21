@@ -87,8 +87,13 @@ func (s *Server) handleSSOStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("email")))
-	route, ok, err := s.SSO.Discover(r.Context(), email)
-	if err != nil || !ok {
+	domain := sso.DomainOf(email)
+	if s.AuthMode.domain != "" {
+		domain = s.AuthMode.domain
+		email = ""
+	}
+	route, ok, err := s.SSO.DiscoverDomain(r.Context(), domain)
+	if err != nil || !ok || (s.AuthMode.domain != "" && !route.Required) {
 		s.ssoFail(w, r, "unknown_domain", err)
 		return
 	}
@@ -168,6 +173,16 @@ func (s *Server) handleSSOCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token := hex.EncodeToString(buf)
+	if s.AuthMode.domain != "" {
+		route, found, err := s.SSO.DiscoverDomain(r.Context(), s.AuthMode.domain)
+		if err != nil || !found || !route.Required || route.OrgID != res.OrgID {
+			s.ssoFail(w, r, "unavailable", err)
+			return
+		}
+		// The prefix is part of the hashed token. Pre-existing password
+		// sessions cannot become public SSO sessions when switching modes.
+		token = "oidc." + token
+	}
 	if err := s.sessions().Create(r.Context(), hashToken(token), res.AccountID, res.SeatID,
 		time.Now().Add(s.SessionTTL)); err != nil {
 		s.ssoFail(w, r, "failed", err)
@@ -249,9 +264,29 @@ func (s *Server) handleSaveOrgSSO(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, cfg)
 }
 
+// Keep the routing domain usable across restarts.
+func (s *Server) protectsSSORoute(w http.ResponseWriter, r *http.Request) bool {
+	if s.AuthMode.domain == "" {
+		return false
+	}
+	route, ok, err := s.SSO.DiscoverDomain(r.Context(), s.AuthMode.domain)
+	if err != nil {
+		mapErr(w, err)
+		return true
+	}
+	if ok && route.OrgID == principalFrom(r).OrgID {
+		writeErr(w, http.StatusConflict, "the instance requires this sign-in route")
+		return true
+	}
+	return false
+}
+
 // handleDeleteOrgSSO — DELETE /api/v1/org/sso.
 func (s *Server) handleDeleteOrgSSO(w http.ResponseWriter, r *http.Request) {
 	if !s.ssoAvailable(w) {
+		return
+	}
+	if s.protectsSSORoute(w, r) {
 		return
 	}
 	if err := s.SSO.Delete(r.Context(), principalFrom(r).OrgID); errors.Is(err, sso.ErrNotConfigured) {
@@ -286,6 +321,9 @@ func (s *Server) handleSetOrgSSORequired(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	p := principalFrom(r)
+	if !in.Required && s.protectsSSORoute(w, r) {
+		return
+	}
 	n, err := s.SSO.SetRequired(r.Context(), p.OrgID, p.AccountID, in.Required, s.currentSessionHash(r))
 	switch {
 	case errors.Is(err, sso.ErrNotConfigured):
@@ -374,6 +412,9 @@ func (s *Server) handleConfirmOrgSSODomain(w http.ResponseWriter, r *http.Reques
 // handleDeleteOrgSSODomain — DELETE /api/v1/org/sso/domains/{domain}.
 func (s *Server) handleDeleteOrgSSODomain(w http.ResponseWriter, r *http.Request) {
 	if !s.ssoAvailable(w) {
+		return
+	}
+	if sso.NormalizeDomain(r.PathValue("domain")) == s.AuthMode.domain && s.protectsSSORoute(w, r) {
 		return
 	}
 	if err := s.SSO.RemoveDomain(r.Context(), principalFrom(r).OrgID, r.PathValue("domain")); errors.Is(err, sso.ErrNoDomain) {

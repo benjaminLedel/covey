@@ -18,6 +18,7 @@ import (
 
 	jose "github.com/go-jose/go-jose/v4"
 
+	"covey/internal/httpapi"
 	"covey/internal/secrets/sealbox"
 	"covey/internal/sso"
 )
@@ -399,4 +400,72 @@ func TestOrgSSOFailureIsVisible(t *testing.T) {
 	if cfg["last_error"] != nil || cfg["last_error_at"] != nil {
 		t.Fatalf("a success did not clear the last failure: %v", cfg)
 	}
+}
+
+func TestManagedSSOSeat(t *testing.T) {
+	s := newStack(t)
+	idp := newFakeIdP(t)
+	key, _ := sealbox.GenerateMasterKey()
+	box, _ := sealbox.New(key)
+	s.srv.SSO = &sso.Service{Pool: s.pool, Box: box, LoginPolicy: &sso.LoginPolicy{
+		Issuer: idp.srv.URL, ClientID: idp.clientID, Domains: []string{"test.local"},
+		Groups: []string{"/members", "/owners"}, OrgAdminGroups: []string{"/owners"},
+	}}
+	s.alsSystemadmin(t)
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	admin.expect(http.MethodPut, "/api/v1/org/sso", map[string]string{"issuer": idp.srv.URL, "client_id": idp.clientID, "secret": "s3cret"}, http.StatusOK)
+	admin.expect(http.MethodPost, "/api/v1/org/sso/domains", map[string]string{"domain": "test.local"}, http.StatusCreated)
+	admin.expect(http.MethodPost, "/api/v1/org/sso/domains/test.local/confirm", nil, http.StatusOK)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE org_sso SET required=true WHERE org_id=$1`, s.orgID); err != nil {
+		t.Fatal(err)
+	}
+	s.srv.SSO.LoginPolicy.LocalOnly = []string{"admin@test.local"}
+	mode, err := httpapi.ParseAuthMode("sso_only", "test.local", "127.0.0.1:8496", s.srv.SSO.LoginPolicy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.srv.AuthMode = mode
+	if err := s.srv.CheckSignIn(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusUnauthorized)
+	state := admin.expect(http.MethodGet, "/api/v1/public/signup-state", nil, http.StatusOK)
+	if state["mode"] != "off" || state["sso_only"] != true {
+		t.Fatal(state)
+	}
+	for _, path := range []string{"public/signup", "public/verify", "public/verify/resend", "public/password-reset", "public/password-reset/confirm", "auth/login"} {
+		admin.expect(http.MethodPost, "/api/v1/"+path, nil, http.StatusConflict)
+	}
+	private := httptest.NewServer(httpapi.RecoveryHandler(s.http.Config.Handler))
+	defer private.Close()
+	local := &apiClient{t: t, base: private.URL, http: &http.Client{Jar: newJar()}}
+	local.expect(http.MethodPost, "/api/v1/auth/login", map[string]string{"email": "anna@test.local", "password": "anna-passwort"}, http.StatusConflict)
+	local.expect(http.MethodPost, "/api/v1/auth/login", map[string]string{"email": "admin@test.local", "password": "admin-passwort"}, http.StatusOK)
+	local.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK)
+	local.base = s.http.URL // Same cookie jar, same host, different listener.
+	local.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusUnauthorized)
+	signIn := func(group, want string) *apiClient {
+		t.Helper()
+		client, end := idp.signIn(t, s, "", map[string]any{"sub": "member", "email": "member@test.local", "email_verified": true, "groups": []string{group}})
+		if e := ssoError(end); e != "" {
+			t.Fatal(e)
+		}
+		if got := client.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); got["Role"] != want || got["OrgID"] != s.orgID.String() {
+			t.Fatal(got)
+		}
+		return client
+	}
+	first := signIn("/owners", "org_admin")
+	first.expect(http.MethodDelete, "/api/v1/org/sso", nil, http.StatusConflict)
+	first.expect(http.MethodDelete, "/api/v1/org/sso/domains/test.local", nil, http.StatusConflict)
+	second := signIn("/members", "auditor")
+	first.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusUnauthorized)
+	signIn("/owners", "org_admin")
+	second.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusUnauthorized)
+	idp.srv.Close()
+	_, end := idp.signIn(t, s, "wrong@other.example", nil)
+	if ssoError(end) != "provider" {
+		t.Fatal("expected closed failure on IdP outage", end)
+	}
+	admin.expect(http.MethodPost, "/api/v1/auth/login", nil, http.StatusConflict)
 }

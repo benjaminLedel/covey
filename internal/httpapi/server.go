@@ -223,6 +223,7 @@ type Server struct {
 	GitHubApp *githubapp.Service
 	// SSO is single sign-on per organisation (#723); nil = not offered.
 	SSO        *sso.Service
+	AuthMode   AuthMode
 	SessionTTL time.Duration
 	// SiteURL is this instance's externally reachable address: canonical and
 	// sitemap.xml of the website, the webhook and trigger URLs to copy, the
@@ -332,11 +333,11 @@ func (s *Server) Handler() http.Handler {
 	// The public website's own question, without a session: does this
 	// installation accept registrations (public.go).
 	mux.HandleFunc("GET /api/v1/public/signup-state", s.handleSignupState)
-	mux.HandleFunc("POST /api/v1/public/signup", s.handleSignup)
-	mux.HandleFunc("POST /api/v1/public/verify", s.handleVerify)
-	mux.HandleFunc("POST /api/v1/public/verify/resend", s.handleResendVerification)
-	mux.HandleFunc("POST /api/v1/public/password-reset", s.handlePasswordReset)
-	mux.HandleFunc("POST /api/v1/public/password-reset/confirm", s.handlePasswordResetConfirm)
+	mux.HandleFunc("POST /api/v1/public/signup", s.localRegistration(s.handleSignup))
+	mux.HandleFunc("POST /api/v1/public/verify", s.localRegistration(s.handleVerify))
+	mux.HandleFunc("POST /api/v1/public/verify/resend", s.localRegistration(s.handleResendVerification))
+	mux.HandleFunc("POST /api/v1/public/password-reset", s.localRegistration(s.handlePasswordReset))
+	mux.HandleFunc("POST /api/v1/public/password-reset/confirm", s.localRegistration(s.handlePasswordResetConfirm))
 	// Single sign-on per organisation (#723): where an address signs in, and
 	// the two browser navigations of the sign-in itself.
 	mux.HandleFunc("GET /api/v1/public/sso/discover", s.handleSSODiscover)
@@ -1168,7 +1169,7 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 		// cookie in the same client must not quietly take its place.
 		if token, ok := bearerToken(r); ok {
 			p, _, err := s.apiKeys().Principal(r.Context(), hashToken(token))
-			if err != nil {
+			if err != nil || !s.permittedPrincipal(r, p) {
 				writeErr(w, http.StatusUnauthorized, "api key invalid or expired")
 				return
 			}
@@ -1184,7 +1185,7 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			return
 		}
 		p, expires, err := s.sessions().Principal(r.Context(), hashToken(cookie.Value))
-		if err != nil {
+		if err != nil || !s.permittedPrincipal(r, p) || (s.AuthMode.domain != "" && !recoveryRequest(r) && !strings.HasPrefix(cookie.Value, "oidc.")) {
 			writeErr(w, http.StatusUnauthorized, "session expired")
 			return
 		}
@@ -1420,12 +1421,20 @@ func agentFrom(r *http.Request) agents.Agent {
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	if s.AuthMode.domain != "" && !recoveryRequest(r) {
+		writeSSORequired(w)
+		return
+	}
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	if s.AuthMode.domain != "" && !s.recoveryEmail(in.Email) {
+		writeSSORequired(w)
 		return
 	}
 	now := time.Now()
@@ -1443,7 +1452,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := s.Identity.AuthenticateHuman(r.Context(), identity.Credentials{Email: in.Email, Password: in.Password})
-	if err != nil {
+	if err != nil || !s.permittedPrincipal(r, p) {
 		s.loginLimiter.fail(key, now)
 		writeErr(w, http.StatusUnauthorized, "invalid credentials")
 		return

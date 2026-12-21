@@ -34,6 +34,7 @@ import (
 )
 
 type signupState struct {
+	SSOOnly bool `json:"sso_only,omitempty"`
 	// Mode: off | waitlist | open. off means the website offers nothing.
 	Mode string `json:"mode"`
 	// SiteName: what this installation calls itself.
@@ -54,6 +55,10 @@ func (s *Server) handleSignupState(w http.ResponseWriter, r *http.Request) {
 		if name, err := s.Settings.Get(r.Context(), settings.SiteName); err == nil && name != "" {
 			st.SiteName = name
 		}
+	}
+	if s.AuthMode.domain != "" {
+		st.Mode = settings.ModeOff
+		st.SSOOnly = !recoveryRequest(r)
 	}
 	// Not cached: whoever closes the registration wants it closed now, not
 	// after a proxy's TTL has run out.
