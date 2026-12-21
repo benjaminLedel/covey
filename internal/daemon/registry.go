@@ -32,9 +32,20 @@ type RuntimeDescriptor struct {
 	// can be asked BEFORE the first task, which is where it used to be answered
 	// (#221). An empty Name means the engine needs no CLI — the mock — and then
 	// nothing is checked for it.
-	CLI   RuntimeCLI     `json:"cli"`
-	Setup []SetupStep    `json:"setup"`
-	New   func() Runtime `json:"-"` // factory of the implementation (daemon side)
+	CLI RuntimeCLI `json:"cli"`
+	// Endpoint is declared by an engine whose model endpoint is somebody's
+	// INSTANCE rather than a provider's one address — a gateway (spec/23). Such
+	// an engine can be pointed elsewhere per seat, and the seat may then say
+	// which model ids and effort levels are served there (#859).
+	//
+	// An engine in front of a single provider leaves it empty, and then no
+	// seat can redirect it: its price list, its utilisation source and its
+	// credential all describe that one provider, and a base URL would send the
+	// provider's token somewhere else while every figure kept describing the
+	// provider.
+	Endpoint RuntimeEndpoint `json:"endpoint"`
+	Setup    []SetupStep     `json:"setup"`
+	New      func() Runtime  `json:"-"` // factory of the implementation (daemon side)
 }
 
 // Credential kinds. Stable identifiers within an engine — a configured runtime
@@ -69,6 +80,18 @@ type RuntimeCredential struct {
 // It decides the honest unit of a limit: money where money is spent, the window
 // quota where it is not.
 func (c RuntimeCredential) Metered() bool { return c.Kind == CredAPIKey }
+
+// RuntimeEndpoint is the model endpoint of an engine that can be pointed at
+// another instance.
+type RuntimeEndpoint struct {
+	// Default is the base URL used when a seat names none. Empty = the engine's
+	// endpoint is not configurable.
+	Default string `json:"default,omitempty"`
+}
+
+// Configurable reports whether a seat may name its own endpoint, models and
+// effort levels for this engine.
+func (e RuntimeEndpoint) Configurable() bool { return e.Default != "" }
 
 // RuntimeCLI is the executable an engine needs in the sandbox.
 type RuntimeCLI struct {

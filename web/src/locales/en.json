@@ -1478,7 +1478,20 @@
         "error": "dodged — its own capacity was rejected",
         "return": "back on its home seat",
         "paused": "moved — its own capacity is paused"
-      }
+      },
+      "env": "Environment",
+      "envLabel": "Environment variables of the sandbox",
+      "envHint": "One NAME=value per line. Every sandbox started for an agent on this seat carries them; a sandbox that is already running keeps its environment until its next start. Not for secrets: the values are stored and shown in the clear — a token belongs under Secrets. COVEY_* and the proxy variables belong to the platform and are refused.",
+      "envSave": "Save environment",
+      "envBadLine": "Line {{line}} is not of the form NAME=value.",
+      "endpoint": "Endpoint",
+      "endpointUrl": "Address of the instance",
+      "endpointUrlHint": "Empty = the engine's own address ({{default}}). The seat's token is sent to this address and nowhere else; its host has to be allowed under “Internet access”.",
+      "endpointModels": "Models served there",
+      "endpointModelsHint": "One id per line; the first is the default. Empty = the models the engine declares.",
+      "endpointEfforts": "Effort levels",
+      "endpointEffortsHint": "Separated by commas, ascending. Empty = the engine's levels.",
+      "endpointSave": "Save endpoint"
     },
     "engines": {
       "title": "Engines",

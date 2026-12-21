@@ -55,9 +55,15 @@ The sandbox reaches a model only through the allowlist, and the org default is s
 
 The adapter sets `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` so the harness's side traffic (telemetry, error reporting, autoupdate) does not go to the provider. That keeps the allowlist honest: an educa agent then needs the educa host and nothing else. An engine version that does not know the variable ignores it — unlike an invented CLI flag, an unread environment variable costs nothing.
 
-## The on-premise instance
+## Another instance
 
-The default endpoint is the hosted one. Another instance is reached with `COVEY_EDUCA_BASE_URL` in the sandbox's environment — the same override idiom the other engines use for their binary. Per-organisation endpoints would need the endpoint to become a runtime field; that is the generalisation named above, and it is not worth a migration for one gateway.
+The default endpoint is the hosted one. Another instance — an on-premise educa, or any server that speaks the same Anthropic dialect, such as a vLLM or SGLang deployment — is named on the **seat**: its base URL, and with it the model ids and effort levels served there ([`18-runtimes-capacity.md`](18-runtimes-capacity.md), "The endpoint behind a seat"). The address arrives with the brokered token, per waking phase, so the token of one instance is never sent to another. Two seats of this engine can point at two instances in one organisation.
+
+The engine's own model list (below) describes the hosted instance. A seat that names an endpoint names its models too; then the seat's first id is the default and the seat's list is what the engine checks a run against.
+
+`COVEY_EDUCA_BASE_URL` in the sandbox's environment remains the installation-wide fallback for a seat that names nothing.
+
+What does **not** follow the seat: the price list stays empty (a contract, not a table), there is still no utilisation source, and the harness's side traffic stays switched off — all of which is as right for a server in the next rack as for the hosted instance.
 
 ## What was measured
 
@@ -125,7 +131,7 @@ It also uncovered a gap on our side, and that one is ours to fix. The daemon sen
 
 - **Does the thinking budget reach the backend?** `/v1/messages` accepts a `thinking` field without complaint, and `gpt-oss-120b` returns `thinking` content — but it does so without the field as well, so the effect has not been isolated. The levels stay declared: the flag is the harness's, it passes through, and the worst case is a control without effect on a backend that has none.
 - **Prompt caching.** Neither cache reads nor cache writes appear in the gateway's usage. Whether vLLM's prefix caching happens behind it and simply is not reported, or does not happen, decides how expensive a long agent session is here.
-- **Per-organisation endpoints.** Today the endpoint is one variable for the whole installation; an org running its own educa alongside the hosted one would need it on the runtime row.
+- **Other servers behind the seat's endpoint are unmeasured.** The engine was verified against the hosted instance. A seat can point it at any server that speaks the dialect, and what holds there — tool-call semantics, `stop_reason`, whether the effort flag reaches a backend — is that server's to show. The seat's model list is the operator's statement that an id works; nothing here checks it.
 
 ---
 

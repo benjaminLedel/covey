@@ -22,7 +22,9 @@ A runtime carries:
 - the **engine** it runs on,
 - one **or several credentials** — its capacity (see the pool in [`04-identity-secrets.md`](04-identity-secrets.md)),
 - the **model** it uses, because that is a property of the contract and not of the agent (a subscription seat can afford the large model where a metered key cannot),
-- its **limits**, in the sense given below.
+- its **limits**, in the sense given below,
+- the **environment** of its sandboxes — see below,
+- for a gateway engine, the **endpoint** its credentials belong to — see below.
 
 A runtime belongs to **exactly one organisation**. It carries credentials, and a credential reaching across tenants would be a channel between them — the same reason a runner serves exactly one covey instance and, within it, exactly one organisation ([`16-runner.md`](16-runner.md)). It is not only policy: the built-in secret store binds every ciphertext to its organisation through the AES-GCM AAD ([`04-identity-secrets.md`](04-identity-secrets.md)), so a shared credential would not decrypt for the second tenant in the first place. The schema follows the storage rather than fighting it.
 
@@ -31,6 +33,40 @@ The price is worth stating: a group with one provider contract and three subsidi
 Several credentials under one runtime are not redundancy, they are its size. An organisation with three subscription seats has one runtime with three values, not three runtimes — the seats are substitutable for the same work, and whoever administers them wants to think about "our Claude subscriptions" and not about three separate seats that happen to be interchangeable.
 
 This is also why the pool hangs off the runtime and not off the secret's *name*. Two credentials of the same provider can live under different names (`claude_code_oauth_token` and `anthropic_api_key`) and still belong to the same pot; a pot cut along key names cannot express "use the subscriptions first, then the API key", because those halves are called different things.
+
+### The environment of a seat's sandboxes
+
+A seat carries a set of environment variables, and every sandbox started for an agent on it is started with them: a time zone, a switch an engine reads, an internal package mirror. They sit on the seat because the seat is what a sandbox is started *for*, and because a row an administrator edits beats a patched orchestrator and a rebuilt image.
+
+They are **configuration, never credentials**. A value entered here is stored in the clear, shown in the interface and present in the container for as long as it lives — the opposite of how a credential travels ([`04-identity-secrets.md`](04-identity-secrets.md)). So the names are checked where they are entered and again at the wake, and three groups are refused:
+
+- **`COVEY_*`** altogether. The namespace is the platform's — the daemon's connection, the engine binaries the runner mounts ([`26-engine-catalogue.md`](26-engine-catalogue.md)), the plugin configuration that travels from the control plane's own environment — and each of those values has exactly one source.
+- **the variables an engine takes its credential under** (`ANTHROPIC_API_KEY`, …), read from the engines' declarations rather than from a list. A token belongs in the secret store and on the seat as a credential.
+- **the proxy variables and `HOME`**. The proxy variables are how a sandbox is pointed at the egress proxy ([`06-observability-control.md`](06-observability-control.md)); in the cooperative mode they *are* the enforcement, and a seat that set one would have switched the allowlist off for its agents.
+
+At the wake the seat's variables are written first, the plugin configuration after them and the daemon's connection last, so that nothing typed on a seat can replace what the platform sets. A seat's environment that does not pass the check is dropped whole, with a log line — half an environment is the state nobody can reason about.
+
+A change takes effect at the next sandbox **start**. A sandbox kept warm keeps the environment it was created with.
+
+### The endpoint behind a seat
+
+An engine in front of one provider has one address, and it is not a setting. A **gateway** engine ([`23-educa-adapter.md`](23-educa-adapter.md)) talks to an instance somebody runs — the hosted one, an on-premise one, any server speaking the same dialect — and which instance is a property of the contract: it is the one the seat's credential is valid at. A token sent to another address is a token handed to a third party. So the address sits beside the credentials, on the seat, and three things go with it:
+
+- the **base URL** of the instance (empty = the engine's own default),
+- the **model ids** served there, in order, **the first being the default**,
+- the **reasoning-effort levels** it accepts, ascending.
+
+The two lists follow the endpoint, not the engine. An engine's declared models are the ones verified against the instance it was built for; behind another address they describe nothing. Where a seat names a list it **replaces** the engine's, in both directions — an id only the seat's endpoint serves is accepted, and an id of the engine's own list is refused there. An empty list means the engine's declaration applies.
+
+Only an engine that **declares** a configurable endpoint takes any of this (`RuntimeDescriptor.Endpoint`). For every other engine the fields are refused when set: its price list, its utilisation source and its credential all describe one provider, and a base URL would send that provider's token elsewhere while every figure kept describing the provider. A local model server is therefore reached through a seat of a gateway engine, not by redirecting a provider engine.
+
+The values are checked where they are entered: the address is an `http(s)` base URL without user, password, query or fragment — a credential in the URL would be stored in the clear — and a model id or effort level may not begin with a dash, because both end up as the value of a flag on the engine's command line.
+
+**How it reaches the run.** The address and the model list travel *with the brokered credential*, per waking phase, in the same message ([`01-architecture.md`](01-architecture.md), `inject_credentials`). A sandbox can therefore never hold the token of one seat and the address of another — not when it is kept warm, not when the agent is moved in between. A change on the seat applies from the next waking phase. The host still has to be on the egress allowlist ([`06-observability-control.md`](06-observability-control.md)); the seat does not open the network.
+
+**The control plane's own calls.** Where the control plane uses an engine's credential itself — speech through educa AI for an organisation without a voice provider of its own ([`27-mobile-app.md`](27-mobile-app.md)) — it talks to the engine's default address. A token held by a seat with an endpoint of its own is left out there for the same reason: it is valid at the seat's address and at no other.
+
+**What it does to an agent's choices.** Model and effort are validated against the seat the agent sits on, where the seat names lists, and against the engine otherwise. An agent moved to another seat keeps its model and its level only where the new seat knows them; otherwise they fall back to that seat's default, exactly as on a change of engine. When a seat's list changes under agents that had already chosen, their choice is left standing and the engine refuses the run with the list in the message — a sentence somebody can act on, where a silent rewrite of every agent's choice would not be.
 
 ## Two kinds of capacity, pulling in opposite directions
 
@@ -193,6 +229,11 @@ CREATE TABLE runtimes (
     engine       TEXT NOT NULL,              -- 'claude-code' | 'codex' | 'mock'
     display_name TEXT NOT NULL,
     model        TEXT NOT NULL DEFAULT '',   -- belongs to the contract, not the agent
+    env          JSONB NOT NULL DEFAULT '{}', -- sandbox environment: configuration,
+                                             -- never credentials
+    base_url      TEXT   NOT NULL DEFAULT '',   -- gateway engines: the instance the
+    models        TEXT[] NOT NULL DEFAULT '{}', -- credentials belong to, and what is
+    effort_levels TEXT[] NOT NULL DEFAULT '{}', -- served there; empty = the engine's own
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );

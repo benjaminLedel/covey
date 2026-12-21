@@ -1579,7 +1579,16 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 	// allowlist there means "no restriction"), the connection variables after
 	// it. That order is the point: the three below are assigned last and can
 	// therefore never be shadowed by a pass-through of the same name.
-	env := pluginEnv()
+	//
+	// The seat's own variables (#858) go in BEFORE both, for the same reason
+	// one step further out: what an administrator typed must never replace
+	// what the platform sets. runtimes.ValidateEnv already refuses the COVEY_
+	// namespace when the variable is entered; the order makes that hold for a
+	// row that got there another way.
+	env := o.seatEnv(ctx, agent)
+	for k, v := range pluginEnv() {
+		env[k] = v
+	}
 	env["COVEY_WS_URL"] = o.PublicWSURL
 	env["COVEY_DAEMON_TOKEN"] = tok.Value
 	env["COVEY_AGENT_ID"] = agent.ID.String()
@@ -1652,6 +1661,36 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 		sandbox.Stop(context.WithoutCancel(ctx))
 		return nil, nil, ctx.Err()
 	}
+}
+
+// seatEnv is the sandbox environment configured on the agent's seat — always a
+// fresh map, empty when the agent has no seat or the seat has none.
+//
+// A seat that cannot be read costs the agent its configured environment and
+// not its wake: the variables are configuration, and the log line names the
+// reason. A row that would not pass the validation today is dropped WHOLE
+// rather than filtered — half an environment is the state nobody can reason
+// about.
+func (o *Orchestrator) seatEnv(ctx context.Context, agent agents.Agent) map[string]string {
+	out := map[string]string{}
+	if o.Runtimes == nil || agent.RuntimeID == nil {
+		return out
+	}
+	seat, err := o.Runtimes.Get(ctx, agent.OrgID, *agent.RuntimeID)
+	if err != nil {
+		o.Log.Warn("seat environment not read — the sandbox starts without it",
+			"agent", agent.ID, "runtime", *agent.RuntimeID, "err", err)
+		return out
+	}
+	if err := runtimes.ValidateEnv(seat.Env); err != nil {
+		o.Log.Warn("seat environment refused — the sandbox starts without it",
+			"agent", agent.ID, "runtime", seat.ID, "err", err)
+		return out
+	}
+	for k, v := range seat.Env {
+		out[k] = v
+	}
+	return out
 }
 
 // acquireSandbox takes over a parked sandbox for warm-enabled agents (no cold
@@ -1999,6 +2038,7 @@ func (o *Orchestrator) llmCredentialFor(ctx context.Context, agent agents.Agent)
 	}
 	// TrimSpace catches copy-and-paste whitespace/newlines.
 	return llmCredential{Token: strings.TrimSpace(p.Value), EnvVar: p.EnvVar, Path: p.Path,
+		BaseURL: p.BaseURL, Models: p.Models,
 		RuntimeID: p.RuntimeID, Ord: p.Ord, Label: p.Label}, nil
 }
 
@@ -2191,6 +2231,11 @@ type llmCredential struct {
 	// an environment variable, or as a file at this path in the agent home.
 	EnvVar string
 	Path   string
+	// The seat's endpoint and the model ids served there, for an engine that
+	// can be pointed at another instance (#859). Part of the credential on
+	// purpose: the token is valid at this address and nowhere else.
+	BaseURL string
+	Models  []string
 	// Where it came from, so consumption is attributable and a rejection lands
 	// on exactly one credential.
 	RuntimeID uuid.UUID
@@ -2204,6 +2249,7 @@ func (o *Orchestrator) pushAnthropicKey(ctx context.Context, agent agents.Agent,
 	_ = o.sendMsg(ctx, link, daemon.TypeInjectCredentials, daemon.InjectCredentials{
 		System: "anthropic", Granted: true, Token: cred.Token,
 		EnvVar: cred.EnvVar, Path: cred.Path,
+		BaseURL: cred.BaseURL, Models: cred.Models,
 		TTLSecs: int(o.DaemonTokenTTL.Seconds()),
 	})
 	_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,

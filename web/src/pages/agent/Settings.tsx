@@ -10,6 +10,7 @@ import {
   del,
   type Agent,
   type RuntimeInfo,
+  type RuntimeInstance,
   type SandboxService,
   type Workplace,
 } from "../../api";
@@ -115,6 +116,12 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
     queryKey: ["runtimes"],
     queryFn: () => api<RuntimeInfo[]>("/runtimes"),
   });
+  // The seats, because a seat of a gateway engine may say which models and
+  // effort levels ITS endpoint serves — and then those are the choice here.
+  const seats = useQuery({
+    queryKey: ["runtime-instances"],
+    queryFn: () => api<RuntimeInstance[]>("/runtime-instances"),
+  });
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["agent", agent.id] });
     qc.invalidateQueries({ queryKey: ["agents"] });
@@ -212,14 +219,23 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
   // without the knob should not be offered one. As long as the runtime list
   // is still loading, we show the row only if the agent already has a level
   // set — otherwise it flashes up and disappears again.
-  const effortLevels = rtList.find((rt) => rt.name === agent.runtime)?.capabilities.effort_levels ?? [];
+  // The agent's seat speaks first, where it is a seat of the agent's engine
+  // and names lists of its own; the engine's declaration otherwise.
+  const seat = (seats.data ?? []).find((rt) => rt.id === agent.runtime_id && rt.engine === agent.runtime);
+  const seatLevels = seat?.effort_levels ?? [];
+  const seatModels = seat?.models ?? [];
+  const effortLevels =
+    seatLevels.length > 0
+      ? seatLevels
+      : (rtList.find((rt) => rt.name === agent.runtime)?.capabilities.effort_levels ?? []);
   /* The models the engine actually runs. Empty does NOT mean "none", but
      "not declared" — in front of a single provider the list belongs to the
      provider, and then it stays the free-text field as before. If an engine
      declares its ids (a gateway does that), this becomes a selection: a
      free-text field would offer models there that the instance lists but does
      not run — and there is no default to fall back onto. */
-  const models = rtList.find((rt) => rt.name === agent.runtime)?.capabilities.models ?? [];
+  const models =
+    seatModels.length > 0 ? seatModels : (rtList.find((rt) => rt.name === agent.runtime)?.capabilities.models ?? []);
   // covey Doctor is named the same everywhere: name and slug belong to the
   // platform, not to the organisation. The block sits in the server (409) —
   // here it only sits visibly in front, so nobody types into a field whose

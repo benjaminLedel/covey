@@ -1478,7 +1478,20 @@
         "error": "deviato — la sua capacità è stata rifiutata",
         "return": "di nuovo sulla postazione di casa",
         "paused": "spostato — la propria capacità è in pausa"
-      }
+      },
+      "env": "Ambiente",
+      "envLabel": "Variabili d'ambiente della sandbox",
+      "envHint": "Una riga per NOME=valore. Ogni sandbox avviata per un agente su questa postazione le riceve; una sandbox già in esecuzione mantiene il proprio ambiente fino al prossimo avvio. Non per i segreti: i valori sono salvati e mostrati in chiaro — un token va sotto Secrets. COVEY_* e le variabili proxy appartengono alla piattaforma e vengono rifiutate.",
+      "envSave": "Salva ambiente",
+      "envBadLine": "La riga {{line}} non ha la forma NOME=valore.",
+      "endpoint": "Endpoint",
+      "endpointUrl": "Indirizzo dell'istanza",
+      "endpointUrlHint": "Vuoto = l'indirizzo proprio del motore ({{default}}). Il token della postazione viene inviato a questo indirizzo e a nessun altro; il suo host deve essere consentito in «Accesso a internet».",
+      "endpointModels": "Modelli serviti lì",
+      "endpointModelsHint": "Un id per riga; il primo è quello predefinito. Vuoto = i modelli dichiarati dal motore.",
+      "endpointEfforts": "Livelli di sforzo di ragionamento",
+      "endpointEffortsHint": "Separati da virgole, in ordine crescente. Vuoto = i livelli del motore.",
+      "endpointSave": "Salva endpoint"
     },
     "engines": {
       "title": "Motori",

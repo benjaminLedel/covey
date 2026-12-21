@@ -1478,7 +1478,20 @@
         "error": "改道——自己的额度被拒绝",
         "return": "回到自己的工位",
         "paused": "已转移 — 自己的容量已暂停"
-      }
+      },
+      "env": "环境",
+      "envLabel": "沙箱的环境变量",
+      "envHint": "每行一个 NAME=value。为此工位上的智能体启动的每个沙箱都会带上它们；已在运行的沙箱在下次启动前保持原有环境。不要用于机密：值以明文保存和显示——令牌应放在 Secrets 中。COVEY_* 和代理变量属于平台，会被拒绝。",
+      "envSave": "保存环境",
+      "envBadLine": "第 {{line}} 行不是 NAME=value 的形式。",
+      "endpoint": "端点",
+      "endpointUrl": "实例地址",
+      "endpointUrlHint": "留空 = 引擎自己的地址（{{default}}）。此工位的令牌只会发送到这个地址；其主机必须在“互联网访问”中被允许。",
+      "endpointModels": "那里提供的模型",
+      "endpointModelsHint": "每行一个 ID；第一个是默认值。留空 = 引擎声明的模型。",
+      "endpointEfforts": "推理强度等级",
+      "endpointEffortsHint": "用逗号分隔，由低到高。留空 = 引擎的等级。",
+      "endpointSave": "保存端点"
     },
     "engines": {
       "title": "引擎",

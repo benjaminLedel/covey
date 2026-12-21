@@ -1,0 +1,12 @@
+-- Environment variables of a seat's sandboxes (#858).
+--
+-- Plain configuration, not credentials: a time zone, a switch an engine reads,
+-- an internal mirror. It sits on the seat because the seat is what a sandbox
+-- is started FOR — the engine, its capacity, and now the environment it runs
+-- in — and because a row an administrator can edit beats a patched
+-- orchestrator and a rebuilt image.
+--
+-- JSONB and not a table of its own: the set is small, always read whole, and
+-- written whole. Which names are allowed is the application's rule
+-- (runtimes.ValidateEnv), not the schema's.
+ALTER TABLE runtimes ADD COLUMN env JSONB NOT NULL DEFAULT '{}'::jsonb;

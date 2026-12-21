@@ -1478,7 +1478,20 @@
         "error": "przekierowany — własna zdolność została odrzucona",
         "return": "z powrotem na swoim stanowisku",
         "paused": "przeniesiony — własna pojemność jest wstrzymana"
-      }
+      },
+      "env": "Środowisko",
+      "envLabel": "Zmienne środowiskowe sandboxa",
+      "envHint": "Jedna linia na NAZWA=wartość. Każdy sandbox uruchamiany dla agenta na tym stanowisku je otrzymuje; działający już sandbox zachowuje swoje środowisko do następnego startu. Nie dla sekretów: wartości są zapisywane i wyświetlane jawnie — token należy do Secrets. COVEY_* i zmienne proxy należą do platformy i są odrzucane.",
+      "envSave": "Zapisz środowisko",
+      "envBadLine": "Linia {{line}} nie ma postaci NAZWA=wartość.",
+      "endpoint": "Endpoint",
+      "endpointUrl": "Adres instancji",
+      "endpointUrlHint": "Puste = własny adres silnika ({{default}}). Token stanowiska jest wysyłany pod ten adres i nigdzie indziej; jego host musi być dozwolony w sekcji „Dostęp do internetu”.",
+      "endpointModels": "Modele tam udostępniane",
+      "endpointModelsHint": "Jeden identyfikator na linię; pierwszy jest domyślny. Puste = modele deklarowane przez silnik.",
+      "endpointEfforts": "Poziomy wysiłku rozumowania",
+      "endpointEffortsHint": "Oddzielone przecinkami, rosnąco. Puste = poziomy silnika.",
+      "endpointSave": "Zapisz endpoint"
     },
     "engines": {
       "title": "Silniki",

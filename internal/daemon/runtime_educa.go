@@ -53,14 +53,23 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
-// educaDefaultBaseURL is the documented endpoint of the hosted instance. An
-// on-premise educa is reached by setting COVEY_EDUCA_BASE_URL in the sandbox's
-// environment — the same override idiom the other two engines use for their
-// binary (COVEY_CLAUDE_BIN, COVEY_CODEX_BIN).
+// educaDefaultBaseURL is the documented endpoint of the hosted instance.
+//
+// Another instance — an on-premise educa, or any endpoint that speaks the same
+// Anthropic dialect, a vLLM or SGLang in the next rack — is named on the SEAT
+// (#859): the address arrives with the brokered token, per waking phase, so a
+// sandbox cannot hold the token of one instance and the address of another.
+// With the address the seat may say which model ids are served there; the
+// engine's own list describes the hosted instance and nothing else.
+//
+// COVEY_EDUCA_BASE_URL in the sandbox's environment remains what it was, the
+// installation-wide fallback for a seat that names nothing.
 const educaDefaultBaseURL = "https://api.educaai.de"
 
 // Educa drives the Claude Code binary against educa AI Core's
@@ -69,8 +78,23 @@ type Educa struct {
 	// cc is held, not embedded: see the package comment — embedding would
 	// promote Usage() and declare a utilisation source that does not exist.
 	cc *ClaudeCode
-	// BaseURL is what the harness talks to, without a trailing slash.
+	// BaseURL is what the harness talks to when the seat names no endpoint of
+	// its own, without a trailing slash.
 	BaseURL string
+	// inEffect is the endpoint of the run in progress, for the credential hint
+	// — the one place that has to name an address without holding the RunSpec.
+	// Concurrent runs (a sub-run beside its parent) share one seat and so one
+	// address; the pointer is atomic because they do not share a goroutine.
+	inEffect atomic.Pointer[string]
+}
+
+// endpoint is the address a failure message should name: the one the last run
+// was pointed at, or the engine's own before any ran.
+func (e *Educa) endpoint() string {
+	if p := e.inEffect.Load(); p != nil {
+		return *p
+	}
+	return e.BaseURL
 }
 
 func NewEduca() *Educa {
@@ -100,13 +124,13 @@ func (e *Educa) credentialHint(raw string) string {
 		return "The educa AI instance did not accept the brokered token (" + raw + "). " +
 			"Check under Secrets that `educa_api_token` (billed per token) or " +
 			"`educa_seat_token` (contract seat) holds a current bearer token of " +
-			e.BaseURL + ", and that the runtime has that credential."
+			e.endpoint() + ", and that the runtime has that credential."
 	case strings.Contains(low, "model") &&
 		(strings.Contains(low, "not found") || strings.Contains(low, "404") ||
 			strings.Contains(low, "unknown")):
 		return "The educa AI instance does not know this model (" + raw + "). " +
 			"The ids it does serve come from the instance itself — " +
-			"`curl -H 'Authorization: Bearer <token>' " + e.BaseURL + "/v1/models` — " +
+			"`curl -H 'Authorization: Bearer <token>' " + e.endpoint() + "/v1/models` — " +
 			"and one of them belongs on the runtime."
 	}
 	return ""
@@ -143,6 +167,10 @@ func init() {
 		// the same CLI declaration. An installation that puts the harness
 		// somewhere of its own sets ONE variable and both engines follow.
 		CLI: RuntimeCLI{Name: claudeDefaultBinary, Env: claudeBinEnv},
+		// A gateway is an instance somebody runs, and which one is the seat's
+		// to say (#859). Declaring this is what lets a seat name another
+		// address, and with it the models and effort levels served there.
+		Endpoint: RuntimeEndpoint{Default: educaDefaultBaseURL},
 		Capabilities: RuntimeCapabilities{
 			// The ids that were put to work, not the ones the instance lists.
 			// Each of these solved a real multi-step task through the harness —
@@ -231,9 +259,9 @@ func (e *Educa) Prices() PriceList { return PriceList{} }
 // educaEnv is the environment that turns the Claude Code harness into an educa
 // client. Appended AFTER whatever the caller passed, so it wins — os/exec keeps
 // the last assignment of a duplicated variable.
-func (e *Educa) educaEnv() []string {
+func (e *Educa) educaEnv(baseURL string) []string {
 	return []string{
-		"ANTHROPIC_BASE_URL=" + e.BaseURL,
+		"ANTHROPIC_BASE_URL=" + baseURL,
 		// Cleared, not merely unused. A stray Anthropic credential in the
 		// sandbox environment would otherwise be sent along to a THIRD-PARTY
 		// endpoint — a leak of exactly the kind spec/04 exists to prevent, and
@@ -257,27 +285,43 @@ func (e *Educa) educaEnv() []string {
 // things that differ at a gateway: the endpoint, the required model, and the
 // refusal to inherit a price.
 func (e *Educa) Run(ctx context.Context, spec RunSpec, onEvent func(kind string, payload json.RawMessage)) (RunResult, error) {
+	// The seat's word on the endpoint beats the engine's own (#859): where it
+	// is, and which ids it serves. The engine's list was measured against the
+	// hosted instance; behind another address it describes nothing.
+	baseURL := e.BaseURL
+	if seat := strings.TrimRight(strings.TrimSpace(spec.BaseURL), "/"); seat != "" {
+		baseURL = seat
+	}
+	e.inEffect.Store(&baseURL)
 	d, known := Describe(e.Name())
+	models := d.Capabilities.Models
+	if len(spec.Models) > 0 {
+		models, known = spec.Models, true
+	}
 	spec.Model = strings.TrimSpace(spec.Model)
 	switch {
 	case spec.Model == "":
 		// Never leave it empty. The harness would fall back to ITS default, an
 		// id of its own provider that the gateway need not route, and the run
 		// would die on the first request with an error that reads like a covey
-		// bug. The engine's own default is an id it declared.
-		spec.Model = d.DefaultModel()
-	case known && !d.AcceptsModel(spec.Model):
+		// bug. The default is the first id of the list in effect — the seat's
+		// where it has one, the engine's otherwise.
+		if len(models) > 0 {
+			spec.Model = models[0]
+		}
+	case known && !slices.Contains(models, spec.Model):
 		// The second door. The first is the validation where the model is
 		// entered; this one catches what got past it — an imported bundle, a
-		// row from before the engine declared its models.
+		// row from before the engine declared its models, a seat whose list
+		// changed under an agent that had already chosen.
 		return RunResult{
 			Status: "failed",
 			Error: "engine educa-ai does not carry the model " + strconv.Quote(spec.Model) +
-				": set one of " + strings.Join(d.Capabilities.Models, ", ") + " on the agent.",
+				" at " + baseURL + ": set one of " + strings.Join(models, ", ") + " on the agent.",
 		}, nil
 	}
 
-	spec.Env = append(append([]string{}, spec.Env...), e.educaEnv()...)
+	spec.Env = append(append([]string{}, spec.Env...), e.educaEnv(baseURL)...)
 
 	res, err := e.cc.Run(ctx, spec, onEvent)
 	if err != nil {

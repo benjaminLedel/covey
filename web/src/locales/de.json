@@ -1478,7 +1478,20 @@
         "error": "ausgewichen — die eigene Kapazität wurde abgewiesen",
         "return": "zurück auf dem Stammplatz",
         "paused": "ausgewichen — die eigene Kapazität ist pausiert"
-      }
+      },
+      "env": "Umgebung",
+      "envLabel": "Umgebungsvariablen der Sandbox",
+      "envHint": "Eine Zeile je NAME=Wert. Jede Sandbox, die für einen Agenten auf diesem Platz startet, bekommt sie mit; eine bereits laufende Sandbox behält ihre Umgebung bis zum nächsten Start. Nicht für Geheimnisse: Die Werte werden im Klartext gespeichert und angezeigt — ein Token gehört unter Secrets. COVEY_* und die Proxy-Variablen gehören der Plattform und werden abgelehnt.",
+      "envSave": "Umgebung speichern",
+      "envBadLine": "Zeile {{line}} hat nicht die Form NAME=Wert.",
+      "endpoint": "Endpunkt",
+      "endpointUrl": "Adresse der Instanz",
+      "endpointUrlHint": "Leer = die Adresse der Engine ({{default}}). Das Token des Platzes geht an diese Adresse und nirgendwohin sonst; ihr Host muss unter „Internetzugriff“ erlaubt sein.",
+      "endpointModels": "Modelle, die dort laufen",
+      "endpointModelsHint": "Eine ID je Zeile; die erste ist der Standard. Leer = die Modelle, die die Engine angibt.",
+      "endpointEfforts": "Stufen des Denkaufwands",
+      "endpointEffortsHint": "Durch Kommas getrennt, aufsteigend. Leer = die Stufen der Engine.",
+      "endpointSave": "Endpunkt speichern"
     },
     "engines": {
       "title": "Engines",

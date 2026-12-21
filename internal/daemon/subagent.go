@@ -139,6 +139,9 @@ func (c *Client) runSubAgent(ctx context.Context, taskID string, req target.SubA
 		// Deliberately without COVEY_ACTION_PORT: hermetic, no target systems.
 		Env: c.runtimeKeyEnv(),
 	}
+	// The sub-run works on the same seat as the run that delegates to it, and
+	// therefore against the same endpoint — with the same token (#859).
+	spec.BaseURL, spec.Models = c.runtimeEndpoint()
 
 	// Every sub-run gets an identifier of its own. It is what the timeline uses
 	// to recognize a run's lines — not their adjacency in the stream. The

@@ -98,6 +98,13 @@ type RunSpec struct {
 	// where ~/.claude, the wiki working copy and the dependency caches live.
 	WorkDir string
 	Env     []string // extra ENV (e.g. COVEY_ACTION_PORT, brokered keys)
+	// BaseURL and Models are what the agent's SEAT says about the endpoint
+	// behind the engine (#859): where it is, and which model ids it serves
+	// (first = default). Both empty for a seat that names none — then the
+	// engine's own endpoint and declaration apply. Only an engine that declares
+	// a configurable endpoint reads them (RuntimeDescriptor.Endpoint).
+	BaseURL string
+	Models  []string
 	// MCPConfig is the MCP server document the runtime is started with — the
 	// action proxy, so target actions arrive as typed tools instead of as a curl
 	// in the shell (actionmcp.go). Empty = without, the shell route as before.

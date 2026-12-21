@@ -1478,7 +1478,20 @@
         "error": "uitgeweken — de eigen capaciteit werd geweigerd",
         "return": "terug op de eigen werkplek",
         "paused": "uitgeweken — de eigen capaciteit is gepauzeerd"
-      }
+      },
+      "env": "Omgeving",
+      "envLabel": "Omgevingsvariabelen van de sandbox",
+      "envHint": "Eén regel per NAAM=waarde. Elke sandbox die voor een agent op deze werkplek start, krijgt ze mee; een sandbox die al draait houdt zijn omgeving tot de volgende start. Niet voor geheimen: de waarden worden leesbaar opgeslagen en getoond — een token hoort onder Secrets. COVEY_* en de proxyvariabelen zijn van het platform en worden geweigerd.",
+      "envSave": "Omgeving opslaan",
+      "envBadLine": "Regel {{line}} heeft niet de vorm NAAM=waarde.",
+      "endpoint": "Endpoint",
+      "endpointUrl": "Adres van de instantie",
+      "endpointUrlHint": "Leeg = het eigen adres van de engine ({{default}}). Het token van de werkplek gaat naar dit adres en nergens anders heen; de host moet onder ‘Internettoegang’ zijn toegestaan.",
+      "endpointModels": "Modellen die daar draaien",
+      "endpointModelsHint": "Eén id per regel; de eerste is de standaard. Leeg = de modellen die de engine opgeeft.",
+      "endpointEfforts": "Niveaus van denkinspanning",
+      "endpointEffortsHint": "Gescheiden door komma's, oplopend. Leeg = de niveaus van de engine.",
+      "endpointSave": "Endpoint opslaan"
     },
     "engines": {
       "title": "Engines",

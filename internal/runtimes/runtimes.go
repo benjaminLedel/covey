@@ -69,6 +69,13 @@ func (e *Exhausted) Error() string {
 
 func (e *Exhausted) Is(target error) bool { return target == ErrExhausted }
 
+// InvalidEnv: the seat's environment was refused. Its own type so the API can
+// answer 400 with the sentence instead of a 500 — the reason is addressed to
+// whoever typed the variable.
+type InvalidEnv struct{ Reason string }
+
+func (e *InvalidEnv) Error() string { return e.Reason }
+
 // Limit caps what one credential may consume in a rolling window.
 //
 // Two units, because "consumption" means different things: on a metered
@@ -85,14 +92,22 @@ func (l Limit) Active() bool { return l.WindowSecs > 0 && l.Amount > 0 }
 
 // Runtime is a configured seat: an engine plus the capacity to run it.
 type Runtime struct {
-	ID          uuid.UUID    `json:"id"`
-	OrgID       uuid.UUID    `json:"org_id"`
-	Engine      string       `json:"engine"`
-	DisplayName string       `json:"display_name"`
-	Model       string       `json:"model"`
-	CreatedAt   time.Time    `json:"created_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
-	Credentials []Credential `json:"credentials"`
+	ID          uuid.UUID `json:"id"`
+	OrgID       uuid.UUID `json:"org_id"`
+	Engine      string    `json:"engine"`
+	DisplayName string    `json:"display_name"`
+	Model       string    `json:"model"`
+	// Env are the environment variables every sandbox started for an agent on
+	// this seat carries: configuration, never credentials (env.go).
+	Env map[string]string `json:"env"`
+	// BaseURL, Models and EffortLevels are the seat's word on the endpoint
+	// behind a gateway engine (endpoint.go). Empty = the engine's own.
+	BaseURL      string       `json:"base_url"`
+	Models       []string     `json:"models"`
+	EffortLevels []string     `json:"effort_levels"`
+	CreatedAt    time.Time    `json:"created_at"`
+	UpdatedAt    time.Time    `json:"updated_at"`
+	Credentials  []Credential `json:"credentials"`
 }
 
 // Credential is one unit of capacity. Ord is its place in the merit order.
@@ -145,6 +160,12 @@ type Picked struct {
 	// environment variable, or a file at this path in the agent home.
 	EnvVar string
 	Path   string
+	// BaseURL and Models are the seat's endpoint and the ids served there, for
+	// an engine that can be pointed at another instance. They are part of what
+	// is PICKED because they belong to the credential: the token is valid at
+	// this address. Empty = the engine's own.
+	BaseURL string
+	Models  []string
 }
 
 // UsageFunc reports what one credential consumed in a window. Injected rather

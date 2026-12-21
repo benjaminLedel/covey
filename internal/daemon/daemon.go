@@ -589,6 +589,19 @@ func (c *Client) runtimeKeyEnv() []string {
 	return []string{envVar + "=" + token}
 }
 
+// runtimeEndpoint is what the seat says about the engine's endpoint, as it
+// arrived with the brokered credential: the base URL and the model ids served
+// there. Both empty when the seat names none or nothing has been brokered.
+func (c *Client) runtimeEndpoint() (baseURL string, models []string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	cred, ok := c.creds["anthropic"]
+	if !ok || !cred.Granted {
+		return "", nil
+	}
+	return strings.TrimRight(strings.TrimSpace(cred.BaseURL), "/"), cred.Models
+}
+
 // runTask drives action proxy + runtime and reports blocked/task_done + cost.
 func (c *Client) runTask(ctx context.Context, task AssignTask) {
 	runCtx, cancel := context.WithCancel(ctx)
@@ -674,6 +687,7 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 		// (actionmcp.go). Empty = the shell route as before.
 		MCPConfig: proxy.mcpConfig(),
 	}
+	spec.BaseURL, spec.Models = c.runtimeEndpoint()
 	// Materialize the wiki working copy into the home (spec/05) so the agent can
 	// read and edit it with ordinary file tools.
 	wikiSnap := c.materializeWiki(runCtx)
