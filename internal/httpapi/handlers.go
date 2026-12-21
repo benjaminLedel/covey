@@ -1041,7 +1041,7 @@ func (s *Server) handleSetModel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	model := strings.TrimSpace(in.Model)
-	if msg := checkModel(a.Runtime, model); msg != "" {
+	if msg := s.checkAgentModel(r.Context(), a, model); msg != "" {
 		writeErr(w, http.StatusBadRequest, msg)
 		return
 	}
@@ -1112,7 +1112,7 @@ func (s *Server) handleSetEffort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	effort := strings.TrimSpace(in.Effort)
-	if msg := checkEffort(a.Runtime, effort); msg != "" {
+	if msg := s.checkAgentEffort(r.Context(), a, effort); msg != "" {
 		writeErr(w, http.StatusBadRequest, msg)
 		return
 	}

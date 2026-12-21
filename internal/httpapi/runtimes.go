@@ -177,7 +177,13 @@ func (s *Server) handleUpdateRuntime(w http.ResponseWriter, r *http.Request) {
 			mapErr(w, err)
 			return
 		}
-		if msg := checkModel(rt.Engine, in.Model); msg != "" {
+		// Against the seat's own list where it has one: the badge names a
+		// model of THIS endpoint.
+		msg := checkModel(rt.Engine, in.Model)
+		if len(rt.Models) > 0 {
+			msg = checkSeatModel(rt, in.Model)
+		}
+		if msg != "" {
 			writeErr(w, http.StatusBadRequest, msg)
 			return
 		}
@@ -216,6 +222,82 @@ func (s *Server) handleSetRuntimeEnv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// handleSetRuntimeEndpoint replaces the seat's word on the endpoint behind its
+// engine (#859): the address, and the model ids and effort levels served there.
+// The whole of it at once, for the reason the environment is: the three belong
+// to one instance and are edited as one statement about it.
+func (s *Server) handleSetRuntimeEndpoint(w http.ResponseWriter, r *http.Request) {
+	p := principalFrom(r)
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var in runtimes.Endpoint
+	if err := readJSON(r, &in); err != nil {
+		writeErr(w, http.StatusBadRequest, "base_url, models and effort_levels are expected")
+		return
+	}
+	ep, err := s.Runtimes.SetEndpoint(r.Context(), p.OrgID, id, in)
+	if err != nil {
+		var invalid *runtimes.InvalidEndpoint
+		if errors.As(err, &invalid) {
+			writeErr(w, http.StatusBadRequest, invalid.Reason)
+			return
+		}
+		mapErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ep)
+}
+
+// seatOf returns the seat an agent works on, when it has one and the seat
+// belongs to the agent's engine. A seat of another engine is the contradiction
+// handleAssignRuntime refuses and Pick reports; its lists say nothing about
+// what this agent can run, so it counts as no seat here.
+func (s *Server) seatOf(ctx context.Context, a agents.Agent) (runtimes.Runtime, bool) {
+	if s.Runtimes == nil || a.RuntimeID == nil {
+		return runtimes.Runtime{}, false
+	}
+	seat, err := s.Runtimes.Get(ctx, a.OrgID, *a.RuntimeID)
+	if err != nil || seat.Engine != a.Runtime {
+		return runtimes.Runtime{}, false
+	}
+	return seat, true
+}
+
+// checkAgentModel is checkModel for an agent in place: against its SEAT where
+// the seat says which ids its endpoint serves (#859), against the engine
+// otherwise. Returns the message for a 400, empty = fine.
+func (s *Server) checkAgentModel(ctx context.Context, a agents.Agent, model string) string {
+	seat, ok := s.seatOf(ctx, a)
+	if !ok || len(seat.Models) == 0 {
+		return checkModel(a.Runtime, model)
+	}
+	return checkSeatModel(seat, model)
+}
+
+func checkSeatModel(seat runtimes.Runtime, model string) string {
+	if seat.AcceptsModel(model) {
+		return ""
+	}
+	return "model must be one of " + strings.Join(seat.Models, ", ") +
+		" on the seat " + seat.DisplayName + " (or empty for its default, " + seat.Models[0] + ")"
+}
+
+// checkAgentEffort is checkEffort for an agent in place, by the same rule.
+func (s *Server) checkAgentEffort(ctx context.Context, a agents.Agent, effort string) string {
+	seat, ok := s.seatOf(ctx, a)
+	if !ok || len(seat.EffortLevels) == 0 {
+		return checkEffort(a.Runtime, effort)
+	}
+	if seat.AcceptsEffort(effort) {
+		return ""
+	}
+	return "effort must be one of " + strings.Join(seat.EffortLevels, ", ") +
+		" on the seat " + seat.DisplayName + " (or empty for its default)"
 }
 
 func (s *Server) handleDeleteRuntime(w http.ResponseWriter, r *http.Request) {
@@ -402,6 +484,26 @@ func (s *Server) handleAssignRuntime(w http.ResponseWriter, r *http.Request) {
 	if err := s.Runtimes.Assign(r.Context(), p.OrgID, agentID, rtID); err != nil {
 		mapErr(w, err)
 		return
+	}
+	// Model and effort belong to what the seat's endpoint serves (#859). An
+	// agent moved between two seats of one engine keeps its choice only where
+	// the new seat knows it — the same rule a change of engine follows, and
+	// for the same reason: left standing, the choice would be configured,
+	// visible, and refused at every run. Back to the seat's default, which the
+	// field then shows.
+	if a, err := s.Registry.Get(r.Context(), agentID); err == nil {
+		if seat, ok := s.seatOf(r.Context(), a); ok {
+			if !seat.AcceptsModel(a.Model) {
+				if err := s.Registry.SetModel(r.Context(), agentID, ""); err != nil {
+					s.Log.Warn("model reset on seat change", "agent", agentID, "err", err)
+				}
+			}
+			if !seat.AcceptsEffort(a.Effort) {
+				if err := s.Registry.SetEffort(r.Context(), agentID, ""); err != nil {
+					s.Log.Warn("effort reset on seat change", "agent", agentID, "err", err)
+				}
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

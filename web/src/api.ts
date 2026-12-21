@@ -1099,6 +1099,10 @@ export type RuntimeInfo = {
    *  stays free text. If it is there, it is at the same time the statement
    *  that the engine has no default. */
   capabilities: { resume: boolean; skills_dir?: string; effort_levels?: string[]; models?: string[] };
+  /** endpoint.default: set by an engine whose model endpoint is an instance
+   *  somebody runs (a gateway). Only then can a seat name its own address,
+   *  models and effort levels. */
+  endpoint?: { default?: string };
   setup: SetupStep[];
 };
 
@@ -1122,6 +1126,12 @@ export type RuntimeInstance = {
   /** Environment variables every sandbox started for an agent on this seat
    *  carries. Configuration, shown in the clear — never credentials. */
   env: Record<string, string>;
+  /** The seat's word on the endpoint behind a gateway engine: its address,
+   *  and the model ids (first = default) and effort levels served there.
+   *  Empty = the engine's own. */
+  base_url: string;
+  models: string[];
+  effort_levels: string[];
   creds: RuntimeCredential[];
   bindings: RuntimeBinding[];
   /** Whether the engine can continue a session. Without that it carries no

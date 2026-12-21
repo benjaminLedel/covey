@@ -154,6 +154,13 @@ type InjectCredentials struct {
 	// plane knows the credential type (from the secret's name). If it is empty,
 	// the daemon guesses from the token prefix (backwards compatibility).
 	EnvVar string `json:"env_var,omitempty"`
+	// Models are the model ids the SEAT says its endpoint serves, where the
+	// seat names an endpoint of its own (#859) — first is the default. Only on
+	// the LLM credential, beside BaseURL: the token, the address it is valid
+	// at and what is served there are one fact about one contract, and they
+	// travel together so a sandbox can never hold the token of one seat and
+	// the address of another. Empty = the engine's own declaration applies.
+	Models []string `json:"models,omitempty"`
 }
 
 // ApprovalDecision is the central policy decision on an action: approved

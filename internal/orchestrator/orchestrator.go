@@ -2038,6 +2038,7 @@ func (o *Orchestrator) llmCredentialFor(ctx context.Context, agent agents.Agent)
 	}
 	// TrimSpace catches copy-and-paste whitespace/newlines.
 	return llmCredential{Token: strings.TrimSpace(p.Value), EnvVar: p.EnvVar, Path: p.Path,
+		BaseURL: p.BaseURL, Models: p.Models,
 		RuntimeID: p.RuntimeID, Ord: p.Ord, Label: p.Label}, nil
 }
 
@@ -2230,6 +2231,11 @@ type llmCredential struct {
 	// an environment variable, or as a file at this path in the agent home.
 	EnvVar string
 	Path   string
+	// The seat's endpoint and the model ids served there, for an engine that
+	// can be pointed at another instance (#859). Part of the credential on
+	// purpose: the token is valid at this address and nowhere else.
+	BaseURL string
+	Models  []string
 	// Where it came from, so consumption is attributable and a rejection lands
 	// on exactly one credential.
 	RuntimeID uuid.UUID
@@ -2243,6 +2249,7 @@ func (o *Orchestrator) pushAnthropicKey(ctx context.Context, agent agents.Agent,
 	_ = o.sendMsg(ctx, link, daemon.TypeInjectCredentials, daemon.InjectCredentials{
 		System: "anthropic", Granted: true, Token: cred.Token,
 		EnvVar: cred.EnvVar, Path: cred.Path,
+		BaseURL: cred.BaseURL, Models: cred.Models,
 		TTLSecs: int(o.DaemonTokenTTL.Seconds()),
 	})
 	_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,

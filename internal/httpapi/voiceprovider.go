@@ -149,13 +149,52 @@ func (s *Server) voiceProviderOf(ctx context.Context, orgID uuid.UUID) (voicePro
 		e.base, e.key, e.source = st.BaseURL, s.secretValue(ctx, orgID, org.VoiceProviderKey), "own"
 		return e, nil
 	}
+	elsewhere := s.educaTokensOfOtherEndpoints(ctx, orgID)
 	for _, name := range educaSecrets {
+		if elsewhere[name] {
+			// This value belongs to a seat that names its own endpoint (#859)
+			// — a server in the next rack, not educa AI. Speaking through
+			// educa with it would hand that server's token to a third party.
+			continue
+		}
 		if k := s.secretValue(ctx, orgID, name); k != "" {
 			e.base, e.key, e.source = educaBaseURL(), k, "educa"
 			return e, nil
 		}
 	}
 	return e, nil
+}
+
+// educaTokensOfOtherEndpoints names the educa secrets whose value this
+// function's caller would read (slot 0) and that a seat with an endpoint of
+// its own holds as its credential. Such a token is valid at THAT address; the
+// speech fallback goes to educa AI's and must not carry it.
+//
+// A seat list that cannot be read withholds every educa secret: unknown is
+// treated as "belongs elsewhere", because the other answer sends a token.
+func (s *Server) educaTokensOfOtherEndpoints(ctx context.Context, orgID uuid.UUID) map[string]bool {
+	out := map[string]bool{}
+	if s.Runtimes == nil {
+		return out
+	}
+	seats, err := s.Runtimes.List(ctx, orgID)
+	if err != nil {
+		for _, name := range educaSecrets {
+			out[name] = true
+		}
+		return out
+	}
+	for _, seat := range seats {
+		if seat.BaseURL == "" {
+			continue
+		}
+		for _, c := range seat.Credentials {
+			if c.SecretSlot == 0 {
+				out[c.SecretKey] = true
+			}
+		}
+	}
+	return out
 }
 
 // voiceProviderView is what the settings show: never a key, only whether

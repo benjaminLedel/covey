@@ -282,3 +282,99 @@ func TestEducaBaseURLOverride(t *testing.T) {
 		t.Fatalf("an on-premise instance is reached by override, without a trailing slash: %q", got)
 	}
 }
+
+// A seat that names its own endpoint (#859): the harness is pointed there, the
+// seat's first id is the default, and an id only that endpoint serves runs —
+// the engine's own list describes the hosted instance and nothing else.
+func TestEducaFollowsTheSeatsEndpointAndModels(t *testing.T) {
+	bin, dir := fakeClaudeWithEnv(t, `
+cat <<'EOF'
+{"type":"result","subtype":"success","session_id":"s1","result":"fertig"}
+EOF`)
+	e := newTestEduca(bin)
+
+	res, err := e.Run(context.Background(), RunSpec{
+		TaskID: "t1", Body: "Text", HomeDir: dir,
+		BaseURL: "http://vllm.example.org:8000/",
+		Models:  []string{"Qwen/Qwen3-Coder", "local-small"},
+	}, func(string, json.RawMessage) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "done" {
+		t.Fatalf("a run against the seat's endpoint: %+v", res)
+	}
+	env, err := os.ReadFile(filepath.Join(dir, "env.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(env), "ANTHROPIC_BASE_URL=http://vllm.example.org:8000\n") {
+		t.Fatalf("the harness was not pointed at the seat's endpoint:\n%s", env)
+	}
+	args, err := os.ReadFile(filepath.Join(dir, "args.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(args), "Qwen/Qwen3-Coder") {
+		t.Fatalf("an unset model has to become the SEAT's first id:\n%s", args)
+	}
+	// And the failure text names the address the run actually went to.
+	if h := e.credentialHint("401 Unauthorized"); !strings.Contains(h, "http://vllm.example.org:8000") {
+		t.Fatalf("the hint points at another endpoint than the run: %q", h)
+	}
+}
+
+// The seat's list REPLACES the engine's, in both directions: an id the hosted
+// instance carries is refused at an endpoint whose seat does not list it.
+func TestEducaRefusesAModelTheSeatsEndpointDoesNotServe(t *testing.T) {
+	bin, dir := fakeClaudeWithEnv(t, `echo '{"type":"result","result":"should not happen"}'`)
+	e := newTestEduca(bin)
+
+	res, err := e.Run(context.Background(), RunSpec{
+		TaskID: "t1", Body: "Text", HomeDir: dir, Model: "gpt-oss-120b",
+		BaseURL: "http://vllm.example.org:8000",
+		Models:  []string{"local-small"},
+	}, func(string, json.RawMessage) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "failed" || !strings.Contains(res.Error, "local-small") ||
+		!strings.Contains(res.Error, "http://vllm.example.org:8000") {
+		t.Fatalf("the refusal has to name the seat's list and its endpoint: %+v", res)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "args.txt")); err == nil {
+		t.Fatal("the harness must not be started at all")
+	}
+}
+
+// Only a gateway may be redirected. An engine in front of one provider would
+// send that provider's token elsewhere while every figure kept describing the
+// provider.
+func TestOnlyGatewayEnginesDeclareAConfigurableEndpoint(t *testing.T) {
+	for _, d := range Runtimes() {
+		want := d.Name == "educa-ai"
+		if d.Endpoint.Configurable() != want {
+			t.Errorf("engine %s: configurable endpoint = %v, want %v", d.Name, d.Endpoint.Configurable(), want)
+		}
+	}
+}
+
+// The address and the model list arrive WITH the token and are read from the
+// same brokered credential — never from anywhere a second seat could have
+// written.
+func TestTheEndpointTravelsWithTheBrokeredCredential(t *testing.T) {
+	c := &Client{creds: map[string]InjectCredentials{}}
+	if base, models := c.runtimeEndpoint(); base != "" || models != nil {
+		t.Fatalf("nothing brokered, nothing to follow: %q %v", base, models)
+	}
+	c.creds["anthropic"] = InjectCredentials{System: "anthropic", Granted: true, Token: "made-up",
+		BaseURL: " http://vllm.example.org:8000/ ", Models: []string{"local-small"}}
+	base, models := c.runtimeEndpoint()
+	if base != "http://vllm.example.org:8000" || len(models) != 1 || models[0] != "local-small" {
+		t.Fatalf("got %q %v", base, models)
+	}
+	c.creds["anthropic"] = InjectCredentials{System: "anthropic", Granted: false, BaseURL: "http://vllm.example.org:8000"}
+	if base, _ := c.runtimeEndpoint(); base != "" {
+		t.Fatalf("a credential that was not granted names no endpoint: %q", base)
+	}
+}

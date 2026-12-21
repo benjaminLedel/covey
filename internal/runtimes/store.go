@@ -34,7 +34,39 @@ func (s *Store) Create(ctx context.Context, orgID uuid.UUID, engine, displayName
 		r.ID, orgID, engine, displayName, model).Scan(&r.CreatedAt, &r.UpdatedAt)
 	r.Credentials = []Credential{}
 	r.Env = map[string]string{}
+	r.Models, r.EffortLevels = []string{}, []string{}
 	return r, err
+}
+
+// SetEndpoint replaces the seat's word on its endpoint as a whole
+// (endpoint.go) and returns what was stored.
+//
+// The seat's display model is cleared when the new list no longer contains it:
+// a badge naming a model the endpoint does not serve is a wrong signpost.
+// Agents on the seat keep what they chose — an id that fell out of the list is
+// refused by the engine at the next run, with the list in the message, which
+// is a sentence somebody can act on; silently rewriting every agent's choice
+// here would not be.
+//
+// It takes effect at the next waking phase: the address and the models travel
+// with the brokered credential, not with the sandbox.
+func (s *Store) SetEndpoint(ctx context.Context, orgID, id uuid.UUID, in Endpoint) (Endpoint, error) {
+	rt, err := s.Get(ctx, orgID, id)
+	if err != nil {
+		return Endpoint{}, err
+	}
+	ep, err := NormalizeEndpoint(rt.Engine, in)
+	if err != nil {
+		return Endpoint{}, &InvalidEndpoint{Reason: err.Error()}
+	}
+	model := rt.Model
+	if next := (Runtime{Engine: rt.Engine, Models: ep.Models}); !next.AcceptsModel(model) {
+		model = ""
+	}
+	_, err = s.pool.Exec(ctx, `UPDATE runtimes
+		SET base_url=$3, models=$4, effort_levels=$5, model=$6, updated_at=now()
+		WHERE org_id=$1 AND id=$2`, orgID, id, ep.BaseURL, ep.Models, ep.EffortLevels, model)
+	return ep, err
 }
 
 // SetEnv replaces the seat's sandbox environment as a whole (env.go). The
@@ -90,7 +122,7 @@ func (s *Store) Delete(ctx context.Context, orgID, id uuid.UUID) error {
 }
 
 func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Runtime, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, org_id, engine, display_name, model, env, created_at, updated_at
+	rows, err := s.pool.Query(ctx, `SELECT id, org_id, engine, display_name, model, env, base_url, models, effort_levels, created_at, updated_at
 		FROM runtimes WHERE org_id=$1 ORDER BY display_name`, orgID)
 	if err != nil {
 		return nil, err
@@ -100,7 +132,7 @@ func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Runtime, error) {
 	for rows.Next() {
 		var r Runtime
 		if err := rows.Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model, &r.Env,
-			&r.CreatedAt, &r.UpdatedAt); err != nil {
+			&r.BaseURL, &r.Models, &r.EffortLevels, &r.CreatedAt, &r.UpdatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -118,9 +150,10 @@ func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Runtime, error) {
 
 func (s *Store) Get(ctx context.Context, orgID, id uuid.UUID) (Runtime, error) {
 	var r Runtime
-	err := s.pool.QueryRow(ctx, `SELECT id, org_id, engine, display_name, model, env, created_at, updated_at
+	err := s.pool.QueryRow(ctx, `SELECT id, org_id, engine, display_name, model, env, base_url, models, effort_levels, created_at, updated_at
 		FROM runtimes WHERE org_id=$1 AND id=$2`, orgID, id).
-		Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model, &r.Env, &r.CreatedAt, &r.UpdatedAt)
+		Scan(&r.ID, &r.OrgID, &r.Engine, &r.DisplayName, &r.Model, &r.Env,
+			&r.BaseURL, &r.Models, &r.EffortLevels, &r.CreatedAt, &r.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Runtime{}, ErrNotFound
 	}

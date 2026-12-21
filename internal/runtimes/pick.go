@@ -137,8 +137,16 @@ func (s *Store) Pick(ctx context.Context, orgID, agentID, runtimeID uuid.UUID, e
 		if err != nil {
 			return Picked{}, err
 		}
-		return Picked{RuntimeID: rt.ID, Ord: c.Ord, Kind: c.Kind, Label: c.Label,
-			Value: value, EnvVar: cred.EnvVar, Path: cred.Path}, nil
+		p := Picked{RuntimeID: rt.ID, Ord: c.Ord, Kind: c.Kind, Label: c.Label,
+			Value: value, EnvVar: cred.EnvVar, Path: cred.Path}
+		// The seat's endpoint, for an engine that can be pointed at one. Read
+		// from the same row as the credential and handed on with it — and
+		// only where the engine declares it, so a row that got an address
+		// another way cannot redirect a single-provider engine's token.
+		if d.Endpoint.Configurable() {
+			p.BaseURL, p.Models = rt.BaseURL, rt.Models
+		}
+		return p, nil
 	}
 	find := func(ord int) (Credential, bool) {
 		for _, c := range healthy {

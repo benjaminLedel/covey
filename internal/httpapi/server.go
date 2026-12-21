@@ -718,6 +718,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/runtime-instances", s.rbac(anyRole, s.handleListRuntimeInstances))
 	mux.Handle("POST /api/v1/runtime-instances", s.rbac(securityRoles, s.handleCreateRuntime))
 	mux.Handle("PUT /api/v1/runtime-instances/{id}", s.rbac(securityRoles, s.handleUpdateRuntime))
+	mux.Handle("PUT /api/v1/runtime-instances/{id}/endpoint", s.rbac(securityRoles, s.handleSetRuntimeEndpoint))
 	mux.Handle("PUT /api/v1/runtime-instances/{id}/env", s.rbac(securityRoles, s.handleSetRuntimeEnv))
 	mux.Handle("DELETE /api/v1/runtime-instances/{id}", s.rbac(securityRoles, s.handleDeleteRuntime))
 	mux.Handle("POST /api/v1/runtime-instances/{id}/credentials", s.rbac(securityRoles, s.handleAddRuntimeCredential))

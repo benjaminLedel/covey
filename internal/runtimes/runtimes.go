@@ -99,10 +99,15 @@ type Runtime struct {
 	Model       string    `json:"model"`
 	// Env are the environment variables every sandbox started for an agent on
 	// this seat carries: configuration, never credentials (env.go).
-	Env         map[string]string `json:"env"`
-	CreatedAt   time.Time         `json:"created_at"`
-	UpdatedAt   time.Time         `json:"updated_at"`
-	Credentials []Credential      `json:"credentials"`
+	Env map[string]string `json:"env"`
+	// BaseURL, Models and EffortLevels are the seat's word on the endpoint
+	// behind a gateway engine (endpoint.go). Empty = the engine's own.
+	BaseURL      string       `json:"base_url"`
+	Models       []string     `json:"models"`
+	EffortLevels []string     `json:"effort_levels"`
+	CreatedAt    time.Time    `json:"created_at"`
+	UpdatedAt    time.Time    `json:"updated_at"`
+	Credentials  []Credential `json:"credentials"`
 }
 
 // Credential is one unit of capacity. Ord is its place in the merit order.
@@ -155,6 +160,12 @@ type Picked struct {
 	// environment variable, or a file at this path in the agent home.
 	EnvVar string
 	Path   string
+	// BaseURL and Models are the seat's endpoint and the ids served there, for
+	// an engine that can be pointed at another instance. They are part of what
+	// is PICKED because they belong to the credential: the token is valid at
+	// this address. Empty = the engine's own.
+	BaseURL string
+	Models  []string
 }
 
 // UsageFunc reports what one credential consumed in a window. Injected rather

@@ -155,6 +155,10 @@ function RuntimeCard({
   });
   const [addingCred, setAddingCred] = useState(false);
   const [editingEnv, setEditingEnv] = useState(false);
+  const [editingEndpoint, setEditingEndpoint] = useState(false);
+  // Only a gateway engine can be pointed at another instance — for the others
+  // the button is not offered, as the server would refuse what it saves.
+  const endpointDefault = engine?.endpoint?.default ?? "";
   const envCount = Object.keys(rt.env ?? {}).length;
 
   const name = (id: string) => agents.find((a) => a.id === id)?.display_name ?? id.slice(0, 8);
@@ -176,6 +180,10 @@ function RuntimeCard({
         <span className="font-medium">{rt.display_name}</span>
         <span className="mono text-xs muted">{engine?.label ?? rt.engine}</span>
         {rt.model && <span className="badge st-triage">{rt.model}</span>}
+        {/* Where this seat's token goes, when that is not the engine's own
+            address — the one fact about a seat nobody should have to open a
+            form to learn. */}
+        {rt.base_url && <span className="mono text-xs muted">{rt.base_url}</span>}
         {/* An engine without resume does not carry an agent that is waiting
             for an answer — that belongs at the assignment, not a footnote. */}
         {!rt.can_carry_blocking && (
@@ -186,6 +194,11 @@ function RuntimeCard({
         <span className="flex-1" />
         {/* Shown to everyone who sees the seat, with the count: what a sandbox
             is started with is not a detail only its editor should know. */}
+        {endpointDefault && (
+          <button className="btn sm" onClick={() => setEditingEndpoint(!editingEndpoint)}>
+            {t("runtimes.instances.endpoint")}
+          </button>
+        )}
         {(canEdit || envCount > 0) && (
           <button className="btn sm" onClick={() => setEditingEnv(!editingEnv)}>
             {t("runtimes.instances.env")}
@@ -203,6 +216,18 @@ function RuntimeCard({
           </button>
         )}
       </div>
+
+      {editingEndpoint && (
+        <EndpointForm
+          rt={rt}
+          engineDefault={endpointDefault}
+          canEdit={canEdit}
+          onSaved={() => {
+            setEditingEndpoint(false);
+            invalidate();
+          }}
+        />
+      )}
 
       {editingEnv && (
         <EnvForm
@@ -289,6 +314,99 @@ function RuntimeCard({
 // these variables have everywhere else somebody meets them (#858). The rules
 // about which names are allowed live in the server; its sentence is shown as
 // it comes, because it names the variable and the reason.
+// The endpoint behind a seat of a gateway engine (#859): its address, and
+// what is served there. One form, saved whole — the three describe one
+// instance. The server's refusal is shown as it comes.
+function EndpointForm({
+  rt,
+  engineDefault,
+  canEdit,
+  onSaved,
+}: {
+  rt: RuntimeInstance;
+  engineDefault: string;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [baseURL, setBaseURL] = useState(rt.base_url ?? "");
+  const [models, setModels] = useState((rt.models ?? []).join("\n"));
+  const [efforts, setEfforts] = useState((rt.effort_levels ?? []).join(", "));
+  const save = useMutation({
+    mutationFn: () =>
+      put(`/runtime-instances/${rt.id}/endpoint`, {
+        base_url: baseURL.trim(),
+        models: models.split("\n"),
+        effort_levels: efforts.split(","),
+      }),
+    onSuccess: () => {
+      // An agent's model may have been a choice from the old list.
+      qc.invalidateQueries({ queryKey: ["agents"] });
+      onSaved();
+    },
+  });
+  const id = `ep-${rt.id}`;
+
+  return (
+    <form
+      className="mt-2 text-xs"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <label htmlFor={`${id}-url`}>{t("runtimes.instances.endpointUrl")}</label>
+      <input
+        id={`${id}-url`}
+        className="mono"
+        value={baseURL}
+        readOnly={!canEdit}
+        spellCheck={false}
+        placeholder={engineDefault}
+        onChange={(e) => setBaseURL(e.target.value)}
+      />
+      <p className="muted m-0 mt-1" style={{ maxWidth: 680 }}>
+        {t("runtimes.instances.endpointUrlHint", { default: engineDefault })}
+      </p>
+
+      <label htmlFor={`${id}-models`} className="mt-2">
+        {t("runtimes.instances.endpointModels")}
+      </label>
+      <textarea
+        id={`${id}-models`}
+        className="mono"
+        rows={Math.max(2, models.split("\n").length)}
+        value={models}
+        readOnly={!canEdit}
+        spellCheck={false}
+        onChange={(e) => setModels(e.target.value)}
+      />
+      <p className="muted m-0 mt-1">{t("runtimes.instances.endpointModelsHint")}</p>
+
+      <label htmlFor={`${id}-efforts`} className="mt-2">
+        {t("runtimes.instances.endpointEfforts")}
+      </label>
+      <input
+        id={`${id}-efforts`}
+        className="mono"
+        value={efforts}
+        readOnly={!canEdit}
+        spellCheck={false}
+        onChange={(e) => setEfforts(e.target.value)}
+      />
+      <p className="muted m-0 mt-1">{t("runtimes.instances.endpointEffortsHint")}</p>
+
+      {save.isError && <p className="danger-text m-0 mt-1">{(save.error as Error).message}</p>}
+      {canEdit && (
+        <button className="btn primary sm mt-2" disabled={save.isPending}>
+          {t("runtimes.instances.endpointSave")}
+        </button>
+      )}
+    </form>
+  );
+}
+
 function EnvForm({
   runtimeID,
   env,

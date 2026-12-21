@@ -1483,7 +1483,15 @@
       "envLabel": "Variables de entorno del sandbox",
       "envHint": "Una línea por NOMBRE=valor. Todo sandbox que se inicia para un agente en este puesto las recibe; un sandbox ya en marcha conserva su entorno hasta el próximo inicio. No es para secretos: los valores se guardan y se muestran en claro — un token va en Secrets. COVEY_* y las variables de proxy pertenecen a la plataforma y se rechazan.",
       "envSave": "Guardar entorno",
-      "envBadLine": "La línea {{line}} no tiene la forma NOMBRE=valor."
+      "envBadLine": "La línea {{line}} no tiene la forma NOMBRE=valor.",
+      "endpoint": "Endpoint",
+      "endpointUrl": "Dirección de la instancia",
+      "endpointUrlHint": "Vacío = la dirección propia del motor ({{default}}). El token del puesto se envía a esta dirección y a ninguna otra; su host debe estar permitido en «Acceso a internet».",
+      "endpointModels": "Modelos que se sirven allí",
+      "endpointModelsHint": "Un id por línea; el primero es el predeterminado. Vacío = los modelos que declara el motor.",
+      "endpointEfforts": "Niveles de esfuerzo de razonamiento",
+      "endpointEffortsHint": "Separados por comas, de menor a mayor. Vacío = los niveles del motor.",
+      "endpointSave": "Guardar endpoint"
     },
     "engines": {
       "title": "Motores",
