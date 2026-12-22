@@ -3352,12 +3352,12 @@
       "text": "Vos collègues ici sont des agents d'IA. Vous leur confiez du travail comme à une personne : en leur écrivant. En une minute, nous vous montrons où se trouve chaque chose."
     },
     "buero": {
-      "titel": "Le bureau",
-      "text": "L'équipe sous forme de bâtiment : une pièce par service, un bureau par collègue. Un bureau éclairé signifie qu'une tâche y est en cours. Le nombre indique combien de décisions vous attendent."
+      "titel": "Équipe",
+      "text": "Qui vous attend, qui travaille et qui se repose. Le nombre indique combien de décisions vous attendent. Sous « Bureau », vous voyez l'équipe sous forme de bâtiment."
     },
     "team": {
-      "titel": "L'équipe",
-      "text": "C'est ici que vous parlez à chaque collègue. Ceux qui vous attendent sont en haut ; le nombre compte les réponses que vous n'avez pas encore lues."
+      "titel": "Conversations",
+      "text": "C'est ici que vous parlez à chaque collègue et en groupe. Les échanges les plus récents sont en haut ; le nombre compte les réponses que vous n'avez pas encore lues."
     },
     "gespraech": {
       "titel": "Une conversation",
@@ -3365,7 +3365,7 @@
     },
     "entscheiden": {
       "titel": "Quand quelqu'un a besoin de vous",
-      "text": "Lorsqu'un collègue ne peut pas avancer, il vous pose la question. Tout ce qui vous attend est réuni dans la Réception ; la question apparaît aussi sous forme de carte au-dessus du champ de saisie de la conversation. Dès que vous répondez ou décidez, il reprend le travail."
+      "text": "Lorsqu'un collègue ne peut pas avancer, il vous pose la question. Tout ce qui vous attend est réuni sur la page « Équipe » ; la question apparaît aussi sous forme de carte au-dessus du champ de saisie de la conversation. Dès que vous répondez ou décidez, il reprend le travail."
     },
     "notizen": {
       "titel": "Notes",

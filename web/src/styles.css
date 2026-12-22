@@ -175,6 +175,9 @@ picture { display: contents; }
   /* The raised thumb of a segmented control or tab row on its filled track. */
   --thumb: light-dark(#ffffff, #666462);
   --sidebar: light-dark(#f4f3f1, #131312);
+  /* A surface floating over the page (the phone's tab bar); the page shows
+     through, blurred. Without backdrop-filter it is --surface-2 instead. */
+  --glass: light-dark(rgb(246 245 243 / 0.8), rgb(42 42 40 / 0.8));
   --stage: light-dark(#ecebe9, #0b0b0b);
   --signal: light-dark(#ff9500, #ff9f0a);
   /* The second series of a chart beside ink. */

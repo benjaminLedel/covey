@@ -21,16 +21,14 @@ import {
   buildInfo,
   inbox,
   istSystemAdmin,
-  setupIsOpen,
   type Agent,
   type Department,
   type Principal,
-  type SetupState,
 } from "./api";
 import i18n, { initialLang, ladeSprache } from "./i18n";
 import HelpDrawer from "./components/HelpDrawer";
 import { NavIcon } from "./components/navicons";
-import Rail from "./components/Rail";
+import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
 
@@ -200,6 +198,9 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
      navigation, and when the window grows past the break — there it is a
      column again and "open" means nothing. */
   const narrow = useNarrow();
+  const phone = useNarrow(PHONE);
+  /* On a phone search and the person sit in the bar above the page. */
+  const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerOpen = narrow && menuOpen;
   const menuPanel = useRef<HTMLElement>(null);
@@ -262,22 +263,6 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   });
   const wartetBei = new Set((inboxCount.data?.items ?? []).map((e) => e.agent_id));
 
-  /* Setup stands in the menu only as long as it has something to do.
-     A point that stays permanently and is permanently done turns into
-     furniture — the same reasoning as with the checklist on the
-     agent overview, which disappears on its own. Nothing is lost:
-     the organisation description then lies in the org chart, the access under
-     Secrets and Runtimes, and /setup stays reachable for whoever types it.
-     Whoever may not set up gets a 403 from the endpoint — and so
-     does not see the point in the first place. */
-  const setup = useQuery({
-    queryKey: ["setup"],
-    queryFn: () => api<SetupState>("/setup/state"),
-    retry: false,
-    staleTime: 60_000,
-  });
-  const setupOpen = setupIsOpen(setup.data);
-
   /* Setup runs without the shell: no side menu, no help shelf,
      nothing that calls on the side. That is no cosmetics — the three cards are
      the only thing someone should do the first time, and a navigation that
@@ -311,7 +296,8 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
           onLogout={onLogout}
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}
-        />
+          toolsSlot={toolsSlot}
+        >
         {!inWorkflows && (
           <aside
             ref={menuPanel}
@@ -330,9 +316,6 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
                 organisation itself. The last group used to sit behind a toggle
                 that was closed by default — the member list three clicks deep. */}
             <div className="nav-group">
-              {/* Setup first while it is not finished (#391): whoever just
-                  installed covey starts there. */}
-              {setupOpen && <NavItem to="/setup" icon="checklist" label={t("nav.setupPage")} />}
               <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />
               {/* With the team surface, decisions are made in the conversation
                   with the agent (#391); the inbox is for installations without it. */}
@@ -390,21 +373,27 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
             </div>
           </aside>
         )}
+        </Rail>
       </div>
-      <main className="flex-1 min-w-0 flex flex-col">
-        {narrow && !inWorkflows && (
+      <main className="flex-1 min-w-0 flex flex-col konsole-haupt">
+        {/* Workflows have no drawer, but on a phone they need the bar for
+            search and the person like every page. */}
+        {narrow && (!inWorkflows || phone) && (
           <div className="konsole-bar">
-            <button
-              ref={menuButton}
-              className="icon-btn konsole-bar-knopf"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={t("nav.menu")}
-              aria-expanded={drawerOpen}
-              aria-controls="konsole-nav"
-            >
-              <NavIcon name="menu" />
-            </button>
+            {!inWorkflows && (
+              <button
+                ref={menuButton}
+                className="icon-btn konsole-bar-knopf"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label={t("nav.menu")}
+                aria-expanded={drawerOpen}
+                aria-controls="konsole-nav"
+              >
+                <NavIcon name="menu" />
+              </button>
+            )}
             <span className="konsole-bar-titel">{t(pageTitleKey(location.pathname))}</span>
+            {phone && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>
         )}
         {/* Full width. A hard cap of 1080px came from the time when this was

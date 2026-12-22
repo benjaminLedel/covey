@@ -3352,12 +3352,12 @@
       "text": "Uw collega's hier zijn AI-agenten. U geeft hun werk zoals u dat aan een mens zou geven: door ze te schrijven. In een minuut laten we zien waar alles staat."
     },
     "buero": {
-      "titel": "Het kantoor",
-      "text": "Het personeel als gebouw: een kamer per afdeling, een bureau per collega. Een verlicht bureau betekent dat daar een taak loopt. Het getal toont hoeveel beslissingen op u wachten."
+      "titel": "Team",
+      "text": "Wie op u wacht, wie aan het werk is en wie rust. Het getal toont hoeveel beslissingen op u wachten. Onder ‘Kantoor’ ziet u het personeel als gebouw."
     },
     "team": {
-      "titel": "Het team",
-      "text": "Hier praat u met afzonderlijke collega's. Bovenaan staat wie op u wacht; het getal telt antwoorden die u nog niet hebt gelezen."
+      "titel": "Gesprekken",
+      "text": "Hier praat u met afzonderlijke collega's en in groepen. Bovenaan staat het laatste dat gebeurd is; het getal telt antwoorden die u nog niet hebt gelezen."
     },
     "gespraech": {
       "titel": "Een gesprek",
@@ -3365,7 +3365,7 @@
     },
     "entscheiden": {
       "titel": "Als iemand u nodig heeft",
-      "text": "Kan een collega niet verder, dan vraagt die het u. Alles wat op u wacht, staat in Postvak in; de vraag staat ook als kaart boven het invoerveld van het gesprek. Zodra u antwoordt of beslist, gaat het werk verder."
+      "text": "Kan een collega niet verder, dan vraagt die het u. Alles wat op u wacht, staat op de pagina ‘Team’; de vraag staat ook als kaart boven het invoerveld van het gesprek. Zodra u antwoordt of beslist, gaat het werk verder."
     },
     "notizen": {
       "titel": "Notities",

@@ -403,31 +403,30 @@
   font-weight: 600;
   color: var(--text-muted);
 }
-/* Fuß der Sidebar: Nutzer + Aktionen, leicht und ohne Kasten — nur eine
-   Haarlinie trennt den Fuß von der Navigation. */
-.side-foot {
-  margin-top: 12px;
-  padding-top: 10px;
+/* The person at the foot of the sidebar: one row, filled on hover, that opens
+   the menu. The narrow forms (avatar only) stand with the rail below. */
+.side-foot { display: flex; flex-direction: column; }
+.foot-zeile {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-top: 0.5px solid var(--border);
-}
-.side-foot .suser {
-  display: flex;
+  flex: 1;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 6px 7px;
-  border-radius: var(--radius);
-  text-decoration: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
   color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: background 0.12s;
 }
-.side-foot .suser:hover { background: var(--surface-2); }
-.side-foot .suser .avatar { width: 30px; height: 30px; font-size: 11px; }
-.side-foot .suser .nm { font-weight: 500; font-size: 12.5px; color: var(--text-primary); }
-.side-foot .suser .rl { font-size: 11px; color: var(--text-muted); }
+.foot-zeile:hover, .foot-zeile.open { background: var(--fill); }
+.foot-zeile:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
+.foot-zeile .avatar { width: 32px; height: 32px; font-size: 11.5px; flex: none; }
+.foot-zeile .nm { font-weight: 600; font-size: 13.5px; line-height: 1.3; color: var(--text-primary); }
+.foot-zeile .rl { font-size: 12px; line-height: 1.3; color: var(--text-secondary); }
 /* Build-Zeile am Fuß der Hauptspalte: Version · Commit · Bauzeit, mittig.
    Bewusst leise — sie wird nur gesucht, wenn jemand wissen will, welcher
    Stand läuft. */
@@ -450,10 +449,8 @@
 .main-build .build-src { color: inherit; text-decoration: none; }
 .main-build .build-src:hover { color: var(--text-primary); text-decoration: underline; }
 
-/* Eine Zeile: Nutzer + ⋯-Button; das Menü öffnet darüber. */
-.suser-row { position: relative; display: flex; align-items: center; gap: 2px; }
-.suser-row .suser { flex: 1; min-width: 0; }
-.foot-menu-btn { flex-shrink: 0; border: none; color: var(--text-muted); }
+/* The menu is placed against this line. */
+.suser-row { position: relative; display: flex; align-items: center; }
 .foot-menu-backdrop { position: fixed; inset: 0; z-index: 40; }
 .foot-menu {
   position: absolute;
@@ -3742,8 +3739,8 @@ a.tm-file:hover { background: var(--fill-2); }
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 12px;
   background: var(--surface-1); border-right: 0.5px solid var(--border);
   /* Above the columns beside it: the person's menu opens out of the rail
-     and over them. */
-  z-index: 60;
+     and over them. Below dialogs and the search (50 and up). */
+  z-index: 45;
 }
 .tm-rail-mark { display: flex; margin-bottom: 14px; border-radius: 9px; }
 .tm-rail-mark:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
@@ -3769,8 +3766,7 @@ a.tm-file:hover { background: var(--fill-2); }
   font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface-1);
 }
 .tm-rail-luft { flex: 1; }
-.side-foot.compact { margin: 6px 0 0; padding: 8px 0 0; border-top: 0; align-items: center; position: relative; }
-.side-foot.compact .suser-row { position: relative; }
+.side-foot.compact { margin: 6px 0 0; padding: 8px 0 0; align-items: center; }
 .rail-avatar { border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; display: flex; }
 .rail-avatar .avatar { width: 34px; height: 34px; font-size: 12px; }
 .rail-avatar:hover .avatar, .rail-avatar.open .avatar { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--border); }
@@ -3968,9 +3964,10 @@ a.tm-file:hover { background: var(--fill-2); }
 }
 .tm-start { margin: auto; padding: 40px; color: var(--text-muted); text-align: center; }
 
-/* Setup in the rail while unfinished (#391): the accent, and a dot. */
-.tm-rail-setup { color: var(--text-accent); background: var(--bg-accent); margin-bottom: 6px; }
-.tm-rail-punkt { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--text-accent); box-shadow: 0 0 0 2px var(--bg-accent); }
+/* Setup in the rail while unfinished (#391): a dot. No fill — a filled row
+   reads as the place one is in. */
+.tm-rail-setup { margin-bottom: 6px; }
+.tm-rail-punkt { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--text-accent); }
 
 /* Decisions in the conversation (#391). */
 /* The open decision, in the message column: the one place an agent hands
@@ -4929,16 +4926,16 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
    navigation of the area one is in, the person at the foot. The areas stand
    in the same order as in the apps.
 
-   The markup keeps both parts (components/Rail.tsx and the column of each
-   shell) inside a wrapper, `.seite`. On a narrow window the wrapper
-   dissolves (`display: contents`) and they are the rail and the drawer, or
-   the rail and the list, that they were: every rule written for those widths
-   keeps applying. The break is the console's own (CONSOLE_NARROW). */
+   The areas (components/Rail.tsx) and the column of each shell share a
+   wrapper, `.seite`. On a narrow window the wrapper dissolves (`display:
+   contents`) and they are the rail and the drawer, or the rail and the list;
+   on a phone the rail is a tab bar (end of this file). The break to the
+   sidebar is the console's own (CONSOLE_NARROW). */
 .seite { display: contents; }
 .tm-rail-name { display: none; }
 @media (min-width: 901px) {
   .seite {
-    position: sticky; top: 0; z-index: 60; flex: none;
+    position: sticky; top: 0; z-index: 45; flex: none;
     display: flex; flex-direction: column;
     width: 272px; height: 100vh; height: 100dvh;
     background: var(--sidebar);
@@ -4971,18 +4968,18 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
     background: var(--fill-wait); color: var(--on-wait); box-shadow: none;
   }
   .seite .tm-rail-punkt { position: static; order: 2; box-shadow: none; }
-  .seite .tm-rail-luft { display: none; }
-  /* Search sits in the mark's row; the person stands at the foot, below
-     the area's own navigation. Both are placed against the sidebar. */
+  /* Search sits in the mark's row, placed against the sidebar. */
   .seite .tm-rail > button.tm-rail-item { position: absolute; top: 12px; right: 10px; width: 34px; padding: 0; justify-content: center; }
   .seite .tm-rail > button.tm-rail-item .tm-rail-wort { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
-  .seite .side-foot.compact { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; padding: 0; align-items: flex-start; }
-  .seite .side-foot.compact .foot-menu { left: 0; right: auto; bottom: calc(100% + 8px); }
+  /* The person stands at the foot, below the area's own navigation — or at
+     the foot all the same where the area has none. */
+  .seite > .side-foot { flex: none; margin-top: auto; padding: 8px 10px 10px; border-top: 0.5px solid var(--border); }
+  .seite > .side-foot .foot-menu { left: 0; right: auto; bottom: calc(100% + 8px); }
 
   /* The area's own navigation: the conversations, or the console's pages. */
   .seite > .sidebar {
     position: static; flex: 1; min-height: 0; width: auto; height: auto;
-    padding: 8px 10px 0; margin-bottom: 58px;
+    padding: 8px 10px 0;
     border: 0; border-top: 0.5px solid var(--border); background: none;
   }
   .tm-drei .seite > .tm-sidebar, .tm-drei .seite > .konsole-spalte { width: auto; padding-top: 10px; }
@@ -4994,4 +4991,95 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
    above the scrim, and it lives inside the rail's wrapper now. */
 @media (max-width: 900px) {
   .tm-drei .konsole-spalte { z-index: 72; }
+}
+
+/* ── The phone (#864) ────────────────────────────────────────────────────
+   Below 720px (PHONE in components/Rail.tsx) the rail is a tab bar floating
+   above the page, and search and the person move into the page's top bar.
+   Between 721 and 900px the rail of icons stays: there is room for it beside
+   a list and a conversation, and a tab bar there would only stretch. */
+.kopf-werkzeug { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.kopf-werkzeug .side-foot.compact { margin: 0; padding: 0; }
+.kopf-werkzeug .icon-btn { width: 40px; height: 40px; border: 0; color: var(--text-secondary); }
+.kopf-werkzeug .icon-btn .ic { width: 21px; height: 21px; }
+.kopf-werkzeug .rail-avatar { width: 40px; height: 40px; align-items: center; justify-content: center; }
+.kopf-werkzeug .side-foot.compact .foot-menu {
+  top: calc(100% + 8px); right: 0; left: auto; bottom: auto;
+  max-height: calc(100dvh - 72px); overflow-y: auto;
+}
+.konsole-bar-marke { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--text-primary); text-decoration: none; font-size: 19px; font-weight: 700; letter-spacing: -0.03em; }
+
+@media (max-width: 720px) {
+  /* The room the tab bar takes from the foot of every page. The inset is the
+     home indicator's, where the viewport reaches under it. */
+  .tm-drei { --tabbar-raum: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Above the page, below dialogs, drawers and the search. */
+  .tm-drei .tm-rail {
+    position: fixed; z-index: 35; top: auto; left: 6px; right: 6px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto; max-width: 480px; height: auto; margin: 0 auto;
+    flex-direction: row; align-items: stretch; gap: 1px; padding: 4px;
+    border: 0; border-radius: 999px; background: var(--surface-2);
+    box-shadow: 0 0 0 0.5px var(--border-strong), 0 10px 36px -6px var(--shadow-md);
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .tm-drei .tm-rail { background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); }
+  }
+  .tm-drei .tm-rail-mark { display: none; }
+  .tm-drei .tm-rail-item {
+    flex: 1 1 auto; min-width: 0; width: auto; height: 52px; margin: 0; padding: 0;
+    flex-direction: column; justify-content: center; gap: 2px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em;
+  }
+  .tm-drei .tm-rail-item .ic { width: 22px; height: 22px; flex: none; }
+  .tm-drei .tm-rail-item.on { background: var(--fill-2); box-shadow: none; color: var(--text-primary); font-weight: 600; }
+  .tm-drei .tm-rail-item.on::before { content: none; }
+  .tm-drei .tm-rail-wort { position: static; width: auto; height: auto; max-width: 100%; clip: auto; text-overflow: ellipsis; }
+  .tm-drei .tm-rail-zahl {
+    top: 2px; right: auto; left: calc(50% + 4px); min-width: 16px; height: 16px; line-height: 16px;
+    background: var(--fill-wait); color: var(--on-wait); box-shadow: none;
+  }
+  .tm-drei .tm-rail-punkt { top: 4px; right: auto; left: calc(50% + 8px); }
+
+  /* An open conversation has its composer docked at the foot; the tab bar
+     makes way, and the back button leads to the list. */
+  .tm-drei.tm-offen .tm-rail { display: none; }
+
+  /* The top bar's menu opens over the tab bar. */
+  .tm-drei .konsole-bar:has(.foot-menu), .tm-drei .kopf-werkzeug:has(.foot-menu) { z-index: 38; }
+  .tm-drei .kopf-werkzeug:has(.foot-menu) { position: relative; }
+
+  /* The team shell: bar, then list or content, one under the other. */
+  .tm-team { flex-direction: column; height: 100vh; height: 100dvh; }
+  .tm-team > .konsole-bar { flex: none; }
+  .tm-team .tm-haupt { height: auto; min-height: 0; }
+  .tm-drei.tm-team .tm-sidebar { position: static; height: auto; min-height: 0; padding: 10px 12px 0; border-right: 0; }
+  .tm-team.tm-liste .tm-spalte-kopf { margin: 0 0 10px 4px; min-height: 44px; }
+  .tm-team.tm-liste .tm-spalte-titel { font-size: 28px; letter-spacing: -0.022em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-team.tm-liste .tm-spalte-plus { width: 36px; height: 36px; }
+  .tm-team nav.tm-liste, .tm-team .tm-spalte-liste { padding-bottom: var(--tabbar-raum); }
+  .tm-team .tm-ueberblick, .tm-team .tm-notizen-seite { padding-bottom: var(--tabbar-raum); }
+  .tm-team:not(.tm-offen) .tm-haupt > .tm-start { padding-bottom: var(--tabbar-raum); }
+
+  /* Notes take turns as list and conversation do: the list, or the note. The
+     board is wider than a column, so it stands under the list's head. */
+  .tm-team.tm-notizen .tm-sidebar { flex: 1; width: auto; }
+  .tm-team.tm-notizen .tm-haupt, .tm-team.tm-notiz:not(:has(.notes-board)) .tm-sidebar { display: none; }
+  .tm-team:is(.tm-notizen, .tm-notiz):has(.notes-board) .tm-sidebar { flex: none; width: auto; }
+  .tm-team:is(.tm-notizen, .tm-notiz):has(.notes-board) .tm-spalte-liste { display: none; }
+  .tm-team.tm-notizen:has(.notes-board) .tm-haupt { display: flex; }
+  .tm-team .tm-notizen-seite { padding-left: 12px; padding-right: 12px; }
+  .tm-team .notes-board { grid-template-columns: minmax(0, 1fr); }
+  .tm-team .notes-drawer { width: 100%; padding-bottom: var(--tabbar-raum); }
+
+  /* The console's pages. */
+  .konsole-haupt { padding-bottom: var(--tabbar-raum); }
+  .konsole-bar-titel { flex: 1; }
+  .konsole-inhalt .cfg-savebar { bottom: var(--tabbar-raum); }
+  .konsole-inhalt .wf-page { height: calc(100dvh - 52px - var(--tabbar-raum)); margin: -16px -16px -48px; }
+}
+/* The narrowest phones: the list's title gives way to its four buttons. */
+@media (max-width: 360px) {
+  .tm-team.tm-liste .tm-spalte-titel { font-size: 21px; }
 }

@@ -1,22 +1,34 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, inbox, myThreads, setupIsOpen, type Principal, type SetupState } from "../api";
 import { Marke } from "./BirdMark";
 import { NavIcon } from "./navicons";
+import { useNarrow } from "./ConsoleDrawer";
 import ShellFoot from "./ShellFoot";
 import Tour, { TEAM_TOUR, tourGesehen } from "./Tour";
 
-/* The rail (#388, #389): the thin column of icons at the left of every
- * signed-in page — team, notes, administration; search and the person
- * below. Both shells carry it, the same in both, so it never disappears
- * when one moves from a conversation to the settings: what changes is the
- * column beside it.
+/* The areas of every signed-in page (#388, #389): team, conversations,
+ * workflows, notes, administration — with search and the person. Both shells
+ * use it, so it stays when one moves from a conversation to the settings:
+ * what changes is the column beside it, which the shell passes as children.
+ *
+ * It takes three forms (#864), and the DOM order follows what is seen, so
+ * that the focus order does too:
+ *  - wide: one sidebar — mark, search, areas, the column, the person;
+ *  - narrow: a rail of icons with search and the person at its foot;
+ *  - phone: a floating tab bar; search and the person move into the page's
+ *    top bar, which the shell offers as `toolsSlot`.
  *
  * Without the team surface (#328) there is no team to go to, and the notes
  * live in the console. */
 export type RailPlace = "office" | "team" | "workflows" | "notes" | "admin";
+
+/** Below this width the rail is a tab bar. The team shell lets list and
+ *  conversation take turns at the same break; app.css has the same number. */
+export const PHONE = "(max-width: 720px)";
 
 export default function Rail({
   me,
@@ -24,12 +36,19 @@ export default function Rail({
   onLogout,
   onHelp,
   onSearch,
+  toolsSlot,
+  children,
 }: {
   me: Principal;
   active: RailPlace;
   onLogout: () => void;
   onHelp: () => void;
   onSearch: () => void;
+  /** Where search and the person go on a phone. Without one, no top bar is
+      on screen (an open conversation). */
+  toolsSlot?: HTMLElement | null;
+  /** The area's own column: conversations, notes or the console's pages. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const team = !!me.TeamSurface;
@@ -64,6 +83,8 @@ export default function Rail({
      thing both shells carry — so it lives here, and starts on the first
      visit. */
   const [tour, setTour] = useState(() => team && !tourGesehen());
+  const phone = useNarrow(PHONE);
+  const wide = !useNarrow();
 
   // A badge counts unread messages, or on the office open decisions.
   const item = (place: RailPlace, to: string, icon: string, label: string, badge = 0) => (
@@ -85,34 +106,65 @@ export default function Rail({
     </Link>
   );
 
+  const search = (
+    <button
+      className={phone ? "icon-btn kopf-suche" : "tm-rail-item"}
+      data-tour="search"
+      onClick={onSearch}
+      title={`${t("team.suche")} (⌘K)`}
+      aria-label={t("team.suche")}
+    >
+      <NavIcon name="search" />
+      {!phone && <span className="tm-rail-wort">{t("team.suche")}</span>}
+    </button>
+  );
+  const person = (
+    <ShellFoot me={me} onLogout={onLogout} onHelp={onHelp} onTour={team ? () => setTour(true) : undefined} row={wide} />
+  );
+
   return (
-    <nav className="tm-rail" aria-label={t("team.bereiche")}>
-      <Link to={team ? "/" : "/agents"} className="tm-rail-mark" aria-label="covey">
-        <Marke size={24} />
-        <span className="tm-rail-name">covey</span>
-      </Link>
-      {setupOpen && (
-        <Link to="/setup" className="tm-rail-item tm-rail-setup" title={t("nav.setupPage")} aria-label={t("nav.setupPage")}>
-          <NavIcon name="checklist" />
-          <span className="tm-rail-punkt" aria-hidden="true" />
-          <span className="tm-rail-wort">{t("nav.setupPage")}</span>
+    <>
+      <nav className="tm-rail" aria-label={t("team.bereiche")}>
+        <Link to={team ? "/" : "/agents"} className="tm-rail-mark" aria-label="covey">
+          <Marke size={24} />
+          <span className="tm-rail-name">covey</span>
         </Link>
-      )}
-      {team && item("office", "/", "team", t("team.workspace"), pending)}
-      {team && item("team", "/team", "chat", t("conversation.title"), unread)}
-      {/* Workflows (#560) are their own place, not a setting: the live view
-          is daily work, and a workflow crosses departments rather than
-          belonging to one. */}
-      {item("workflows", "/workflows", "flow", t("nav.workflows"))}
-      {item("notes", team ? "/team/notes" : "/notes", "note", t("mobile.notizen"))}
-      {item("admin", "/agents", "sliders", t("team.verwaltung"))}
-      <span className="tm-rail-luft" />
-      <button className="tm-rail-item" data-tour="search" onClick={onSearch} title={`${t("team.suche")} (⌘K)`} aria-label={t("team.suche")}>
-        <NavIcon name="search" />
-        <span className="tm-rail-wort">{t("team.suche")}</span>
-      </button>
-      <ShellFoot me={me} onLogout={onLogout} onHelp={onHelp} onTour={team ? () => setTour(true) : undefined} compact />
+        {wide && search}
+        {setupOpen && (
+          <Link to="/setup" className="tm-rail-item tm-rail-setup" title={t("nav.setupPage")} aria-label={t("nav.setupPage")}>
+            <NavIcon name="checklist" />
+            <span className="tm-rail-punkt" aria-hidden="true" />
+            <span className="tm-rail-wort">{t("nav.setupPage")}</span>
+          </Link>
+        )}
+        {team && item("office", "/", "team", t("team.workspace"), pending)}
+        {team && item("team", "/team", "chat", t("conversation.title"), unread)}
+        {/* Workflows (#560) are their own place, not a setting: the live view
+            is daily work, and a workflow crosses departments rather than
+            belonging to one. */}
+        {item("workflows", "/workflows", "flow", t("nav.workflows"))}
+        {item("notes", team ? "/team/notes" : "/notes", "note", t("mobile.notizen"))}
+        {item("admin", "/agents", "sliders", t("team.verwaltung"))}
+        {!wide && !phone && (
+          <>
+            <span className="tm-rail-luft" />
+            {search}
+            {person}
+          </>
+        )}
+      </nav>
+      {children}
+      {wide && person}
+      {phone &&
+        toolsSlot &&
+        createPortal(
+          <>
+            {search}
+            {person}
+          </>,
+          toolsSlot,
+        )}
       {tour && <Tour schritte={TEAM_TOUR} onEnde={() => setTour(false)} />}
-    </nav>
+    </>
   );
 }

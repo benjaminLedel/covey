@@ -22,7 +22,7 @@ describe("Tour", () => {
     expect(screen.getByText("Willkommen bei covey")).toBeTruthy();
     expect(screen.getByText("1 von 3")).toBeTruthy();
     fireEvent.click(screen.getByText("Weiter"));
-    expect(screen.getByText("Das Team")).toBeTruthy();
+    expect(screen.getByText("Gespräche")).toBeTruthy();
     fireEvent.click(screen.getByText("Zurück"));
     expect(screen.getByText("Willkommen bei covey")).toBeTruthy();
   });

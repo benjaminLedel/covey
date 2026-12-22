@@ -3352,12 +3352,12 @@
       "text": "Sus colegas aquí son agentes de IA. Les da trabajo como se lo daría a una persona: escribiéndoles. En un minuto le mostramos dónde está cada cosa."
     },
     "buero": {
-      "titel": "La oficina",
-      "text": "La plantilla como un edificio: una sala por departamento, una mesa por colega. Una mesa iluminada significa que allí se está ejecutando una tarea. El número indica cuántas decisiones le esperan."
+      "titel": "Equipo",
+      "text": "Quién le espera, quién está trabajando y quién descansa. El número indica cuántas decisiones le esperan. En «Oficina» ve la plantilla como un edificio."
     },
     "team": {
-      "titel": "El equipo",
-      "text": "Aquí habla con cada colega. Arriba aparece quién le espera; el número cuenta las respuestas que aún no ha leído."
+      "titel": "Conversaciones",
+      "text": "Aquí habla con cada colega y en grupos. Arriba aparece lo más reciente; el número cuenta las respuestas que aún no ha leído."
     },
     "gespraech": {
       "titel": "Una conversación",
@@ -3365,7 +3365,7 @@
     },
     "entscheiden": {
       "titel": "Cuando alguien le necesita",
-      "text": "Si un colega no puede seguir, le pregunta a usted. Todo lo que le espera está en la Entrada; la pregunta también aparece como una tarjeta sobre el campo de entrada de la conversación. En cuanto responde o decide, continúa trabajando."
+      "text": "Si un colega no puede seguir, le pregunta a usted. Todo lo que le espera está en la página «Equipo»; la pregunta también aparece como una tarjeta sobre el campo de entrada de la conversación. En cuanto responde o decide, continúa trabajando."
     },
     "notizen": {
       "titel": "Notas",

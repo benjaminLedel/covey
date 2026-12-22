@@ -3352,12 +3352,12 @@
       "text": "Państwa współpracownicy to tutaj agenci AI. Zleca im Państwo pracę tak, jak zleciliby ją Państwo człowiekowi: pisząc do nich. W minutę pokażemy, gdzie co jest."
     },
     "buero": {
-      "titel": "Biuro",
-      "text": "Zespół jako budynek: jeden pokój na dział, jedno biurko na osobę. Podświetlone biurko oznacza, że trwa tam zadanie. Liczba pokazuje, ile decyzji czeka na Państwa."
+      "titel": "Zespół",
+      "text": "Kto na Państwa czeka, kto pracuje, a kto odpoczywa. Liczba pokazuje, ile decyzji czeka na Państwa. W widoku „Biuro” widać zespół jako budynek."
     },
     "team": {
-      "titel": "Zespół",
-      "text": "Tutaj rozmawiają Państwo z poszczególnymi współpracownikami. Na górze są ci, którzy na Państwa czekają; liczba to odpowiedzi, których jeszcze Państwo nie przeczytali."
+      "titel": "Rozmowy",
+      "text": "Tutaj rozmawiają Państwo z poszczególnymi współpracownikami i w grupach. Na górze są ostatnie rozmowy; liczba to odpowiedzi, których jeszcze Państwo nie przeczytali."
     },
     "gespraech": {
       "titel": "Rozmowa",
@@ -3365,7 +3365,7 @@
     },
     "entscheiden": {
       "titel": "Gdy ktoś Państwa potrzebuje",
-      "text": "Gdy współpracownik nie może kontynuować, pyta Państwa. Wszystko, co na Państwa czeka, jest zebrane w Skrzynce; pytanie pojawia się też jako karta nad polem wpisywania w rozmowie. Gdy tylko Państwo odpowiedzą lub zdecydują, praca jest kontynuowana."
+      "text": "Gdy współpracownik nie może kontynuować, pyta Państwa. Wszystko, co na Państwa czeka, jest zebrane na stronie „Zespół”; pytanie pojawia się też jako karta nad polem wpisywania w rozmowie. Gdy tylko Państwo odpowiedzą lub zdecydują, praca jest kontynuowana."
     },
     "notizen": {
       "titel": "Notatki",

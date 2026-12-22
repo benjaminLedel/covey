@@ -3352,12 +3352,12 @@
       "text": "Ihre Kolleginnen und Kollegen hier sind KI-Agenten. Sie geben ihnen Arbeit, wie Sie sie einem Menschen geben würden: indem Sie ihnen schreiben. In einer Minute zeigen wir, wo was ist."
     },
     "buero": {
-      "titel": "Das Büro",
-      "text": "Die Belegschaft als Gebäude: ein Raum je Abteilung, ein Tisch je Kollegin. Ein leuchtender Tisch heißt, dort läuft gerade eine Aufgabe. Die Zahl zeigt, wie viele Entscheidungen auf Sie warten."
+      "titel": "Team",
+      "text": "Wer auf Sie wartet, wer arbeitet und wer ruht. Die Zahl zeigt, wie viele Entscheidungen auf Sie warten. Unter „Büro“ sehen Sie die Belegschaft als Gebäude."
     },
     "team": {
-      "titel": "Das Team",
-      "text": "Hier sprechen Sie mit einzelnen Kolleginnen. Oben steht, wer auf Sie wartet; die Zahl zählt Antworten, die Sie noch nicht gelesen haben."
+      "titel": "Gespräche",
+      "text": "Hier sprechen Sie mit einzelnen Kolleginnen und in Gruppen. Oben steht, was sich zuletzt getan hat; die Zahl zählt Antworten, die Sie noch nicht gelesen haben."
     },
     "gespraech": {
       "titel": "Eine Unterhaltung",
@@ -3365,7 +3365,7 @@
     },
     "entscheiden": {
       "titel": "Wenn jemand Sie braucht",
-      "text": "Kommt eine Kollegin nicht weiter, fragt sie Sie. Alles, was auf Sie wartet, steht im Eingang; die Frage steht auch als Karte über dem Eingabefeld der Unterhaltung. Sobald Sie antworten oder entscheiden, arbeitet sie weiter."
+      "text": "Kommt eine Kollegin nicht weiter, fragt sie Sie. Alles, was auf Sie wartet, steht auf der Seite „Team“; die Frage steht auch als Karte über dem Eingabefeld der Unterhaltung. Sobald Sie antworten oder entscheiden, arbeitet sie weiter."
     },
     "notizen": {
       "titel": "Notizen",

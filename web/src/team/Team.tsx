@@ -5,7 +5,9 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from "
 import { PEOPLE_SLUG, api, inbox, isColleague, isDraft, myConversations, myThreads, reachableAgents, type Agent, type Department, type Principal, type ThreadState, type ConversationSummary } from "../api";
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
-import Rail from "../components/Rail";
+import Rail, { PHONE } from "../components/Rail";
+import { useNarrow } from "../components/ConsoleDrawer";
+import { Marke } from "../components/BirdMark";
 import Gesicht, { federfarbe } from "../components/Gesicht";
 import Suche, { SucheProvider, useSucheKuerzel } from "../components/Suche";
 import { Avatar } from "../components/person";
@@ -282,14 +284,29 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   // The team page wants the full width: no list column beside it (#390).
   const buero = pfad === "/";
   const notizId = notizenOffen ? (pfad.split("/")[3] ?? null) : null;
+  const imVerlauf = /^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen;
+  const nurListe = pfad === "/team";
+  /* On a phone search and the person sit at the top: in the head of the list
+     of conversations, in a bar of their own on the other pages, and nowhere
+     while a conversation is open. */
+  const phone = useNarrow(PHONE);
+  const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
 
   return (
     <SucheProvider value={sucheOeffnen}>
-    <div className={`flex min-h-screen tm-drei${pfad === "/team" ? " tm-liste" : ""}${/^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen ? " tm-offen" : ""}`}>
-      {/* The rail (#388): where one is — team, notes, administration — as
-          icons, each with its name as tooltip and for screen readers. The
-          list beside it changes with the choice; the content right of it
-          with the row picked there. */}
+    <div className={`flex min-h-screen tm-drei tm-team${nurListe ? " tm-liste" : ""}${imVerlauf ? " tm-offen" : ""}${notizenOffen ? (notizId ? " tm-notiz" : " tm-notizen") : ""}`}>
+      {phone && !nurListe && !imVerlauf && (
+        <header className="konsole-bar">
+          <Link to="/" className="konsole-bar-marke" aria-label="covey">
+            <Marke size={22} />
+            <span aria-hidden="true">covey</span>
+          </Link>
+          <div className="kopf-werkzeug" ref={setToolsSlot} />
+        </header>
+      )}
+      {/* Where one is — team, conversations, notes, administration — and the
+          list that goes with the choice; the content right of it follows the
+          row picked there. */}
       <div className="seite">
         <Rail
           me={me}
@@ -297,8 +314,8 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           onLogout={onLogout}
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}
-        />
-
+          toolsSlot={toolsSlot}
+        >
         {!buero && (
         <aside className="sidebar tm-sidebar">
           {notizenOffen ? (
@@ -331,6 +348,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
                 +
               </Link>
             )}
+            {phone && nurListe && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>
           <nav className="tm-liste" aria-label={t("team.kollegen")}>
             {/* The places above the departments: the office, and the door to a
@@ -371,6 +389,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           )}
         </aside>
         )}
+        </Rail>
       </div>
       <main className="tm-haupt">
         <Suspense fallback={null}>
