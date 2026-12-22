@@ -215,11 +215,46 @@ There is no office view. The floor plan the surface once drew showed what the li
 
 ## The agent beside the conversation (#864)
 
-In a direct conversation with an agent, its face and name in the head open a panel at the right: profile (with cost, budget, wake and stop, and the settings), tasks, files, memory, tools and skills, and activity (recording and work record). The open tab stands in the address (`?panel=`); on a narrow window the panel takes the conversation's place. The panel holds no logic of its own: it mounts the agent page's components with that page's access checks and endpoints. The agent page stays.
+A direct conversation with an agent has a panel at its right, and on a wide window the panel is open when the conversation opens. The head's panel button, the face and the name close and open it; the choice is kept in the browser, as is the panel's width, which a handle sets and a button switches between two sizes. On a narrow window the panel is closed until asked for and then takes the conversation's place. The open tab stands in the address (`?panel=`), an area opened inside a tab beside it (`sub=`).
+
+The tabs are profile, tasks, files, memory, tools and skills, and activity (recording and work record). There is no browser tab and no terminal tab: the product has no live view of either, and the recording's raw view is what comes nearest to a terminal.
+
+**The profile is one sheet in plain language**, not the settings page in a column. The bird, the name and the state; the task the agent is working on, as a button that leads to the tasks tab; then role, who answers for it, the language model, and the period's spend against its budget as a meter. Below that, each section is a view onto what configures the agent, and a change made there is a change to that file, saved as a new version of the configuration through the same endpoint and with the same right (own) as the settings:
+
+| Section | What it shows | What it changes |
+|---|---|---|
+| Brief | `SOUL.md` | the text |
+| Ways of working | the second-level sections of `PLAYBOOKS.md`, by their headings | adds a section, removes one |
+| Access | the target systems the agent reaches, with their scopes | removes a line of `ACCESS.md`; granting leads to the tools tab |
+| Regularly | the heartbeats, with their rhythm | adds a line to `HEARTBEAT.md` (daily at a time, or at an interval), removes one |
+| What it may do | the guard rails in force for it: what needs an approval, what is denied | nothing; it links to the guard rails |
+
+The sheet ends with the configuration's version and with wake, hire, stop and resume. A seat with metadata only sees the head of the sheet and the notice, as before.
+
+**The tasks tab is where the agent's tasks are.** Nothing about tasks stands above the messages: the head's task button, with the number of what runs, opens this tab, and so does the task on the profile. It lists what runs (with the step it is at), what is open and what was done last, gives the agent a new task, discards one, and leads to a task's place in the conversation. The board with its columns, the search and the archive are the tab's second view, behind "all tasks".
+
+### How much is shown: three levels
+
+How much of an agent's work a person sees is that person's choice, kept in the browser and made in the menu at the foot of the sidebar or with the account's settings: **simple**, **standard** (the default) or **technical**. A level changes what is shown, never what somebody may do. Approving, declining, answering and stopping are there on every level, and every access check is where it was.
+
+| | simple | standard | technical |
+|---|---|---|---|
+| Steps of a piece of work in the conversation | none; "working" while it runs | one line, "*n* steps", that unfolds to the tools used | unfolded, each step with its command |
+| Where work came from (webhook, heartbeat, a colleague) | the plain word | the source | the whole origin |
+| An approval in the conversation | title, the draft folded, the buttons | the same | plus the action identifier and its short parameters |
+| Head of the conversation | role and state | role and state | plus the host the agent runs on |
+| Profile | the sheet | plus language model, findings and indicators, and one quiet link to the further settings | plus engine, host, token counts, the files as text, the further settings listed, and the link to the full agent page |
+| Tasks tab | title, state, date | plus the way to a task's steps | plus its origin |
+
+The further settings are the areas of the agent page's settings — general (profile fields, name and slug, engine, model, effort, turns, voices, workplace, runner tags, services, warm sandbox, recording, budget, diagnostics, delete), schedule, trigger, behaviour (every configuration file, the assistant, templates and bundles), egress, secrets and access. Each opens inside the panel, one at a time, with the way back to the sheet; an address that names one is honoured on every level, so a finding that links to the schedule leads there. The steps are read off the agent's recording; a seat that may not read it sees no line for them.
+
+Above the composer a folded row offers a few ways to begin. Choosing one fills the field; sending stays with the person.
+
+The agent page stays, for the console and for an organisation without the surface. With the surface on, nothing in a conversation leads there for ordinary things; the exceptions are the review of a drafted colleague before hiring, and the technical level's link.
 
 ## What the surface must not become
 
-A second console. Every one of the four steps above has a version that ends there: an editable chart, a message that can change a config, a group conversation that assigns work to departments, a cross-org view that also writes. The line is the same each time — **the team surface reads across and writes narrowly**, and anything that configures an agent stays where the config already is — the panel above shows that place beside the conversation, it is not a second one. The config proposal of section 5 keeps to it: a message produces a proposal, and putting it in effect is the agent page's accept, with its roles and checks.
+A second console. Every one of the four steps above has a version that ends there: an editable chart, a message that can change a config, a group conversation that assigns work to departments, a cross-org view that also writes. The line is the same each time — **the team surface reads across and writes narrowly**, and anything that configures an agent stays where the config already is — the panel above is a view onto that place beside the conversation and writes through its endpoints, it is not a second one. The config proposal of section 5 keeps to it: a message produces a proposal, and putting it in effect is the agent page's accept, with its roles and checks.
 
 ## Related
 

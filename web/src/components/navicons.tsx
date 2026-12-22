@@ -283,6 +283,15 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  /* The panel beside a conversation, and making it wider or narrower. */
+  panel: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M15 4v16" />
+    </>
+  ),
+  wide: <path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" />,
+  narrow: <path d="M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6" />,
   dots: (
     <>
       <circle cx="12" cy="5.5" r="0.9" />

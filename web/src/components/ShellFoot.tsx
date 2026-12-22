@@ -8,6 +8,7 @@ import { useMemberships, useSwitchOrg } from "./OrgSwitcher";
 import { NavIcon, initials } from "./navicons";
 import GitHubLink from "./GitHubLink";
 import AppsDialog from "./AppsDialog";
+import { LEVELS, setLevel, useLevel } from "../level";
 
 /* Who is signed in, and behind it everything one needs rarely: the profile,
  * switching the organisation, the apps, help, signing out.
@@ -35,6 +36,7 @@ export default function ShellFoot({
   const { t } = useTranslation();
   const [userMenu, setUserMenu] = useState(false);
   const [apps, setApps] = useState(false);
+  const level = useLevel();
   const memberships = useMemberships();
   const seats = memberships.data ?? [];
   const switchOrg = useSwitchOrg(onLogout);
@@ -111,6 +113,24 @@ export default function ShellFoot({
               <div className="sep" />
             </>
           )}
+          {/* How much of an agent's work is shown (#864): a choice one
+              changes while working, so it stands in the menu itself. */}
+          <div className="foot-menu-sec" id="foot-level">{t("level.label")}</div>
+          <div className="foot-menu-stufen" role="radiogroup" aria-labelledby="foot-level">
+            {LEVELS.map((l) => (
+              <button
+                key={l}
+                role="radio"
+                aria-checked={level === l}
+                className={level === l ? "on" : undefined}
+                title={t(`level.${l}Text`)}
+                onClick={() => setLevel(l)}
+              >
+                {t(`level.${l}`)}
+              </button>
+            ))}
+          </div>
+          <div className="sep" />
           <button onClick={() => { setUserMenu(false); setApps(true); }}>
             <NavIcon name="phone" />
             {t("nav.apps")}

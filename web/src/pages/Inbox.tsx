@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useLevel } from "../level";
 import { Link } from "react-router";
 import {
   api,
@@ -301,6 +302,7 @@ function ApprovalCard({
   nach?: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const level = useLevel();
   const qc = useQueryClient();
   const decide = useMutation({
     mutationFn: ({ approve, text }: { approve: boolean; text?: string }) =>
@@ -341,6 +343,9 @@ function ApprovalCard({
     <div className="card mb-2">
       <CardHead entry={entry} kindLabel={t("inbox.type.approval")} kindClass="kind-approval" onCollapse={onCollapse} />
       <div className="muted text-xs mb-2">{t("inbox.agentWaiting")}</div>
+      {/* What exactly is asked for, as the platform names it: the action and
+          its parameters on one line — for whoever reads at that level. */}
+      {imGespraech && level === "tech" && <div className="tm-karte-tech mono">{techZeile(approval)}</div>}
       {imGespraech ? (
         <details className="tm-entwurf-text-auf">
           <summary>{original ? t("approvals.showDraft") : t("approvals.showDetails")}</summary>
@@ -368,6 +373,20 @@ function ApprovalCard({
       {!(entry.pending && darf) && nach}
     </div>
   );
+}
+
+/* An approval on one line: the action identifier and its short parameters.
+   Long values — the prose a reviewer reads in the draft — are left out. */
+function techZeile(approval: Approval): string {
+  const p = approval.params;
+  const teile =
+    p && typeof p === "object" && !Array.isArray(p)
+      ? Object.entries(p as Record<string, unknown>)
+          .map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)] as const)
+          .filter(([, v]) => v !== undefined && v.length <= 60)
+          .map(([k, v]) => `${k}=${v}`)
+      : [];
+  return [approval.action, ...teile].join(" · ");
 }
 
 /* The one piece of prose in an action's parameters, or nothing.

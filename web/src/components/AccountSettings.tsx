@@ -8,6 +8,7 @@ import Section from "./Section";
 import MobilePairing from "./MobilePairing";
 import ThemeSwitch from "./ThemeSwitch";
 import { LANG_LIST, istLang, ladeSprache, merkeSprache } from "../i18n";
+import { LEVELS, setLevel, useLevel, type Level } from "../level";
 
 type Session = { created_at: string; expires_at: string; current: boolean };
 
@@ -23,6 +24,7 @@ type NotifyPrefs = { prefs: Record<string, boolean>; disabled: string[] };
 
 export default function AccountSettings({ me }: { me: Principal }) {
   const { t, i18n } = useTranslation();
+  const level = useLevel();
   const qc = useQueryClient();
   const locale = i18n.language === "de" ? "de-DE" : "en-US";
   const [name, setName] = useState(me.DisplayName);
@@ -121,6 +123,19 @@ export default function AccountSettings({ me }: { me: Principal }) {
           <div>
             <label htmlFor="account-theme">{t("theme.label")}</label>
             <ThemeSwitch id="account-theme" />
+          </div>
+          {/* How much of an agent's work is shown (#864) — the same kind of
+              choice: the person's, kept in this browser. */}
+          <div>
+            <label htmlFor="account-level">{t("level.label")}</label>
+            <select id="account-level" value={level} onChange={(e) => setLevel(e.target.value as Level)}>
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {t(`level.${l}`)}
+                </option>
+              ))}
+            </select>
+            <p className="muted text-xs mt-1 mb-0">{t(`level.${level}Text`)}</p>
           </div>
         </form>
       </Section>
