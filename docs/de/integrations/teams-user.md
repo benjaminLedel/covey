@@ -1,7 +1,7 @@
 ---
 slug: teams-user
 title: Microsoft Teams als Person
-description: Eine Person lässt einen Agenten per delegiertem Zugriff in ihrem eigenen Teams arbeiten – er liest ihre Chats und Kanäle und schreibt in ihrem Namen, markiert als vom Agenten gesendet. Proof of Concept.
+description: "Ein Agent arbeitet per delegiertem Zugriff im Teams einer Person: Er liest ihre Chats und Kanäle und schreibt in ihrem Namen, markiert als vom Agenten gesendet."
 ---
 
 Ein Runbook für den Konnektor `teamsuser`. Mit dem [Organisations-Bot](teams-app.md)
