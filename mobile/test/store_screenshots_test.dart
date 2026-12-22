@@ -68,11 +68,12 @@ const _devices = [
   // (integration_test/walk_test.dart prints it).
   _Device('iphone-duo-outer', Size(1398, 2034), 3, TargetPlatform.iOS, bottom: 34, right: 84),
   // iPhone Duo, the inner display: 669 x 951 points at 3x, the list and the
-  // conversation side by side (#869). Its safe areas are an estimate: the
-  // simulator opens the device only by hand.
-  _Device('iphone-duo-inner', Size(2007, 2853), 3, TargetPlatform.iOS, top: 32, bottom: 21),
-  // The same display turned: 951 x 669 points, wide enough for the sidebar.
-  _Device('iphone-duo-inner-landscape', Size(2853, 2007), 3, TargetPlatform.iOS, top: 24, bottom: 21),
+  // conversation side by side (#869). Upright the status bar is at
+  // the top, 82 points of it; read off the opened simulator as well.
+  _Device('iphone-duo-inner', Size(2007, 2853), 3, TargetPlatform.iOS, top: 82, bottom: 34),
+  // The same display turned: 951 x 669 points, wide enough for the sidebar;
+  // the status bar moves to the right edge, as on the outer display.
+  _Device('iphone-duo-inner-landscape', Size(2853, 2007), 3, TargetPlatform.iOS, bottom: 34, right: 84),
   // iPad 11" upright: 834 x 1210 points at 2x.
   _Device('ipad-11-portrait', Size(1668, 2420), 2, TargetPlatform.iOS, top: 24, bottom: 20),
   // Mac, 16:10 at 2x: a 1440 x 900 point window.

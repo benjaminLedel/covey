@@ -56,7 +56,7 @@ It writes to `store/screenshots/`, or to `STORE_SHOTS_DIR`. Times are relative t
 | `ipad-11-portrait` | 1668 × 2420 | iPad 11", upright | the same six, list and detail without the sidebar |
 | `mac` | 2880 × 1800 | Mac, 16:10 | the same six, in the Mac's window with its traffic lights |
 
-The outer display of the iPhone Duo keeps its status bar at the right edge (84 of 466 points) and nothing at the top; the test carries those insets as the simulator reports them. The inner display's insets are an estimate: the simulator opens the device only by hand, in Device Hub. Its pictures have the right size and the right layout; where the status bar's band ends may differ by a few points from the device.
+The iPhone Duo keeps its status bar at the right edge (84 points) and nothing at the top, on the outer display and on the inner one on its side; with the inner display upright it stands at the top (82 points). The test carries these insets as the simulator reports them. A simulated Duo starts closed, and `simctl` cannot unfold it: the buttons for it are in Device Hub.
 
 `integration_test/walk_test.dart` is the counterpart on a device: it starts the real app against a real instance on a simulator, walks through it, and prints the size and the insets the device gives the app.
 

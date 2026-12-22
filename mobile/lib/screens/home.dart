@@ -552,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // The inbox takes the width; a thread opened from it stands
             // beside it.
             if ((space == notesIndex && _notesView != NotesView.list) || space == inboxIndex) ...[
-              Expanded(child: _pane(body)),
+              Expanded(child: _pane(body, last: detail == null)),
               if (detail != null) ...[
                 const VerticalDivider(width: 0.6),
                 SizedBox(width: 560, child: _pane(detail)),
@@ -561,7 +561,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // The list gives way before the thread does (#376).
               SizedBox(
                 width: ((MediaQuery.sizeOf(context).width - 232) * 0.4).clamp(280, 400),
-                child: _pane(body),
+                child: _pane(body, last: false),
               ),
               const VerticalDivider(width: 0.6),
               Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
@@ -623,10 +623,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// A pane right of the first one: clear of the traffic lights, and of the
-  /// screen's left edge, which is not its own.
-  Widget _pane(Widget child) => MediaQuery.removePadding(
+  /// screen's left edge, which is not its own. Nor is the right edge, unless
+  /// it is the [last]: a foldable's status bar stands there, and a list that
+  /// kept clear of it from the middle of the screen lost 84 points for nothing.
+  Widget _pane(Widget child, {bool last = true}) => MediaQuery.removePadding(
     context: context,
     removeLeft: true,
+    removeRight: !last,
     child: LightsInset(left: 0, child: child),
   );
 }
@@ -641,13 +644,15 @@ class _Nothing extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: context.colors.surface0,
-    child: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          context.t(note ? 'mobile.notizWaehlen' : 'mobile.waehlen'),
-          textAlign: TextAlign.center,
-          style: context.type.bodyLarge?.copyWith(color: context.colors.textMuted),
+    child: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            context.t(note ? 'mobile.notizWaehlen' : 'mobile.waehlen'),
+            textAlign: TextAlign.center,
+            style: context.type.bodyLarge?.copyWith(color: context.colors.textMuted),
+          ),
         ),
       ),
     ),

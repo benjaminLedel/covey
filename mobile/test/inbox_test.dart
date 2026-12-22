@@ -523,6 +523,24 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('only the pane at the right edge keeps clear of a status bar there', (tester) async {
+      addTearDown(tester.view.reset);
+      // A foldable's inner display on its side, as the simulator reports it.
+      tester.view.physicalSize = const Size(951, 669);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(right: 84, bottom: 34);
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _Instance().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      await tester.tap(find.text('Bea'));
+      await _settle(tester);
+      double right(Type t) => MediaQuery.paddingOf(tester.element(find.byType(t))).right;
+      expect(right(TeamSpace), 0, reason: 'the list stands in the middle');
+      expect(right(ThreadScreen), 84);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('the empty pane names what the list beside it holds', (tester) async {
       addTearDown(tester.view.reset);
       tester.view.physicalSize = const Size(1280, 800);
