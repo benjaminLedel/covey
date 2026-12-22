@@ -199,9 +199,21 @@ class _Frame extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                 decoration: BoxDecoration(color: c.bgWait, borderRadius: BorderRadius.circular(99)),
-                child: Text(
-                  kind,
-                  style: context.type.labelSmall?.copyWith(color: c.textWait, fontWeight: FontWeight.w600),
+                // The dot is the signal: this one waits for the person.
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      kind,
+                      style: context.type.labelSmall?.copyWith(color: c.textWait, fontWeight: FontWeight.w600),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -311,11 +323,7 @@ class _QuestionCardState extends State<QuestionCard> {
                   maxLines: 5,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: context.t('chat.placeholderAnswer'),
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(hintText: context.t('chat.placeholderAnswer'), isDense: true),
                 ),
               ),
             ),
@@ -458,7 +466,7 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
             minLines: 3,
             maxLines: 10,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+            decoration: const InputDecoration(isDense: true),
           ),
           _Note(context.t('approvals.editHint')),
         ] else
@@ -573,11 +581,7 @@ class _ReviewPointCardState extends State<ReviewPointCard> with _Deciding {
           const SizedBox(height: 10),
           TextField(
             controller: _note,
-            decoration: InputDecoration(
-              hintText: context.t('improvements.notePlaceholder'),
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
+            decoration: InputDecoration(hintText: context.t('improvements.notePlaceholder'), isDense: true),
           ),
           _buttons(context, [
             FilledButton(

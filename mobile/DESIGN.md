@@ -159,10 +159,14 @@ components:
     typography: "{typography.title}"
     padding: "10px 14px"
     height: "62px"
-  wait-card:
+  decision-card:
     backgroundColor: "{colors.surface-2}"
-    rounded: "{rounded.card}"
-    padding: "16px 12px 16px 16px"
+    rounded: "{rounded.inset-group}"
+    padding: "12px 14px"
+  composer:
+    backgroundColor: "{colors.fill}"
+    rounded: "{rounded.composer}"
+    padding: "4px"
   bubble-person:
     backgroundColor: "{colors.accent-solid}"
     textColor: "{colors.on-accent}"
@@ -293,7 +297,7 @@ A white page, warm neutral fills, ink for action, one orange for "waiting on you
 
 ## Layout
 
-A single column with a 16 pt side gutter everywhere. A space is `SpaceScroll`: pinned 44 pt bar (mark left in a 60 pt leading slot, avatar and actions right), the large title 2 pt under it, the subtitle 6 pt below, then content, then 112 pt of clearance so the floating capsule never covers the last row. Section titles take 26 pt above and 10 pt below, so they belong to what follows. Rows in a group are at least 62 pt tall, 14/10 padding, a 36 pt leading slot and 14 pt gap; dividers are indented 64 pt so they start at the text. Waiting cards stack with 10 pt between them.
+A single column with a 16 pt side gutter everywhere. A space is `SpaceScroll`: pinned 44 pt bar (mark left in a 60 pt leading slot, avatar and actions right), the large title 2 pt under it, the subtitle 6 pt below, then content, then 112 pt of clearance so the floating capsule never covers the last row. Section titles take 26 pt above and 10 pt below, so they belong to what follows. Rows in a group are at least 62 pt tall, 14/10 padding, a 36 pt leading slot and 14 pt gap; dividers are indented 64 pt so they start at the text. Decision cards stack with 10 pt between them.
 
 Responsive: below 840 pt, one space at a time with the capsule; at 840 pt and wider, rail (72) | list pane (400) | detail, separated by 0.6 pt vertical hairlines, and the list pane drops its bar row (`compact`) so its title lines up with the detail. Chat bubbles are capped at 80% of the pane and 560 pt. Touch targets are at least 44 pt.
 
@@ -323,11 +327,12 @@ Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12
 
 ### Cards / Containers
 - **Group:** surface-2 body, 18 pt radius, inset 16 pt from the edges, hairline dividers between rows.
-- **Waiting card:** surface-2, 20 pt radius, a bird leading, name (Title), question (Body, up to 3 lines), type (Label Small), chevron trailing. No stroke; the orange is the kind badge's.
+- **Decision card:** surface-2, 18 pt radius, no stroke. Its kind chip is the waiting wash with the signal dot and the kind in text-wait; title in Title Small beside it, the buttons below.
 
 ### Inputs / Fields
 - **Style:** the `fill` tone, 12 pt radius, no stroke, 16/14 padding, muted hint.
 - **Focus:** a 2 pt line in border-strong.
+- **Composer:** a filled rounded rectangle (14 pt), the + for attachments on the left, the bare field, and a 44 pt send button with a 10 pt corner on the right — tinted in the plumage of the agent the conversation is with (on-plumage glyph), ink in a group or with a person.
 - **Note editor:** title and body sit bare on the page (no fill, no stroke), Headline and Body type, as on a page.
 
 ### Navigation

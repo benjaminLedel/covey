@@ -18,6 +18,7 @@
 // FINISH: unreviewed and undocumented is unfinished; this build ends with the
 // finish review, the verdict, DESIGN.md, and every shipping raster carrying
 // its provenance
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// The control plane's design language (web/src/styles.css, the 2027 design
@@ -172,7 +173,11 @@ TextTheme _type(CoveyColors c) {
 
 ThemeData coveyTheme(Brightness b) {
   final c = b == Brightness.light ? CoveyColors.light : CoveyColors.dark;
-  final type = _type(c);
+  // The platform's typography under the scale, so a style handed to a button
+  // or a field on its own (not through the text theme) still names the
+  // system's family instead of none.
+  final platform = Typography.material2021(platform: defaultTargetPlatform);
+  final type = (b == Brightness.light ? platform.black : platform.white).merge(_type(c));
   // Seeded with ink, so a Material role nobody set below still comes out
   // neutral instead of in a hue the design does not have.
   final scheme = ColorScheme.fromSeed(seedColor: CoveyColors.light.textPrimary, brightness: b).copyWith(

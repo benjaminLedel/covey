@@ -597,6 +597,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 // An answer goes to a question and carries no files.
                 onAttach: _answering != null ? null : _attach,
                 onRemove: (f) => setState(() => _files.remove(f)),
+                tint: !_isConversation && widget.agentSlug.isNotEmpty ? faceTone(widget.agentSlug) : null,
               ),
           ],
         ),
@@ -963,9 +964,11 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The compose box: a floating capsule like the space capsule, the field and
-/// a round send button inside, and above it — when an answer is being
-/// written — the question it answers.
+/// The compose box: a filled rounded rectangle, the + for what goes with the
+/// message on the left, the field, and the send button on the right — tinted
+/// in the plumage of the agent the conversation belongs to, ink where it
+/// belongs to no single one. Above it — when an answer is being written —
+/// the question it answers.
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
@@ -979,9 +982,14 @@ class _Composer extends StatelessWidget {
     required this.onRemove,
     this.mentions = const [],
     this.hint,
+    this.tint,
   });
 
   final TextEditingController controller;
+
+  /// The plumage of the agent this conversation is with; null in a group or
+  /// with a person, where the send button is ink.
+  final Color? tint;
 
   /// Who "@" offers (#440): a group's other members; empty elsewhere.
   final List<MentionCandidate> mentions;
@@ -1126,19 +1134,19 @@ class _Composer extends StatelessWidget {
                 ],
               ),
             ),
-          Glass(
-            radius: 28,
+          DecoratedBox(
+            decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(14)),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+              padding: const EdgeInsets.all(4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (onAttach != null)
                     SizedBox.square(
-                      dimension: 46,
+                      dimension: 44,
                       child: IconButton(
                         onPressed: enabled && !sending ? onAttach : null,
-                        icon: Icon(AppIcons.attach.of(context), color: c.textSecondary),
+                        icon: Icon(AppIcons.add.of(context), color: c.textSecondary),
                         tooltip: context.t('team.anhaengen'),
                       ),
                     )
@@ -1161,7 +1169,7 @@ class _Composer extends StatelessWidget {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           disabledBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.fromLTRB(2, 12, 8, 12),
+                          contentPadding: const EdgeInsets.fromLTRB(2, 11, 8, 11),
                           hintText: !enabled
                               ? context.t('mobile.teamAusKurz')
                               : answering != null
@@ -1172,10 +1180,14 @@ class _Composer extends StatelessWidget {
                     ),
                   ),
                   SizedBox.square(
-                    dimension: 46,
+                    dimension: 44,
                     child: IconButton.filled(
                       onPressed: enabled && !sending ? onSend : null,
-                      style: IconButton.styleFrom(backgroundColor: c.accentSolid, foregroundColor: c.onAccent),
+                      style: IconButton.styleFrom(
+                        backgroundColor: tint ?? c.accentSolid,
+                        foregroundColor: tint == null ? c.onAccent : CoveyColors.onPlumage,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
                       icon: Icon(AppIcons.send.of(context)),
                       tooltip: answering != null ? context.t('chat.answer') : context.t('chat.send'),
                     ),
