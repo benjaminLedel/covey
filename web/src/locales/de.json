@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "Abgelehnt",
     "bewerbungErgebnis": "{{ok}} eingestellt, {{failed}} nicht eingestellt",
     "eingangRueckfragen": "Rückfragen",
-    "darfNichtAntworten": "Ihre Rolle kann diese Rückfrage nicht beantworten — das können die gefragte Person, die Vorgesetzten des Agenten, org_admin oder agent_owner."
+    "darfNichtAntworten": "Ihre Rolle kann diese Rückfrage nicht beantworten — das können die gefragte Person, die Vorgesetzten des Agenten, org_admin oder agent_owner.",
+    "tourEntscheiden": "Kommt eine Kollegin nicht weiter, fragt sie Sie. Alles, was auf Sie wartet, steht im Eingang; die Frage steht auch als Karte über dem Eingabefeld der Unterhaltung. Sobald Sie antworten oder entscheiden, arbeitet sie weiter."
   },
   "appLink": {
     "title": "In der covey-App öffnen",

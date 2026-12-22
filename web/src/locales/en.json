@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "Rejected",
     "bewerbungErgebnis": "{{ok}} hired, {{failed}} not hired",
     "eingangRueckfragen": "Questions",
-    "darfNichtAntworten": "Your role cannot answer this question — the person it was asked of, the agent's supervisor, org_admin or agent_owner can."
+    "darfNichtAntworten": "Your role cannot answer this question — the person it was asked of, the agent's supervisor, org_admin or agent_owner can.",
+    "tourEntscheiden": "When a colleague cannot go on, they ask you. Everything waiting for you is collected in the Inbox; the question also appears as a card above the conversation's input. As soon as you answer or decide, they carry on."
   },
   "appLink": {
     "title": "Open in the covey app",

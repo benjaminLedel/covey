@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "Refusé",
     "bewerbungErgebnis": "{{ok}} embauchés, {{failed}} non embauchés",
     "eingangRueckfragen": "Questions",
-    "darfNichtAntworten": "Votre rôle ne peut pas répondre à cette question — la personne interrogée, le superviseur de l'agent, org_admin ou agent_owner le peuvent."
+    "darfNichtAntworten": "Votre rôle ne peut pas répondre à cette question — la personne interrogée, le superviseur de l'agent, org_admin ou agent_owner le peuvent.",
+    "tourEntscheiden": "Lorsqu'un collègue ne peut pas avancer, il vous pose la question. Tout ce qui vous attend est réuni dans la Réception ; la question apparaît aussi sous forme de carte au-dessus du champ de saisie de la conversation. Dès que vous répondez ou décidez, il reprend le travail."
   },
   "appLink": {
     "title": "Ouvrir dans l'application covey",

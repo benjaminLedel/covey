@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "已拒绝",
     "bewerbungErgebnis": "已录用 {{ok}} 个，未录用 {{failed}} 个",
     "eingangRueckfragen": "提问",
-    "darfNichtAntworten": "您的角色无法回答此问题——被提问的人、智能体的主管、org_admin 或 agent_owner 可以回答。"
+    "darfNichtAntworten": "您的角色无法回答此问题——被提问的人、智能体的主管、org_admin 或 agent_owner 可以回答。",
+    "tourEntscheiden": "同事无法继续时会向您提问。所有等待您处理的事项都汇集在收件箱中；问题也会以卡片形式显示在对话输入框上方。您一回答或做出决定，工作就会继续。"
   },
   "appLink": {
     "title": "在 covey 应用中打开",

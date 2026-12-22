@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "却下済み",
     "bewerbungErgebnis": "{{ok}} 件採用、{{failed}} 件未採用",
     "eingangRueckfragen": "質問",
-    "darfNichtAntworten": "あなたのロールではこの質問に回答できません。回答できるのは、質問された人、エージェントの上長、org_admin または agent_owner です。"
+    "darfNichtAntworten": "あなたのロールではこの質問に回答できません。回答できるのは、質問された人、エージェントの上長、org_admin または agent_owner です。",
+    "tourEntscheiden": "同僚が先に進めないときは、あなたに質問します。あなたを待っているものはすべて受信箱にまとめられ、質問は会話の入力欄の上にもカードとして表示されます。あなたが答えるか判断すると、作業が再開します。"
   },
   "appLink": {
     "title": "covey アプリで開く",

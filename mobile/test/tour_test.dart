@@ -96,13 +96,11 @@ void main() {
     }
 
     // What waits stands in the inbox (#794): that step points at its item.
-    // The sentence is the web's (spec/27), which now names the Team page as
-    // the place; the step is found by the part that does not name one.
     await tester.tap(find.text('Weiter'));
     await _settle(tester);
     await tester.tap(find.text('Weiter'));
     await _settle(tester);
-    expect(find.textContaining('Alles, was auf Sie wartet'), findsOneWidget);
+    expect(find.textContaining('steht im Eingang'), findsOneWidget);
     expect(TourAnker.rahmen('inbox'), isNotNull);
 
     for (var i = 0; i < 3; i++) {

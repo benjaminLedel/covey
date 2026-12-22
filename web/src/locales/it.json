@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "Rifiutato",
     "bewerbungErgebnis": "{{ok}} assunti, {{failed}} non assunti",
     "eingangRueckfragen": "Domande",
-    "darfNichtAntworten": "Il suo ruolo non può rispondere a questa domanda: possono farlo la persona interpellata, il supervisore dell'agente, org_admin o agent_owner."
+    "darfNichtAntworten": "Il suo ruolo non può rispondere a questa domanda: possono farlo la persona interpellata, il supervisore dell'agente, org_admin o agent_owner.",
+    "tourEntscheiden": "Se un collega non può proseguire, lo chiede a lei. Tutto ciò che la aspetta è raccolto in In arrivo; la domanda appare anche come una scheda sopra il campo di inserimento della conversazione. Appena lei risponde o decide, riprende il lavoro."
   },
   "appLink": {
     "title": "Apri nell'app covey",

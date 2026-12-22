@@ -30,7 +30,9 @@ const appTour = [
   TourSchritt('tour.willkommen.titel', 'tour.willkommen.text'),
   TourSchritt('tour.teamApp.titel', 'tour.teamApp.text', 'team'),
   TourSchritt('tour.gespraech.titel', 'tour.gespraech.text'),
-  TourSchritt('tour.entscheiden.titel', 'tour.entscheiden.text', 'inbox'),
+  // The app's own sentence: what waits stands in the Inbox here, on the Team
+  // page in the web.
+  TourSchritt('tour.entscheiden.titel', 'mobile.tourEntscheiden', 'inbox'),
   TourSchritt('tour.notizenApp.titel', 'tour.notizenApp.text', 'notes'),
   TourSchritt('tour.plus.titel', 'tour.plus.text', 'plus'),
   TourSchritt('tour.personApp.titel', 'tour.personApp.text', 'person'),

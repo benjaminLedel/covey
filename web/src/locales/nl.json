@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "Afgewezen",
     "bewerbungErgebnis": "{{ok}} aangenomen, {{failed}} niet aangenomen",
     "eingangRueckfragen": "Vragen",
-    "darfNichtAntworten": "Uw rol kan deze vraag niet beantwoorden — de gevraagde persoon, de leidinggevende van de agent, org_admin of agent_owner wel."
+    "darfNichtAntworten": "Uw rol kan deze vraag niet beantwoorden — de gevraagde persoon, de leidinggevende van de agent, org_admin of agent_owner wel.",
+    "tourEntscheiden": "Kan een collega niet verder, dan vraagt die het u. Alles wat op u wacht, staat in Postvak in; de vraag staat ook als kaart boven het invoerveld van het gesprek. Zodra u antwoordt of beslist, gaat het werk verder."
   },
   "appLink": {
     "title": "Openen in de covey-app",

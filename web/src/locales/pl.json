@@ -3324,7 +3324,8 @@
     "bewerbungAbgelehnt": "Odrzucony",
     "bewerbungErgebnis": "Zatrudnieni: {{ok}}, niezatrudnieni: {{failed}}",
     "eingangRueckfragen": "Pytania",
-    "darfNichtAntworten": "Twoja rola nie może odpowiedzieć na to pytanie — może to zrobić osoba zapytana, przełożony agenta, org_admin lub agent_owner."
+    "darfNichtAntworten": "Twoja rola nie może odpowiedzieć na to pytanie — może to zrobić osoba zapytana, przełożony agenta, org_admin lub agent_owner.",
+    "tourEntscheiden": "Gdy współpracownik nie może kontynuować, pyta Państwa. Wszystko, co na Państwa czeka, jest zebrane w Skrzynce; pytanie pojawia się też jako karta nad polem wpisywania w rozmowie. Gdy tylko Państwo odpowiedzą lub zdecydują, praca jest kontynuowana."
   },
   "appLink": {
     "title": "Otwórz w aplikacji covey",
