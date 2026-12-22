@@ -5,12 +5,11 @@
  * runs in Node before anything is bundled. A shared list that dragged i18next
  * into the build config would be a circular favour to nobody.
  *
- * The flag is a compromise and it is worth naming: a flag is a country, a
- * language is not. English is spoken far beyond Britain, Portuguese far beyond
- * Portugal, Spanish far beyond Spain. The picker still shows one, because a
- * row of ten two-letter codes is unreadable at a glance and a visitor looks
- * for a picture, not for ISO 639. The native name stands beside it and carries
- * the actual meaning.
+ * No flags: a flag is a country, a language is not. English is spoken far
+ * beyond Britain, Portuguese far beyond Portugal, Spanish far beyond Spain —
+ * and a row of flag emoji draws differently on every system. The picker shows
+ * a globe, the native name, which carries the meaning, and the code as the
+ * short form.
  */
 
 export type Lang = "de" | "en" | "fr" | "es" | "it" | "nl" | "pl" | "pt" | "ja" | "zh";
@@ -20,7 +19,6 @@ export type LangInfo = {
   /** The name of the language IN that language — a visitor who cannot read the
       current one has to find their own. */
   name: string;
-  flag: string;
   /** For `<html lang>` and screen readers. */
   bcp47: string;
 };
@@ -29,16 +27,16 @@ export type LangInfo = {
    texts are written in them; the rest follows the Latin alphabet, so nobody
    has to guess at a ranking. */
 export const LANG_LIST: LangInfo[] = [
-  { code: "de", name: "Deutsch", flag: "🇩🇪", bcp47: "de" },
-  { code: "en", name: "English", flag: "🇬🇧", bcp47: "en" },
-  { code: "es", name: "Español", flag: "🇪🇸", bcp47: "es" },
-  { code: "fr", name: "Français", flag: "🇫🇷", bcp47: "fr" },
-  { code: "it", name: "Italiano", flag: "🇮🇹", bcp47: "it" },
-  { code: "nl", name: "Nederlands", flag: "🇳🇱", bcp47: "nl" },
-  { code: "pl", name: "Polski", flag: "🇵🇱", bcp47: "pl" },
-  { code: "pt", name: "Português", flag: "🇵🇹", bcp47: "pt" },
-  { code: "ja", name: "日本語", flag: "🇯🇵", bcp47: "ja" },
-  { code: "zh", name: "中文", flag: "🇨🇳", bcp47: "zh-Hans" },
+  { code: "de", name: "Deutsch", bcp47: "de" },
+  { code: "en", name: "English", bcp47: "en" },
+  { code: "es", name: "Español", bcp47: "es" },
+  { code: "fr", name: "Français", bcp47: "fr" },
+  { code: "it", name: "Italiano", bcp47: "it" },
+  { code: "nl", name: "Nederlands", bcp47: "nl" },
+  { code: "pl", name: "Polski", bcp47: "pl" },
+  { code: "pt", name: "Português", bcp47: "pt" },
+  { code: "ja", name: "日本語", bcp47: "ja" },
+  { code: "zh", name: "中文", bcp47: "zh-Hans" },
 ];
 
 export const LANGS: Lang[] = LANG_LIST.map((l) => l.code);

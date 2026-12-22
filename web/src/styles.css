@@ -652,9 +652,8 @@ kbd {
   .pub-sheet { max-width: 360px; padding: 8px 4px 0; box-shadow: none; }
 }
 
-/* The language picker and the source link at the top of the open pages. Flag
-   and native name: the flag is the anchor for the eye, the name the actual
-   information; where a system draws no flag emoji the line stays readable. */
+/* The language picker and the source link at the top of the open pages: a
+   globe and the native name, which carries the meaning (langs.ts). */
 .gh-pill, .lang-pick-btn {
   display: inline-flex;
   align-items: center;
@@ -673,7 +672,7 @@ kbd {
 }
 .gh-pill:hover, .lang-pick-btn:hover { background: var(--fill-2); color: var(--text-primary); }
 .gh-pill .ic, .gh-menu .ic { width: 14px; height: 14px; }
-.lang-pick-btn .flag { font-size: 15px; line-height: 1; }
+.lang-pick-btn .welt { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .lang-pick-btn .ic {
   width: 14px;
   height: 14px;
@@ -738,7 +737,7 @@ kbd {
   text-align: left;
   cursor: pointer;
 }
-.lang-pick-list button .flag { font-size: 15px; line-height: 1; }
+.lang-pick-list button .kuerzel { margin-left: auto; padding-left: 16px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .lang-pick-list button:hover { background: var(--tint-weak); color: var(--text-primary); }
 .lang-pick-list button.on { background: var(--fill-2); color: var(--text-primary); font-weight: 600; }
 
