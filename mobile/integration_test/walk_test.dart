@@ -48,6 +48,17 @@ void main() {
         await settle(tester);
       }
     }
+    // What the device gives the app: its size in points and the edges the
+    // system keeps for itself. On a foldable's outer display the status bar
+    // stands at the side, which no table of device sizes says.
+    final view = tester.view;
+    final r = view.devicePixelRatio;
+    final pad = view.padding;
+    // ignore: avoid_print
+    print(
+      'VIEW ${view.physicalSize.width / r} x ${view.physicalSize.height / r} @$r '
+      'left ${pad.left / r} top ${pad.top / r} right ${pad.right / r} bottom ${pad.bottom / r}',
+    );
     await shot(tester, '1-first');
 
     IconData icon(AppIcon i) => i.of(tester.element(find.byType(Scaffold).first));
@@ -65,8 +76,7 @@ void main() {
     await shot(tester, '3-conversation');
 
     // The agent beside the conversation: from the head.
-    final head = find.descendant(of: find.byType(ThreadScreen), matching: find.byType(Face));
-    await tester.tap(head.first);
+    await tester.tap(find.byKey(const ValueKey('panel-toggle')));
     await settle(tester, 4);
     await shot(tester, '4-agent');
 

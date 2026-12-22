@@ -45,13 +45,13 @@ final _outDir = Platform.environment['STORE_SHOTS_DIR'] ?? 'store/screenshots';
 /// A screen size App Store Connect takes: the pixels, the scale the device
 /// draws at, the safe areas in points, and the system it runs.
 class _Device {
-  const _Device(this.name, this.pixels, this.scale, this.platform, {this.top = 0, this.bottom = 0});
+  const _Device(this.name, this.pixels, this.scale, this.platform, {this.top = 0, this.bottom = 0, this.right = 0});
 
   final String name;
   final Size pixels;
   final double scale;
   final TargetPlatform platform;
-  final double top, bottom;
+  final double top, bottom, right;
 
   bool get mac => platform == TargetPlatform.macOS;
 }
@@ -62,12 +62,14 @@ const _devices = [
   // iPad 13" (iPad Pro M4 class): 1376 x 1032 points at 2x, landscape, where
   // the list and the thread stand side by side with room for both.
   _Device('ipad-13', Size(2752, 2064), 2, TargetPlatform.iOS, top: 24, bottom: 20),
-  // iPhone Duo, the outer display: 466 x 678 points at 3x, one column. The
-  // safe areas of the two Duo displays are estimates; Apple publishes the
-  // screenshot sizes, not the insets.
-  _Device('iphone-duo-outer', Size(1398, 2034), 3, TargetPlatform.iOS, top: 54, bottom: 30),
+  // iPhone Duo, the outer display: 466 x 678 points at 3x, one column. Its
+  // status bar stands at the right edge and takes 84 points of the width;
+  // nothing is kept at the top. Read off the simulator
+  // (integration_test/walk_test.dart prints it).
+  _Device('iphone-duo-outer', Size(1398, 2034), 3, TargetPlatform.iOS, bottom: 34, right: 84),
   // iPhone Duo, the inner display: 669 x 951 points at 3x, the list and the
-  // conversation side by side (#869).
+  // conversation side by side (#869). Its safe areas are an estimate: the
+  // simulator opens the device only by hand.
   _Device('iphone-duo-inner', Size(2007, 2853), 3, TargetPlatform.iOS, top: 32, bottom: 21),
   // The same display turned: 951 x 669 points, wide enough for the sidebar.
   _Device('iphone-duo-inner-landscape', Size(2853, 2007), 3, TargetPlatform.iOS, top: 24, bottom: 21),
@@ -840,8 +842,13 @@ class _Stage {
   Future<void> setUp() async {
     tester.view.physicalSize = device.pixels;
     tester.view.devicePixelRatio = device.scale;
-    tester.view.padding = FakeViewPadding(top: device.top * device.scale, bottom: device.bottom * device.scale);
-    tester.view.viewPadding = FakeViewPadding(top: device.top * device.scale, bottom: device.bottom * device.scale);
+    final padding = FakeViewPadding(
+      top: device.top * device.scale,
+      bottom: device.bottom * device.scale,
+      right: device.right * device.scale,
+    );
+    tester.view.padding = padding;
+    tester.view.viewPadding = padding;
     Host.debugOverride = device.platform;
     debugDefaultTargetPlatformOverride = device.platform;
     WindowZoom.scale.value = device.mac ? WindowZoom.standard : 1;

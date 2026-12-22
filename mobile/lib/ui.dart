@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:flutter/foundation.dart';
@@ -82,8 +83,18 @@ class _SpaceScrollState extends State<SpaceScroll> {
 
   Widget _build(BuildContext context, CoveyColors c, double top, double width) {
     final side = width > _column ? (width - _column) / 2 : 0.0;
-    Widget inColumn(Widget sliver) =>
-        side == 0 ? sliver : SliverPadding(padding: EdgeInsets.symmetric(horizontal: side), sliver: sliver);
+    // The edges the system keeps at the sides: a phone on its side, and a
+    // foldable's outer display, whose status bar stands at the right (#869).
+    // The bar above keeps clear of them by itself; the content has to be
+    // told.
+    final safe = MediaQuery.paddingOf(context);
+    final left = math.max(side, safe.left), right = math.max(side, safe.right);
+    Widget inColumn(Widget sliver) => left == 0 && right == 0
+        ? sliver
+        : SliverPadding(
+            padding: EdgeInsets.only(left: left, right: right),
+            sliver: sliver,
+          );
     final scroll = CustomScrollView(
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
