@@ -807,8 +807,8 @@ class _Line extends StatelessWidget {
     // two sides told apart by weight, not by a second colour. A question is
     // the one line that asks for something, so it gets the waiting tone and
     // its own answer button.
-    final bg = mine ? c.textPrimary : (question ? c.bgWait : c.surface2);
-    final fg = mine ? c.surface2 : (error ? c.textDanger : (question ? c.textWait : c.textPrimary));
+    final bg = mine ? c.accentSolid : (question ? c.bgWait : c.surface2);
+    final fg = mine ? c.onAccent : (error ? c.textDanger : (question ? c.textWait : c.textPrimary));
     const r = Radius.circular(20);
     const tight = Radius.circular(6);
     final time = entry.at == null ? '' : DateFormat.Hm(Strings.of(context).language).format(entry.at!);
@@ -878,7 +878,7 @@ class _Line extends StatelessWidget {
               '${entry.taskTitle} · ${context.t('status.${entry.taskState}')}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.type.labelSmall?.copyWith(color: mine ? c.surface2.withValues(alpha: 0.75) : null),
+              style: context.type.labelSmall?.copyWith(color: mine ? c.onAccent.withValues(alpha: 0.75) : null),
             ),
           ),
         if (emoji)
@@ -896,8 +896,8 @@ class _Line extends StatelessWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size(44, 40),
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              backgroundColor: c.textWait,
-              foregroundColor: c.surface2,
+              backgroundColor: c.fillWait,
+              foregroundColor: c.onWait,
               shape: const StadiumBorder(),
             ),
             child: Text(context.t('chat.answer')),
@@ -1118,8 +1118,8 @@ class _Composer extends StatelessWidget {
                       avatar: Icon(AppIcons.attach.of(context), size: 16),
                       onDeleted: () => onRemove(f),
                       deleteButtonTooltipMessage: context.t('team.anhangEntfernen', args: {'name': f.name}),
-                      backgroundColor: c.surface2,
-                      side: BorderSide(color: c.hairline),
+                      backgroundColor: c.fill,
+                      side: BorderSide.none,
                       shape: const StadiumBorder(),
                     ),
                 ],
@@ -1174,7 +1174,7 @@ class _Composer extends StatelessWidget {
                     dimension: 46,
                     child: IconButton.filled(
                       onPressed: enabled && !sending ? onSend : null,
-                      style: IconButton.styleFrom(backgroundColor: c.textPrimary, foregroundColor: c.surface2),
+                      style: IconButton.styleFrom(backgroundColor: c.accentSolid, foregroundColor: c.onAccent),
                       icon: Icon(AppIcons.send.of(context)),
                       tooltip: answering != null ? context.t('chat.answer') : context.t('chat.send'),
                     ),
@@ -1236,7 +1236,7 @@ class _ReportState extends State<_Report> {
             margin: const EdgeInsets.only(top: 6),
             padding: const EdgeInsets.only(left: 10),
             decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: c.border, width: 2)),
+              border: Border(left: BorderSide(color: c.borderStrong, width: 2)),
             ),
             child: ChatText(widget.text, color: c.textSecondary),
           ),

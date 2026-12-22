@@ -183,8 +183,8 @@ class _NewConversationScreenState extends State<NewConversationScreen> {
                                     'conversation.removePicked',
                                     args: {'name': n.name},
                                   ),
-                                  backgroundColor: c.surface2,
-                                  side: BorderSide(color: c.hairline),
+                                  backgroundColor: c.fill,
+                                  side: BorderSide.none,
                                   shape: const StadiumBorder(),
                                 );
                               },

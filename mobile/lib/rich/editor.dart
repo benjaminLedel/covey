@@ -795,7 +795,7 @@ class BlockEditorState extends State<BlockEditor> {
           onLongPress: () => _confirmRemove(i),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(color: c.border),
+            child: Divider(color: c.borderStrong),
           ),
         );
       case BlockKind.image:
@@ -895,7 +895,7 @@ class BlockEditorState extends State<BlockEditor> {
                   color: e.block.checked ? c.textAccent : Colors.transparent,
                   border: Border.all(color: e.block.checked ? c.textAccent : c.textMuted, width: 1.6),
                 ),
-                child: e.block.checked ? Icon(Icons.check_rounded, size: 15, color: c.surface2) : null,
+                child: e.block.checked ? Icon(Icons.check_rounded, size: 15, color: c.onAccent) : null,
               ),
             ),
           ),
@@ -903,7 +903,7 @@ class BlockEditorState extends State<BlockEditor> {
       case BlockKind.quote:
         lead = Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: Container(width: 1, height: 26, color: c.border),
+          child: Container(width: 1, height: 26, color: c.borderStrong),
         );
       case BlockKind.toggle:
         // The triangle folds the content away, as in Notion.
@@ -1019,7 +1019,7 @@ class BlockEditorState extends State<BlockEditor> {
   Widget _table(BuildContext context, CoveyColors c, int i, _Entry e) {
     final type = context.type;
     final tint = c.textPrimary.withValues(alpha: 0.045);
-    final line = BorderSide(color: c.border, width: 0.8);
+    final line = BorderSide(color: c.borderStrong, width: 0.8);
     final touch = switch (Theme.of(context).platform) {
       TargetPlatform.iOS || TargetPlatform.android => true,
       _ => false,
@@ -1240,7 +1240,6 @@ class _SlashMenu extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.surface2,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.border),
             boxShadow: [BoxShadow(color: c.shadow, blurRadius: 18, offset: const Offset(0, 6))],
           ),
           child: options.isEmpty
@@ -1263,11 +1262,7 @@ class _SlashMenu extends StatelessWidget {
                               Container(
                                 width: 30,
                                 height: 30,
-                                decoration: BoxDecoration(
-                                  color: c.surface0,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: c.border),
-                                ),
+                                decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(6)),
                                 child: Icon(options[k].icon, size: 18, color: c.textSecondary),
                               ),
                               const SizedBox(width: 12),

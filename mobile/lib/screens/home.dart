@@ -490,7 +490,8 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _Sidebar(
               spaces: [
-                for (var i = 0; i < spaces.length; i++) (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i)),
+                for (var i = 0; i < spaces.length; i++)
+                  (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i), waiting: i == inboxIndex),
               ],
               selected: space,
               onSelect: _select,
@@ -556,6 +557,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 addLabel: context.t('mobile.neu'),
                 anker: anker,
                 badges: [for (var i = 0; i < spaces.length; i++) badge(i)],
+                waiting: inboxIndex,
               ),
             ),
           ),
@@ -640,7 +642,7 @@ class _Sidebar extends StatelessWidget {
     this.anker = const [],
   });
 
-  final List<({IconData icon, String label, ValueListenable<int>? badge})> spaces;
+  final List<({IconData icon, String label, ValueListenable<int>? badge, bool waiting})> spaces;
 
   /// The tour's name for each space, by index (#402); null: none.
   final List<String?> anker;
@@ -657,7 +659,7 @@ class _Sidebar extends StatelessWidget {
     final width = MacChrome.active ? math.max(72.0, MacChrome.lightsRight) : 72.0;
     return Container(
       width: width,
-      color: c.surface1,
+      color: c.surface2,
       child: SafeArea(
         right: false,
         child: Padding(
@@ -681,6 +683,7 @@ class _Sidebar extends StatelessWidget {
                       label: spaces[i].label,
                       selected: i == selected,
                       badge: spaces[i].badge,
+                      waiting: spaces[i].waiting,
                       onTap: () => onSelect(i),
                     ),
                   ),
@@ -716,6 +719,7 @@ class _RailItem extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.accent = false,
+    this.waiting = false,
   });
 
   final IconData icon;
@@ -725,13 +729,14 @@ class _RailItem extends StatelessWidget {
   final ValueListenable<int>? badge;
   final bool accent;
 
+  /// The count is of things waiting for the person: the one orange.
+  final bool waiting;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final square = Material(
-      color: selected ? c.surface2 : (accent ? c.bgAccent : Colors.transparent),
-      elevation: selected ? 0.5 : 0,
-      shadowColor: Colors.black26,
+      color: selected ? c.fill2 : (accent ? c.fill : Colors.transparent),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -769,13 +774,17 @@ class _RailItem extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: c.textPrimary,
+                            color: waiting ? c.fillWait : c.accentSolid,
                             borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: c.surface1, width: 2),
+                            border: Border.all(color: c.surface2, width: 2),
                           ),
                           child: Text(
                             n > 99 ? '99+' : '$n',
-                            style: context.type.labelSmall?.copyWith(color: c.surface2, fontSize: 10, height: 1),
+                            style: context.type.labelSmall?.copyWith(
+                              color: waiting ? c.onWait : c.onAccent,
+                              fontSize: 10,
+                              height: 1,
+                            ),
                           ),
                         ),
                       ),

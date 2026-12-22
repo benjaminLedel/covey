@@ -2,15 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// The covey mark: three birds in flight formation on a clay tile.
+/// The covey mark: seven dots, a flock in formation, on an ink tile.
 ///
 /// Drawn from the same numbers as web/src/components/BirdMark.tsx — a 64
-/// unit tile with radius 14, the birds' paths translated by (-0.7, 1.1) and
-/// scaled by 2.9, a 2.3 unit white stroke in that scaled space. Painted
-/// rather than shipped as an image, so it stays sharp at every size, needs no
-/// SVG package, and can be drawn in stages for the start animation (#332).
-/// The colours are literals, as on the web: a mark does not change with the
-/// appearance.
+/// unit tile with radius 14, and the seven dots of an 80 unit field placed
+/// into the tile's inner 46 units. Painted rather than shipped as an image,
+/// so it stays sharp at every size, needs no SVG package, and can be drawn in
+/// stages for the start animation (#332). The colours are literals, as on the
+/// web: a tile does not change with the appearance.
 class CoveyMark extends StatelessWidget {
   const CoveyMark({super.key, this.size = 56});
 
@@ -23,28 +22,38 @@ class CoveyMark extends StatelessWidget {
   );
 }
 
-/// Paints the mark, optionally part-way: [tile] scales the clay tile in,
-/// [birds] holds how far each bird's stroke is drawn (0..1), and [flight]
-/// lifts the birds a little and beats their wings — the one moment the mark
-/// moves.
+/// Paints the mark, optionally part-way: [tile] scales the ink tile in,
+/// [dots] holds how far each dot has arrived (0..1), and [flight] lets the
+/// flock drift a little, each dot out of step with the others — the one
+/// moment the mark moves.
 class MarkPainter extends CustomPainter {
-  MarkPainter({this.tile = 1, this.birds = const [1, 1, 1], this.flight = 0, this.radius = 14});
+  MarkPainter({this.tile = 1, this.dots = const [1, 1, 1, 1, 1, 1, 1], this.flight = 0, this.radius = 14});
 
   final double tile;
 
   /// The tile's corner radius in the 64-unit space. 0 for the iOS app icon,
   /// whose corners the system rounds itself (#335).
   final double radius;
-  final List<double> birds;
+  final List<double> dots;
   final double flight;
 
-  static const clay = Color(0xFFCC7A5B);
+  /// The tile. The web's value, not the text ink: the tile is the same on
+  /// the website, in the browser tab and here.
+  static const ink = Color(0xFF0B0B0F);
 
-  // Each bird: M a b Q c d e f Q g h i j — two quadratic curves.
-  static const _birds = [
-    [7.0, 15.0, 9.75, 11.8, 12.5, 15.0, 15.25, 11.8, 18.0, 15.0],
-    [3.5, 10.0, 5.5, 7.7, 7.5, 10.0, 9.5, 7.7, 11.5, 10.0],
-    [13.0, 8.0, 14.5, 6.3, 16.0, 8.0, 17.5, 6.3, 19.0, 8.0],
+  /// How many dots the mark has, for whoever stages them.
+  static const count = 7;
+
+  // Each dot: centre x, centre y, radius — in the web's 80 unit field, whose
+  // origin is (7, 8).
+  static const _dots = [
+    [18.3, 64.6, 5.92],
+    [35.4, 45.7, 7.06],
+    [35.8, 72.5, 4.88],
+    [53.7, 38.7, 6.34],
+    [57.6, 58.5, 4.73],
+    [63.3, 24.8, 5.99],
+    [75.6, 65.9, 7.01],
   ];
 
   @override
@@ -58,48 +67,32 @@ class MarkPainter extends CustomPainter {
       canvas.translate(-32, -32);
       canvas.drawRRect(
         RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 64, 64), Radius.circular(radius)),
-        Paint()..color = clay,
+        Paint()..color = ink,
       );
       canvas.restore();
     }
-    canvas.translate(-0.7, 1.1);
-    canvas.scale(2.9);
-    final stroke = Paint()
-      ..color = const Color(0xFFFFFFFF)
-      ..style = PaintingStyle.stroke
-      // In the scaled space, as the SVG's stroke-width is on the scaled group.
-      ..strokeWidth = 2.3
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (var i = 0; i < _birds.length; i++) {
-      final t = i < birds.length ? birds[i].clamp(0.0, 1.0) : 1.0;
+    // The field of 80 units into the inner 46 of the tile.
+    canvas.translate(9, 9);
+    canvas.scale(46 / 80);
+    canvas.translate(-7, -8);
+    final fill = Paint()..color = const Color(0xFFFFFFFF);
+    // The envelope is zero at both ends, so the last frame is exactly the
+    // resting mark — the hand-over to the static one does not jump.
+    final envelope = math.sin(math.pi * flight);
+    for (var i = 0; i < _dots.length; i++) {
+      final t = i < dots.length ? dots[i].clamp(0.0, 1.0) : 1.0;
       if (t <= 0) continue;
-      final b = _birds[i];
-      // In flight each bird rises a little, out of step with the others, and
-      // its wings (the two control points) beat. The envelope is zero at both
-      // ends, so the last frame is exactly the resting mark — the hand-over to
-      // the static one does not jump.
-      final envelope = math.sin(math.pi * flight);
+      final d = _dots[i];
       final phase = flight * math.pi * 2 + i * 1.3;
-      final lift = -0.8 * envelope * (1 + 0.3 * math.sin(phase));
-      final beat = 1.1 * envelope * math.sin(phase * 2);
-      final path = Path()
-        ..moveTo(b[0], b[1] + lift)
-        ..quadraticBezierTo(b[2], b[3] + lift + beat, b[4], b[5] + lift)
-        ..quadraticBezierTo(b[6], b[7] + lift + beat, b[8], b[9] + lift);
-      if (t >= 1) {
-        canvas.drawPath(path, stroke);
-      } else {
-        for (final m in path.computeMetrics()) {
-          canvas.drawPath(m.extractPath(0, m.length * t), stroke);
-        }
-      }
+      final dx = 1.6 * envelope * math.cos(phase);
+      final dy = -2.4 * envelope * (1 + 0.4 * math.sin(phase));
+      canvas.drawCircle(Offset(d[0] + dx, d[1] + dy), d[2] * t, fill);
     }
   }
 
   @override
   bool shouldRepaint(MarkPainter old) =>
-      old.tile != tile || old.flight != flight || old.radius != radius || !_same(old.birds, birds);
+      old.tile != tile || old.flight != flight || old.radius != radius || !_same(old.dots, dots);
 
   static bool _same(List<double> a, List<double> b) {
     if (a.length != b.length) return false;

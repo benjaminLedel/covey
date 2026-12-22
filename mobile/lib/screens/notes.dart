@@ -240,7 +240,7 @@ class KindMark extends StatelessWidget {
       width: 36,
       height: 36,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: meeting ? c.bgAccent : c.surface0, borderRadius: BorderRadius.circular(11)),
+      decoration: BoxDecoration(color: meeting ? c.bgAccent : c.fill, borderRadius: BorderRadius.circular(11)),
       child: icon.isNotEmpty
           ? Text(icon, style: const TextStyle(fontSize: 20))
           : Icon(kindIcon(context, kind), size: 19, color: meeting ? c.textAccent : c.textSecondary),
@@ -1701,7 +1701,7 @@ class StatusDot extends StatelessWidget {
       'doing' => c.textAccent,
       'done' => c.textSuccess,
       'todo' => c.textSecondary,
-      _ => c.border,
+      _ => c.borderStrong,
     };
     return Container(
       width: 10,
@@ -1729,7 +1729,7 @@ class PropertyChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Material(
-      color: c.surface1,
+      color: c.fill,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -1978,11 +1978,7 @@ class _StatusTab extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? c.textPrimary.withValues(alpha: 0.08) : Colors.transparent,
-            border: Border.all(color: selected ? c.border : c.hairline, width: 0.6),
-            borderRadius: BorderRadius.circular(999),
-          ),
+          decoration: BoxDecoration(color: selected ? c.fill2 : c.fill, borderRadius: BorderRadius.circular(999)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2035,7 +2031,7 @@ class _BoardColumn extends StatelessWidget {
         margin: const EdgeInsets.only(right: 12),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: candidates.isNotEmpty ? c.bgAccent : c.surface1.withValues(alpha: 0.5),
+          color: candidates.isNotEmpty ? c.bgAccent : c.surface2,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -2112,9 +2108,9 @@ class _BoardCard extends StatelessWidget {
     final c = context.colors;
     final lang = Strings.of(context).language;
     return Material(
-      color: c.surface2,
+      // A card in a column that is itself a card: the page's white lifts it.
+      color: c.surface0,
       borderRadius: BorderRadius.circular(10),
-      elevation: 0.5,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: () => onOpen(note),

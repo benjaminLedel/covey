@@ -189,11 +189,7 @@ class _Frame extends StatelessWidget {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.bgWait, width: 1.4),
-      ),
+      decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -329,7 +325,7 @@ class _QuestionCardState extends State<QuestionCard> {
               child: IconButton.filled(
                 key: ValueKey('question-send:${widget.entry.id}'),
                 onPressed: _busy || _text.text.trim().isEmpty ? null : _send,
-                style: IconButton.styleFrom(backgroundColor: c.textPrimary, foregroundColor: c.surface2),
+                style: IconButton.styleFrom(backgroundColor: c.accentSolid, foregroundColor: c.onAccent),
                 icon: _busy
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(AppIcons.send.of(context)),
