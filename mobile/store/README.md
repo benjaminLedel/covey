@@ -56,7 +56,6 @@ The app draws the iPhone and iPad screenshots with the platform set to iOS and t
 
 What the pictures leave out on purpose:
 
-- **The office view.** It is built but switched off in the app (`officeSpace = false` in `mobile/lib/screens/home.dart`); a screenshot must show what the app does.
 - **Dictation on the iPad and the Mac.** There a new note opens as a page over the whole window, and the picture is mostly empty; the open meeting note shows the Dictate button instead.
 - **Settings.** The screen reads as a list of technical values (role `org_admin`, the speech model's size) and says little about the app.
 

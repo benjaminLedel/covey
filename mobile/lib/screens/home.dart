@@ -23,7 +23,6 @@ import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'notes.dart';
-import 'office_space.dart';
 import 'review.dart';
 import 'suggestions.dart';
 import 'settings.dart';
@@ -39,11 +38,6 @@ import '../tour.dart';
 /// not a notice about a setting (#336). On a wide window the capsule becomes
 /// a sidebar, the way Arc keeps its spaces, and what is opened stands beside
 /// the list (#334).
-/// Whether the office (#398) is a space of its own. Off while it is a first
-/// draft: the plan is the web's, but the scene is still far plainer than the
-/// web's building. The code stays built and tested.
-const officeSpace = false;
-
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -85,15 +79,15 @@ class _HomeScreenState extends State<HomeScreen> {
   final _notes = GlobalKey<NotesScreenState>();
 
   /// What stands beside the list on a wide window, one per kind (#403): the
-  /// conversation belongs to Team and the office, the note to Notes. A single
+  /// conversation belongs to Team, the note to Notes. A single
   /// pane for both kept the conversation beside the notes after a switch. On
   /// a phone the detail is pushed instead, and these stay null.
   Widget? _thread, _note;
 
-  /// Where Notes stands among the spaces: last, after the inbox (#794), Team
-  /// and the office. Without the team surface the app is the notetaker
+  /// Where Notes stands among the spaces: last, after the inbox (#794) and
+  /// Team. Without the team surface the app is the notetaker
   /// (#336): notes alone.
-  int get _notesIndex => (_me?.teamSurface ?? false) ? (officeSpace ? 3 : 2) : 0;
+  int get _notesIndex => (_me?.teamSurface ?? false) ? 2 : 0;
 
   /// Where Team stands: after the inbox.
   static const _teamIndex = 1;
@@ -432,21 +426,6 @@ class _HomeScreenState extends State<HomeScreen> {
             compact: isWide,
           ),
         ),
-      // The office beside the team (#398). The web opens on it (#390); the
-      // app still opens on the team, the list that answers "who needs me?".
-      if (me.teamSurface && officeSpace)
-        (
-          icon: AppIcons.office.of(context),
-          label: context.t('team.ueberblick'),
-          body: OfficeSpace(
-            api: widget.api,
-            me: me,
-            onOpen: _openThread,
-            actions: actions,
-            bottomClearance: isWide ? 24 : capsuleClearance,
-            compact: isWide,
-          ),
-        ),
       (
         icon: AppIcons.notes.of(context),
         label: context.t('mobile.notizen'),
@@ -463,17 +442,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final space = _space.clamp(0, spaces.length - 1);
     final notesIndex = spaces.length - 1;
-    // The office takes the width, as on the web (#390); -1 without the team surface.
-    final officeIndex = me.teamSurface && officeSpace ? 2 : -1;
     final body = IndexedStack(index: space, children: [for (final s in spaces) s.body]);
     final capsule = [for (final s in spaces) (icon: s.icon, label: s.label)];
     // What the tour points at (#402), in the order of `spaces`.
-    final anker = <String?>[
-      if (me.teamSurface) 'inbox',
-      if (me.teamSurface) 'team',
-      if (me.teamSurface && officeSpace) null,
-      'notes',
-    ];
+    final anker = <String?>[if (me.teamSurface) 'inbox', if (me.teamSurface) 'team', 'notes'];
     final inboxIndex = me.teamSurface ? 0 : -1;
     final teamIndex = me.teamSurface ? _teamIndex : -1;
     // The inbox counts what waits (#794), Team what is unread (#393).
@@ -505,9 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // open note stands beside them.
             // The inbox takes the width; a thread opened from it stands
             // beside it.
-            if ((space == notesIndex && _notesView != NotesView.list) ||
-                space == officeIndex ||
-                space == inboxIndex) ...[
+            if ((space == notesIndex && _notesView != NotesView.list) || space == inboxIndex) ...[
               Expanded(child: LightsInset(left: 0, child: body)),
               if (_detail != null) ...[
                 const VerticalDivider(width: 0.6),
