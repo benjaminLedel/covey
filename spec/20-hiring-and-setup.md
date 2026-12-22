@@ -8,9 +8,29 @@ Two questions that look unrelated turn out to be the same one.
 
 Both are fixed by the same move: **ask for the credential first, then let the credential do the work.** The token an organisation enters at setup feeds three consumers at once — the sandbox runs ([`18-runtimes-capacity.md`](18-runtimes-capacity.md)), the control plane's own LLM calls (config copilot, dream), and, newly, an agent whose job is hiring other agents. That is the reason it comes first: without it the platform can do nothing for you, and with it, nearly everything that follows can be done *for* you rather than *by* you.
 
-## Setup: three cards, every one skippable
+## Setup: one question per page, every one after the first skippable
 
-The setup is a page with three cards, not a wizard that holds the door shut. Each has a *Later*, and that is defensible because everything the setup does can also be done by hand afterwards — the secrets and runtimes pages, the template library, the manual agent form. The existing onboarding checklist stays the thread back to whatever was left open; it reports facts about the organisation's state rather than tracking a tour ([`02-agent-model.md`](02-agent-model.md) has the same principle for the config lint: warnings with context, not prohibitions).
+The setup is a flow of five pages — step dots at the top, one question in a reading column, *Back* and the step's one act at the foot — and not a wizard that holds the door shut. Every page after the first has a *Skip*, the way out (*Later*) stands at the top of every page, and that is defensible because everything the setup does can also be done by hand afterwards — the secrets and runtimes pages, the template library, the manual agent form. The existing onboarding checklist stays the thread back to whatever was left open; it reports facts about the organisation's state rather than tracking a tour ([`02-agent-model.md`](02-agent-model.md) has the same principle for the config lint: warnings with context, not prohibitions).
+
+| Page | Asks | Writes |
+|---|---|---|
+| 1 — about you | the display name, and how much of an agent's work the person wants to see (simple, standard, technical) | `PATCH /auth/me` when the name changed; the level in the browser |
+| 2 — language model | the engine and its credential (card 1 below) | `POST /setup/engine` |
+| 3 — company | the organisation's name and what it does (card 2) | `POST /setup/org` |
+| 4 — first agent | the People department (card 3), or an agent from the template library under a rolled name | `POST /setup/people`, or `POST /templates/{id}/instantiate` |
+| 5 — first task | a first message to that agent | `POST /agents/{id}/hire` while it is a draft, then the direct conversation and its first message; without the team surface a backlog task |
+
+The three questions about the organisation are still called cards below — they are the three facts the setup state reports (`engine_done`, `org_done`, `people_done`), and the progress at the top of the flow counts them.
+
+**The credential comes before the agent.** A flow that picks the colleague first and asks for the model afterwards reads more naturally, and it would cost tier 2: the People department is written for this company only when the credential is already there.
+
+**Page 1 is everybody's; the rest belongs to the roles the setup routes answer** (`org_admin`, `agent_owner`). A member who opens `/setup` gets one page — name and level — and none of the questions they could not answer. The level is a view, never a permission ([`28-team-surface.md`](28-team-surface.md)).
+
+**Page 5 hires.** The agent of page 4 is a draft like every other, and a draft is nobody to write to (§ *The draft state*). The page therefore names its act — *Hire and get going* on a draft, *Let's go* on a colleague — links to the draft's configuration for whoever wants to read it first, and says so when no credential is stored yet and the task will wait. It is the person who hires, with one click instead of two; nothing is hired by walking past. Skipping the page leaves the draft a draft and ends on its page.
+
+**Where the flow starts.** At page 1 on a first visit; at the first open question when somebody returns. A question that is answered says so instead of asking again (the credential), or shows what was saved for editing (the company).
+
+**The first sign-in.** Until a person has chosen a level in a browser, the interface asks before it shows anything else: whoever may set up, in an organisation whose setup is open, is taken to the flow, whose first page asks it; everybody else — a member, or an admin whose organisation is long running — gets that one question on a page of its own and is then where they were going. The pairing link and the links out of a mail are answered first.
 
 **Card 1 — the engine and its credential.** The engine list comes from the engine registry, and the credential fields come from the engine's own declaration — the secret name, the kind (metered or quota), the delivery form ([`18-runtimes-capacity.md`](18-runtimes-capacity.md) § *What an engine declares about its credentials*). Claude Code offers a subscription token or an API key; Codex offers an API key or the contents of `~/.codex/auth.json` ([`19-codex-adapter.md`](19-codex-adapter.md)). A third engine brings its own setup step with it, without this page learning anything about it. Nothing here is a hardcoded list — that is the same rule that makes the target systems plugins.
 
@@ -22,11 +42,11 @@ What the card does on submit, in one transaction:
 
 **Card 2 — "what does this organisation do?"** Three to five sentences of free text, plus the organisation's name. This is the card that carries the rest of the document; see the next section.
 
-**Card 3 — the People department.** A department and one agent in it, whose job is hiring the others. The name is rolled, not typed (the generator is described below), the card shows its `SOUL.md` before it exists, and the agent is created **as a draft** — a state, not a stage prop; see § *The draft state*. Creating it is reserved for `org_admin` and `security`: its `ACCESS.md` carries `- system: covey scope: agents:write`, and giving an agent that system is the same decision as a tool allowlist or an egress host ([`02-agent-model.md`](02-agent-model.md)). In a new organisation the seat that walks through setup is its `org_admin`, so the card costs nobody a step; another manage seat gets the department once it exists, and is told who creates it while it does not. A reduced People department without the grant was the alternative and was not taken — it could not draft anybody, which is its one job.
+**Card 3 — the People department.** A department and one agent in it, whose job is hiring the others. The name is rolled, not typed (the generator is described below), and the agent is created **as a draft** — a state, not a stage prop; see § *The draft state*. Creating it is reserved for `org_admin` and `security`: its `ACCESS.md` carries `- system: covey scope: agents:write`, and giving an agent that system is the same decision as a tool allowlist or an egress host ([`02-agent-model.md`](02-agent-model.md)). In a new organisation the seat that walks through setup is its `org_admin`, so the card costs nobody a step; another manage seat gets the department once it exists, and is told who creates it while it does not. A reduced People department without the grant was the alternative and was not taken — it could not draft anybody, which is its one job.
 
 Skipping is safe in both directions. Skip card 1 and cards 2 and 3 still work: the People department is created as a draft and waits for capacity, which is exactly the state a draft is for. Skip cards 2 and 3 and the instance is in the state it is in today, with the checklist pointing at what is missing.
 
-**The setup runs outside the interface's shell** — no sidebar, no help drawer, only the three cards in a reading column with the way out in the corner. That is not decoration: this is the one thing somebody should do on their first visit, and a navigation offering thirteen other places next to it is an invitation to leave. For the same reason the entry disappears from the navigation once all three cards are done; a menu item that is permanently there and permanently finished becomes furniture. Nothing is lost with it — the company description then lives on the org chart, the credential under Secrets and Runtimes, and the page stays reachable by address.
+**The setup runs outside the interface's shell** — no sidebar, no help drawer, only the question in a reading column with the way out in the corner. That is not decoration: this is the one thing somebody should do on their first visit, and a navigation offering thirteen other places next to it is an invitation to leave. For the same reason the entry disappears from the navigation once all three cards are done; a menu item that is permanently there and permanently finished becomes furniture. Nothing is lost with it — the company description then lives on the org chart, the credential under Secrets and Runtimes, and the page stays reachable by address.
 
 ## The company description is master data, not a prompt
 
@@ -162,7 +182,7 @@ Cut so that every slice is worth shipping on its own — all eight are built:
 2. **The name generator** into the binary, with an endpoint for the interface.
 3. **The company description** on the organisation, editable, and one paragraph in the config copilot's system prompt.
 4. **The control-plane LLM port**, with the two existing callers moved onto it (D15).
-5. **The setup page** — three cards, tiers 1 and 2.
+5. **The setup page** — three cards, tiers 1 and 2; since #864 as a flow of five pages.
 6. **The `covey` self-service actions** with their four rules.
 7. **The People department bundle** and the self-onboarding (tier 3).
 8. **The brief** — form → task → live view of the task → draft review.
