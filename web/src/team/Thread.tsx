@@ -833,7 +833,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               title={t("team.anhaengen")}
               aria-label={t("team.anhaengen")}
             >
-              <NavIcon name="clip" />
+              <NavIcon name="plus" />
             </button>
             <textarea
               rows={1}
@@ -846,7 +846,15 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                 }
               }}
               disabled={!darfSchreiben}
-              placeholder={!darfSchreiben ? t("chat.readOnly") : istPeople ? t("brief.placeholder") : t("chat.placeholder")}
+              placeholder={
+                !darfSchreiben
+                  ? t("chat.readOnly")
+                  : istPeople
+                    ? t("brief.placeholder")
+                    : agent.data?.display_name
+                      ? t("chat.placeholderTo", { name: agent.data.display_name })
+                      : t("chat.placeholder")
+              }
               aria-label={t("chat.placeholder")}
             />
             <button

@@ -2384,7 +2384,8 @@ nav.tm-liste {
 .tm-antwort-knoepfe { display: flex; gap: 8px; }
 
 /* The composer is docked at the foot of the conversation: a filled, rounded
-   field with a round send button in the agent's plumage. */
+   field; "+" adds a file, and the send button is a rounded square in the
+   agent's plumage. */
 .tm-eingabe {
   flex: none;
   padding: 10px 20px 16px;
@@ -2395,7 +2396,7 @@ nav.tm-liste {
   align-items: flex-end;
   gap: 6px;
   padding: 5px;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--fill);
   transition: box-shadow 0.15s;
 }
@@ -2426,7 +2427,7 @@ nav.tm-liste {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 10px;
 }
 .tm-eingabe-knopf { color: var(--text-secondary); }
 .tm-eingabe-knopf:hover:not(:disabled) { background: var(--fill-2); color: var(--text-primary); }
@@ -2552,7 +2553,8 @@ a.tm-file:hover { background: var(--fill-2); }
    as large titles, then one band per group. Colour comes from the birds. */
 .tm-ueberblick { padding: 26px 32px 48px; overflow-y: auto; }
 .tm-ueberblick-kopf { margin-bottom: 18px; }
-.tm-titelzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.tm-titelzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.tm-stand { flex: 1; min-width: 0; margin: 6px 0 0 20px; font-size: 12px; color: var(--text-secondary); }
 .tm-ansichten { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
 .tm-ansichten a { color: var(--text-muted); text-decoration: none; transition: color 0.15s; }
 .tm-ansichten a:hover { color: var(--text-secondary); }
@@ -2584,6 +2586,8 @@ a.tm-file:hover { background: var(--fill-2); }
 
 /* A waiting agent: its bird beside what it asks. */
 .tm-paar { display: flex; align-items: flex-start; gap: 4px; width: 100%; max-width: 720px; }
+/* Two decisions side by side where the window has room for them. */
+@media (min-width: 1280px) { .tm-band > .tm-paar { width: calc(50% - 8px); max-width: none; } }
 .tm-paar > .tm-peer { flex: none; width: 112px; }
 .tm-paar-karten { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .tm-freigabe { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); overflow-wrap: anywhere; }
@@ -2596,7 +2600,12 @@ a.tm-file:hover { background: var(--fill-2); }
 /* Orange, with a dot beside the words: the agent is asking. */
 .tm-freigabe .badge:is(.kind-approval, .kind-question) { color: var(--text-wait); }
 .tm-freigabe .badge:is(.kind-approval, .kind-question)::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); }
-.tm-freigabe-hin { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 500; color: var(--text-accent); }
+.tm-freigabe-hin { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 500; color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.tm-freigabe .flex > .tm-freigabe-hin { margin: 0 0 0 4px; }
+/* Beside its agent the card repeats neither the name nor the hour, and
+   declining is one of two answers, not a danger. */
+.tm-freigabe .card > div:first-child > :is(a.muted, span.ml-auto) { display: none; }
+.tm-freigabe .btn.danger { color: var(--text-primary); }
 .tm-wartet-alle { width: 100%; font-size: 13px; color: var(--text-accent); }
 
 @media (max-width: 620px) {
@@ -4511,9 +4520,14 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   .seite {
     position: sticky; top: 0; z-index: 45; flex: none;
     display: flex; flex-direction: column;
-    width: 272px; height: 100vh; height: 100dvh;
+    /* An inset panel, as the draft draws it: the sidebar stands on the page
+       with a margin and round corners, not as a strip glued to the edge. */
+    width: clamp(264px, 23vw, 304px); height: calc(100vh - 16px); height: calc(100dvh - 16px);
+    top: 8px; margin: 8px 0 8px 8px; border-radius: 12px;
     background: var(--sidebar);
   }
+  /* The person at the foot: ink, the one dark dot in the panel. */
+  .seite .side-foot .avatar { background: var(--text-primary); color: var(--surface-0); }
   .seite .tm-rail {
     position: static; width: auto; height: auto; flex: none; z-index: auto;
     align-items: stretch; gap: 1px; padding: 12px 10px 8px;

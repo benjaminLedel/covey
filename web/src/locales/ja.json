@@ -2952,7 +2952,8 @@
       "download": "{{name}} をダウンロード",
       "tooMany": "1 件のメッセージにつきファイルは最大 {{max}} 個です。",
       "tooLarge": "1 件のメッセージにつき合計 {{max}} MB までです。"
-    }
+    },
+    "placeholderTo": "{{name}} へのメッセージ"
   },
   "team": {
     "workspace": "チーム",

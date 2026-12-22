@@ -2952,7 +2952,8 @@
       "download": "Descargar {{name}}",
       "tooMany": "Como máximo {{max}} archivos por mensaje.",
       "tooLarge": "Como máximo {{max}} MB en total por mensaje."
-    }
+    },
+    "placeholderTo": "Mensaje para {{name}}"
   },
   "team": {
     "workspace": "Equipo",

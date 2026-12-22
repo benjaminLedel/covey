@@ -2952,7 +2952,8 @@
       "download": "下载 {{name}}",
       "tooMany": "每条消息最多 {{max}} 个文件。",
       "tooLarge": "每条消息合计最多 {{max}} MB。"
-    }
+    },
+    "placeholderTo": "给 {{name}} 发消息"
   },
   "team": {
     "workspace": "团队",

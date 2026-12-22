@@ -68,7 +68,6 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
   const ruhend = uebrige.filter((a) => !a.killed && a.status === "sleeping");
   const gestoppt = uebrige.filter((a) => a.killed);
 
-  const name = (me.DisplayName || me.Email).split(/\s+/)[0];
 
   const kollege = (a: Agent, zustand: Zustand, zeile?: string) => (
     <Link key={a.id} to={`/team/${a.id}`} className="tm-peer">
@@ -85,15 +84,9 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
       <header className="tm-ueberblick-kopf">
         <div className="tm-titelzeile">
           <TeamAnsichten aktuell="live" />
-          {einstellen && (
-            <Link to={einstellen.to} className="btn sm primary" title={einstellen.title}>
-              {t("team.einstellen")}
-            </Link>
-          )}
-        </div>
-        <div className="tm-gruss">
-          <h1>{t("team.wartetTitel", { name })}</h1>
-          <p>
+          {/* What the page says in one line stands beside its title, as the
+              draft has it — not as a greeting on a line of its own. */}
+          <p className="tm-stand">
             {items.length > 0
               ? t("team.wartetLead", { count: offen.data?.pending ?? items.length })
               : laeuft.length > 0
@@ -102,6 +95,11 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
                   ? t("team.ueberblickArbeiten", { count: wach.length })
                   : t("team.wartetNichts")}
           </p>
+          {einstellen && (
+            <Link to={einstellen.to} className="btn sm primary" title={einstellen.title}>
+              {t("team.einstellen")}
+            </Link>
+          )}
         </div>
       </header>
 
@@ -118,9 +116,19 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
                   <div className="tm-paar-karten">
                     {offene.map((e) => (
                       <div key={`${e.type}-${e.id}`} className="tm-freigabe">
-                        <EntryCard entry={e} me={me} />
-                        {/* A question's card leads to the conversation itself. */}
-                        {e.type !== "question" && (
+                        <EntryCard
+                          entry={e}
+                          me={me}
+                          imGespraech
+                          nach={
+                            <Link to={`/team/${id}`} className="tm-freigabe-hin">
+                              {t("team.gespraech")}
+                            </Link>
+                          }
+                        />
+                        {/* A question's card leads to the conversation itself;
+                            an approval carries the link beside its buttons. */}
+                        {e.type !== "question" && e.type !== "approval" && (
                           <Link to={`/team/${id}`} className="tm-freigabe-hin">
                             {t("team.gespraech")}
                           </Link>

@@ -212,15 +212,19 @@ export function EntryCard({
   me,
   onCollapse,
   imGespraech,
+  nach,
 }: {
   entry: InboxEntry;
   me: Principal;
   onCollapse?: () => void;
   /** Inside a conversation the parameters of an approval are folded away. */
   imGespraech?: boolean;
+  /** What stands in the row of an approval's buttons, after them — the team
+   *  page puts the way to the conversation there. */
+  nach?: React.ReactNode;
 }) {
   if (entry.type === "approval" && entry.approval) {
-    return <ApprovalCard entry={entry} approval={entry.approval} me={me} onCollapse={onCollapse} imGespraech={imGespraech} />;
+    return <ApprovalCard entry={entry} approval={entry.approval} me={me} onCollapse={onCollapse} imGespraech={imGespraech} nach={nach} />;
   }
   if (entry.type === "question" && entry.question) {
     return <QuestionCard entry={entry} text={entry.question.text} onCollapse={onCollapse} />;
@@ -287,12 +291,14 @@ function ApprovalCard({
   me,
   onCollapse,
   imGespraech,
+  nach,
 }: {
   entry: InboxEntry;
   approval: Approval;
   me: Principal;
   onCollapse?: () => void;
   imGespraech?: boolean;
+  nach?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -355,9 +361,11 @@ function ApprovalCard({
           <button className="btn sm danger" disabled={decide.isPending} onClick={() => decide.mutate({ approve: false })}>
             {t("approvals.deny")}
           </button>
+          {nach}
           {decide.isError && <span className="danger-text text-xs">{(decide.error as Error).message}</span>}
         </div>
       )}
+      {!(entry.pending && darf) && nach}
     </div>
   );
 }

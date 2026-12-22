@@ -2952,7 +2952,8 @@
       "download": "Transferir {{name}}",
       "tooMany": "No máximo {{max}} ficheiros por mensagem.",
       "tooLarge": "No máximo {{max}} MB no total por mensagem."
-    }
+    },
+    "placeholderTo": "Mensagem para {{name}}"
   },
   "team": {
     "workspace": "Equipa",
