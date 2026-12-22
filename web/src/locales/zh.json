@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "简约",
     "ausstattungNormal": "标准",
     "ausstattungUeppig": "丰富",
-    "keinWebgl": "办公室视图需要 WebGL，而此浏览器不支持。同事列在上方的列表中。",
+    "keinWebgl": "办公室视图需要 WebGL，而此浏览器不支持。同事可在“实时”视图中查看。",
     "etage": "楼层",
     "etageErd": "G",
     "etageTitel": "{{n}} 层",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "审核并录用",
     "eingestellt": "已录用",
     "alleOffenen": "查看收件箱中所有未处理事项",
-    "art": {
-      "approval": "审批",
-      "proposal": "建议",
-      "finding": "发现",
-      "issue": "报告",
-      "tool_request": "申请",
-      "question": "提问"
-    },
     "suche": "搜索同事",
     "nichtsGefunden": "没有找到。",
     "imVerlaufSuchen": "在对话中搜索",
@@ -3030,7 +3022,6 @@
     "auftrag": "工单",
     "anhaengen": "附加文件",
     "anhangEntfernen": "移除 {{name}}",
-    "laeuftGerade": "正在进行",
     "ueberblickLaeuft": "{{count}} 项正在进行。",
     "ueberblickLaeuft_one": "{{count}} 项正在进行。",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "{{count}} 条未读消息",
     "bereiche": "区域",
     "gestopptHinweis": "{{name}} 已停止。紧急停止生效期间，{{name}} 不接收消息。",
-    "zuletzt": "最近"
+    "zuletzt": "最近",
+    "ansicht": "视图",
+    "ansichtLive": "实时",
+    "ansichtBuero": "办公室",
+    "ansichtListe": "列表",
+    "ruht": "休息中",
+    "gestoppt": "已停止"
   },
   "mobile": {
     "verbindenTitel": "你的 covey 在哪里？",

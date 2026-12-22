@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "essenziale",
     "ausstattungNormal": "normale",
     "ausstattungUeppig": "ricco",
-    "keinWebgl": "L'ufficio ha bisogno di WebGL e questo browser non lo fornisce. I colleghi sono nell'elenco qui sopra.",
+    "keinWebgl": "L’ufficio richiede WebGL e questo browser non lo offre. I colleghi si trovano nella vista «Dal vivo».",
     "etage": "Piano",
     "etageErd": "PT",
     "etageTitel": "Piano {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Verificare e assumere",
     "eingestellt": "assunto",
     "alleOffenen": "Tutti i punti aperti nella posta",
-    "art": {
-      "approval": "Approvazione",
-      "proposal": "Proposta",
-      "finding": "Rilievo",
-      "issue": "Segnalazione",
-      "tool_request": "Richiesta",
-      "question": "Domanda"
-    },
     "suche": "Cerca colleghi",
     "nichtsGefunden": "Nessun risultato.",
     "imVerlaufSuchen": "Cerca nella conversazione",
@@ -3030,7 +3022,6 @@
     "auftrag": "Incarico",
     "anhaengen": "Allegare un file",
     "anhangEntfernen": "Rimuovere {{name}}",
-    "laeuftGerade": "In corso",
     "ueberblickLaeuft": "{{count}} processi in corso.",
     "ueberblickLaeuft_one": "Un'attività è in corso.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Un messaggio non letto",
     "bereiche": "Aree",
     "gestopptHinweis": "{{name}} è fermato. Finché l'arresto d'emergenza è attivo, {{name}} non accetta messaggi.",
-    "zuletzt": "Recenti"
+    "zuletzt": "Recenti",
+    "ansicht": "Vista",
+    "ansichtLive": "Dal vivo",
+    "ansichtBuero": "Ufficio",
+    "ansichtListe": "Elenco",
+    "ruht": "A riposo",
+    "gestoppt": "Fermati"
   },
   "mobile": {
     "verbindenTitel": "Dov'è il suo covey?",

@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "escaso",
     "ausstattungNormal": "normal",
     "ausstattungUeppig": "abundante",
-    "keinWebgl": "La oficina necesita WebGL y este navegador no lo ofrece. Los colegas están en la lista de arriba.",
+    "keinWebgl": "La oficina necesita WebGL y este navegador no lo ofrece. Los colegas están en la vista «En vivo».",
     "etage": "Planta",
     "etageErd": "PB",
     "etageTitel": "Planta {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Revisar y contratar",
     "eingestellt": "contratado",
     "alleOffenen": "Todos los puntos abiertos en la bandeja",
-    "art": {
-      "approval": "Aprobación",
-      "proposal": "Propuesta",
-      "finding": "Hallazgo",
-      "issue": "Aviso",
-      "tool_request": "Solicitud",
-      "question": "Pregunta"
-    },
     "suche": "Buscar colegas",
     "nichtsGefunden": "No se encontró nada.",
     "imVerlaufSuchen": "Buscar en la conversación",
@@ -3030,7 +3022,6 @@
     "auftrag": "Encargo",
     "anhaengen": "Adjuntar archivo",
     "anhangEntfernen": "Quitar {{name}}",
-    "laeuftGerade": "En curso",
     "ueberblickLaeuft": "{{count}} procesos en curso.",
     "ueberblickLaeuft_one": "Hay una tarea en curso.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Un mensaje sin leer",
     "bereiche": "Áreas",
     "gestopptHinweis": "{{name}} está detenido. Mientras la parada de emergencia esté activa, {{name}} no acepta mensajes.",
-    "zuletzt": "Recientes"
+    "zuletzt": "Recientes",
+    "ansicht": "Vista",
+    "ansichtLive": "En vivo",
+    "ansichtBuero": "Oficina",
+    "ansichtListe": "Lista",
+    "ruht": "En reposo",
+    "gestoppt": "Detenidos"
   },
   "mobile": {
     "verbindenTitel": "¿Dónde está su covey?",

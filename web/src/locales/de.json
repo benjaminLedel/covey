@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "sparsam",
     "ausstattungNormal": "normal",
     "ausstattungUeppig": "üppig",
-    "keinWebgl": "Das Büro braucht WebGL, und dieser Browser stellt es nicht bereit. Die Kollegen stehen in der Liste darüber.",
+    "keinWebgl": "Das Büro braucht WebGL, und dieser Browser stellt es nicht bereit. Die Kollegen stehen in der Ansicht „Live“.",
     "etage": "Etage",
     "etageErd": "EG",
     "etageTitel": "Etage {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Prüfen und einstellen",
     "eingestellt": "eingestellt",
     "alleOffenen": "Alle offenen Punkte im Posteingang",
-    "art": {
-      "approval": "Freigabe",
-      "proposal": "Vorschlag",
-      "finding": "Befund",
-      "issue": "Meldung",
-      "tool_request": "Antrag",
-      "question": "Rückfrage"
-    },
     "suche": "Kollegen suchen",
     "nichtsGefunden": "Nichts gefunden.",
     "imVerlaufSuchen": "Im Verlauf suchen",
@@ -3030,7 +3022,6 @@
     "auftrag": "Auftrag",
     "anhaengen": "Datei anhängen",
     "anhangEntfernen": "{{name}} entfernen",
-    "laeuftGerade": "Läuft gerade",
     "ueberblickLaeuft": "{{count}} Vorgänge laufen gerade.",
     "ueberblickLaeuft_one": "Ein Vorgang läuft gerade.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Eine ungelesene Nachricht",
     "bereiche": "Bereiche",
     "gestopptHinweis": "{{name}} ist gestoppt. Solange der Notaus steht, nimmt {{name}} keine Nachrichten an.",
-    "zuletzt": "Zuletzt"
+    "zuletzt": "Zuletzt",
+    "ansicht": "Ansicht",
+    "ansichtLive": "Live",
+    "ansichtBuero": "Büro",
+    "ansichtListe": "Liste",
+    "ruht": "In Ruhe",
+    "gestoppt": "Gestoppt"
   },
   "mobile": {
     "verbindenTitel": "Wo ist Ihr covey?",

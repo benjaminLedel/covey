@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "skromne",
     "ausstattungNormal": "zwykłe",
     "ausstattungUeppig": "bogate",
-    "keinWebgl": "Biuro wymaga WebGL, a ta przeglądarka go nie udostępnia. Współpracownicy są na liście powyżej.",
+    "keinWebgl": "Biuro wymaga WebGL, a ta przeglądarka go nie udostępnia. Współpracownicy są w widoku „Na żywo”.",
     "etage": "Piętro",
     "etageErd": "P",
     "etageTitel": "Piętro {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Sprawdź i zatrudnij",
     "eingestellt": "zatrudniony",
     "alleOffenen": "Wszystkie otwarte punkty w skrzynce",
-    "art": {
-      "approval": "Zgoda",
-      "proposal": "Propozycja",
-      "finding": "Ustalenie",
-      "issue": "Zgłoszenie",
-      "tool_request": "Wniosek",
-      "question": "Pytanie"
-    },
     "suche": "Szukaj kolegów",
     "nichtsGefunden": "Nic nie znaleziono.",
     "imVerlaufSuchen": "Szukaj w rozmowie",
@@ -3030,7 +3022,6 @@
     "auftrag": "Zlecenie",
     "anhaengen": "Załącz plik",
     "anhangEntfernen": "Usuń {{name}}",
-    "laeuftGerade": "W toku",
     "ueberblickLaeuft": "Trwa {{count}} spraw.",
     "ueberblickLaeuft_one": "Trwa jedno zadanie.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Jedna nieprzeczytana wiadomość",
     "bereiche": "Obszary",
     "gestopptHinweis": "{{name}} jest zatrzymany. Dopóki działa wyłącznik awaryjny, {{name}} nie przyjmuje wiadomości.",
-    "zuletzt": "Ostatnie"
+    "zuletzt": "Ostatnie",
+    "ansicht": "Widok",
+    "ansichtLive": "Na żywo",
+    "ansichtBuero": "Biuro",
+    "ansichtListe": "Lista",
+    "ruht": "Odpoczywają",
+    "gestoppt": "Zatrzymani"
   },
   "mobile": {
     "verbindenTitel": "Gdzie jest Państwa covey?",

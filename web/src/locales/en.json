@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "sparse",
     "ausstattungNormal": "normal",
     "ausstattungUeppig": "rich",
-    "keinWebgl": "The office needs WebGL, and this browser does not provide it. The colleagues are in the list above.",
+    "keinWebgl": "The office needs WebGL, and this browser does not provide it. The colleagues are in the “Live” view.",
     "etage": "Floor",
     "etageErd": "G",
     "etageTitel": "Floor {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Review and hire",
     "eingestellt": "hired",
     "alleOffenen": "All open points in the inbox",
-    "art": {
-      "approval": "Approval",
-      "proposal": "Proposal",
-      "finding": "Finding",
-      "issue": "Issue",
-      "tool_request": "Request",
-      "question": "Question"
-    },
     "suche": "Search colleagues",
     "nichtsGefunden": "Nothing found.",
     "imVerlaufSuchen": "Search the thread",
@@ -3030,7 +3022,6 @@
     "auftrag": "Work order",
     "anhaengen": "Attach a file",
     "anhangEntfernen": "Remove {{name}}",
-    "laeuftGerade": "Running now",
     "ueberblickLaeuft": "{{count}} processes are running.",
     "ueberblickLaeuft_one": "One task is running.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "One unread message",
     "bereiche": "Areas",
     "gestopptHinweis": "{{name}} is stopped. While the kill switch is on, {{name}} takes no messages.",
-    "zuletzt": "Recent"
+    "zuletzt": "Recent",
+    "ansicht": "View",
+    "ansichtLive": "Live",
+    "ansichtBuero": "Office",
+    "ansichtListe": "List",
+    "ruht": "At rest",
+    "gestoppt": "Stopped"
   },
   "mobile": {
     "verbindenTitel": "Where is your covey?",

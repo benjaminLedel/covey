@@ -2674,60 +2674,64 @@ a.tm-file:hover { background: var(--tint); }
 .tm-leer p { font-size: 15px; }
 .tm-leer .tm-leise { margin-top: 6px; }
 
-/* ── Der Überblick ────────────────────────────────────────────────────
-   Die Seite, auf der jeder landet. Drei Blöcke, jeder darf fehlen — siehe
-   team/Ueberblick.tsx, warum sie nicht mehr nur zeigt, was wartet. */
-.tm-ueberblick { padding: 30px 28px 48px; overflow-y: auto; }
-.tm-ueberblick-kopf { margin-bottom: 26px; }
-.tm-ueberblick-kopf h1 { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; }
-.tm-ueberblick-kopf .tm-leise { padding: 5px 0 0; font-size: 14px; }
-.tm-block { margin-bottom: 34px; max-width: 92ch; }
-.tm-block h2 {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-.tm-block-lead { padding: 0 0 12px; }
-.tm-block-weit { max-width: none; }
+/* ── The team page ────────────────────────────────────────────────────
+   The draft's Team view (mockup/app.css, "team: who needs you"): the views
+   as large titles, then one band per group. Colour comes from the birds. */
+.tm-ueberblick { padding: 28px 28px 48px; overflow-y: auto; }
+.tm-ueberblick-kopf { margin-bottom: 18px; }
+.tm-titelzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.tm-ansichten { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
+.tm-ansichten a { color: var(--text-muted); text-decoration: none; transition: color 0.15s; }
+.tm-ansichten a:hover { color: var(--text-secondary); }
+.tm-ansichten a[aria-current="page"] { color: var(--text-primary); }
+.tm-gruss { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 6px; font-size: 13px; color: var(--text-secondary); }
+.tm-gruss h1 { font-size: inherit; font-weight: 600; letter-spacing: 0; }
 
-.tm-wartet-liste { list-style: none; }
-.tm-wartet-liste li + li { border-top: 1px solid var(--border); }
-.tm-wartet-zeile {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+.tm-band { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 20px 0 24px; border-top: 0.5px solid var(--border); }
+.tm-ueberblick-kopf + .tm-band { border-top: 0; padding-top: 4px; }
+.tm-band h2 { width: 100%; margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
+.tm-peer {
+  display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 10px;
-  border-radius: var(--radius);
-  text-decoration: none;
+  max-width: 100%;
+  padding: 10px 18px 10px 10px;
+  border-radius: 16px;
   color: var(--text-primary);
+  text-decoration: none;
+  transition: background 0.15s;
 }
-.tm-wartet-zeile:hover { background: var(--tint-weak); }
-.tm-art {
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 500;
-  background: var(--bg-pro);
-  color: var(--text-pro);
-  white-space: nowrap;
+.tm-peer:hover { background: var(--surface-1); }
+.tm-peer b { font-size: 17px; font-weight: 600; }
+.tm-peer.hoch { flex-direction: column; gap: 2px; padding: 10px; text-align: center; }
+.tm-peer-text { display: flex; flex-direction: column; min-width: 0; }
+.tm-peer-zeile { max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text-secondary); }
+/* Equal-width digits: the duration changes every second. */
+.tm-peer-unten { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* A waiting agent: its bird beside what it asks. */
+.tm-paar { display: flex; align-items: flex-start; gap: 4px; width: 100%; max-width: 720px; }
+.tm-paar > .tm-peer { flex: none; width: 112px; }
+.tm-paar-karten { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.tm-freigabe { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); overflow-wrap: anywhere; }
+/* The inbox's card inside it: the surface is the wrapper's, so that the link
+   to the conversation sits on the same card. */
+.tm-freigabe > .card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+/* Kind first as a line of its own, then the title, then who and when. */
+.tm-freigabe .card > div:first-child > .badge { width: 100%; padding: 0; background: none; border: 0; font-weight: 600; }
+.tm-freigabe .card > div:first-child > strong { width: 100%; font-size: 16px; line-height: 1.3; }
+/* Orange, with a dot beside the words: the agent is asking. */
+.tm-freigabe .badge:is(.kind-approval, .kind-question) { color: var(--text-wait); }
+.tm-freigabe .badge:is(.kind-approval, .kind-question)::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); }
+.tm-freigabe-hin { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 500; color: var(--text-accent); }
+.tm-wartet-alle { width: 100%; font-size: 13px; color: var(--text-accent); }
+
+@media (max-width: 620px) {
+  .tm-ueberblick { padding: 20px 16px 40px; }
+  .tm-ansichten { gap: 4px 14px; font-size: 22px; }
+  .tm-paar { flex-direction: column; align-items: stretch; }
+  .tm-paar > .tm-peer { flex-direction: row; gap: 12px; width: auto; align-self: flex-start; }
 }
-/* Drei Bedeutungen, drei Farben, der Rest neutral: Eine Freigabe hält einen
-   Agenten an (warten), eine Meldung sagt, dass etwas schiefging (halt), ein
-   Vorschlag will angenommen werden (die Farbe der Handlung). Befund und
-   Antrag bleiben grau — eine vierte und fünfte Farbe wäre das Leitsystem,
-   das auf der Website schon einmal als Regenbogen gescheitert ist. */
-.tm-art.a-approval { background: var(--bg-wait); color: var(--text-wait); }
-.tm-art.a-question { background: var(--bg-wait); color: var(--text-wait); }
-.tm-art.a-issue { background: var(--danger-tint); color: var(--text-danger); }
-.tm-art.a-proposal { background: var(--bg-accent); color: var(--text-accent); }
-.tm-wartet-titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.tm-wartet-wer { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
-.tm-wartet-zeile time { font-size: 12px; white-space: nowrap; }
-.tm-wartet-alle { display: inline-block; margin-top: 18px; font-size: 13px; color: var(--text-accent); }
 
 /* Schmale Fenster: Die Spalte bleibt stehen, wie sie in der Konsole stehen
    bleibt — zwei Schalen, ein Verhalten. Nur die Blase gibt nach. */
@@ -3118,46 +3122,6 @@ a.tm-file:hover { background: var(--tint); }
 /* Die Antwort des Agenten ohne Aufgabe: dieselbe Blase wie seine Notizen,
    damit nicht zwei Formen dasselbe sagen. */
 .tm-blase.k-answer .tm-blase-text { background: var(--tint-weak); }
-
-/* ── Was gerade läuft ──────────────────────────────────────────────────
-   Die einzige Zeile des Überblicks, die sich ändert, während man sie
-   ansieht: Vorgang, wer daran sitzt, der zuletzt aufgezeichnete Schritt,
-   und eine Dauer, die im Browser weiterzählt. */
-.tm-laeuft { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.tm-laeuft-zeile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-0);
-  text-decoration: none;
-  color: var(--text-primary);
-}
-.tm-laeuft-zeile:hover { border-color: var(--border-strong); }
-.tm-laeuft-wer { flex: 1; min-width: 0; }
-.tm-laeuft-titel {
-  display: block;
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tm-laeuft-unten { display: block; font-size: 12px; color: var(--text-muted); }
-/* Die Dauer in Ziffern gleicher Breite: Sie ändert sich jede Sekunde, und
-   springende Zahlen sind Unruhe ohne Auskunft. */
-.tm-laeuft-dauer {
-  flex: none;
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--bg-wait);
-  color: var(--text-wait);
-}
-
 
 /* Der Blick folgt weich, aber nicht träge: Ein Auge, das hinterherzieht,
    sieht aus wie ein Auge, das nachdenkt — und das tut es hier nicht. */
@@ -3571,6 +3535,16 @@ a.tm-file:hover { background: var(--tint); }
 }
 .tm-hg-dauer { grid-area: dauer; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* Drei Zustände, drei Bedeutungen: läuft, wartet auf mich, liegt bereit. */
+/* The pill that names a task's state. */
+.tm-art {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: var(--bg-pro);
+  color: var(--text-pro);
+  white-space: nowrap;
+}
 .tm-art.z-in_progress { background: var(--bg-accent); color: var(--text-accent); }
 .tm-art.z-blocked { background: var(--bg-wait); color: var(--text-wait); }
 .tm-art.z-open { background: var(--bg-pro); color: var(--text-pro); }

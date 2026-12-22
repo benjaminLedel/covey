@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "sober",
     "ausstattungNormal": "normaal",
     "ausstattungUeppig": "rijk",
-    "keinWebgl": "Het kantoor heeft WebGL nodig en deze browser biedt het niet. De collega's staan in de lijst hierboven.",
+    "keinWebgl": "Het kantoor heeft WebGL nodig en deze browser biedt dat niet. De collega’s staan in de weergave ‘Live’.",
     "etage": "Verdieping",
     "etageErd": "BG",
     "etageTitel": "Verdieping {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Controleren en aannemen",
     "eingestellt": "aangenomen",
     "alleOffenen": "Alle open punten in de inbox",
-    "art": {
-      "approval": "Goedkeuring",
-      "proposal": "Voorstel",
-      "finding": "Bevinding",
-      "issue": "Melding",
-      "tool_request": "Aanvraag",
-      "question": "Vraag"
-    },
     "suche": "Collega's zoeken",
     "nichtsGefunden": "Niets gevonden.",
     "imVerlaufSuchen": "In het gesprek zoeken",
@@ -3030,7 +3022,6 @@
     "auftrag": "Opdracht",
     "anhaengen": "Bestand toevoegen",
     "anhangEntfernen": "{{name}} verwijderen",
-    "laeuftGerade": "Nu bezig",
     "ueberblickLaeuft": "{{count}} processen lopen.",
     "ueberblickLaeuft_one": "Er loopt één taak.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Eén ongelezen bericht",
     "bereiche": "Onderdelen",
     "gestopptHinweis": "{{name}} is gestopt. Zolang de noodstop actief is, neemt {{name}} geen berichten aan.",
-    "zuletzt": "Recent"
+    "zuletzt": "Recent",
+    "ansicht": "Weergave",
+    "ansichtLive": "Live",
+    "ansichtBuero": "Kantoor",
+    "ansichtListe": "Lijst",
+    "ruht": "In rust",
+    "gestoppt": "Gestopt"
   },
   "mobile": {
     "verbindenTitel": "Waar is uw covey?",

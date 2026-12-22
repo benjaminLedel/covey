@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "escasso",
     "ausstattungNormal": "normal",
     "ausstattungUeppig": "abundante",
-    "keinWebgl": "O escritório precisa de WebGL e este navegador não o disponibiliza. Os colegas estão na lista acima.",
+    "keinWebgl": "O escritório precisa de WebGL e este navegador não o disponibiliza. Os colegas estão na vista «Ao vivo».",
     "etage": "Piso",
     "etageErd": "R/C",
     "etageTitel": "Piso {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Rever e contratar",
     "eingestellt": "contratado",
     "alleOffenen": "Todos os pontos abertos na caixa",
-    "art": {
-      "approval": "Aprovação",
-      "proposal": "Proposta",
-      "finding": "Constatação",
-      "issue": "Aviso",
-      "tool_request": "Pedido",
-      "question": "Pergunta"
-    },
     "suche": "Procurar colegas",
     "nichtsGefunden": "Nada encontrado.",
     "imVerlaufSuchen": "Procurar na conversa",
@@ -3030,7 +3022,6 @@
     "auftrag": "Encomenda",
     "anhaengen": "Anexar ficheiro",
     "anhangEntfernen": "Remover {{name}}",
-    "laeuftGerade": "A decorrer",
     "ueberblickLaeuft": "{{count}} processos a decorrer.",
     "ueberblickLaeuft_one": "Há uma tarefa em curso.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Uma mensagem não lida",
     "bereiche": "Áreas",
     "gestopptHinweis": "{{name}} está parado. Enquanto a paragem de emergência estiver ativa, {{name}} não aceita mensagens.",
-    "zuletzt": "Recentes"
+    "zuletzt": "Recentes",
+    "ansicht": "Vista",
+    "ansichtLive": "Ao vivo",
+    "ansichtBuero": "Escritório",
+    "ansichtListe": "Lista",
+    "ruht": "Em repouso",
+    "gestoppt": "Parados"
   },
   "mobile": {
     "verbindenTitel": "Onde está o seu covey?",

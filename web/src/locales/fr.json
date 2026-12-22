@@ -2974,7 +2974,7 @@
     "ausstattungSparsam": "sobre",
     "ausstattungNormal": "normal",
     "ausstattungUeppig": "riche",
-    "keinWebgl": "Le bureau a besoin de WebGL, que ce navigateur ne fournit pas. Les collègues figurent dans la liste ci-dessus.",
+    "keinWebgl": "Le bureau a besoin de WebGL, que ce navigateur ne fournit pas. Les collègues se trouvent dans la vue « En direct ».",
     "etage": "Étage",
     "etageErd": "RDC",
     "etageTitel": "Étage {{n}}",
@@ -3001,14 +3001,6 @@
     "entwurfPruefen": "Vérifier et recruter",
     "eingestellt": "recruté",
     "alleOffenen": "Tous les points ouverts dans la boîte",
-    "art": {
-      "approval": "Autorisation",
-      "proposal": "Proposition",
-      "finding": "Constat",
-      "issue": "Signalement",
-      "tool_request": "Demande",
-      "question": "Question"
-    },
     "suche": "Rechercher un collègue",
     "nichtsGefunden": "Rien trouvé.",
     "imVerlaufSuchen": "Rechercher dans le fil",
@@ -3030,7 +3022,6 @@
     "auftrag": "Ordre",
     "anhaengen": "Joindre un fichier",
     "anhangEntfernen": "Retirer {{name}}",
-    "laeuftGerade": "En cours",
     "ueberblickLaeuft": "{{count}} traitements en cours.",
     "ueberblickLaeuft_one": "Une tâche est en cours.",
     "schritt": {
@@ -3056,7 +3047,13 @@
     "ungelesen_one": "Un message non lu",
     "bereiche": "Espaces",
     "gestopptHinweis": "{{name}} est arrêté. Tant que l'arrêt d'urgence est actif, {{name}} n'accepte aucun message.",
-    "zuletzt": "Récents"
+    "zuletzt": "Récents",
+    "ansicht": "Affichage",
+    "ansichtLive": "En direct",
+    "ansichtBuero": "Bureau",
+    "ansichtListe": "Liste",
+    "ruht": "Au repos",
+    "gestoppt": "Arrêtés"
   },
   "mobile": {
     "verbindenTitel": "Où est votre covey ?",

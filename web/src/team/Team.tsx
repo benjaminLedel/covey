@@ -147,6 +147,13 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const people = liste.find((a) => a.slug === PEOPLE_SLUG && !a.killed);
   const peopleEntwurf = !!people && isDraft(people);
   const darfEinstellen = canManage(me.Role);
+  /* Where hiring starts, for the column's "+" and the team page alike. */
+  const einstellen = darfEinstellen
+    ? {
+        to: !people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`,
+        title: !people ? t("team.einstellenOhne") : peopleEntwurf ? `${t("team.einstellen")} — ${t("team.einstellenEntwurf")}` : t("team.einstellen"),
+      }
+    : undefined;
 
   /* When one last wrote with whom (#747): every thread and conversation
      with its last exchange. The newest stand above the departments under
@@ -256,7 +263,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
 
   const pfad = useLocation().pathname;
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
-  // The office wants the full width: no list column beside it (#390).
+  // The team page wants the full width: no list column beside it (#390).
   const buero = pfad === "/";
   const notizId = notizenOffen ? (pfad.split("/")[3] ?? null) : null;
 
@@ -298,11 +305,11 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             >
               <NavIcon name="chat" />
             </button>
-            {darfEinstellen && (
+            {einstellen && (
               <Link
-                to={!people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`}
+                to={einstellen.to}
                 className="tm-spalte-plus"
-                title={!people ? t("team.einstellenOhne") : peopleEntwurf ? `${t("team.einstellen")} — ${t("team.einstellenEntwurf")}` : t("team.einstellen")}
+                title={einstellen.title}
                 aria-label={t("team.einstellen")}
               >
                 +
@@ -352,7 +359,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
       <main className="tm-haupt">
         <Suspense fallback={null}>
           <Routes>
-            <Route path="/" element={<Ueberblick me={me} />} />
+            <Route path="/" element={<Ueberblick me={me} einstellen={einstellen} />} />
             <Route path="/team" element={<p className="tm-start">{t("mobile.waehlen")}</p>} />
             <Route path="/team/notes" element={<NotesMain noteId={null} />} />
             <Route path="/team/notes/:noteId" element={<NoteRoute />} />
