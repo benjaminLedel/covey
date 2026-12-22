@@ -100,6 +100,15 @@ const icons: Record<string, JSX.Element> = {
       <path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20" />
     </>
   ),
+  /* Notes as a list, and as a board of columns. */
+  list: <path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  board: (
+    <>
+      <rect x="3.5" y="4" width="5" height="16" rx="1.5" />
+      <rect x="9.75" y="4" width="5" height="10" rx="1.5" />
+      <rect x="16" y="4" width="4.5" height="13" rx="1.5" />
+    </>
+  ),
   /* A voice note. */
   mic: (
     <>

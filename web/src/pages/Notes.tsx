@@ -1,3 +1,4 @@
+import { NavIcon } from "../components/navicons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -133,15 +134,18 @@ export default function Notes({ offen, onOffen }: { offen?: string | null; onOff
     <div className={`notes view-${view}${page ? " hat-notiz" : ""}`}>
       <header className="notes-head">
         <h1 className="notes-h1">{t("mobile.notizen")}</h1>
-        {/* Two quiet tabs, not a segmented control (#373). */}
-        <nav className="notes-tabs" aria-label={t("mobile.notizen")}>
-          {(["list", "board"] as const).map((v) => (
-            <button key={v} type="button" className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => setView(v)}>
-              {t(v === "list" ? "mobile.ansichtListe" : "mobile.ansichtBoard")}
-            </button>
-          ))}
-        </nav>
         <span className="flex-1" />
+        {/* The other view, as one quiet button: how the notes are shown is a
+            setting of the page, not a second title. */}
+        <button
+          type="button"
+          className="icon-btn notes-ansicht"
+          onClick={() => setView(view === "list" ? "board" : "list")}
+          title={t(view === "list" ? "mobile.ansichtBoard" : "mobile.ansichtListe")}
+          aria-label={t(view === "list" ? "mobile.ansichtBoard" : "mobile.ansichtListe")}
+        >
+          <NavIcon name={view === "list" ? "board" : "list"} />
+        </button>
         <button type="button" className="btn primary sm" onClick={() => setOpen("new")}>
           + {t("mobile.notizNeu")}
         </button>

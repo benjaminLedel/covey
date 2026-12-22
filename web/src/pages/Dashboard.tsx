@@ -1,3 +1,4 @@
+import TeamAnsichten from "../components/TeamAnsichten";
 import { Zeichen } from "../components/navicons";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -181,14 +182,14 @@ export default function Dashboard({ me }: { me: Principal }) {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-4">
-        <h1 className="page-title">{t("dashboard.title")}</h1>
+      <div className="flex items-center gap-3 mb-4 agenten-kopf">
+        {me.TeamSurface ? <TeamAnsichten aktuell="liste" /> : <h1 className="page-title">{t("dashboard.title")}</h1>}
         {/* The search at eye level with the heading, centred between it and
             the buttons: a row of its own below cost height for nothing. The
             count "2 in the organisation" stood beside it and answered a
             question nobody has — what counts stands at the departments. */}
         {all.length > 0 && (
-          <div style={{ flex: "1 1 320px", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div className="agenten-filter" style={{ flex: "1 1 320px", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div className="agent-search">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                 <circle cx="11" cy="11" r="7" />

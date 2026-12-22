@@ -1,3 +1,4 @@
+import TeamAnsichten from "../components/TeamAnsichten";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -79,21 +80,11 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
     </Link>
   );
 
-  const ansicht = (an: boolean, ziel: string, wort: string) => (
-    <Link to={ziel} aria-current={an ? "page" : undefined}>
-      {wort}
-    </Link>
-  );
-
   return (
     <div className="tm-ueberblick">
       <header className="tm-ueberblick-kopf">
         <div className="tm-titelzeile">
-          <nav className="tm-ansichten" aria-label={t("team.ansicht")}>
-            {ansicht(true, "/", t("team.ansichtLive"))}
-            {ansicht(false, "/agents", t("team.ansichtListe"))}
-            {ansicht(false, "/org", t("nav.org"))}
-          </nav>
+          <TeamAnsichten aktuell="live" />
           {einstellen && (
             <Link to={einstellen.to} className="btn sm primary" title={einstellen.title}>
               {t("team.einstellen")}

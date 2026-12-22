@@ -2550,7 +2550,7 @@ a.tm-file:hover { background: var(--fill-2); }
 /* ── The team page ────────────────────────────────────────────────────
    The draft's Team view (mockup/app.css, "team: who needs you"): the views
    as large titles, then one band per group. Colour comes from the birds. */
-.tm-ueberblick { padding: 28px 28px 48px; overflow-y: auto; }
+.tm-ueberblick { padding: 26px 32px 48px; overflow-y: auto; }
 .tm-ueberblick-kopf { margin-bottom: 18px; }
 .tm-titelzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
 .tm-ansichten { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
@@ -3067,11 +3067,9 @@ a.tm-file:hover { background: var(--fill-2); }
    a cover, a large icon, a large title, quiet properties, blocks. */
 .tm-notizen-seite { padding: 18px 28px 60px; }
 .notes-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.notes-ansicht { width: 34px; height: 34px; border: 0; background: var(--fill); color: var(--text-secondary); }
+.notes-ansicht:hover { color: var(--text-primary); background: var(--fill-2); }
 .notes-h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.022em; margin: 0; }
-.notes-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--fill); }
-.notes-tabs button { background: none; border: 0; padding: 4px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; }
-.notes-tabs button:hover { color: var(--text-primary); }
-.notes-tabs button.on { color: var(--text-primary); background: var(--thumb); box-shadow: 0 1px 2px var(--shadow-sm); }
 .notes-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start; }
 .notes-list .notes-search { width: 100%; margin: 0 0 8px; }
 /* The way back from a note to the list, where the two take turns. */
@@ -4788,3 +4786,13 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .notice.ok { background: var(--bg-success); color: var(--text-success); }
 .notice.warn { background: var(--bg-warning); color: var(--text-warning); }
 .card.warned { background: var(--bg-warning); }
+
+/* The agents' head on a phone: the title words, then the search over the
+   whole width, then the filters and the buttons — one thing per line instead
+   of four squeezed into one. */
+@media (max-width: 720px) {
+  .agenten-kopf { flex-wrap: wrap; gap: 10px; }
+  .agenten-kopf > .tm-ansichten, .agenten-kopf > .page-title { flex: 1 0 100%; flex-wrap: nowrap; white-space: nowrap; }
+  .agenten-kopf > .agenten-filter { flex: 1 0 100% !important; justify-content: flex-start !important; }
+  .agenten-kopf .agent-search { flex: 1 0 100%; max-width: none; }
+}

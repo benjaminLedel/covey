@@ -1,3 +1,4 @@
+import TeamAnsichten from "../components/TeamAnsichten";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -695,7 +696,7 @@ export function PlatformRepo() {
   );
 }
 
-export default function Org({ me }: { me?: { Role: string } }) {
+export default function Org({ me }: { me?: { Role: string; TeamSurface?: boolean } }) {
   const { t } = useTranslation();
   const chart = useQuery({
     queryKey: ["orgchart"],
@@ -717,7 +718,7 @@ export default function Org({ me }: { me?: { Role: string } }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="page-title">{t("org.title")}</h1>
+        {me?.TeamSurface ? <TeamAnsichten aktuell="org" /> : <h1 className="page-title">{t("org.title")}</h1>}
         <span className="muted">{t("org.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>
