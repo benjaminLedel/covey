@@ -10,6 +10,7 @@ import 'package:covey_mobile/chrome.dart';
 import 'package:covey_mobile/dictation.dart';
 import 'package:covey_mobile/host.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/notes.dart';
@@ -766,7 +767,12 @@ Future<void> _shoot(_Stage s) async {
   String name(String what) => '${(++n).toString().padLeft(2, '0')}_$what';
 
   if (phone) {
-    // The team space: what waits, the conversations, the colleagues.
+    // The app opens on what waits for the person.
+    await s.save(name('inbox'));
+    // The team space: the conversations and the colleagues. The capsule
+    // names only the space one is in; the others are icons.
+    await s.tester.tap(find.byIcon(AppIcons.team.apple).first);
+    await s.settle();
     await s.save(name('team'));
     // A colleague's thread: Theo answers as a teammate would.
     await s.tapText('Theo');
@@ -779,7 +785,11 @@ Future<void> _shoot(_Stage s) async {
     s.nav.pop();
     await s.settle();
   } else {
-    // On a wide window the list and the thread stand side by side.
+    // The inbox first, then the team: on a wide window the list and the
+    // thread stand side by side.
+    await s.save(name('inbox'));
+    await s.tester.tap(find.byIcon(s.device.mac ? AppIcons.team.apple : AppIcons.team.apple).first);
+    await s.settle();
     await s.tapText('Theo');
     await s.save(name('team_thread'));
     await s.tapText(s.demo.launchTitle);
@@ -788,7 +798,8 @@ Future<void> _shoot(_Stage s) async {
 
   // The notes: a meeting with its summary, voice notes, a text.
   if (phone) {
-    await s.tapText(s.t('mobile.notizen'));
+    await s.tester.tap(find.byIcon(AppIcons.notes.apple).first);
+    await s.settle();
   } else {
     // The sidebar carries icons only.
     await s.tester.tap(find.byIcon(CupertinoIcons.square_pencil).first);
