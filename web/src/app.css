@@ -3061,8 +3061,8 @@ a.tm-file:hover { background: var(--fill-2); }
   .tm-anker.blitzt { animation: none; opacity: 1; }
 }
 
-/* The notetaker (#342, #386): a head with the view tabs, search and "+ Note";
-   below it the list grouped by day and the note as a page, or the board.
+/* The notetaker (#342, #386): a head with the title, the view tabs and
+   "New note"; below it the list and the note as a page, or the board.
    The page is a sheet the way the app draws it: no card around the text,
    a cover, a large icon, a large title, quiet properties, blocks. */
 .tm-notizen-seite { padding: 18px 28px 60px; }
@@ -3072,27 +3072,34 @@ a.tm-file:hover { background: var(--fill-2); }
 .notes-tabs button { background: none; border: 0; padding: 4px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; color: var(--text-secondary); cursor: pointer; }
 .notes-tabs button:hover { color: var(--text-primary); }
 .notes-tabs button.on { color: var(--text-primary); background: var(--thumb); box-shadow: 0 1px 2px var(--shadow-sm); }
-.notes-head .notes-search { width: 240px; margin: 0; }
-.notes-layout { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 28px; align-items: start; }
-@media (max-width: 900px) { .notes-layout { grid-template-columns: 1fr; } }
+.notes-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start; }
+.notes-list .notes-search { width: 100%; margin: 0 0 8px; }
+/* The way back from a note to the list, where the two take turns. */
+.notes-zurueck { display: none; align-items: center; gap: 6px; min-height: 40px; margin: 0 0 6px -4px; padding: 0 10px 0 6px; border: 0; border-radius: 999px; background: none; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.notes-zurueck span { font-size: 22px; line-height: 1; }
 .notes-list { position: sticky; top: 12px; max-height: calc(100vh - 110px); overflow: auto; padding-right: 4px; }
-.notes-day { margin-bottom: 14px; }
-.notes-day-h { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 0 0 4px 12px; }
 .notes-row {
   display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 12px; background: none; border: 0; border-radius: 12px;
+  padding: 8px 10px; background: none; border: 0; border-radius: 10px;
   text-align: left; cursor: pointer; color: var(--text-primary); font: inherit;
 }
-.notes-row:hover { background: var(--surface-2); }
+.notes-row:hover { background: var(--fill); }
 .notes-row.on { background: var(--fill-2); }
 .notes-row:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
 .notes-row-icon { flex: none; width: 22px; text-align: center; font-size: 16px; }
 .notes-row-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.notes-row-h { font-size: 14px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notes-row-m { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.notes-row-h { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes-row-m { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .notes-detail { min-width: 0; }
 .notes-empty { padding: 60px 24px; text-align: center; color: var(--text-muted); max-width: 520px; margin: 0 auto; }
 .notes-empty p { margin: 0 0 8px; }
+@media (max-width: 900px) {
+  .notes-layout { grid-template-columns: minmax(0, 1fr); }
+  .notes-list { position: static; max-height: none; }
+  .notes.view-list:not(.hat-notiz) .notes-detail { display: none; }
+  .notes.view-list.hat-notiz :is(.notes-head, .notes-list) { display: none; }
+  .notes.view-list .notes-zurueck { display: inline-flex; }
+}
 
 /* The board (#373). */
 .notes-board { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 14px; align-items: start; }
@@ -3214,9 +3221,15 @@ a.tm-file:hover { background: var(--fill-2); }
 .nb-input::placeholder { color: var(--text-muted); opacity: 0.6; }
 .nb-text code { font-family: var(--mono); font-size: 0.88em; background: var(--tint); padding: 1px 5px; border-radius: 4px; }
 .nb-text a { color: var(--text-accent); }
-.nb-heading1 { font-size: 1.75em; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin-top: 0.3em; }
-.nb-heading2 { font-size: 1.4em; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; margin-top: 0.2em; }
-.nb-heading3 { font-size: 1.15em; font-weight: 650; line-height: 1.35; margin-top: 0.15em; }
+/* The kind's class stands on the row and on its text. The size is the
+   row's; the text takes it over at 1em, or the two `em` multiply. */
+.nb-heading1 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.nb-heading2 { font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }
+.nb-heading3 { font-weight: 650; line-height: 1.35; }
+.nb-row.nb-heading1 { font-size: 1.5em; margin-top: 0.5em; }
+.nb-row.nb-heading2 { font-size: 1.25em; margin-top: 0.4em; }
+.nb-row.nb-heading3 { font-size: 1.1em; margin-top: 0.25em; }
+.nb-row :is(.nb-heading1, .nb-heading2, .nb-heading3) { font-size: 1em; }
 .nb-li { display: flex; align-items: flex-start; gap: 6px; }
 .nb-marker { flex: none; min-width: 20px; padding-top: 3px; text-align: center; color: var(--text-secondary); }
 .nb-num { font-variant-numeric: tabular-nums; min-width: 24px; text-align: right; padding-right: 2px; }
@@ -3282,8 +3295,6 @@ a.tm-file:hover { background: var(--fill-2); }
 
 /* The notes' place in the team column (#342): the drawn mark where the
    office has its dot. */
-.tm-notizen-zeichen { display: inline-flex; width: 14px; height: 14px; margin-right: 2px; color: var(--text-muted); }
-.tm-notizen-zeichen .ic { width: 14px; height: 14px; }
 
 /* Markdown pictures, quotes and dividers (#344) — shown where a page allows
    pictures (the notes). */
@@ -3443,8 +3454,6 @@ a.tm-file:hover { background: var(--fill-2); }
 .tm-wahl { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .tm-wahl:hover { background: var(--tint-weak); }
 .tm-wahl-name { font-weight: 550; }
-.tm-spalte-tabs { margin: 0 4px 8px; }
-.tm-spalte-suche { width: auto; margin: 0 4px 12px; }
 .tm-spalte-liste { flex: 1; overflow: auto; min-height: 0; margin: 0 -6px; padding: 0 6px; }
 .tm-drei .tm-notizen-seite { padding: 24px 32px 60px; overflow: auto; flex: 1; }
 /* The console's navigation as the middle column beside the rail (#389). */
@@ -4629,13 +4638,6 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   .tm-team .tm-ueberblick, .tm-team .tm-notizen-seite { padding-bottom: var(--tabbar-raum); }
   .tm-team:not(.tm-offen) .tm-haupt > .tm-start { padding-bottom: var(--tabbar-raum); }
 
-  /* Notes take turns as list and conversation do: the list, or the note. The
-     board is wider than a column, so it stands under the list's head. */
-  .tm-team.tm-notizen .tm-sidebar { flex: 1; width: auto; }
-  .tm-team.tm-notizen .tm-haupt, .tm-team.tm-notiz:not(:has(.notes-board)) .tm-sidebar { display: none; }
-  .tm-team:is(.tm-notizen, .tm-notiz):has(.notes-board) .tm-sidebar { flex: none; width: auto; }
-  .tm-team:is(.tm-notizen, .tm-notiz):has(.notes-board) .tm-spalte-liste { display: none; }
-  .tm-team.tm-notizen:has(.notes-board) .tm-haupt { display: flex; }
   .tm-team .tm-notizen-seite { padding-left: 12px; padding-right: 12px; }
   .tm-team .notes-board { grid-template-columns: minmax(0, 1fr); }
   .tm-team .notes-drawer { width: 100%; padding-bottom: var(--tabbar-raum); }

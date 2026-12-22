@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from "react-router";
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { PEOPLE_SLUG, api, inbox, isColleague, isDraft, myConversations, myThreads, reachableAgents, type Agent, type Department, type Principal, type ThreadState, type ConversationSummary } from "../api";
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
@@ -23,8 +23,7 @@ const Thread = lazy(() => import("./Thread"));
 const Gespraech = lazy(() => import("./Gespraech"));
 const NeuesGespraech = lazy(() => import("./NeuesGespraech"));
 const Ueberblick = lazy(() => import("./Ueberblick"));
-const NotesMain = lazy(() => import("../notes/NotesPane").then((m) => ({ default: m.NotesMain })));
-const NotesSidebar = lazy(() => import("../notes/NotesPane").then((m) => ({ default: m.NotesSidebar })));
+const Notes = lazy(() => import("../pages/Notes"));
 
 /* Der Workspace: die Oberfläche dessen, der MIT der Belegschaft arbeitet.
  *
@@ -283,7 +282,6 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
   // The team page wants the full width: no list column beside it (#390).
   const live = pfad === "/";
-  const notizId = notizenOffen ? (pfad.split("/")[3] ?? null) : null;
   const imVerlauf = /^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen;
   const nurListe = pfad === "/team";
   /* On a phone search and the person sit at the top: in the head of the list
@@ -294,7 +292,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
 
   return (
     <SucheProvider value={sucheOeffnen}>
-    <div className={`flex min-h-screen tm-drei tm-team${nurListe ? " tm-liste" : ""}${imVerlauf ? " tm-offen" : ""}${notizenOffen ? (notizId ? " tm-notiz" : " tm-notizen") : ""}`}>
+    <div className={`flex min-h-screen tm-drei tm-team${nurListe ? " tm-liste" : ""}${imVerlauf ? " tm-offen" : ""}`}>
       {phone && !nurListe && !imVerlauf && (
         <header className="konsole-bar">
           <Link to="/" className="konsole-bar-marke" aria-label="covey">
@@ -316,13 +314,8 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           onSearch={() => sucheOeffnen()}
           toolsSlot={toolsSlot}
         >
-        {!live && (
+        {!live && !notizenOffen && (
         <aside className="sidebar tm-sidebar">
-          {notizenOffen ? (
-            <Suspense fallback={null}>
-              <NotesSidebar selected={notizId} />
-            </Suspense>
-          ) : (
           <>
           <div className="tm-spalte-kopf">
             <h1 className="tm-spalte-titel">{t("conversation.title")}</h1>
@@ -378,9 +371,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
               </section>
             ))}
           </nav>
-
           </>
-          )}
         </aside>
         )}
         </Rail>
@@ -390,7 +381,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           <Routes>
             <Route path="/" element={<Ueberblick me={me} einstellen={einstellen} />} />
             <Route path="/team" element={<p className="tm-start">{t("mobile.waehlen")}</p>} />
-            <Route path="/team/notes" element={<NotesMain noteId={null} />} />
+            <Route path="/team/notes" element={<NotizenSeite noteId={null} />} />
             <Route path="/team/notes/:noteId" element={<NoteRoute />} />
             <Route path="/team/c/:id" element={<GespraechRoute me={me} />} />
             <Route path="/team/:id" element={<ThreadRoute me={me} />} />
@@ -420,9 +411,21 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   );
 }
 
+/* The notes in the team shell: the open note is in the address —
+   /team/notes/<id>, /team/notes/new — so it can be linked and the browser's
+   back button goes where one expects. */
+function NotizenSeite({ noteId }: { noteId: string | null }) {
+  const navigate = useNavigate();
+  return (
+    <div className="tm-notizen-seite">
+      <Notes offen={noteId} onOffen={(id) => navigate(id ? `/team/notes/${id}` : "/team/notes", { replace: id !== null && noteId === "new" })} />
+    </div>
+  );
+}
+
 function NoteRoute() {
   const { noteId = "" } = useParams();
-  return <NotesMain noteId={noteId} />;
+  return <NotizenSeite noteId={noteId} />;
 }
 
 /* Die Route hält den Agenten fest, damit der Verlauf beim Wechsel wirklich neu

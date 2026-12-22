@@ -1,5 +1,4 @@
-import { Zeichen } from "../components/navicons";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -85,13 +84,20 @@ export function useNotesView(): [View, (v: View) => void] {
   ];
 }
 
-export default function Notes() {
+/* The notes, as the 2027 draft lays them out: a large title with the view
+   switch and "New note", below it the list and the open note side by side,
+   or the board. One page for both shells. The team shell keeps the open note
+   in the address and passes it in (`offen`, `onOffen`); the console page
+   keeps it in state. On a phone list and note take turns. */
+export default function Notes({ offen, onOffen }: { offen?: string | null; onOffen?: (id: string | null) => void } = {}) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
   // The open note: an id, "new" for one not yet written, or none.
-  const [open, setOpen] = useState<string | null>(null);
+  const [eigen, setEigen] = useState<string | null>(null);
+  const open = onOffen ? (offen ?? null) : eigen;
+  const setOpen = onOffen ?? setEigen;
   const [view, setView] = useNotesView();
 
   // A quarter second after the last key: one request per word.
@@ -105,7 +111,6 @@ export default function Notes() {
   const current = open && open !== "new" ? (list.find((n) => n.id === open) ?? null) : null;
 
   const locale = i18n.language;
-  const days = useMemo(() => groupByDay(list, locale, t), [list, locale, t]);
 
   const page =
     open === "new" || current ? (
@@ -125,7 +130,7 @@ export default function Notes() {
     ) : null;
 
   return (
-    <div className={`notes view-${view}`}>
+    <div className={`notes view-${view}${page ? " hat-notiz" : ""}`}>
       <header className="notes-head">
         <h1 className="notes-h1">{t("mobile.notizen")}</h1>
         {/* Two quiet tabs, not a segmented control (#373). */}
@@ -137,14 +142,6 @@ export default function Notes() {
           ))}
         </nav>
         <span className="flex-1" />
-        <input
-          type="search"
-          className="notes-search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("mobile.notizenSuchen")}
-          aria-label={t("mobile.notizenSuchen")}
-        />
         <button type="button" className="btn primary sm" onClick={() => setOpen("new")}>
           + {t("mobile.notizNeu")}
         </button>
@@ -155,31 +152,42 @@ export default function Notes() {
       {view === "list" ? (
         <div className="notes-layout">
           <div className="notes-list">
+            <input
+              type="search"
+              className="notes-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("mobile.notizenSuchen")}
+              aria-label={t("mobile.notizenSuchen")}
+            />
             {notes.isLoading && <p className="muted text-sm">{t("common.loading")}</p>}
             {notes.data && list.length === 0 && (
               <p className="muted text-sm">{q.trim() ? t("team.nichtsGefunden") : t("mobile.notizenLeer")}</p>
             )}
-            {days.map((g) => (
-              <section key={g.day} className="notes-day">
-                <h2 className="notes-day-h">{g.day}</h2>
-                {g.notes.map((n) => (
-                  <button key={n.id} type="button" className={`notes-row${n.id === open ? " on" : ""}`} onClick={() => setOpen(n.id)}>
-                    <span className="notes-row-icon" aria-hidden="true">
-                      {n.icon || kindGlyph(n)}
-                    </span>
-                    <span className="notes-row-text">
-                      <span className="notes-row-h">{heading(n) || t("mobile.ohneTitel")}</span>
-                      <span className="notes-row-m">
-                        {meta(n, locale, t, false)}
-                        {n.status ? ` · ${t(`mobile.nstatus_${n.status}`)}` : ""}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </section>
+            {list.map((n) => (
+              <button key={n.id} type="button" className={`notes-row${n.id === open ? " on" : ""}`} onClick={() => setOpen(n.id)}>
+                {/* Only an icon somebody chose: a row is its title. */}
+                {n.icon && (
+                  <span className="notes-row-icon" aria-hidden="true">
+                    {n.icon}
+                  </span>
+                )}
+                <span className="notes-row-text">
+                  <span className="notes-row-h">{heading(n) || t("mobile.ohneTitel")}</span>
+                  <span className="notes-row-m">
+                    {meta(n, locale, t, true)}
+                    {n.status ? ` · ${t(`mobile.nstatus_${n.status}`)}` : ""}
+                  </span>
+                </span>
+              </button>
             ))}
           </div>
           <div className="notes-detail">
+            {page && (
+              <button type="button" className="notes-zurueck" onClick={() => setOpen(null)}>
+                <span aria-hidden="true">‹</span> {t("mobile.notizen")}
+              </button>
+            )}
             {page ?? (
               <div className="notes-empty">
                 <p>{t("mobile.notizWaehlen")}</p>
@@ -204,33 +212,6 @@ export default function Notes() {
       )}
     </div>
   );
-}
-
-/* The sign a note carries until somebody picks one of their own: drawn, in
-   the interface's line, so the list does not depend on how a system draws
-   emoji. A chosen icon (n.icon) stays what the person chose. */
-export const kindGlyph = (n: Note) => <Zeichen name={n.kind === "meeting" ? "team" : n.kind === "voice" ? "mic" : "note"} />;
-
-export function groupByDay(list: Note[], locale: string, t: (k: string) => string) {
-  const out: { day: string; notes: Note[] }[] = [];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const yesterday = new Date(today.getTime() - 86_400_000);
-  for (const n of list) {
-    const d = new Date(n.created_at);
-    const day0 = new Date(d);
-    day0.setHours(0, 0, 0, 0);
-    const label =
-      day0.getTime() === today.getTime()
-        ? t("mobile.heute")
-        : day0.getTime() === yesterday.getTime()
-          ? t("team.gestern")
-          : d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
-    const last = out[out.length - 1];
-    if (last && last.day === label) last.notes.push(n);
-    else out.push({ day: label, notes: [n] });
-  }
-  return out;
 }
 
 /* The board (#373): a column per status, a card per note; a card dragged
