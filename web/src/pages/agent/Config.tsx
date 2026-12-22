@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useContext } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,6 +16,7 @@ import { Markdown } from "../../components/Markdown";
 import { NavIcon } from "../../components/navicons";
 import Section from "../../components/Section";
 import { agentLintQuery, LintFindings } from "./LintFindings";
+import { AgentHref } from "./links";
 
 /* The files a team lead writes, in reading order, under plain names (#745).
    The file name stays as a small label: it is what the agent, the bundle and
@@ -58,6 +59,7 @@ export function Config({
   canManage: boolean;
   canExport: boolean;
 }) {
+  const href = useContext(AgentHref);
   const { t } = useTranslation();
   const qc = useQueryClient();
   const heartbeatHeading = useRef<HTMLDivElement>(null);
@@ -203,7 +205,7 @@ export function Config({
                       {where?.link && (
                         <>
                           {" "}
-                          <Link to={where.link}>{t("agent.config.openThere")}</Link>
+                          <Link to={href(where.link)}>{t("agent.config.openThere")}</Link>
                         </>
                       )}
                     </p>

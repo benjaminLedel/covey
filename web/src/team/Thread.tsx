@@ -6,14 +6,16 @@ import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, phot
 import { Markdown } from "../components/Markdown";
 import Dauer from "../components/Dauer";
 import { useSucheOeffnen } from "../components/Suche";
-import { canManage } from "../pages/agent/roles";
+import { atLeast, canManage } from "../pages/agent/roles";
 import Gesicht, { federfarbe } from "../components/Gesicht";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
 import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
+import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
 import Attachments, { attachmentLimit } from "./Attachments";
 
+const AgentPanel = lazy(() => import("./AgentPanel"));
 const EntryCard = lazy(() => import("../pages/Inbox").then((m) => ({ default: m.EntryCard })));
 
 /* The direct conversation of the reader with one agent (#440), read through
@@ -355,473 +357,518 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
         ? "sleeping"
         : "working";
 
+  /* The panel with everything about the agent; its tab stands in the address. */
+  const panel = panelFrom(params.get("panel"));
+  const wer = useRef<HTMLButtonElement>(null);
+  const zeigePanel = (ziel: PanelKey | null) => setParams((prev) => mitPanel(prev, ziel));
+  const schliessePanel = () => {
+    zeigePanel(null);
+    /* The conversation is hidden under the panel on a narrow window until the
+       next paint, so the focus returns after it. */
+    requestAnimationFrame(() => wer.current?.focus());
+  };
+
   return (
-    <div
-      className="tm-thread"
-      style={agent.data ? ({ "--feder": federfarbe(agent.data.slug) } as CSSProperties) : undefined}
-    >
-      <Kopf
-        verlauf={verlaufRef}
-        zeichen={
-          agent.data ? (
-            <Gesicht schluessel={agent.data.slug} zustand={zustand} groesse={46} />
-          ) : null
-        }
-        titel={agent.data?.display_name ?? "…"}
-        zeile={
-          agent.data && (
-            <>
-              {/* A job title that is the department's name is said once (#640). */}
-              {(agent.data.job_title || abteilung) && (
-                <span>{[...new Set([agent.data.job_title, abteilung].filter(Boolean))].join(", ")}</span>
-              )}
-              <Zustand
-                zustand={agent.data.killed ? "killed" : agent.data.status === "sleeping" ? "sleeping" : "working"}
-                text={
-                  agent.data.killed
-                    ? t("conversation.stopped")
-                    : agent.data.status === "sleeping"
-                      ? t("conversation.asleep")
-                      : aktuell
-                        ? t("conversation.workingOn", {
-                            title: aktuell.redacted ? t("agent.backlog.redactedTitle") : aktuell.title,
-                          })
-                        : t("conversation.working")
-                }
-              />
-            </>
-          )
-        }
-        aktionen={[
-          {
-            icon: "checklist",
-            label: t("team.hintergrund"),
-            an: vorgaengeOffen,
-            zahl: vorgaenge.length,
-            onClick: () => setVorgaengeOffen((v) => !v),
-          },
-          { icon: "search", label: t("team.imVerlaufSuchen"), onClick: () => agent.data && sucheOeffnen(agent.data) },
-        ]}
-        menue={[
-          { icon: "user", label: t("conversation.profile"), to: `/agents/${agentId}` },
-          ...(thread.data?.conversation_id
-            ? [
-                {
-                  icon: "bell",
-                  label: thread.data.muted ? t("conversation.unmute") : t("conversation.mute"),
-                  an: !!thread.data.muted,
-                  onClick: () => stumm.mutate(!thread.data?.muted),
-                },
-              ]
-            : []),
-        ]}
-        unter={
-          vorgaengeOffen ? (
-        <section className="tm-vorgaenge-flaeche" aria-label={t("team.hintergrund")}>
-          {vorgaenge.length === 0 ? (
-            <p className="tm-leise">{t("team.hintergrundLeer")}</p>
-          ) : (
-            <ul>
-              {vorgaenge.map((v) => {
-                const l = schrittZu.get(v.id);
-                return (
-                  <li key={v.id}>
-                    <button
-                      className="tm-hg"
-                      onClick={() => {
-                        setVorgaengeOffen(false);
-                        hinspringen(v.id);
-                      }}
-                    >
-                      <span className={`tm-art z-${v.state}`}>{t(`status.${v.state}`, v.state)}</span>
-                      <span className="tm-hg-titel">{v.redacted ? t("agent.backlog.redactedTitle") : v.title}</span>
-                      <span className="tm-hg-unten">
-                        {l?.step && <>{t(`team.schritt.${l.step}`, l.step)} · </>}
-                        {t("team.quelle", { quelle: v.origin })}
-                      </span>
-                      {l ? (
-                        <Dauer seit={l.since} className="tm-hg-dauer" />
-                      ) : (
-                        <time className="tm-hg-dauer" dateTime={v.updated_at}>
-                          {new Date(v.updated_at).toLocaleDateString()}
-                        </time>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-          ) : null
-        }
-      />
-
-      <div className="tm-verlauf" ref={verlaufRef}>
-        {thread.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
-        {!thread.isLoading && leitfaden && (
-          <div className="tm-leitfaden" role="note">
-            <p className="tm-leitfaden-titel">{t("team.einstellenLeerTitel", { name: agent.data?.display_name ?? "" })}</p>
-            <p className="tm-leise">{t("team.einstellenLeerText", { name: agent.data?.display_name ?? "" })}</p>
-            {/* She may be a draft herself: then nothing she is told runs
-                until somebody hires her — say so where the brief is typed,
-                not after it was sent. */}
-            {agent.data && isDraft(agent.data) && (
-              <p className="tm-leitfaden-warnung">
-                {t("brief.waitingForHire", { name: agent.data.display_name })}{" "}
-                <Link to={`/agents/${agent.data.id}`}>{t("team.entwurfPruefen")}</Link>
-              </p>
-            )}
-          </div>
-        )}
-        {!thread.isLoading && entries.length === 0 && !istPeople && (
-          <div className="tm-leer">
-            <p>{t("team.leerTitel", { name: agent.data?.display_name ?? "" })}</p>
-            <p className="tm-leise">{t("team.leerText")}</p>
-          </div>
-        )}
-
-        {entries.map((e, i) => {
-          /* Die Nachricht und die Aufgabe, die aus ihr wurde, gehören
-             zusammen — sonst zählt dieselbe Bitte als zwei Gruppen und der
-             Trenner fällt zwischen sie. */
-          const gruppe = (x: ChatEntry) => x.task_id ?? x.id;
-          const neuerVorgang = i === 0 || gruppe(entries[i - 1]) !== gruppe(e);
-          /* A run (#396): the same speaker again within five minutes, on
-             the same day, in plain conversation. Only its first entry carries
-             the face and the head; a question, a result or an error always
-             starts one of its own. */
-          const vorige = i > 0 ? entries[i - 1] : null;
-          const schlicht = (x: ChatEntry) => x.kind === "message" || x.kind === "answer" || x.kind === "note";
-          const folgt =
-            !!vorige &&
-            !istAuftrag(e) &&
-            !istAuftrag(vorige) &&
-            schlicht(e) &&
-            schlicht(vorige) &&
-            vorige.author === e.author &&
-            tag(vorige.at) === tag(e.at) &&
-            Date.parse(e.at) - Date.parse(vorige.at) < 5 * 60_000 &&
-            !(neuerVorgang && e.task_id && e.kind !== "message");
-          const neuerTag = i === 0 || tag(entries[i - 1].at) !== tag(e.at);
-          const datum = neuerTag ? tagName(e.at, i18n.language) : null;
-          const quelle = e.kind === "message" ? herkunft(e.author) : "";
-          const davor = protokoll.filter(
-            (d) => (i === 0 || Date.parse(d.decided_at!) > Date.parse(entries[i - 1].at)) && Date.parse(d.decided_at!) <= Date.parse(e.at),
-          );
-          return (
-            <Fragment key={`${e.task_id}-${e.kind}-${i}`}>
-              {davor.map((d) => (
-                <Entschieden key={`${d.type}:${d.id}`} entry={d} />
-              ))}
-              {datum && <div className="tm-tag">{datum === "gestern" ? t("team.gestern") : datum}</div>}
-              {/* Der Anker: die Stelle, an die ein Treffer der Suche und ein
-                  Klick in der Vorgangsleiste springen. Er ist unsichtbar, bis
-                  er getroffen wird — dann blitzt er einmal auf, damit man
-                  sieht, wo man gelandet ist, statt es zu suchen. */}
-              {neuerVorgang && (
-                <span
-                  className={`tm-anker${blitz === gruppe(e) ? " blitzt" : ""}`}
-                  data-gruppe={gruppe(e)}
-                  aria-hidden="true"
-                />
-              )}
-              {/* Der Trenner führt einen Vorgang ein, dessen Kopf man sonst
-                  nicht sähe. Eine Nachricht ist ihr eigener Kopf, ein Auftrag
-                  auch — dort wiederholte die Linie nur, was direkt darunter
-                  steht. Und eine beantwortete Nachricht hat gar keinen
-                  Vorgang; eine Linie darüber wäre die Behauptung, es sei
-                  Arbeit gewesen. */}
-              {neuerVorgang && e.task_id && e.kind !== "message" && (
-                <div className="tm-vorgang">
-                  <span className="tm-vorgang-linie" aria-hidden="true" />
-                  <Link to={`/agents/${agentId}?task=${e.task_id}`} className="tm-vorgang-titel">
-                    {e.task_title}
-                  </Link>
-                  <span className="tm-vorgang-linie" aria-hidden="true" />
-                </div>
-              )}
-
-              {istAuftrag(e) ? (
-                <details className="tm-auftrag">
-                  <summary>
-                    <span className="tm-auftrag-quelle">{quelle || t("team.auftrag")}</span>
-                    <span className="tm-auftrag-titel">{e.task_title}</span>
-                    <time dateTime={e.at}>{uhr(e.at, i18n.language)}</time>
-                  </summary>
-                  <div className="tm-auftrag-text">
-                    <Markdown text={e.text} />
-                  </div>
-                </details>
-              ) : (
-              <article
-                className={`tm-blase ${vonMir(e) ? "ich" : "er"} k-${e.kind}${e.unterwegs ? " unterwegs" : ""}${folgt ? " folgt" : ""}${nurEmoji(e.text) ? " emoji" : ""}`}
-                title={folgt ? uhr(e.at, i18n.language) : undefined}
+    <div className={`tm-mit-panel${panel ? " offen" : ""}`}>
+      <div
+        className="tm-thread"
+        style={agent.data ? ({ "--feder": federfarbe(agent.data.slug) } as CSSProperties) : undefined}
+      >
+        <Kopf
+          verlauf={verlaufRef}
+          zeichen={
+            agent.data ? (
+              <Gesicht schluessel={agent.data.slug} zustand={zustand} groesse={46} />
+            ) : null
+          }
+          titel={
+            agent.data ? (
+              /* The face and the name open the panel; the button reaches over both. */
+              <button
+                ref={wer}
+                className="tm-kopf-oeffnen"
+                aria-expanded={!!panel}
+                title={t(panel ? "team.panel.schliessen" : "team.panel.oeffnen")}
+                onClick={() => zeigePanel(panel ? null : "profil")}
               >
-                {/* Everybody speaks from the left, under their face and name —
-                    the face only at the first entry of a run. */}
-                <span className="tm-blase-wer" aria-hidden="true">
-                  {folgt ? null : vonMir(e) ? (
-                    <Avatar
-                      name={person(e.author) === me.Email ? me.DisplayName || me.Email : person(e.author)}
-                      human
-                      size={36}
-                      photo={person(e.author) === me.Email ? meinFoto : undefined}
-                    />
-                  ) : (
-                    <Gesicht schluessel={agent.data?.slug ?? "?"} groesse={36} />
-                  )}
-                </span>
-                <div className="tm-blase-inhalt">
-                {/* The head names who speaks (#396) and, only where it means
-                    something, the kind of entry. */}
-                {!folgt && (
-                  <div className="tm-blase-kopf">
-                    {vonMir(e) ? (
-                      <span className="tm-blase-name">
-                        {person(e.author) === me.Email ? me.DisplayName || me.Email : person(e.author)}
-                      </span>
-                    ) : (
-                      <>
-                        <span className="tm-blase-name">{agent.data?.display_name ?? ""}</span>
-                        {/* A told result reads as what it is, a message; the
-                            mark stays for questions and errors (#411). */}
-                        {(e.kind === "question" || (e.kind === "result" && !e.said) || e.kind === "error") && (
-                          <span className={`tm-blase-art a-${e.kind}`}>{t(`chat.kind.${e.kind}`)}</span>
+                {agent.data.display_name}
+              </button>
+            ) : (
+              "…"
+            )
+          }
+          zeile={
+            agent.data && (
+              <>
+                {/* A job title that is the department's name is said once (#640). */}
+                {(agent.data.job_title || abteilung) && (
+                  <span>{[...new Set([agent.data.job_title, abteilung].filter(Boolean))].join(", ")}</span>
+                )}
+                <Zustand
+                  zustand={agent.data.killed ? "killed" : agent.data.status === "sleeping" ? "sleeping" : "working"}
+                  text={
+                    agent.data.killed
+                      ? t("conversation.stopped")
+                      : agent.data.status === "sleeping"
+                        ? t("conversation.asleep")
+                        : aktuell
+                          ? t("conversation.workingOn", {
+                              title: aktuell.redacted ? t("agent.backlog.redactedTitle") : aktuell.title,
+                            })
+                          : t("conversation.working")
+                  }
+                />
+              </>
+            )
+          }
+          aktionen={[
+            {
+              icon: "checklist",
+              label: t("team.hintergrund"),
+              an: vorgaengeOffen,
+              zahl: vorgaenge.length,
+              onClick: () => setVorgaengeOffen((v) => !v),
+            },
+            { icon: "search", label: t("team.imVerlaufSuchen"), onClick: () => agent.data && sucheOeffnen(agent.data) },
+          ]}
+          menue={[
+            { icon: "user", label: t("conversation.profile"), to: `/agents/${agentId}` },
+            ...(thread.data?.conversation_id
+              ? [
+                  {
+                    icon: "bell",
+                    label: thread.data.muted ? t("conversation.unmute") : t("conversation.mute"),
+                    an: !!thread.data.muted,
+                    onClick: () => stumm.mutate(!thread.data?.muted),
+                  },
+                ]
+              : []),
+          ]}
+          unter={
+            vorgaengeOffen ? (
+          <section className="tm-vorgaenge-flaeche" aria-label={t("team.hintergrund")}>
+            {vorgaenge.length === 0 ? (
+              <p className="tm-leise">{t("team.hintergrundLeer")}</p>
+            ) : (
+              <ul>
+                {vorgaenge.map((v) => {
+                  const l = schrittZu.get(v.id);
+                  return (
+                    <li key={v.id}>
+                      <button
+                        className="tm-hg"
+                        onClick={() => {
+                          setVorgaengeOffen(false);
+                          hinspringen(v.id);
+                        }}
+                      >
+                        <span className={`tm-art z-${v.state}`}>{t(`status.${v.state}`, v.state)}</span>
+                        <span className="tm-hg-titel">{v.redacted ? t("agent.backlog.redactedTitle") : v.title}</span>
+                        <span className="tm-hg-unten">
+                          {l?.step && <>{t(`team.schritt.${l.step}`, l.step)} · </>}
+                          {t("team.quelle", { quelle: v.origin })}
+                        </span>
+                        {l ? (
+                          <Dauer seit={l.since} className="tm-hg-dauer" />
+                        ) : (
+                          <time className="tm-hg-dauer" dateTime={v.updated_at}>
+                            {new Date(v.updated_at).toLocaleDateString()}
+                          </time>
                         )}
-                      </>
-                    )}
-                    <time dateTime={e.at}>{uhr(e.at, i18n.language)}</time>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {/* This list is what runs here; all tasks are a tab of the panel. */}
+            {agent.data && atLeast(agent.data.access, "view") && (
+              <button
+                className="tm-hg-alle"
+                onClick={() => {
+                  setVorgaengeOffen(false);
+                  zeigePanel("aufgaben");
+                }}
+              >
+                {t("team.panel.alleAufgaben")}
+              </button>
+            )}
+          </section>
+            ) : null
+          }
+        />
+
+        <div className="tm-verlauf" ref={verlaufRef}>
+          {thread.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
+          {!thread.isLoading && leitfaden && (
+            <div className="tm-leitfaden" role="note">
+              <p className="tm-leitfaden-titel">{t("team.einstellenLeerTitel", { name: agent.data?.display_name ?? "" })}</p>
+              <p className="tm-leise">{t("team.einstellenLeerText", { name: agent.data?.display_name ?? "" })}</p>
+              {/* She may be a draft herself: then nothing she is told runs
+                  until somebody hires her — say so where the brief is typed,
+                  not after it was sent. */}
+              {agent.data && isDraft(agent.data) && (
+                <p className="tm-leitfaden-warnung">
+                  {t("brief.waitingForHire", { name: agent.data.display_name })}{" "}
+                  <Link to={`/agents/${agent.data.id}`}>{t("team.entwurfPruefen")}</Link>
+                </p>
+              )}
+            </div>
+          )}
+          {!thread.isLoading && entries.length === 0 && !istPeople && (
+            <div className="tm-leer">
+              <p>{t("team.leerTitel", { name: agent.data?.display_name ?? "" })}</p>
+              <p className="tm-leise">{t("team.leerText")}</p>
+            </div>
+          )}
+
+          {entries.map((e, i) => {
+            /* Die Nachricht und die Aufgabe, die aus ihr wurde, gehören
+               zusammen — sonst zählt dieselbe Bitte als zwei Gruppen und der
+               Trenner fällt zwischen sie. */
+            const gruppe = (x: ChatEntry) => x.task_id ?? x.id;
+            const neuerVorgang = i === 0 || gruppe(entries[i - 1]) !== gruppe(e);
+            /* A run (#396): the same speaker again within five minutes, on
+               the same day, in plain conversation. Only its first entry carries
+               the face and the head; a question, a result or an error always
+               starts one of its own. */
+            const vorige = i > 0 ? entries[i - 1] : null;
+            const schlicht = (x: ChatEntry) => x.kind === "message" || x.kind === "answer" || x.kind === "note";
+            const folgt =
+              !!vorige &&
+              !istAuftrag(e) &&
+              !istAuftrag(vorige) &&
+              schlicht(e) &&
+              schlicht(vorige) &&
+              vorige.author === e.author &&
+              tag(vorige.at) === tag(e.at) &&
+              Date.parse(e.at) - Date.parse(vorige.at) < 5 * 60_000 &&
+              !(neuerVorgang && e.task_id && e.kind !== "message");
+            const neuerTag = i === 0 || tag(entries[i - 1].at) !== tag(e.at);
+            const datum = neuerTag ? tagName(e.at, i18n.language) : null;
+            const quelle = e.kind === "message" ? herkunft(e.author) : "";
+            const davor = protokoll.filter(
+              (d) => (i === 0 || Date.parse(d.decided_at!) > Date.parse(entries[i - 1].at)) && Date.parse(d.decided_at!) <= Date.parse(e.at),
+            );
+            return (
+              <Fragment key={`${e.task_id}-${e.kind}-${i}`}>
+                {davor.map((d) => (
+                  <Entschieden key={`${d.type}:${d.id}`} entry={d} />
+                ))}
+                {datum && <div className="tm-tag">{datum === "gestern" ? t("team.gestern") : datum}</div>}
+                {/* Der Anker: die Stelle, an die ein Treffer der Suche und ein
+                    Klick in der Vorgangsleiste springen. Er ist unsichtbar, bis
+                    er getroffen wird — dann blitzt er einmal auf, damit man
+                    sieht, wo man gelandet ist, statt es zu suchen. */}
+                {neuerVorgang && (
+                  <span
+                    className={`tm-anker${blitz === gruppe(e) ? " blitzt" : ""}`}
+                    data-gruppe={gruppe(e)}
+                    aria-hidden="true"
+                  />
+                )}
+                {/* Der Trenner führt einen Vorgang ein, dessen Kopf man sonst
+                    nicht sähe. Eine Nachricht ist ihr eigener Kopf, ein Auftrag
+                    auch — dort wiederholte die Linie nur, was direkt darunter
+                    steht. Und eine beantwortete Nachricht hat gar keinen
+                    Vorgang; eine Linie darüber wäre die Behauptung, es sei
+                    Arbeit gewesen. */}
+                {neuerVorgang && e.task_id && e.kind !== "message" && (
+                  <div className="tm-vorgang">
+                    <span className="tm-vorgang-linie" aria-hidden="true" />
+                    <Link to={`/agents/${agentId}?task=${e.task_id}`} className="tm-vorgang-titel">
+                      {e.task_title}
+                    </Link>
+                    <span className="tm-vorgang-linie" aria-hidden="true" />
                   </div>
                 )}
-                {e.kind === "config_proposal" && e.proposal ? (
-                  <Vorschlag card={e.proposal} />
-                ) : e.said || e.text ? (
-                  <div className="tm-blase-text">
-                    <Markdown text={e.said || e.text} />
-                  </div>
-                ) : null}
-                <Attachments files={e.attachments} />
-                {/* What the agent said is told from the report; the report
-                    itself stays one click away, so nobody has to take the
-                    sentence on trust (#411). */}
-                {e.said && (
-                  <details className="tm-bericht">
-                    <summary>{t("chat.bericht")}</summary>
-                    <div className="tm-blase-text">
+
+                {istAuftrag(e) ? (
+                  <details className="tm-auftrag">
+                    <summary>
+                      <span className="tm-auftrag-quelle">{quelle || t("team.auftrag")}</span>
+                      <span className="tm-auftrag-titel">{e.task_title}</span>
+                      <time dateTime={e.at}>{uhr(e.at, i18n.language)}</time>
+                    </summary>
+                    <div className="tm-auftrag-text">
                       <Markdown text={e.text} />
                     </div>
                   </details>
-                )}
-
-                {/* The drafts a hiring task produced: the colleague as a card,
-                    and the way to the page where hiring is (#327). Read off
-                    the recording, not off her report. */}
-                {(e.kind === "result" || e.kind === "question") && e.drafts && e.drafts.length > 0 && (
-                  <ul className="tm-entwuerfe">
-                    {e.drafts.map((d) => (
-                      <li key={d.id} className={`tm-entwurf${d.hired_at ? " eingestellt" : ""}`}>
-                        <span className="tm-entwurf-zeichen" aria-hidden="true">
-                          <Gesicht schluessel={d.slug} zustand={d.hired_at ? "working" : "sleeping"} groesse={26} />
-                        </span>
-                        <span className="tm-entwurf-text">
-                          <span className="tm-entwurf-name">{d.display_name}</span>
-                          <span className="tm-entwurf-rolle">{d.job_title || d.slug}</span>
-                        </span>
-                        {d.hired_at ? (
-                          <Link to={`/team/${d.id}`} className="tm-entwurf-hin">
-                            {t("team.eingestellt")}
-                          </Link>
-                        ) : (
-                          <Link to={`/agents/${d.id}`} className="tm-entwurf-hin">
-                            {t("team.entwurfPruefen")}
-                          </Link>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {/* Die offene Frage trägt ihre Antwort selbst. */}
-                {e.kind === "question" && e.task_state === "blocked" && darfSchreiben && e.task_id && (
-                  <div className="tm-antwort">
-                    {antwortAuf === e.task_id ? (
-                      <>
-                        <textarea
-                          autoFocus
-                          rows={2}
-                          value={antwort}
-                          onChange={(ev) => setAntwort(ev.target.value)}
-                          onKeyDown={(ev) => {
-                            if (ev.key === "Enter" && !ev.shiftKey) {
-                              ev.preventDefault();
-                              if (antwort.trim()) beantworten.mutate({ taskId: e.task_id!, text: antwort.trim() });
-                            }
-                            if (ev.key === "Escape") setAntwortAuf(null);
-                          }}
-                          aria-label={t("chat.placeholderAnswer")}
-                          placeholder={t("chat.placeholderAnswer")}
-                        />
-                        <div className="tm-antwort-knoepfe">
-                          <button
-                            className="btn primary sm"
-                            disabled={!antwort.trim() || beantworten.isPending}
-                            onClick={() => beantworten.mutate({ taskId: e.task_id!, text: antwort.trim() })}
-                          >
-                            {t("chat.answer")}
-                          </button>
-                          <button className="btn sm" onClick={() => setAntwortAuf(null)}>
-                            {t("team.abbrechen")}
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
-                        {t("chat.answer")}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {/* Die Reaktionen hängen an der AUFGABE und stehen deshalb
-                    nur am Kopf ihrer Gruppe — an jedem Eintrag gezeigt,
-                    stünde dasselbe Zeichen drei-, viermal untereinander und
-                    sähe aus wie vier Reaktionen. */}
-                {neuerVorgang && e.task_id && marken[e.task_id] && (
-                  <Marken
-                    marken={marken[e.task_id]}
-                    darf={darfSchreiben}
-                    aufKlick={(emoji) => reagieren.mutate({ taskId: e.task_id!, emoji })}
-                  />
-                )}
-                </div>
-              </article>
-              )}
-            </Fragment>
-          );
-        })}
-        {protokoll
-          .filter((d) => entries.length === 0 || Date.parse(d.decided_at!) > Date.parse(entries[entries.length - 1].at))
-          .map((d) => (
-            <Entschieden key={`${d.type}:${d.id}`} entry={d} />
-          ))}
-        {/* What waits for this person's decision, with its buttons (#391). */}
-        {offeneEntscheidungen.length > 0 && (
-          <section className="tm-entscheiden" data-tour="entscheiden" aria-label={t("team.wartet")}>
-            <h3 className="sr-only">{t("team.wartet")}</h3>
-            <Suspense fallback={null}>
-              {offeneEntscheidungen.map((d) => (
-                <div key={`${d.type}:${d.id}`} className="tm-entscheiden-karte">
-                  <EntryCard entry={d} me={me} imGespraech />
-                </div>
-              ))}
-            </Suspense>
-          </section>
-        )}
-        {/* Der Agent arbeitet gerade an dem, was zuletzt im Verlauf steht —
-            das sagt die Aufgabe selbst, es ist keine Vermutung. Drei Punkte
-            sind dafür die Form, die jeder schon kennt. */}
-        {!tippt && angenommen && sorge && (
-          <p className="tm-status warn" role="status">
-            {t("team.kannNichtStarten", { error: sorge.error ?? "" })}
-          </p>
-        )}
-        {startet && !sorge && (
-          <p className="tm-status" role="status">
-            <span className="tm-status-punkt" aria-hidden="true" />
-            <strong>{t("team.binDran")}</strong> {phaseText}
-          </p>
-        )}
-        {tippt && (
-          <article className="tm-blase er tm-tippt">
-            <span className="tm-blase-wer" aria-hidden="true">
-              <Gesicht schluessel={agent.data?.slug ?? "?"} zustand="thinking" groesse={36} />
-            </span>
-            <div className="tm-blase-inhalt">
-              <div className="tm-tippt-blase" aria-label={t("team.arbeitetGerade")}>
-                <span /> <span /> <span />
-              </div>
-            </div>
-          </article>
-        )}
-        <div ref={ende} />
-      </div>
-
-      {/* Das Feld unten richtet sich immer an den Agenten — nie an eine
-          wartende Frage; die beantwortet man an ihr selbst. */}
-      {gestoppt && (
-        <p className="tm-gestoppt" role="note">
-          {t("team.gestopptHinweis", { name: agent.data?.display_name ?? "" })}
-        </p>
-      )}
-      <div className="tm-eingabe" data-tour="eingabe" hidden={gestoppt}>
-        {anhaenge.length > 0 && (
-          <div className="tm-anhaenge">
-            {anhaenge.map((f, i) => (
-              <span key={`${f.name}-${i}`} className="tm-anhang">
-                <NavIcon name="clip" />
-                <span className="tm-anhang-name">{f.name}</span>
-                <button
-                  onClick={() => setAnhaenge((a) => a.filter((_, j) => j !== i))}
-                  aria-label={t("team.anhangEntfernen", { name: f.name })}
-                  title={t("team.anhangEntfernen", { name: f.name })}
+                ) : (
+                <article
+                  className={`tm-blase ${vonMir(e) ? "ich" : "er"} k-${e.kind}${e.unterwegs ? " unterwegs" : ""}${folgt ? " folgt" : ""}${nurEmoji(e.text) ? " emoji" : ""}`}
+                  title={folgt ? uhr(e.at, i18n.language) : undefined}
                 >
-                  ×
-                </button>
-              </span>
+                  {/* Everybody speaks from the left, under their face and name —
+                      the face only at the first entry of a run. */}
+                  <span className="tm-blase-wer" aria-hidden="true">
+                    {folgt ? null : vonMir(e) ? (
+                      <Avatar
+                        name={person(e.author) === me.Email ? me.DisplayName || me.Email : person(e.author)}
+                        human
+                        size={36}
+                        photo={person(e.author) === me.Email ? meinFoto : undefined}
+                      />
+                    ) : (
+                      <Gesicht schluessel={agent.data?.slug ?? "?"} groesse={36} />
+                    )}
+                  </span>
+                  <div className="tm-blase-inhalt">
+                  {/* The head names who speaks (#396) and, only where it means
+                      something, the kind of entry. */}
+                  {!folgt && (
+                    <div className="tm-blase-kopf">
+                      {vonMir(e) ? (
+                        <span className="tm-blase-name">
+                          {person(e.author) === me.Email ? me.DisplayName || me.Email : person(e.author)}
+                        </span>
+                      ) : (
+                        <>
+                          <span className="tm-blase-name">{agent.data?.display_name ?? ""}</span>
+                          {/* A told result reads as what it is, a message; the
+                              mark stays for questions and errors (#411). */}
+                          {(e.kind === "question" || (e.kind === "result" && !e.said) || e.kind === "error") && (
+                            <span className={`tm-blase-art a-${e.kind}`}>{t(`chat.kind.${e.kind}`)}</span>
+                          )}
+                        </>
+                      )}
+                      <time dateTime={e.at}>{uhr(e.at, i18n.language)}</time>
+                    </div>
+                  )}
+                  {e.kind === "config_proposal" && e.proposal ? (
+                    <Vorschlag card={e.proposal} />
+                  ) : e.said || e.text ? (
+                    <div className="tm-blase-text">
+                      <Markdown text={e.said || e.text} />
+                    </div>
+                  ) : null}
+                  <Attachments files={e.attachments} />
+                  {/* What the agent said is told from the report; the report
+                      itself stays one click away, so nobody has to take the
+                      sentence on trust (#411). */}
+                  {e.said && (
+                    <details className="tm-bericht">
+                      <summary>{t("chat.bericht")}</summary>
+                      <div className="tm-blase-text">
+                        <Markdown text={e.text} />
+                      </div>
+                    </details>
+                  )}
+
+                  {/* The drafts a hiring task produced: the colleague as a card,
+                      and the way to the page where hiring is (#327). Read off
+                      the recording, not off her report. */}
+                  {(e.kind === "result" || e.kind === "question") && e.drafts && e.drafts.length > 0 && (
+                    <ul className="tm-entwuerfe">
+                      {e.drafts.map((d) => (
+                        <li key={d.id} className={`tm-entwurf${d.hired_at ? " eingestellt" : ""}`}>
+                          <span className="tm-entwurf-zeichen" aria-hidden="true">
+                            <Gesicht schluessel={d.slug} zustand={d.hired_at ? "working" : "sleeping"} groesse={26} />
+                          </span>
+                          <span className="tm-entwurf-text">
+                            <span className="tm-entwurf-name">{d.display_name}</span>
+                            <span className="tm-entwurf-rolle">{d.job_title || d.slug}</span>
+                          </span>
+                          {d.hired_at ? (
+                            <Link to={`/team/${d.id}`} className="tm-entwurf-hin">
+                              {t("team.eingestellt")}
+                            </Link>
+                          ) : (
+                            <Link to={`/agents/${d.id}`} className="tm-entwurf-hin">
+                              {t("team.entwurfPruefen")}
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* Die offene Frage trägt ihre Antwort selbst. */}
+                  {e.kind === "question" && e.task_state === "blocked" && darfSchreiben && e.task_id && (
+                    <div className="tm-antwort">
+                      {antwortAuf === e.task_id ? (
+                        <>
+                          <textarea
+                            autoFocus
+                            rows={2}
+                            value={antwort}
+                            onChange={(ev) => setAntwort(ev.target.value)}
+                            onKeyDown={(ev) => {
+                              if (ev.key === "Enter" && !ev.shiftKey) {
+                                ev.preventDefault();
+                                if (antwort.trim()) beantworten.mutate({ taskId: e.task_id!, text: antwort.trim() });
+                              }
+                              if (ev.key === "Escape") setAntwortAuf(null);
+                            }}
+                            aria-label={t("chat.placeholderAnswer")}
+                            placeholder={t("chat.placeholderAnswer")}
+                          />
+                          <div className="tm-antwort-knoepfe">
+                            <button
+                              className="btn primary sm"
+                              disabled={!antwort.trim() || beantworten.isPending}
+                              onClick={() => beantworten.mutate({ taskId: e.task_id!, text: antwort.trim() })}
+                            >
+                              {t("chat.answer")}
+                            </button>
+                            <button className="btn sm" onClick={() => setAntwortAuf(null)}>
+                              {t("team.abbrechen")}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
+                          {t("chat.answer")}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {/* Die Reaktionen hängen an der AUFGABE und stehen deshalb
+                      nur am Kopf ihrer Gruppe — an jedem Eintrag gezeigt,
+                      stünde dasselbe Zeichen drei-, viermal untereinander und
+                      sähe aus wie vier Reaktionen. */}
+                  {neuerVorgang && e.task_id && marken[e.task_id] && (
+                    <Marken
+                      marken={marken[e.task_id]}
+                      darf={darfSchreiben}
+                      aufKlick={(emoji) => reagieren.mutate({ taskId: e.task_id!, emoji })}
+                    />
+                  )}
+                  </div>
+                </article>
+                )}
+              </Fragment>
+            );
+          })}
+          {protokoll
+            .filter((d) => entries.length === 0 || Date.parse(d.decided_at!) > Date.parse(entries[entries.length - 1].at))
+            .map((d) => (
+              <Entschieden key={`${d.type}:${d.id}`} entry={d} />
             ))}
-          </div>
-        )}
-        <div className="tm-eingabe-reihe">
-          <input
-            ref={dateiwahl}
-            type="file"
-            multiple
-            hidden
-            onChange={(ev) => {
-              // Taken off the input before it is cleared (#652): the updater
-              // may run after that, and would add an empty list.
-              const gewaehlt = Array.from(ev.target.files ?? []);
-              setAnhaenge((a) => [...a, ...gewaehlt]);
-              ev.target.value = "";
-            }}
-          />
-          <button
-            className="tm-eingabe-knopf"
-            onClick={() => dateiwahl.current?.click()}
-            disabled={!darfSchreiben}
-            title={t("team.anhaengen")}
-            aria-label={t("team.anhaengen")}
-          >
-            <NavIcon name="clip" />
-          </button>
-          <textarea
-            rows={1}
-            value={text}
-            onChange={(ev) => setText(ev.target.value)}
-            onKeyDown={(ev) => {
-              if (ev.key === "Enter" && !ev.shiftKey) {
-                ev.preventDefault();
-                abschicken();
-              }
-            }}
-            disabled={!darfSchreiben}
-            placeholder={!darfSchreiben ? t("chat.readOnly") : istPeople ? t("brief.placeholder") : t("chat.placeholder")}
-            aria-label={t("chat.placeholder")}
-          />
-          <button
-            className="tm-eingabe-senden"
-            onClick={abschicken}
-            disabled={!darfSchreiben || (!text.trim() && anhaenge.length === 0) || !!grenze || neu.isPending}
-            title={t("chat.send")}
-            aria-label={t("chat.send")}
-          >
-            <NavIcon name="arrowUp" />
-          </button>
+          {/* What waits for this person's decision, with its buttons (#391). */}
+          {offeneEntscheidungen.length > 0 && (
+            <section className="tm-entscheiden" data-tour="entscheiden" aria-label={t("team.wartet")}>
+              <h3 className="sr-only">{t("team.wartet")}</h3>
+              <Suspense fallback={null}>
+                {offeneEntscheidungen.map((d) => (
+                  <div key={`${d.type}:${d.id}`} className="tm-entscheiden-karte">
+                    <EntryCard entry={d} me={me} imGespraech />
+                  </div>
+                ))}
+              </Suspense>
+            </section>
+          )}
+          {/* Der Agent arbeitet gerade an dem, was zuletzt im Verlauf steht —
+              das sagt die Aufgabe selbst, es ist keine Vermutung. Drei Punkte
+              sind dafür die Form, die jeder schon kennt. */}
+          {!tippt && angenommen && sorge && (
+            <p className="tm-status warn" role="status">
+              {t("team.kannNichtStarten", { error: sorge.error ?? "" })}
+            </p>
+          )}
+          {startet && !sorge && (
+            <p className="tm-status" role="status">
+              <span className="tm-status-punkt" aria-hidden="true" />
+              <strong>{t("team.binDran")}</strong> {phaseText}
+            </p>
+          )}
+          {tippt && (
+            <article className="tm-blase er tm-tippt">
+              <span className="tm-blase-wer" aria-hidden="true">
+                <Gesicht schluessel={agent.data?.slug ?? "?"} zustand="thinking" groesse={36} />
+              </span>
+              <div className="tm-blase-inhalt">
+                <div className="tm-tippt-blase" aria-label={t("team.arbeitetGerade")}>
+                  <span /> <span /> <span />
+                </div>
+              </div>
+            </article>
+          )}
+          <div ref={ende} />
         </div>
+
+        {/* Das Feld unten richtet sich immer an den Agenten — nie an eine
+            wartende Frage; die beantwortet man an ihr selbst. */}
+        {gestoppt && (
+          <p className="tm-gestoppt" role="note">
+            {t("team.gestopptHinweis", { name: agent.data?.display_name ?? "" })}
+          </p>
+        )}
+        <div className="tm-eingabe" data-tour="eingabe" hidden={gestoppt}>
+          {anhaenge.length > 0 && (
+            <div className="tm-anhaenge">
+              {anhaenge.map((f, i) => (
+                <span key={`${f.name}-${i}`} className="tm-anhang">
+                  <NavIcon name="clip" />
+                  <span className="tm-anhang-name">{f.name}</span>
+                  <button
+                    onClick={() => setAnhaenge((a) => a.filter((_, j) => j !== i))}
+                    aria-label={t("team.anhangEntfernen", { name: f.name })}
+                    title={t("team.anhangEntfernen", { name: f.name })}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="tm-eingabe-reihe">
+            <input
+              ref={dateiwahl}
+              type="file"
+              multiple
+              hidden
+              onChange={(ev) => {
+                // Taken off the input before it is cleared (#652): the updater
+                // may run after that, and would add an empty list.
+                const gewaehlt = Array.from(ev.target.files ?? []);
+                setAnhaenge((a) => [...a, ...gewaehlt]);
+                ev.target.value = "";
+              }}
+            />
+            <button
+              className="tm-eingabe-knopf"
+              onClick={() => dateiwahl.current?.click()}
+              disabled={!darfSchreiben}
+              title={t("team.anhaengen")}
+              aria-label={t("team.anhaengen")}
+            >
+              <NavIcon name="clip" />
+            </button>
+            <textarea
+              rows={1}
+              value={text}
+              onChange={(ev) => setText(ev.target.value)}
+              onKeyDown={(ev) => {
+                if (ev.key === "Enter" && !ev.shiftKey) {
+                  ev.preventDefault();
+                  abschicken();
+                }
+              }}
+              disabled={!darfSchreiben}
+              placeholder={!darfSchreiben ? t("chat.readOnly") : istPeople ? t("brief.placeholder") : t("chat.placeholder")}
+              aria-label={t("chat.placeholder")}
+            />
+            <button
+              className="tm-eingabe-senden"
+              onClick={abschicken}
+              disabled={!darfSchreiben || (!text.trim() && anhaenge.length === 0) || !!grenze || neu.isPending}
+              title={t("chat.send")}
+              aria-label={t("chat.send")}
+            >
+              <NavIcon name="arrowUp" />
+            </button>
+          </div>
+        </div>
+        {grenze && <p className="tm-fehler">{grenze}</p>}
+        {(neu.isError || beantworten.isError) && (
+          <p className="tm-fehler">{String(neu.error ?? beantworten.error)}</p>
+        )}
       </div>
-      {grenze && <p className="tm-fehler">{grenze}</p>}
-      {(neu.isError || beantworten.isError) && (
-        <p className="tm-fehler">{String(neu.error ?? beantworten.error)}</p>
+      {panel && agent.data && (
+        <Suspense fallback={null}>
+          <AgentPanel key={agentId} agent={agent.data} me={me} panel={panel} zustand={zustand} onClose={schliessePanel} />
+        </Suspense>
       )}
     </div>
   );

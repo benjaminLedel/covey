@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Bureau",
     "ansichtListe": "Liste",
     "ruht": "Au repos",
-    "gestoppt": "Arrêtés"
+    "gestoppt": "Arrêtés",
+    "panel": {
+      "oeffnen": "Ouvrir le profil et le travail",
+      "schliessen": "Fermer le panneau latéral",
+      "zurueck": "Retour à la conversation",
+      "titel": "Tout sur {{name}}",
+      "breite": "Largeur du panneau latéral",
+      "ganzeSeite": "Ouvrir la page complète",
+      "aufgaben": "Tâches",
+      "aktivitaet": "Activité",
+      "alleAufgaben": "Toutes les tâches"
+    }
   },
   "mobile": {
     "verbindenTitel": "Où est votre covey ?",

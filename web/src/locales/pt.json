@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Escritório",
     "ansichtListe": "Lista",
     "ruht": "Em repouso",
-    "gestoppt": "Parados"
+    "gestoppt": "Parados",
+    "panel": {
+      "oeffnen": "Abrir perfil e trabalho",
+      "schliessen": "Fechar o painel lateral",
+      "zurueck": "Voltar à conversa",
+      "titel": "Tudo sobre {{name}}",
+      "breite": "Largura do painel lateral",
+      "ganzeSeite": "Abrir a página completa",
+      "aufgaben": "Tarefas",
+      "aktivitaet": "Atividade",
+      "alleAufgaben": "Todas as tarefas"
+    }
   },
   "mobile": {
     "verbindenTitel": "Onde está o seu covey?",

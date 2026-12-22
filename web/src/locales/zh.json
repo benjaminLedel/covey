@@ -3055,7 +3055,18 @@
     "ansichtBuero": "办公室",
     "ansichtListe": "列表",
     "ruht": "休息中",
-    "gestoppt": "已停止"
+    "gestoppt": "已停止",
+    "panel": {
+      "oeffnen": "打开资料和工作",
+      "schliessen": "关闭侧边栏",
+      "zurueck": "返回对话",
+      "titel": "{{name}} 的全部信息",
+      "breite": "侧边栏宽度",
+      "ganzeSeite": "打开完整页面",
+      "aufgaben": "任务",
+      "aktivitaet": "活动",
+      "alleAufgaben": "全部任务"
+    }
   },
   "mobile": {
     "verbindenTitel": "你的 covey 在哪里？",

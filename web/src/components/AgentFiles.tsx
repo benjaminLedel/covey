@@ -395,7 +395,7 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
           </p>
         )}
         {listing.data && listing.data.entries.length > 0 && (
-          <table className="tbl">
+          <table className="tbl files-tbl">
             <thead>
               <tr>
                 <th style={{ width: 28 }}>

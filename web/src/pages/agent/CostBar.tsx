@@ -41,7 +41,7 @@ export function CostBar({
   const ein = totalInput(c);
   const cached = c.cache_read_tokens + c.cache_creation_tokens;
   return (
-    <div className="card flex flex-wrap gap-x-8 gap-y-3 text-sm">
+    <div className="card cost-bar flex flex-wrap gap-x-8 gap-y-3 text-sm">
       <div>
         <div className="muted text-xs">{t("agent.cost.total")}</div>
         <div className="font-medium" title={`${c.total_usd} $`}>

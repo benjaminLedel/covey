@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Büro",
     "ansichtListe": "Liste",
     "ruht": "In Ruhe",
-    "gestoppt": "Gestoppt"
+    "gestoppt": "Gestoppt",
+    "panel": {
+      "oeffnen": "Profil und Arbeit öffnen",
+      "schliessen": "Seitenleiste schließen",
+      "zurueck": "Zurück zum Gespräch",
+      "titel": "Alles zu {{name}}",
+      "breite": "Breite der Seitenleiste",
+      "ganzeSeite": "Ganze Seite öffnen",
+      "aufgaben": "Aufgaben",
+      "aktivitaet": "Aktivität",
+      "alleAufgaben": "Alle Aufgaben"
+    }
   },
   "mobile": {
     "verbindenTitel": "Wo ist Ihr covey?",

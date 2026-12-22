@@ -3055,7 +3055,18 @@
     "ansichtBuero": "オフィス",
     "ansichtListe": "一覧",
     "ruht": "休憩中",
-    "gestoppt": "停止済み"
+    "gestoppt": "停止済み",
+    "panel": {
+      "oeffnen": "プロフィールと仕事を開く",
+      "schliessen": "サイドパネルを閉じる",
+      "zurueck": "会話に戻る",
+      "titel": "{{name}} のすべて",
+      "breite": "サイドパネルの幅",
+      "ganzeSeite": "ページ全体を開く",
+      "aufgaben": "タスク",
+      "aktivitaet": "アクティビティ",
+      "alleAufgaben": "すべてのタスク"
+    }
   },
   "mobile": {
     "verbindenTitel": "あなたの covey はどこですか？",

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, type AgentReview, type WorkRecord as Record } from "../../api";
 import { fmtUSD } from "../../format";
 import { Markdown } from "../../components/Markdown";
+import { AgentHref } from "./links";
 
 /* The work record (spec/21).
 
@@ -215,6 +216,7 @@ function FrictionList({ label, rows }: { label: string; rows: { key: string; cou
    consequence: its prompt carries only the active config version, its memory
    is scoped to itself, and there is no action that reads reviews. */
 function Reviews({ agentId }: { agentId: string }) {
+  const href = useContext(AgentHref);
   const { t, i18n } = useTranslation();
   const [alle, setAlle] = useState(false);
   const q = useQuery({
@@ -243,7 +245,7 @@ function Reviews({ agentId }: { agentId: string }) {
               })}
             </span>
             {rev.task_id && (
-              <Link className="muted text-xs ml-auto" to={`/agents/${agentId}?tab=recording`}>
+              <Link className="muted text-xs ml-auto" to={href("?tab=recording")}>
                 {t("agent.record.fromTask")}
               </Link>
             )}

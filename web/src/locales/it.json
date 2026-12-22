@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Ufficio",
     "ansichtListe": "Elenco",
     "ruht": "A riposo",
-    "gestoppt": "Fermati"
+    "gestoppt": "Fermati",
+    "panel": {
+      "oeffnen": "Apri profilo e lavoro",
+      "schliessen": "Chiudi il pannello laterale",
+      "zurueck": "Torna alla conversazione",
+      "titel": "Tutto su {{name}}",
+      "breite": "Larghezza del pannello laterale",
+      "ganzeSeite": "Apri la pagina completa",
+      "aufgaben": "Attività",
+      "aktivitaet": "Cronologia",
+      "alleAufgaben": "Tutte le attività"
+    }
   },
   "mobile": {
     "verbindenTitel": "Dov'è il suo covey?",

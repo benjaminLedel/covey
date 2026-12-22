@@ -254,6 +254,7 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
   arrowDown: (
     <>
       <path d="M12 5v13" />
