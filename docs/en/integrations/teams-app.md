@@ -1,7 +1,7 @@
 ---
 slug: teams-app
 title: Microsoft Teams (organisation bot)
-description: One Teams bot for your whole organisation, set up in covey's interface — every agent with access can be written to and post in channels, and can work with the writer's own Teams access. No Azure registration per agent, no server configuration.
+description: "One Teams bot for the whole organisation, set up in covey's interface: agents can be written to and post in channels, with no Azure registration per agent."
 ---
 
 A runbook for the connector `teamsapp`. It is the second way into Teams beside

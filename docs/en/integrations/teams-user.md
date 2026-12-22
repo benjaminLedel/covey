@@ -1,7 +1,7 @@
 ---
 slug: teams-user
 title: Microsoft Teams as a person
-description: A person lets an agent work in their own Teams through delegated access — it reads their chats and channels and writes in their name, marked as sent by the agent. Proof of concept.
+description: "An agent works in a person's own Teams through delegated access: it reads their chats and channels and writes in their name, marked as sent by the agent."
 ---
 
 A runbook for the connector `teamsuser`. With the [organisation bot](teams-app.md),
