@@ -26,6 +26,9 @@ export type Aktion = {
   /** A small number on the button (tasks in the background). */
   zahl?: number;
   danger?: boolean;
+  /** Only where the window has room beside the conversation: a narrow head
+   *  keeps its few buttons. */
+  nurBreit?: boolean;
 };
 
 export default function Kopf({
@@ -150,7 +153,7 @@ function Knopf({ a }: { a: Aktion }) {
   }
   return (
     <button
-      className={`tm-knopf${a.an ? " an" : ""}`}
+      className={`tm-knopf${a.an ? " an" : ""}${a.nurBreit ? " nur-breit" : ""}`}
       onClick={a.onClick}
       aria-label={a.label}
       aria-pressed={a.an === undefined ? undefined : a.an}

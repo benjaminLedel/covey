@@ -5031,6 +5031,7 @@ button.tm-vorgang-titel { border: 0; background: none; padding: 0; font: inherit
 
 @media (max-width: 900px) {
   .tm-panel-weit { display: none !important; }
+  .tm-kopf-aktionen .nur-breit { display: none; }
   .tm-panel { background: var(--surface-2); }
   .tm-schritte { padding-left: 0; }
 }

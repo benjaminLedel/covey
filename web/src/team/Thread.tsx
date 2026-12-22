@@ -490,6 +490,8 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               icon: "panel",
               label: t(panel ? "team.panel.schliessen" : "team.panel.zeigen"),
               an: !!panel,
+              /* On a narrow window the face and the name open the panel. */
+              nurBreit: true,
               onClick: () => (panel ? schliessePanel() : zeigePanel("profil")),
             },
           ]}
