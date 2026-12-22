@@ -4854,3 +4854,5 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 @media (max-width: 900px) { .tm-sidebar.nur-breit { display: none; } }
 /* On a narrow window the team page's line stands under its title words. */
 @media (max-width: 760px) { .tm-stand { order: 3; flex: 1 0 100%; margin: 0; font-size: 13px; } }
+.np-more .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tm-panel-person { margin-bottom: 16px; }

@@ -437,12 +437,12 @@ export function NotePage({
         <div className="np-adds">
           {!icon && exists && (
             <button type="button" onClick={() => setPicker("icon")}>
-              ☺ {t("mobile.iconHinzu")}
+              {t("mobile.iconHinzu")}
             </button>
           )}
           {!cover && exists && (
             <button type="button" onClick={() => setPicker("cover")}>
-              ▭ {t("mobile.coverHinzu")}
+              {t("mobile.coverHinzu")}
             </button>
           )}
           <span className="flex-1" />
@@ -452,7 +452,7 @@ export function NotePage({
           {exists && (
             <span className="np-more-wrap">
               <button type="button" className="np-more" onClick={() => setMore((m) => !m)} aria-label={t("mobile.notizMenue")}>
-                ⋯
+                <NavIcon name="dots" />
               </button>
               {more && (
                 <div className="nb-menu np-menu" onMouseLeave={() => setMore(false)}>
