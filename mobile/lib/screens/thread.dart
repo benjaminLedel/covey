@@ -437,7 +437,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
                           context.t(switch (widget.faceState) {
                             FaceState.killed => 'status.killed',
                             FaceState.sleeping => 'status.sleeping',
-                            FaceState.working => 'status.working',
+                            // Asking or thinking, it is at work: the bird shows which.
+                            FaceState.working || FaceState.waiting || FaceState.thinking => 'status.working',
                           }),
                           style: context.type.labelSmall,
                         ),
@@ -481,7 +482,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                 child: Row(
                                   children: [
                                     if (thinkerSlug.isNotEmpty) ...[
-                                      Face(slug: thinkerSlug, size: 22),
+                                      Face(slug: thinkerSlug, state: FaceState.thinking, size: 22),
                                       const SizedBox(width: 8),
                                     ],
                                     Text(
