@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setLevel } from "../level";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import Thread from "./Thread";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
@@ -94,5 +95,71 @@ describe("Thread", () => {
       fireEvent.change(eingabe);
     });
     expect(await screen.findByText("export.csv")).toBeInTheDocument();
+  });
+
+  /* The steps of a piece of work, by the reader's level (#864). */
+  describe("Schritte je Ansicht", () => {
+    const ev = (id: number, payload: unknown) => ({ id, agent_id: AGENT, task_id: "t1", kind: "runtime", payload, created_at: "2026-09-26T09:59:00Z" });
+    const routes = () => ({
+      [`/api/v1/agents/${AGENT}/thread`]: {
+        entries: [
+          { kind: "message", id: "m1", task_id: "t1", task_title: "Export prüfen", task_state: "done", author: "chat:test@covey.local", text: "Bitte den Export prüfen.", at: "2026-09-26T09:58:00Z" },
+          { kind: "result", id: "t1", task_id: "t1", task_title: "Export prüfen", task_state: "done", author: "agent", text: "Der Export stimmt.", at: "2026-09-26T10:00:00Z" },
+        ],
+        pending: false,
+        tasks: [],
+        marks: {},
+      },
+      [`/api/v1/agents/${AGENT}/recording`]: [
+        ev(1, { type: "assistant", message: { content: [{ type: "tool_use", id: "a", name: "Bash", input: { command: "pytest tests/test_export.py" } }] } }),
+        ev(2, { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "a", content: "6 passed" }] } }),
+        ev(3, { type: "assistant", message: { content: [{ type: "tool_use", id: "b", name: "Read", input: { file_path: "export/csv.py" } }] } }),
+        ev(4, { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "b", content: "…" }] } }),
+      ],
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping" },
+    });
+
+    it("zeigt auf Einfach keine Schritte und fragt die Aufzeichnung nicht ab", async () => {
+      setLevel("simple");
+      mockFetch(routes());
+      renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+      expect(await screen.findByText("Der Export stimmt.")).toBeInTheDocument();
+      expect(screen.queryByText(/Schritte/)).not.toBeInTheDocument();
+      expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/recording"))).toBe(false);
+    });
+
+    it("zeigt auf Standard eine Zeile mit der Zahl, die sich aufklappt", async () => {
+      mockFetch(routes());
+      renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+      const zeile = await screen.findByRole("button", { name: "2 Schritte" });
+      expect(zeile).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByText("Bash")).not.toBeInTheDocument();
+      fireEvent.click(zeile);
+      expect(screen.getByText("Bash")).toBeInTheDocument();
+      expect(screen.getByText("Read")).toBeInTheDocument();
+      /* The command belongs to the technical level. */
+      expect(screen.queryByText("pytest tests/test_export.py")).not.toBeInTheDocument();
+    });
+
+    it("zeigt auf Technisch jeden Schritt mit seinem Befehl", async () => {
+      setLevel("tech");
+      mockFetch(routes());
+      renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+      expect(await screen.findByText("pytest tests/test_export.py")).toBeInTheDocument();
+      expect(screen.getByText("export/csv.py")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "2 Schritte" })).toHaveAttribute("aria-expanded", "true");
+    });
+  });
+
+  it("bietet über dem Eingabefeld Vorschläge an, die das Feld füllen und nichts senden (#864)", async () => {
+    mockFetch({
+      [`/api/v1/agents/${AGENT}/thread`]: { entries: [], pending: false, tasks: [], marks: {} },
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping" },
+    });
+    const { container } = renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+    fireEvent.click(await screen.findByText("Vorschläge"));
+    fireEvent.click(screen.getByRole("button", { name: "Wie ist der Stand?" }));
+    expect((container.querySelector(".tm-eingabe textarea") as HTMLTextAreaElement).value).toBe("Wie ist der Stand?");
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 });

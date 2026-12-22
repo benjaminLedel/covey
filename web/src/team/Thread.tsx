@@ -1,10 +1,9 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, photoUrl, post, setConversationMuted, type Agent, type ChatEntry, type ChatMark, type Department, type InboxEntry, type Laufend, type OrgChart, type Principal, type Verlauf } from "../api";
+import { Link, useSearchParams } from "react-router";
+import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, photoUrl, post, setConversationMuted, type Agent, type ChatEntry, type ChatMark, type Department, type InboxEntry, type OrgChart, type Principal, type Verlauf } from "../api";
 import { Markdown } from "../components/Markdown";
-import Dauer from "../components/Dauer";
 import { useSucheOeffnen } from "../components/Suche";
 import { atLeast, canManage } from "../pages/agent/roles";
 import Gesicht, { federfarbe } from "../components/Gesicht";
@@ -12,6 +11,8 @@ import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
 import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
+import Schritte, { useSchritte } from "./Schritte";
+import { atLevel, useLevel } from "../level";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
 import Attachments, { attachmentLimit } from "./Attachments";
 
@@ -24,7 +25,12 @@ const EntryCard = lazy(() => import("../pages/Inbox").then((m) => ({ default: m.
  * What stands in it is what the two said, and what a task opened here
  * reported back — its result, its error, its question. The rest of the
  * agent's backlog is not mirrored in; what is still running stands beside
- * the conversation, behind the tasks button of the head.
+ * the conversation, in the tasks tab of the panel, where the tasks button of
+ * the head leads (#864).
+ *
+ * How much of the work shows is the reader's level: no steps on the simple
+ * one, a line that unfolds on the standard one, every step with its command
+ * on the technical one.
  *
  * One decision carries it from the first draft: **the answer stands at the
  * question, not at the input.** Every open question carries its own field,
@@ -63,6 +69,22 @@ const herkunft = (author: string) => (author.startsWith("chat:") ? "" : author.s
 const uhr = (iso: string, lang: string) =>
   new Date(iso).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 const tag = (iso: string) => new Date(iso).toDateString();
+
+/* The panel beside the conversation is open on a wide window unless the
+   person closed it; the choice is the browser's, like the panel's width. */
+const PANEL_OFFEN = "covey.panel.open";
+const WEIT = "(min-width: 1200px)";
+function useWeit() {
+  const [weit, setWeit] = useState(() => !!window.matchMedia?.(WEIT).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(WEIT);
+    if (!mq) return;
+    const hoeren = () => setWeit(mq.matches);
+    mq.addEventListener("change", hoeren);
+    return () => mq.removeEventListener("change", hoeren);
+  }, []);
+  return weit;
+}
 const tagName = (iso: string, lang: string) => {
   const d = new Date(iso);
   const heute = new Date();
@@ -79,12 +101,12 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const [text, setText] = useState("");
   const [antwortAuf, setAntwortAuf] = useState<string | null>(null);
   const [antwort, setAntwort] = useState("");
-  const [vorgaengeOffen, setVorgaengeOffen] = useState(false);
+  const level = useLevel();
   const sucheOeffnen = useSucheOeffnen();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [anhaenge, setAnhaenge] = useState<File[]>([]);
   const dateiwahl = useRef<HTMLInputElement>(null);
+  const feld = useRef<HTMLTextAreaElement>(null);
   const ende = useRef<HTMLDivElement>(null);
   const verlaufRef = useRef<HTMLDivElement>(null);
 
@@ -165,17 +187,33 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const alle = thread.data?.entries ?? [];
   const entries = alle;
   const marken = thread.data?.marks ?? {};
+
+  /* The panel with everything about the agent; its tab stands in the address.
+     On a wide window it is open without one, until the person closes it. */
+  const weit = useWeit();
+  const [gemerkt, setGemerkt] = useState(() => localStorage.getItem(PANEL_OFFEN) !== "0");
+  const panel: PanelKey | null = panelFrom(params.get("panel")) ?? (weit && gemerkt ? "profil" : null);
+  const wer = useRef<HTMLButtonElement>(null);
+  const zeigePanel = (ziel: PanelKey | null, sub?: string) => {
+    if (weit) {
+      localStorage.setItem(PANEL_OFFEN, ziel ? "1" : "0");
+      setGemerkt(!!ziel);
+    }
+    setParams((prev) => {
+      const n = mitPanel(prev, ziel);
+      if (ziel && sub) n.set("sub", sub);
+      return n;
+    });
+  };
+  /* Where the agent runs, said in the head on the technical level. */
+  const ort = useQuery({
+    queryKey: ["placement", agentId],
+    queryFn: () => api<{ runner_name?: string; live: boolean }>(`/agents/${agentId}/placement`),
+    enabled: level === "tech" && !!agent.data && atLeast(agent.data.access, "view"),
+    retry: false,
+  });
   const vorgaenge = thread.data?.tasks ?? [];
   const aktuell = vorgaenge.find((v) => v.state === "in_progress");
-  /* Der Schritt kommt aus derselben Abfrage, die der Grundriss macht — die
-     Schale hält sie ohnehin warm. Ihn ein zweites Mal vom Server zu holen
-     hieße, ihn ein zweites Mal zu bezahlen. */
-  const laufendeVorgaenge = useQuery({
-    queryKey: ["org-running"],
-    queryFn: () => api<Laufend[] | null>("/org/running"),
-    refetchInterval: 10_000,
-  });
-  const schrittZu = new Map((laufendeVorgaenge.data ?? []).map((l) => [l.task_id, l]));
   /* A stopped agent takes no messages (#414): nothing it is told would run,
      and the server refuses it too. The composer gives way to a sentence. */
   const gestoppt = !!agent.data?.killed;
@@ -203,6 +241,18 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
      „tippen" — nur ist er es jetzt zusätzlich und nicht mehr ersatzweise. */
   const laeuft = alle.length > 0 && alle[alle.length - 1].task_state === "in_progress";
   const tippt = thread.data?.pending || laeuft;
+  /* The steps of the work, by the reader's level (#864): none on the simple
+     one. The first entry the agent wrote about a task carries them. */
+  const mitSchritten = atLevel(level, "standard");
+  const { schritte, gesperrt } = useSchritte(agentId, mitSchritten, laeuft);
+  const ersteAntwort = new Set<number>();
+  const mitAntwort = new Set<string>();
+  alle.forEach((e, i) => {
+    if (!e.task_id || e.kind === "message" || mitAntwort.has(e.task_id)) return;
+    mitAntwort.add(e.task_id);
+    ersteAntwort.add(i);
+  });
+  const laufendeAufgabe = laeuft ? alle[alle.length - 1].task_id : undefined;
   /* Between "sent" and "working" lies the start: a cold one takes a minute,
      the first on a host fetches an image and takes longer. Silence there
      reads as "nothing happened". So the thread says "on it" as soon as the
@@ -303,13 +353,15 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
      gehört.
    
      Was nicht im Fenster liegt, gibt es hier nicht: Die Suche reicht über
-     zweihundert Vorgänge, der Verlauf zeigt zwanzig. Dann führt der Sprung in
-     die Verwaltung, wo auch der älteste Vorgang noch steht — eine Sackgasse
-     wäre die einzige Antwort, die nicht in Frage kommt. */
+     zweihundert Vorgänge, der Verlauf zeigt zwanzig. Dann führt der Sprung zu
+     allen Aufgaben in der Seitenleiste, wo auch der älteste Vorgang noch
+     steht — eine Sackgasse wäre die einzige Antwort, die nicht in Frage
+     kommt. */
+  const stelle = (gruppe: string) => document.querySelector(`[data-gruppe="${CSS.escape(gruppe)}"]`);
   const hinspringen = (gruppe: string) => {
-    const el = document.querySelector(`[data-gruppe="${CSS.escape(gruppe)}"]`);
+    const el = stelle(gruppe);
     if (!el) {
-      navigate(`/agents/${agentId}?task=${gruppe}`);
+      zeigePanel("aufgaben", "alle");
       return;
     }
     springt.current = true;
@@ -357,10 +409,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
         ? "sleeping"
         : "working";
 
-  /* The panel with everything about the agent; its tab stands in the address. */
-  const panel = panelFrom(params.get("panel"));
-  const wer = useRef<HTMLButtonElement>(null);
-  const zeigePanel = (ziel: PanelKey | null) => setParams((prev) => mitPanel(prev, ziel));
   const schliessePanel = () => {
     zeigePanel(null);
     /* The conversation is hidden under the panel on a narrow window until the
@@ -418,21 +466,35 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                           : t("conversation.working")
                   }
                 />
+                {level === "tech" && ort.data?.runner_name && (
+                  <span>{t("conversation.runsOn", { where: ort.data.runner_name })}</span>
+                )}
               </>
             )
           }
           aktionen={[
-            {
-              icon: "checklist",
-              label: t("team.hintergrund"),
-              an: vorgaengeOffen,
-              zahl: vorgaenge.length,
-              onClick: () => setVorgaengeOffen((v) => !v),
-            },
+            /* The tasks are a tab of the panel, not a list above the messages. */
+            ...(agent.data && atLeast(agent.data.access, "view")
+              ? [
+                  {
+                    icon: "checklist",
+                    label: t("team.panel.aufgaben"),
+                    an: panel === "aufgaben",
+                    zahl: vorgaenge.length,
+                    onClick: () => zeigePanel(panel === "aufgaben" ? null : "aufgaben"),
+                  },
+                ]
+              : []),
             { icon: "search", label: t("team.imVerlaufSuchen"), onClick: () => agent.data && sucheOeffnen(agent.data) },
+            {
+              icon: "panel",
+              label: t(panel ? "team.panel.schliessen" : "team.panel.zeigen"),
+              an: !!panel,
+              onClick: () => (panel ? schliessePanel() : zeigePanel("profil")),
+            },
           ]}
           menue={[
-            { icon: "user", label: t("conversation.profile"), to: `/agents/${agentId}` },
+            { icon: "user", label: t("conversation.profile"), onClick: () => zeigePanel("profil") },
             ...(thread.data?.conversation_id
               ? [
                   {
@@ -444,58 +506,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                 ]
               : []),
           ]}
-          unter={
-            vorgaengeOffen ? (
-          <section className="tm-vorgaenge-flaeche" aria-label={t("team.hintergrund")}>
-            {vorgaenge.length === 0 ? (
-              <p className="tm-leise">{t("team.hintergrundLeer")}</p>
-            ) : (
-              <ul>
-                {vorgaenge.map((v) => {
-                  const l = schrittZu.get(v.id);
-                  return (
-                    <li key={v.id}>
-                      <button
-                        className="tm-hg"
-                        onClick={() => {
-                          setVorgaengeOffen(false);
-                          hinspringen(v.id);
-                        }}
-                      >
-                        <span className={`tm-art z-${v.state}`}>{t(`status.${v.state}`, v.state)}</span>
-                        <span className="tm-hg-titel">{v.redacted ? t("agent.backlog.redactedTitle") : v.title}</span>
-                        <span className="tm-hg-unten">
-                          {l?.step && <>{t(`team.schritt.${l.step}`, l.step)} · </>}
-                          {t("team.quelle", { quelle: v.origin })}
-                        </span>
-                        {l ? (
-                          <Dauer seit={l.since} className="tm-hg-dauer" />
-                        ) : (
-                          <time className="tm-hg-dauer" dateTime={v.updated_at}>
-                            {new Date(v.updated_at).toLocaleDateString()}
-                          </time>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {/* This list is what runs here; all tasks are a tab of the panel. */}
-            {agent.data && atLeast(agent.data.access, "view") && (
-              <button
-                className="tm-hg-alle"
-                onClick={() => {
-                  setVorgaengeOffen(false);
-                  zeigePanel("aufgaben");
-                }}
-              >
-                {t("team.panel.alleAufgaben")}
-              </button>
-            )}
-          </section>
-            ) : null
-          }
         />
 
         <div className="tm-verlauf" ref={verlaufRef}>
@@ -576,17 +586,30 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                 {neuerVorgang && e.task_id && e.kind !== "message" && (
                   <div className="tm-vorgang">
                     <span className="tm-vorgang-linie" aria-hidden="true" />
-                    <Link to={`/agents/${agentId}?task=${e.task_id}`} className="tm-vorgang-titel">
+                    <button className="tm-vorgang-titel" onClick={() => zeigePanel("aufgaben")}>
                       {e.task_title}
-                    </Link>
+                    </button>
                     <span className="tm-vorgang-linie" aria-hidden="true" />
                   </div>
                 )}
 
+                {mitSchritten && !gesperrt && ersteAntwort.has(i) && (
+                  <Schritte
+                    agentId={agentId}
+                    taskId={e.task_id!}
+                    bekannt={schritte(e.task_id!)}
+                    laeuft={e.task_state === "in_progress"}
+                  />
+                )}
                 {istAuftrag(e) ? (
                   <details className="tm-auftrag">
                     <summary>
-                      <span className="tm-auftrag-quelle">{quelle || t("team.auftrag")}</span>
+                      {/* Where the work came from is a technical label: the
+                          plain word on the simple level, the source on the
+                          standard one, the whole origin on the technical. */}
+                      <span className={`tm-auftrag-quelle${level === "tech" ? " mono" : ""}`}>
+                        {level === "simple" ? t("team.auftrag") : level === "tech" ? e.author : quelle || t("team.auftrag")}
+                      </span>
                       <span className="tm-auftrag-titel">{e.task_title}</span>
                       <time dateTime={e.at}>{uhr(e.at, i18n.language)}</time>
                     </summary>
@@ -667,7 +690,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                           </span>
                           <span className="tm-entwurf-text">
                             <span className="tm-entwurf-name">{d.display_name}</span>
-                            <span className="tm-entwurf-rolle">{d.job_title || d.slug}</span>
+                            <span className="tm-entwurf-rolle">{d.job_title || (level === "simple" ? "" : d.slug)}</span>
                           </span>
                           {d.hired_at ? (
                             <Link to={`/team/${d.id}`} className="tm-entwurf-hin">
@@ -780,7 +803,12 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               <div className="tm-blase-inhalt">
                 <div className="tm-tippt-blase" aria-label={t("team.arbeitetGerade")}>
                   <span /> <span /> <span />
+                  {/* Without the steps, the word says that work is going on. */}
+                  {!mitSchritten && laeuft && <em>{t("chat.working")}</em>}
                 </div>
+                {mitSchritten && !gesperrt && laufendeAufgabe && !mitAntwort.has(laufendeAufgabe) && (
+                  <Schritte agentId={agentId} taskId={laufendeAufgabe} bekannt={schritte(laufendeAufgabe)} laeuft />
+                )}
               </div>
             </article>
           )}
@@ -812,6 +840,26 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               ))}
             </div>
           )}
+          {/* A few ways to begin, folded away; one fills the field, sending
+              stays with the person. */}
+          {darfSchreiben && !istPeople && (
+            <details className="tm-vorschlaege">
+              <summary>{t("chat.suggestions")}</summary>
+              <div className="tm-vorschlaege-reihe">
+                {(["progress", "next", "summary"] as const).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => {
+                      setText(t(`chat.suggest.${k}`));
+                      feld.current?.focus();
+                    }}
+                  >
+                    {t(`chat.suggest.${k}`)}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
           <div className="tm-eingabe-reihe">
             <input
               ref={dateiwahl}
@@ -836,6 +884,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               <NavIcon name="plus" />
             </button>
             <textarea
+              ref={feld}
               rows={1}
               value={text}
               onChange={(ev) => setText(ev.target.value)}
@@ -875,7 +924,20 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
       </div>
       {panel && agent.data && (
         <Suspense fallback={null}>
-          <AgentPanel key={agentId} agent={agent.data} me={me} panel={panel} zustand={zustand} onClose={schliessePanel} />
+          <AgentPanel
+            key={agentId}
+            agent={agent.data}
+            me={me}
+            panel={panel}
+            zustand={zustand}
+            aufgabe={aktuell ? (aktuell.redacted ? t("agent.backlog.redactedTitle") : aktuell.title) : undefined}
+            onClose={schliessePanel}
+            onJump={(id) => {
+              /* On a narrow window the panel covers the conversation. */
+              if (stelle(id) && !weit) zeigePanel(null);
+              requestAnimationFrame(() => hinspringen(id));
+            }}
+          />
         </Suspense>
       )}
     </div>

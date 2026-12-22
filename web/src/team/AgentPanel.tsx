@@ -1,32 +1,26 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
-import { api, type Agent, type Department, type OrgChart, type Principal } from "../api";
+import { useSearchParams } from "react-router";
+import { type Agent, type Principal } from "../api";
 import { mitPanel, type PanelKey } from "./panelAddress";
+import AgentProfil from "./AgentProfil";
+import AgentAufgaben from "./AgentAufgaben";
 import { AgentFiles } from "../components/AgentFiles";
 import { AgentHome } from "../components/AgentHome";
-import { MetaOnlyNotice } from "../components/AgentAccess";
-import Gesicht, { federfarbe, type Zustand } from "../components/Gesicht";
+import { federfarbe, type Zustand } from "../components/Gesicht";
 import { NavIcon } from "../components/navicons";
-import { atLeast, canFiles, canManage, canRecord, canSecrets, canWork } from "../pages/agent/roles";
-import { AgentActions, AgentState, DraftBanner } from "../pages/agent/Head";
+import { atLeast, canFiles, canManage, canRecord, canSecrets } from "../pages/agent/roles";
 import { AgentHref } from "../pages/agent/links";
 import { AgentTooling } from "../pages/agent/Tooling";
-import { AgentSettings } from "../pages/agent/Settings";
-import { CostBar } from "../pages/agent/CostBar";
-import { Performance } from "../pages/agent/Performance";
-import { LintFindings } from "../pages/agent/LintFindings";
 import { WorkRecord } from "../pages/agent/WorkRecord";
-import { Backlog } from "../pages/agent/Backlog";
 import { Recording } from "../pages/agent/Recording";
 import { Memories } from "../pages/agent/Memories";
 
-/* Everything about an agent, beside the conversation with it: who it is and how
- * it is set up, its tasks, files, memory, tools and what it did. The content is
- * the agent page's own tab components with the same access checks; this file
- * only arranges them in a column. The agent page stays, for the console and
- * for whoever wants the width.
+/* Everything about an agent, beside the conversation with it (#864): the
+ * profile as one compact sheet, its tasks, files, memory, tools and what it
+ * did. The profile and the tasks are written for this column; the other tabs
+ * are the agent page's own components with the same access checks. The agent
+ * page stays, for the console and for whoever wants the width.
  */
 
 /* The agent page's addresses, as the panel names the same places. */
@@ -43,11 +37,15 @@ const VOM_REITER: Record<string, PanelKey> = {
 const BREITE = "covey.panel.width";
 const MIN = 340;
 const MAX = 760;
+/* The two widths the button in the tab row switches between; the handle
+   sets any width in between. */
+const SCHMAL = 440;
+const BREIT = 640;
 const grenzen = (b: number) => Math.min(MAX, Math.max(MIN, Math.round(b)));
 
 function gemerkteBreite() {
   const b = Number(localStorage.getItem(BREITE));
-  return b ? grenzen(b) : 440;
+  return b ? grenzen(b) : SCHMAL;
 }
 
 export default function AgentPanel({
@@ -55,20 +53,34 @@ export default function AgentPanel({
   me,
   panel,
   zustand,
+  aufgabe,
   onClose,
+  onJump,
 }: {
   agent: Agent;
   me: Principal;
   panel: PanelKey;
   zustand: Zustand;
+  /** What the agent is working on right now. */
+  aufgabe?: string;
   onClose: () => void;
+  /** To the place in the conversation where a task stands. */
+  onJump?: (taskId: string) => void;
 }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [recTask, setRecTask] = useState<{ id: string; title: string } | null>(null);
   const zurueck = useRef<HTMLButtonElement>(null);
 
-  const zeige = useCallback((ziel: PanelKey) => setParams((prev) => mitPanel(prev, ziel)), [setParams]);
+  const zeige = useCallback(
+    (ziel: PanelKey, sub?: string) =>
+      setParams((prev) => {
+        const n = mitPanel(prev, ziel);
+        if (sub) n.set("sub", sub);
+        return n;
+      }),
+    [setParams],
+  );
   const href = useCallback(
     (search: string) => {
       const q = new URLSearchParams(search);
@@ -168,6 +180,14 @@ export default function AgentPanel({
             </button>
           ))}
         </nav>
+        <button
+          className="tm-knopf tm-panel-weit"
+          onClick={() => merke(breite > (SCHMAL + BREIT) / 2 ? SCHMAL : BREIT)}
+          aria-label={t(breite > (SCHMAL + BREIT) / 2 ? "team.panel.schmaler" : "team.panel.breiter")}
+          title={t(breite > (SCHMAL + BREIT) / 2 ? "team.panel.schmaler" : "team.panel.breiter")}
+        >
+          <NavIcon name={breite > (SCHMAL + BREIT) / 2 ? "narrow" : "wide"} />
+        </button>
         <button className="tm-knopf tm-panel-zu" onClick={onClose} aria-label={t("team.panel.schliessen")} title={t("team.panel.schliessen")}>
           <NavIcon name="x" />
         </button>
@@ -175,13 +195,16 @@ export default function AgentPanel({
 
       <AgentHref.Provider value={href}>
         <div className="tm-panel-inhalt">
-          {offen === "profil" && <Profil agent={a} me={me} zustand={zustand} />}
+          {offen === "profil" && (
+            <AgentProfil agent={a} me={me} zustand={zustand} aufgabe={aufgabe} sub={params.get("sub")} zeige={zeige} />
+          )}
           {offen === "aufgaben" && (
-            <Backlog
-              agentId={a.id}
-              phase={a.phase}
-              canManage={canWork(me.Role, a.access)}
-              canEditBoard={canManage(me.Role, a.access)}
+            <AgentAufgaben
+              agent={a}
+              me={me}
+              alle={params.get("sub") === "alle"}
+              zeigeAlle={(an) => zeige("aufgaben", an ? "alle" : undefined)}
+              onJump={onJump}
               onShowRecording={(id, title) => {
                 setRecTask({ id, title });
                 zeige("aktivitaet");
@@ -231,85 +254,5 @@ export default function AgentPanel({
         </div>
       </AgentHref.Provider>
     </aside>
-  );
-}
-
-/* Who this is, what it costs, and how it is set up. */
-function Profil({ agent: a, me, zustand }: { agent: Agent; me: Principal; zustand: Zustand }) {
-  const { t } = useTranslation();
-  const [params] = useSearchParams();
-  const abteilungen = useQuery({
-    queryKey: ["departments"],
-    queryFn: () => api<Department[] | null>("/departments"),
-    staleTime: 300_000,
-  });
-  const chart = useQuery({ queryKey: ["org-chart"], queryFn: () => api<OrgChart>("/org/chart"), staleTime: 300_000 });
-  const abteilung = (abteilungen.data ?? []).find((d) => d.id === a.department_id)?.name;
-  const owner = chart.data?.humans?.find((h) => h.id === a.owner_id);
-  const zeilen: [string, string | undefined][] = [
-    [t("hire.role"), a.job_title],
-    [t("hire.department"), abteilung],
-    [t("agent.settings.runtime"), a.runtime],
-    [t("agent.settings.model"), a.model],
-  ];
-
-  return (
-    <>
-      <div className="tm-panel-person">
-        <Gesicht schluessel={a.slug} zustand={zustand} groesse={104} />
-        <h2>{a.display_name}</h2>
-        <div className="tm-panel-stand">
-          <AgentState agent={a} />
-        </div>
-        <div className="tm-panel-taten">
-          <AgentActions agent={a} role={me.Role} />
-        </div>
-      </div>
-      <dl className="tm-panel-daten">
-        {zeilen.map(
-          ([name, wert]) =>
-            wert && (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{wert}</dd>
-              </div>
-            ),
-        )}
-      </dl>
-      {/* Who answers for it (FR-004); nobody is said once the chart is there. */}
-      {(owner || (chart.data && !a.owner_id)) && (
-        <p className="tm-panel-owner">
-          {owner ? t("access.owner", { name: owner.display_name || owner.email }) : t("access.noOwner")}
-        </p>
-      )}
-      <Link className="tm-panel-seite" to={`/agents/${a.id}`}>
-        {t("team.panel.ganzeSeite")}
-      </Link>
-
-      <DraftBanner agent={a} />
-      <CostBar
-        agentId={a.id}
-        budget={a.budget_usd}
-        period={a.budget_period}
-        spent={a.budget_spent_usd}
-        pausedUntil={a.budget_paused_until}
-      />
-      {!atLeast(a.access, "view") ? (
-        <MetaOnlyNotice agent={a} role={me.Role} />
-      ) : (
-        <>
-          <Performance agentId={a.id} />
-          <LintFindings agentId={a.id} excludeFile={params.get("sub") === "config" ? "HEARTBEAT.md" : undefined} />
-          <AgentSettings
-            agent={a}
-            editable={canManage(me.Role, a.access)}
-            canManage={canManage(me.Role, a.access)}
-            canSecrets={canSecrets(me.Role, a.access, a.visibility)}
-            isSecurity={me.Role === "security"}
-            role={me.Role}
-          />
-        </>
-      )}
-    </>
   );
 }
