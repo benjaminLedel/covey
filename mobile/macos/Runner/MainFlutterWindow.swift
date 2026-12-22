@@ -19,11 +19,24 @@ class MainFlutterWindow: NSWindow {
   private var voice: SpeechVoice?
   private var audioFiles: AudioFileDecoder?
 
+  /// The name the window's frame is kept under in the user defaults.
+  private static let frameName = "covey.main"
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+    // The window opens where and as large as it was left. On a first start
+    // it is large enough for the sidebar, the list, a conversation and the
+    // agent's sheet beside it - the 800 x 600 of the template shows three of
+    // the four - and no larger than the screen it opens on.
+    self.minSize = NSSize(width: 380, height: 480)
+    if !self.setFrameUsingName(MainFlutterWindow.frameName) {
+      let screen = (self.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+      let size = NSSize(width: min(1180, screen.width), height: min(780, screen.height))
+      let origin = NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2)
+      self.setFrame(NSRect(origin: origin, size: size), display: true)
+    }
+    self.setFrameAutosaveName(MainFlutterWindow.frameName)
     // Closing the window hides it: the app keeps answering the dictation
     // shortcut (#355), and the Dock icon brings it back.
     self.isReleasedWhenClosed = false

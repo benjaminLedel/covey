@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/live.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/home.dart';
@@ -519,6 +520,24 @@ void main() {
       await size(tester, 669, 951);
       expect(find.byType(ThreadScreen), findsNothing, reason: 'what was left does not come back');
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the empty pane names what the list beside it holds', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      await tester.tap(find.byWidgetPredicate((w) => w is Icon && (w.icon == AppIcons.team.apple || w.icon == AppIcons.team.material)).first);
+      await _settle(tester);
+      expect(find.textContaining('Kollegen, um das Gespräch'), findsOneWidget);
+      await tester.tap(find.byWidgetPredicate((w) => w is Icon && (w.icon == AppIcons.notes.apple || w.icon == AppIcons.notes.material)).first);
+      await _settle(tester);
+      expect(find.textContaining('Kollegen, um das Gespräch'), findsNothing);
+      expect(find.textContaining('eine Notiz oder legen'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 

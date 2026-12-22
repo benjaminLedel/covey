@@ -564,7 +564,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _pane(body),
               ),
               const VerticalDivider(width: 0.6),
-              Expanded(child: _pane(detail ?? const _Nothing())),
+              Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
             ],
           ],
         ),
@@ -611,7 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const VerticalDivider(width: 0.6),
-            Expanded(child: _pane(detail ?? const _Nothing())),
+            Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
           ],
         ),
       );
@@ -633,7 +633,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// The pane with nothing open in it.
 class _Nothing extends StatelessWidget {
-  const _Nothing();
+  const _Nothing({this.note = false});
+
+  /// Whether the list beside it is the notes: the sentence names what to pick.
+  final bool note;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -642,7 +645,7 @@ class _Nothing extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          context.t('mobile.waehlen'),
+          context.t(note ? 'mobile.notizWaehlen' : 'mobile.waehlen'),
           textAlign: TextAlign.center,
           style: context.type.bodyLarge?.copyWith(color: context.colors.textMuted),
         ),
