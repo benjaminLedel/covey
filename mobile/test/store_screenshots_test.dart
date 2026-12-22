@@ -1026,7 +1026,7 @@ Future<void> _shoot(_Stage s) async {
     // The inbox first, then the team: on a wide window the list and the
     // thread stand side by side.
     await s.save(name('inbox'));
-    await s.tester.tap(find.byIcon(s.device.mac ? AppIcons.team.apple : AppIcons.team.apple).first);
+    await s.tester.tap(find.byIcon(AppIcons.team.apple).first);
     await s.settle();
     await s.tapText('Theo');
     await s.save(name('team_thread'));
@@ -1035,7 +1035,14 @@ Future<void> _shoot(_Stage s) async {
     await s.tester.tap(find.byKey(const ValueKey('panel-toggle')));
     await s.settle();
     await s.save(name('team_thread_panel'));
-    await s.tester.tap(find.byKey(const ValueKey('panel-close')));
+    // Beside the conversation it has a way to close; where the pane is too
+    // narrow for the two it is a page, and one goes back.
+    final close = find.byKey(const ValueKey('panel-close'));
+    if (close.evaluate().isNotEmpty) {
+      await s.tester.tap(close);
+    } else {
+      s.nav.pop();
+    }
     await s.settle();
     await s.tapText(s.demo.launchTitle);
     await s.save(name('group'));
