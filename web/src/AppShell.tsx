@@ -263,16 +263,15 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   });
   const wartetBei = new Set((inboxCount.data?.items ?? []).map((e) => e.agent_id));
 
-  /* Setup runs without the shell: no side menu, no help shelf,
-     nothing that calls on the side. That is no cosmetics — the three cards are
-     the only thing someone should do the first time, and a navigation that
-     already offers thirteen other places invites exactly to
-     click them away. The way out therefore stands visibly top right: the
-     setup can be skipped, but it should not happen in passing. */
+  /* The onboarding runs without the shell: no side menu, no help shelf,
+     nothing that calls from the side. Its questions are the one thing
+     somebody should do the first time, and a navigation offering thirteen
+     other places invites clicking them away. The way out stands visibly at
+     the top: it can be skipped, but not in passing. */
   if (location.pathname === "/setup") {
     return (
       <Suspense fallback={null}>
-        <Setup />
+        <Setup me={me} />
       </Suspense>
     );
   }

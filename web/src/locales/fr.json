@@ -236,6 +236,10 @@
         "hint": "L'enregistrement montre chaque étape : appels d'outils, actions sur les systèmes cibles, validations, coût.",
         "action": "Aller aux agents"
       }
+    },
+    "signup": {
+      "title": "Que souhaitez-vous déléguer ?",
+      "lead": "Créez votre compte. Vous configurerez ensuite votre espace de travail et choisirez qui vous aide pour votre première tâche."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "Il existe et peut être configuré, mais il ne travaille pas encore : pas de distribution, pas de battement, pas de bac à sable, pas de coût. Relisez la configuration, puis embauchez-le."
   },
   "setup": {
-    "title": "Mise en place",
-    "subtitle": "trois questions, toutes facultatives",
-    "lead": "L'identifiant d'abord — sans lui, rien de ce que propose cette interface ne peut réellement tourner. Ensuite, l'essentiel du reste peut être fait pour vous plutôt que par vous. Tout cela peut aussi se faire à la main plus tard.",
     "saving": "enregistrement …",
     "engine": {
-      "title": "Moteur et identifiant",
       "hint": "Ce avec quoi vos agents pensent, et sur quel contrat. La valeur est vérifiée avant d'être enregistrée.",
       "engine": "Moteur",
       "kind": "Type d'identifiant",
       "value": "Valeur",
       "valueHint": "Enregistré comme le secret {{key}} et porte à partir de là les exécutions du bac à sable, l'assistant de configuration et le département du personnel.",
-      "save": "Vérifier et enregistrer",
       "checking": "vérification …",
       "done": "Un identifiant est enregistré, et le poste de travail qui va avec existe."
     },
@@ -2451,7 +2450,7 @@
       "name": "Nom de l'organisation",
       "description": "Description",
       "placeholder": "Nous faisons … Nos clients sont … Ce qui compte pour nous, c'est …",
-      "save": "Enregistrer"
+      "next": "Enregistrer et continuer"
     },
     "people": {
       "title": "Votre département du personnel",
@@ -2459,7 +2458,6 @@
       "lead": "À partir de quelques phrases, il écrit un agent complet — caractère, périmètre, procédures, accès — et le laisse à l'état de brouillon. L'embaucher vous revient.",
       "noLLM": "Sans identifiant Anthropic dans le plan de contrôle, il est créé à partir du modèle, sans être ajusté à votre description.",
       "onboard": "Lui faire proposer les trois premiers collègues juste après l'embauche",
-      "create": "Créer le département du personnel",
       "creating": "création …",
       "open": "Ouvrir le département du personnel"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Terminé",
     "close": "Terminer la configuration",
     "closedNote": "La configuration est terminée et n’apparaît plus dans la navigation.",
-    "reopen": "L’afficher à nouveau dans la navigation"
+    "reopen": "L’afficher à nouveau dans la navigation",
+    "step": "Étape {{n}} sur {{total}} · {{name}}",
+    "steps": {
+      "you": "À propos de vous",
+      "model": "Modèle de langage",
+      "org": "Entreprise",
+      "agent": "Premier agent",
+      "task": "Première tâche"
+    },
+    "back": "Retour",
+    "next": "Suivant",
+    "skip": "Passer",
+    "you": {
+      "title": "Comment devons-nous vous appeler ?",
+      "name": "Votre nom",
+      "hint": "Cela détermine seulement ce que covey vous montre. Vous pouvez le modifier à tout moment."
+    },
+    "model": {
+      "title": "Quel modèle de langage vos agents doivent-ils utiliser ?",
+      "next": "Vérifier et continuer"
+    },
+    "agent": {
+      "title": "Qui doit commencer chez vous en premier ?",
+      "lead": "Choisissez un rôle. Vous créerez d’autres agents plus tard.",
+      "people": "Service du personnel",
+      "peopleAdmin": "Seule une personne administratrice peut le créer.",
+      "exists": "Existe déjà.",
+      "manualText": "Vous savez exactement ce qu’il vous faut ?",
+      "manual": "Créer un agent vous-même",
+      "meet": "Voici {{name}}.",
+      "draftNote": "Créé comme brouillon avec un nom tiré au sort. Aucun travail ne commence avant l’embauche.",
+      "next": "Créer et continuer"
+    },
+    "task": {
+      "ready": "{{agent}} est à votre disposition.",
+      "question": "Par quoi commencer ?",
+      "suggestion": "Suggestion",
+      "own": "Ou avec vos propres mots",
+      "draft": "{{agent}} est encore un brouillon. « Embaucher et commencer » l’embauche ; dès lors, les accès de sa configuration s’appliquent.",
+      "review": "Voir d’abord la configuration",
+      "noModel": "Aucun accès à un modèle de langage n’est encore enregistré. La tâche attend qu’il y en ait un.",
+      "go": "C’est parti",
+      "hireGo": "Embaucher et commencer",
+      "skip": "Terminer sans tâche",
+      "none": "Il n’y a pas encore d’agent.",
+      "noneText": "Une première tâche a besoin de quelqu’un pour s’en charger. Vous pouvez créer un agent à tout moment sous « Agents ».",
+      "people1": "Nous cherchons quelqu’un pour la recherche : chercher sur le web, comparer et résumer avec les sources.",
+      "people2": "Il nous faut quelqu’un qui examine les demandes entrantes et les transmet au bon endroit.",
+      "other1": "Présentez-vous brièvement : que pouvez-vous prendre en charge pour nous, et de quoi avez-vous besoin pour cela ?",
+      "other2": "Regardez ce à quoi vous avez accès et dites-moi par où nous devrions commencer."
+    }
   },
   "brief": {
     "lead": "Votre département du personnel en fait un brouillon complet : caractère, périmètre, procédures, accès. L'embaucher vous revient.",

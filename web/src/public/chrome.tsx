@@ -19,22 +19,44 @@ const TRUPP: { wer: string; zustand: Zustand; groesse: number }[] = [
   { wer: "gruss-mira-6", zustand: "thinking", groesse: 68 },
 ];
 
+/* The same four, wide awake and a size larger: the page that asks how much
+   somebody wants to see (the first sign-in) is theirs alone. */
+const TRUPP_WACH: typeof TRUPP = [
+  { wer: "gruss-runa-3", zustand: "working", groesse: 60 },
+  { wer: "gruss-egon-6", zustand: "thinking", groesse: 84 },
+  { wer: "gruss-ada-2", zustand: "waiting", groesse: 100 },
+  { wer: "gruss-mira-6", zustand: "working", groesse: 76 },
+];
+
+export function Trupp({
+  zustand,
+  wach = false,
+}: {
+  /** Set where the page has one thing to say about its own state (a link
+   *  being checked, nothing to do yet): then the tallest bird shows it. */
+  zustand?: Zustand;
+  /** The awake, larger flock of the first-run page. */
+  wach?: boolean;
+}) {
+  return (
+    <div className="pub-trupp" aria-hidden="true">
+      {(wach ? TRUPP_WACH : TRUPP).map((v, i) => (
+        <Gesicht key={v.wer} schluessel={v.wer} zustand={i === 2 && zustand ? zustand : v.zustand} groesse={v.groesse} />
+      ))}
+    </div>
+  );
+}
+
 export function Blatt({
   zustand,
   children,
 }: {
-  /** Set where the page has one thing to say about its own state (a link
-   *  being checked, nothing to do yet): then the tallest bird shows it. */
   zustand?: Zustand;
   children: React.ReactNode;
 }) {
   return (
     <div className="pub-sheet">
-      <div className="pub-trupp" aria-hidden="true">
-        {TRUPP.map((v, i) => (
-          <Gesicht key={v.wer} schluessel={v.wer} zustand={i === 2 && zustand ? zustand : v.zustand} groesse={v.groesse} />
-        ))}
-      </div>
+      <Trupp zustand={zustand} />
       {children}
     </div>
   );

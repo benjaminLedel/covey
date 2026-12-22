@@ -236,6 +236,10 @@
         "hint": "La grabación muestra cada paso: llamadas a herramientas, acciones en sistemas de destino, aprobaciones, coste.",
         "action": "Ir a los agentes"
       }
+    },
+    "signup": {
+      "title": "¿Qué le gustaría delegar?",
+      "lead": "Cree su cuenta. Después configurará su espacio de trabajo y elegirá quién le ayuda con su primera tarea."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "Existe y se puede configurar, pero todavía no trabaja: sin reparto, sin latido, sin entorno aislado, sin coste. Revisa la configuración y luego contrátalo."
   },
   "setup": {
-    "title": "Configuración",
-    "subtitle": "tres preguntas, todas se pueden saltar",
-    "lead": "Primero la credencial: sin ella nada de lo que ofrece esta interfaz puede funcionar de verdad. Después, casi todo lo demás se puede hacer por ti en vez de por tu mano. Todo esto también se puede hacer a mano más tarde.",
     "saving": "guardando …",
     "engine": {
-      "title": "Motor y credencial",
       "hint": "Con qué piensan tus agentes y sobre qué contrato. El valor se comprueba antes de guardarse.",
       "engine": "Motor",
       "kind": "Tipo de credencial",
       "value": "Valor",
       "valueHint": "Se guarda como el secreto {{key}} y a partir de ahí sostiene las ejecuciones en el entorno aislado, el asistente de configuración y el departamento de Personal.",
-      "save": "Comprobar y guardar",
       "checking": "comprobando …",
       "done": "Hay una credencial guardada, y el puesto de trabajo a su alrededor existe."
     },
@@ -2451,7 +2450,7 @@
       "name": "Nombre de la organización",
       "description": "Descripción",
       "placeholder": "Nos dedicamos a … Nuestros clientes son … Lo que nos importa es …",
-      "save": "Guardar"
+      "next": "Guardar y continuar"
     },
     "people": {
       "title": "Tu departamento de Personal",
@@ -2459,7 +2458,6 @@
       "lead": "A partir de unas pocas frases escribe un agente completo — carácter, ámbito, procedimientos, accesos — y lo deja como borrador. Contratarlo depende de ti.",
       "noLLM": "Sin una credencial de Anthropic en el plano de control se crea a partir de la plantilla, sin ajustarse a tu descripción.",
       "onboard": "Que proponga a los tres primeros colegas justo después de contratarlo",
-      "create": "Crear el departamento de Personal",
       "creating": "creando …",
       "open": "Abrir el departamento de Personal"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Listo",
     "close": "Terminar la configuración",
     "closedNote": "La configuración está terminada y ya no aparece en la navegación.",
-    "reopen": "Mostrarla de nuevo en la navegación"
+    "reopen": "Mostrarla de nuevo en la navegación",
+    "step": "Paso {{n}} de {{total}} · {{name}}",
+    "steps": {
+      "you": "Sobre usted",
+      "model": "Modelo de lenguaje",
+      "org": "Empresa",
+      "agent": "Primer agente",
+      "task": "Primera tarea"
+    },
+    "back": "Atrás",
+    "next": "Siguiente",
+    "skip": "Omitir",
+    "you": {
+      "title": "¿Cómo debemos llamarle?",
+      "name": "Su nombre",
+      "hint": "De esto solo depende cuánto le muestra covey. Puede cambiarlo en cualquier momento."
+    },
+    "model": {
+      "title": "¿Qué modelo de lenguaje deben usar sus agentes?",
+      "next": "Comprobar y continuar"
+    },
+    "agent": {
+      "title": "¿Quién debe empezar primero con usted?",
+      "lead": "Elija un rol. Más adelante podrá crear otros agentes.",
+      "people": "Departamento de personal",
+      "peopleAdmin": "Solo una persona administradora puede crearlo.",
+      "exists": "Ya existe.",
+      "manualText": "¿Sabe exactamente lo que necesita?",
+      "manual": "Crear un agente por su cuenta",
+      "meet": "Le presentamos a {{name}}.",
+      "draftNote": "Se crea como borrador con un nombre al azar. No trabaja hasta que usted lo contrate.",
+      "next": "Crear y continuar"
+    },
+    "task": {
+      "ready": "{{agent}} está a punto.",
+      "question": "¿Por dónde empezamos?",
+      "suggestion": "Sugerencia",
+      "own": "O con sus propias palabras",
+      "draft": "{{agent}} es todavía un borrador. Con «Contratar y empezar» lo contrata; desde ese momento se aplican los accesos de su configuración.",
+      "review": "Ver antes la configuración",
+      "noModel": "Todavía no hay ningún acceso a un modelo de lenguaje. La tarea espera hasta que lo haya.",
+      "go": "Empezar",
+      "hireGo": "Contratar y empezar",
+      "skip": "Terminar sin tarea",
+      "none": "Todavía no hay ningún agente.",
+      "noneText": "Una primera tarea necesita a alguien que la asuma. Puede crear un agente en «Agentes» cuando quiera.",
+      "people1": "Buscamos a alguien para la investigación: buscar en la web, comparar y resumir con fuentes.",
+      "people2": "Necesitamos a alguien que revise las solicitudes entrantes y las pase al lugar adecuado.",
+      "other1": "Preséntese brevemente: ¿qué puede asumir por nosotros y qué necesita para ello?",
+      "other2": "Mire a qué tiene acceso y dígame por dónde deberíamos empezar."
+    }
   },
   "brief": {
     "lead": "Tu departamento de Personal convierte esto en un borrador completo: carácter, ámbito, procedimientos, accesos. Contratarlo depende de ti.",

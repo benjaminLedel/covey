@@ -62,6 +62,11 @@ export function useLevel(): Level {
   return useSyncExternalStore(subscribe, getLevel, () => "standard" as Level);
 }
 
+/** Whether a level has been chosen, re-rendering when one is. */
+export function useLevelChosen(): boolean {
+  return useSyncExternalStore(subscribe, levelChosen, () => true);
+}
+
 /** At least this much detail? `atLevel("standard")` is false only on simple. */
 export function atLevel(have: Level, need: Level): boolean {
   return LEVELS.indexOf(have) >= LEVELS.indexOf(need);

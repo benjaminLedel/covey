@@ -99,67 +99,72 @@ export default function SignUp() {
 
   const codeNoetig = state.mode === "waitlist";
 
-  return rahmen(
-    <form onSubmit={absenden} className="pub-form">
-      <h2 className="pub-title">{t("public.signup.title")}</h2>
+  /* The form is the first step of the onboarding (#864), so it opens with
+     the onboarding's question and one sentence about what follows, not with
+     the name of the page. */
+  return (
+    <Blatt>
+      <h1 className="pub-gross">{t("onboarding.signup.title")}</h1>
+      <p className="pub-tagline">{t("onboarding.signup.lead")}</p>
+      <form onSubmit={absenden} className="pub-form">
+        {codeNoetig && (
+          <>
+            <label htmlFor="code">{t("public.signup.code")}</label>
+            <input
+              id="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              required
+            />
+            <p className="pub-hint">{t("public.signup.codeHint")}</p>
+          </>
+        )}
 
-      {codeNoetig && (
-        <>
-          <label htmlFor="code">{t("public.signup.code")}</label>
-          <input
-            id="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            required
-          />
-          <p className="pub-hint">{t("public.signup.codeHint")}</p>
-        </>
-      )}
+        <label htmlFor="name">{t("public.signup.name")}</label>
+        <input
+          id="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="name"
+          required
+        />
 
-      <label htmlFor="name">{t("public.signup.name")}</label>
-      <input
-        id="name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoComplete="name"
-        required
-      />
+        <label htmlFor="email">{t("public.signup.email")}</label>
+        <input
+          id="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="username"
+          required
+        />
 
-      <label htmlFor="email">{t("public.signup.email")}</label>
-      <input
-        id="email"
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        autoComplete="username"
-        required
-      />
+        <label htmlFor="password">{t("public.signup.password")}</label>
+        <input
+          id="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          minLength={MIN_PASSWORT}
+          required
+        />
+        <p className="pub-hint">{t("public.signup.passwordHint", { min: MIN_PASSWORT })}</p>
 
-      <label htmlFor="password">{t("public.signup.password")}</label>
-      <input
-        id="password"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        autoComplete="new-password"
-        minLength={MIN_PASSWORT}
-        required
-      />
-      <p className="pub-hint">{t("public.signup.passwordHint", { min: MIN_PASSWORT })}</p>
+        {error && <p className="pub-error">{error}</p>}
 
-      {error && <p className="pub-error">{error}</p>}
+        <button className="btn primary pub-go" disabled={busy}>
+          {busy ? t("public.signup.submitting") : t("public.signup.submit")}
+        </button>
 
-      <button className="btn primary pub-go" disabled={busy}>
-        {busy ? t("public.signup.submitting") : t("public.signup.submit")}
-      </button>
-
-      <p className="pub-alt">
-        {t("public.signup.haveAccount")}{" "}
-        <Link to={pathOf("anmelden", lang)}>{t("public.signup.signIn")}</Link>
-      </p>
-    </form>,
+        <p className="pub-alt">
+          {t("public.signup.haveAccount")}{" "}
+          <Link to={pathOf("anmelden", lang)}>{t("public.signup.signIn")}</Link>
+        </p>
+      </form>
+    </Blatt>
   );
 }

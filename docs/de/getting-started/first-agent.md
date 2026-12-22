@@ -21,13 +21,13 @@ Fünf Schritte, und die Checkliste **Erste Schritte** auf der Agenten-Übersicht
 
 ## 1. Einrichtung
 
-Die Seite *Einrichtung* stellt drei Fragen, jede überspringbar:
+Die *Einrichtung* stellt eine Frage je Seite. Die erste gilt Ihnen — Ihr Name, und wie viel Sie von der Arbeit eines Agenten sehen möchten. Dann drei zur Organisation, jede überspringbar:
 
 - **Motor und Zugang.** Welche Engine Ihre Agenten denken lässt, und das Credential dazu — bei Claude Code ein API-Schlüssel (Abrechnung nach Verbrauch) oder ein Abo-Token (einmalig im Terminal mit `claude setup-token` erzeugt), bei Codex ein API-Schlüssel oder der Inhalt von `~/.codex/auth.json` ([Runtimes und Engines](../concepts/runtimes.md) nennt die anderen). Ein Zugang für Claude Code wird gegen Anthropic geprüft, **bevor** er gespeichert wird — besser hier als eine Stunde später im Lauf eines Agenten. Der Arbeitsplatz entsteht dabei von selbst; ein zweiter Token wird automatisch zu weiterer Kapazität.
 - **Was Ihr Unternehmen macht.** Drei bis fünf Sätze. Sie bleiben an der Organisation und gehen von da an in jede Ausschreibung, in die Konfiguration neu entworfener Agenten und in den Config-Assistenten ein.
-- **Ihre Personalabteilung.** Ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen.
+- **Ihre Personalabteilung.** Ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen. Dieselbe Seite bietet stattdessen die Agenten aus der Vorlagenbibliothek an, und die Seite danach fragt nach einer ersten Aufgabe: Ihr Knopf stellt den Entwurf ein und übergibt sie.
 
-Die Seite läuft für sich, ohne Navigation daneben, und verschwindet aus dem Menü, sobald die drei Karten stehen. Alles davon geht auch später von Hand (Secrets, Runtimes, Vorlagenbibliothek). Was die Einrichtung kauft, ist die Reihenfolge: ohne Zugang kann nichts laufen, was die Oberfläche anbietet.
+Die Seite läuft für sich, ohne Navigation daneben, und verschwindet aus dem Menü, sobald die drei stehen. Alles davon geht auch später von Hand (Secrets, Runtimes, Vorlagenbibliothek). Was die Einrichtung kauft, ist die Reihenfolge: ohne Zugang kann nichts laufen, was die Oberfläche anbietet.
 
 ## 2. Die Ausschreibung
 

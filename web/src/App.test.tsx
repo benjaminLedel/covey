@@ -66,6 +66,9 @@ function serverMitSitzung(angemeldet: () => boolean, teamSurface = false, ssoOnl
 beforeEach(() => {
   useGerman();
   merkeSprache("de");
+  // These tests are about the session, not about the first sign-in: the
+  // person here has long chosen how much they want to see (#864).
+  localStorage.setItem("covey.level", "standard");
   // The shell opens an event stream; jsdom does not know EventSource.
   vi.stubGlobal(
     "EventSource",

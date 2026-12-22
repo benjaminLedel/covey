@@ -236,6 +236,10 @@
         "hint": "Nagranie pokazuje każdy krok: wywołania narzędzi, działania w systemach docelowych, zatwierdzenia, koszt.",
         "action": "Przejdź do agentów"
       }
+    },
+    "signup": {
+      "title": "Co chcieliby Państwo przekazać?",
+      "lead": "Proszę założyć konto. Potem skonfigurują Państwo swoją przestrzeń roboczą i wybiorą, kto pomoże przy pierwszym zadaniu."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "Istnieje i można go konfigurować, ale jeszcze nie pracuje: bez przydziału, bez pulsu, bez piaskownicy, bez kosztów. Przejrzyj konfigurację, a potem go zatrudnij."
   },
   "setup": {
-    "title": "Konfiguracja",
-    "subtitle": "trzy pytania, każde do pominięcia",
-    "lead": "Najpierw poświadczenie — bez niego nic z tego, co oferuje ten interfejs, naprawdę nie ruszy. Potem większość reszty może zostać zrobiona za Ciebie, a nie przez Ciebie. Wszystko to można też później zrobić ręcznie.",
     "saving": "zapisywanie …",
     "engine": {
-      "title": "Silnik i poświadczenie",
       "hint": "Czym myślą Twoi agenci i na czyją umowę. Wartość jest sprawdzana, zanim zostanie zapisana.",
       "engine": "Silnik",
       "kind": "Rodzaj poświadczenia",
       "value": "Wartość",
       "valueHint": "Zapisywane jako sekret {{key}} i od tej pory niesie przebiegi w piaskownicy, asystenta konfiguracji oraz dział Personalny.",
-      "save": "Sprawdź i zapisz",
       "checking": "sprawdzanie …",
       "done": "Poświadczenie jest zapisane, a stanowisko wokół niego istnieje."
     },
@@ -2451,7 +2450,7 @@
       "name": "Nazwa organizacji",
       "description": "Opis",
       "placeholder": "Zajmujemy się … Naszymi klientami są … Zależy nam na …",
-      "save": "Zapisz"
+      "next": "Zapisz i przejdź dalej"
     },
     "people": {
       "title": "Twój dział Personalny",
@@ -2459,7 +2458,6 @@
       "lead": "Z kilku zdań pisze kompletnego agenta — charakter, zakres, procedury, dostępy — i zostawia go jako szkic. Zatrudnienie należy do Ciebie.",
       "noLLM": "Bez poświadczenia Anthropic w warstwie sterowania powstaje z szablonu, bez dopasowania do Twojego opisu.",
       "onboard": "Niech zaraz po zatrudnieniu zaproponuje trzech pierwszych kolegów",
-      "create": "Utwórz dział Personalny",
       "creating": "tworzenie …",
       "open": "Otwórz dział Personalny"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Gotowe",
     "close": "Zakończ konfigurację",
     "closedNote": "Konfiguracja jest zakończona i nie jest już widoczna w nawigacji.",
-    "reopen": "Pokaż ją ponownie w nawigacji"
+    "reopen": "Pokaż ją ponownie w nawigacji",
+    "step": "Krok {{n}} z {{total}} · {{name}}",
+    "steps": {
+      "you": "O Pani/Panu",
+      "model": "Model językowy",
+      "org": "Firma",
+      "agent": "Pierwszy agent",
+      "task": "Pierwsze zadanie"
+    },
+    "back": "Wstecz",
+    "next": "Dalej",
+    "skip": "Pomiń",
+    "you": {
+      "title": "Jak mamy się do Państwa zwracać?",
+      "name": "Imię i nazwisko",
+      "hint": "Od tego zależy tylko, ile covey Państwu pokazuje. Można to zmienić w każdej chwili."
+    },
+    "model": {
+      "title": "Z jakiego modelu językowego mają korzystać Państwa agenci?",
+      "next": "Sprawdź i przejdź dalej"
+    },
+    "agent": {
+      "title": "Kto ma zacząć u Państwa jako pierwszy?",
+      "lead": "Proszę wybrać rolę. Kolejnych agentów można utworzyć później.",
+      "people": "Dział kadr",
+      "peopleAdmin": "Może go utworzyć tylko administratorka lub administrator.",
+      "exists": "Już jest.",
+      "manualText": "Wiedzą Państwo dokładnie, czego potrzeba?",
+      "manual": "Utwórz agenta samodzielnie",
+      "meet": "To jest {{name}}.",
+      "draftNote": "Powstaje jako szkic z wylosowanym imieniem. Praca zaczyna się dopiero po zatrudnieniu.",
+      "next": "Utwórz i przejdź dalej"
+    },
+    "task": {
+      "ready": "{{agent}} czeka na zadanie.",
+      "question": "Od czego zaczynamy?",
+      "suggestion": "Propozycja",
+      "own": "Albo własnymi słowami",
+      "draft": "{{agent}} to na razie szkic. „Zatrudnij i zaczynamy” oznacza zatrudnienie; od tej chwili obowiązują dostępy z konfiguracji.",
+      "review": "Najpierw obejrzyj konfigurację",
+      "noModel": "Nie zapisano jeszcze dostępu do modelu językowego. Zadanie poczeka, aż się pojawi.",
+      "go": "Zaczynamy",
+      "hireGo": "Zatrudnij i zaczynamy",
+      "skip": "Zakończ bez zadania",
+      "none": "Nie ma jeszcze żadnego agenta.",
+      "noneText": "Pierwsze zadanie potrzebuje kogoś, kto je podejmie. Agenta można utworzyć w każdej chwili w sekcji „Agenci”.",
+      "people1": "Szukamy kogoś do researchu: wyszukiwanie w sieci, porównywanie i podsumowanie ze źródłami.",
+      "people2": "Potrzebujemy kogoś, kto przejrzy przychodzące zgłoszenia i przekaże je we właściwe miejsce.",
+      "other1": "Proszę się krótko przedstawić: co można nam zdjąć z głowy i czego do tego potrzeba?",
+      "other2": "Proszę sprawdzić, do czego jest dostęp, i powiedzieć mi, od czego powinniśmy zacząć."
+    }
   },
   "brief": {
     "lead": "Twój dział Personalny zrobi z tego kompletny szkic: charakter, zakres, procedury, dostępy. Zatrudnienie należy do Ciebie.",
