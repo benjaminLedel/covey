@@ -29,10 +29,11 @@ const deTopics: HelpTopic[] = [
         </p>
         <ol>
           <li>
-            Die <b>Einrichtung</b> durchgehen (drei Karten, jede überspringbar): Engine und Zugang —
+            Die <b>Einrichtung</b> durchgehen (eine Frage je Seite, nach der ersten jede überspringbar): Name und Ansicht, dann Engine und Zugang —
             der Wert wird geprüft, bevor er gespeichert wird, und der Arbeitsplatz entsteht gleich
             mit. Dann in drei Sätzen, was Ihr Unternehmen macht. Zuletzt die{" "}
-            <b>Personalabteilung</b>: ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen.
+            <b>Personalabteilung</b>: ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen —
+            oder ein Agent aus einer Vorlage — und eine erste Aufgabe an ihn.
           </li>
           <li>
             Unter <b>Agenten → Neuer Agent</b> eine <b>Ausschreibung</b> schreiben: ein paar Sätze,
@@ -412,10 +413,11 @@ const enTopics: HelpTopic[] = [
         </p>
         <ol>
           <li>
-            Walk through <b>Setup</b> (three cards, each one skippable): the engine and its
+            Walk through <b>Setup</b> (one question per page, each one after the first skippable): your name and how much you want to see, then the engine and its
             credential — the value is checked before it is stored, and the workplace is created
             around it. Then three sentences on what your company does. Finally the{" "}
-            <b>People department</b>: an agent whose job is drafting the others.
+            <b>People department</b>: an agent whose job is drafting the others — or an agent
+            from a template — and a first task for it.
           </li>
           <li>
             Under <b>Agents → New Agent</b>, write a <b>brief</b>: a few sentences on what the new

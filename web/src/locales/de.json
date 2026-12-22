@@ -236,6 +236,10 @@
         "hint": "Das Recording zeigt jeden Schritt: Werkzeugaufrufe, Zielsystem-Aktionen, Freigaben, Kosten.",
         "action": "Zu den Agenten"
       }
+    },
+    "signup": {
+      "title": "Was möchten Sie abgeben?",
+      "lead": "Legen Sie Ihr Konto an. Danach richten Sie Ihren Arbeitsbereich ein und suchen aus, wer Sie bei Ihrer ersten Aufgabe unterstützt."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "Er ist angelegt und konfigurierbar, arbeitet aber noch nicht: kein Dispatch, kein Heartbeat, keine Sandbox, keine Kosten. Sieh die Konfiguration durch und stelle ihn dann ein."
   },
   "setup": {
-    "title": "Einrichtung",
-    "subtitle": "drei Fragen, jede überspringbar",
-    "lead": "Der Zugang zuerst — ohne ihn kann nichts laufen, was diese Oberfläche anbietet. Danach lässt sich das meiste für Sie erledigen statt von Ihnen. Alles hier geht auch später von Hand.",
     "saving": "speichert …",
     "engine": {
-      "title": "Motor und Zugang",
       "hint": "Womit denken Ihre Agenten, und auf wessen Vertrag. Der Wert wird geprüft, bevor er gespeichert wird.",
       "engine": "Engine",
       "kind": "Art des Zugangs",
       "value": "Wert",
       "valueHint": "Wird als Secret {{key}} abgelegt und trägt von hier an die Sandbox-Läufe, den Config-Assistenten und die Personalabteilung.",
-      "save": "Prüfen und speichern",
       "checking": "wird geprüft …",
       "done": "Ein Zugang ist hinterlegt, der Arbeitsplatz darum herum steht."
     },
@@ -2451,7 +2450,7 @@
       "name": "Name der Organisation",
       "description": "Beschreibung",
       "placeholder": "Wir machen … Unsere Kunden sind … Wichtig ist uns …",
-      "save": "Speichern"
+      "next": "Speichern und weiter"
     },
     "people": {
       "title": "Ihre Personalabteilung",
@@ -2459,7 +2458,6 @@
       "lead": "Sie beschreibt aus ein paar Sätzen einen vollständigen Agenten — Charakter, Zuständigkeit, Verfahren, Zugänge — und legt ihn als Entwurf hin. Eingestellt wird er von Ihnen.",
       "noLLM": "Ohne Anthropic-Zugang in der Control Plane entsteht sie aus der Vorlage, ohne auf Ihre Beschreibung zugeschnitten zu werden.",
       "onboard": "Gleich nach dem Einstellen die ersten drei Kollegen vorschlagen lassen",
-      "create": "Personalabteilung anlegen",
       "creating": "wird angelegt …",
       "open": "Personalabteilung öffnen"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Fertig",
     "close": "Einrichtung abschließen",
     "closedNote": "Die Einrichtung ist abgeschlossen und steht nicht mehr in der Navigation.",
-    "reopen": "Wieder in der Navigation zeigen"
+    "reopen": "Wieder in der Navigation zeigen",
+    "step": "Schritt {{n}} von {{total}} · {{name}}",
+    "steps": {
+      "you": "Über Sie",
+      "model": "Sprachmodell",
+      "org": "Unternehmen",
+      "agent": "Erster Agent",
+      "task": "Erste Aufgabe"
+    },
+    "back": "Zurück",
+    "next": "Weiter",
+    "skip": "Überspringen",
+    "you": {
+      "title": "Wie sollen wir Sie nennen?",
+      "name": "Ihr Name",
+      "hint": "Danach richtet sich nur, wie viel covey Ihnen zeigt. Sie können es jederzeit ändern."
+    },
+    "model": {
+      "title": "Welches Sprachmodell sollen Ihre Agenten nutzen?",
+      "next": "Prüfen und weiter"
+    },
+    "agent": {
+      "title": "Wer soll als Erstes bei Ihnen anfangen?",
+      "lead": "Suchen Sie eine Rolle aus. Weitere Agenten legen Sie später an.",
+      "people": "Personalabteilung",
+      "peopleAdmin": "Nur eine Administratorin oder ein Administrator kann sie anlegen.",
+      "exists": "Ist schon da.",
+      "manualText": "Sie wissen genau, was Sie brauchen?",
+      "manual": "Agenten selbst anlegen",
+      "meet": "Das ist {{name}}.",
+      "draftNote": "Entsteht als Entwurf mit einem gewürfelten Namen. Gearbeitet wird erst, wenn Sie einstellen.",
+      "next": "Anlegen und weiter"
+    },
+    "task": {
+      "ready": "{{agent}} ist bereit.",
+      "question": "Womit soll es losgehen?",
+      "suggestion": "Vorschlag",
+      "own": "Oder in eigenen Worten",
+      "draft": "{{agent}} ist noch ein Entwurf. Mit „Einstellen und loslegen“ stellen Sie ein; von da an gelten die Zugänge aus der Konfiguration.",
+      "review": "Konfiguration vorher ansehen",
+      "noModel": "Es ist noch kein Zugang zu einem Sprachmodell hinterlegt. Die Aufgabe wartet, bis einer da ist.",
+      "go": "Los geht’s",
+      "hireGo": "Einstellen und loslegen",
+      "skip": "Ohne Aufgabe beenden",
+      "none": "Noch ist kein Agent da.",
+      "noneText": "Eine erste Aufgabe braucht jemanden, der sie übernimmt. Einen Agenten legen Sie jederzeit unter „Agenten“ an.",
+      "people1": "Wir suchen jemanden für die Recherche: im Web suchen, vergleichen und mit Quellen zusammenfassen.",
+      "people2": "Wir brauchen jemanden, der eingehende Anfragen sichtet und an die richtige Stelle weitergibt.",
+      "other1": "Stellen Sie sich kurz vor: Was können Sie für uns übernehmen, und was brauchen Sie dafür?",
+      "other2": "Sehen Sie sich an, worauf Sie Zugriff haben, und sagen Sie mir, womit wir anfangen sollten."
+    }
   },
   "brief": {
     "lead": "Ihre Personalabteilung macht daraus einen vollständigen Entwurf: Charakter, Zuständigkeit, Verfahren, Zugänge. Eingestellt wird er von Ihnen.",

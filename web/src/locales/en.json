@@ -236,6 +236,10 @@
         "hint": "The recording shows every step: tool calls, target-system actions, approvals, cost.",
         "action": "Go to agents"
       }
+    },
+    "signup": {
+      "title": "What would you like to hand off?",
+      "lead": "Create your account. After that you set up your workspace and pick who helps you with your first task."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "It exists and can be configured, but it does not work yet: no dispatch, no heartbeat, no sandbox, no cost. Look through the configuration, then hire it."
   },
   "setup": {
-    "title": "Setup",
-    "subtitle": "three questions, each one skippable",
-    "lead": "The credential first — without it nothing this interface offers can actually run. After that most of the rest can be done for you rather than by you. Everything here can also be done by hand later.",
     "saving": "saving …",
     "engine": {
-      "title": "Engine and credential",
       "hint": "What your agents think with, and on whose contract. The value is checked before it is stored.",
       "engine": "Engine",
       "kind": "Kind of credential",
       "value": "Value",
       "valueHint": "Stored as the secret {{key}} and from here on carries the sandbox runs, the config assistant and the People department.",
-      "save": "Check and save",
       "checking": "checking …",
       "done": "A credential is stored, and the workplace around it exists."
     },
@@ -2451,7 +2450,7 @@
       "name": "Name of the organisation",
       "description": "Description",
       "placeholder": "We do … Our customers are … What matters to us is …",
-      "save": "Save"
+      "next": "Save and continue"
     },
     "people": {
       "title": "Your People department",
@@ -2459,7 +2458,6 @@
       "lead": "From a few sentences it writes a complete agent — character, remit, procedures, access — and leaves it as a draft. Hiring it is up to you.",
       "noLLM": "Without an Anthropic credential in the control plane it is created from the template, without being tailored to your description.",
       "onboard": "Have it propose the first three colleagues right after hiring",
-      "create": "Create the People department",
       "creating": "creating …",
       "open": "Open the People department"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Done",
     "close": "Finish setup",
     "closedNote": "Setup is finished and no longer shown in the navigation.",
-    "reopen": "Show it in the navigation again"
+    "reopen": "Show it in the navigation again",
+    "step": "Step {{n}} of {{total}} · {{name}}",
+    "steps": {
+      "you": "About you",
+      "model": "Language model",
+      "org": "Company",
+      "agent": "First agent",
+      "task": "First task"
+    },
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "you": {
+      "title": "What should we call you?",
+      "name": "Your name",
+      "hint": "This only decides how much covey shows you. You can change it at any time."
+    },
+    "model": {
+      "title": "Which language model should your agents use?",
+      "next": "Check and continue"
+    },
+    "agent": {
+      "title": "Who should start with you first?",
+      "lead": "Pick a role. You can add more agents later.",
+      "people": "People department",
+      "peopleAdmin": "Only an administrator can create it.",
+      "exists": "Already here.",
+      "manualText": "Know exactly what you need?",
+      "manual": "Create an agent yourself",
+      "meet": "This is {{name}}.",
+      "draftNote": "Created as a draft with a rolled name. No work starts until you hire.",
+      "next": "Create and continue"
+    },
+    "task": {
+      "ready": "{{agent}} is ready.",
+      "question": "Where should it start?",
+      "suggestion": "Suggestion",
+      "own": "Or in your own words",
+      "draft": "{{agent}} is still a draft. “Hire and get going” hires it; from then on the access named in its configuration applies.",
+      "review": "Look at the configuration first",
+      "noModel": "No language model credential is stored yet. The task waits until there is one.",
+      "go": "Let’s go",
+      "hireGo": "Hire and get going",
+      "skip": "Finish without a task",
+      "none": "There is no agent yet.",
+      "noneText": "A first task needs somebody to take it. You can create an agent under “Agents” at any time.",
+      "people1": "We are looking for somebody for research: searching the web, comparing, and summarising with sources.",
+      "people2": "We need somebody who looks through incoming requests and passes them to the right place.",
+      "other1": "Introduce yourself briefly: what can you take over for us, and what do you need for it?",
+      "other2": "Look at what you have access to and tell me where we should start."
+    }
   },
   "brief": {
     "lead": "Your People department turns this into a complete draft: character, remit, procedures, access. Hiring it is up to you.",

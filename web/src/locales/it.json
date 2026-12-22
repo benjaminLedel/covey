@@ -236,6 +236,10 @@
         "hint": "La registrazione mostra ogni passo: chiamate agli strumenti, azioni sui sistemi di destinazione, approvazioni, costi.",
         "action": "Vai agli agenti"
       }
+    },
+    "signup": {
+      "title": "Che cosa vorrebbe delegare?",
+      "lead": "Crei il suo account. Poi configura il suo spazio di lavoro e sceglie chi la aiuta nel suo primo compito."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "Esiste e si può configurare, ma non lavora ancora: nessuna assegnazione, nessun battito, nessuna sandbox, nessun costo. Rileggi la configurazione, poi assumilo."
   },
   "setup": {
-    "title": "Configurazione",
-    "subtitle": "tre domande, tutte saltabili",
-    "lead": "Prima la credenziale: senza di essa nulla di ciò che questa interfaccia offre può davvero funzionare. Dopo, gran parte del resto può essere fatto per te anziché da te. Tutto quanto si può comunque fare a mano più tardi.",
     "saving": "salvataggio …",
     "engine": {
-      "title": "Motore e credenziale",
       "hint": "Con che cosa pensano i tuoi agenti, e su quale contratto. Il valore viene verificato prima di essere memorizzato.",
       "engine": "Motore",
       "kind": "Tipo di credenziale",
       "value": "Valore",
       "valueHint": "Viene memorizzato come il segreto {{key}} e da qui in avanti regge le esecuzioni nella sandbox, l'assistente di configurazione e il reparto Personale.",
-      "save": "Verifica e salva",
       "checking": "verifica in corso …",
       "done": "Una credenziale è memorizzata, e la postazione che le sta intorno esiste."
     },
@@ -2451,7 +2450,7 @@
       "name": "Nome dell'organizzazione",
       "description": "Descrizione",
       "placeholder": "Ci occupiamo di … I nostri clienti sono … Per noi conta …",
-      "save": "Salva"
+      "next": "Salva e continua"
     },
     "people": {
       "title": "Il tuo reparto Personale",
@@ -2459,7 +2458,6 @@
       "lead": "Da poche frasi scrive un agente completo — carattere, ambito, procedure, accessi — e lo lascia come bozza. Assumerlo tocca a te.",
       "noLLM": "Senza una credenziale Anthropic nel piano di controllo viene creato dal modello, senza essere adattato alla tua descrizione.",
       "onboard": "Fagli proporre i primi tre colleghi subito dopo l'assunzione",
-      "create": "Crea il reparto Personale",
       "creating": "creazione …",
       "open": "Apri il reparto Personale"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Fatto",
     "close": "Concludi la configurazione",
     "closedNote": "La configurazione è conclusa e non compare più nella navigazione.",
-    "reopen": "Mostrala di nuovo nella navigazione"
+    "reopen": "Mostrala di nuovo nella navigazione",
+    "step": "Passo {{n}} di {{total}} · {{name}}",
+    "steps": {
+      "you": "Su di lei",
+      "model": "Modello linguistico",
+      "org": "Azienda",
+      "agent": "Primo agente",
+      "task": "Primo compito"
+    },
+    "back": "Indietro",
+    "next": "Avanti",
+    "skip": "Salta",
+    "you": {
+      "title": "Come dobbiamo chiamarla?",
+      "name": "Il suo nome",
+      "hint": "Da questo dipende solo quanto covey le mostra. Può cambiarlo in qualsiasi momento."
+    },
+    "model": {
+      "title": "Quale modello linguistico devono usare i suoi agenti?",
+      "next": "Verifica e continua"
+    },
+    "agent": {
+      "title": "Chi deve cominciare per primo da lei?",
+      "lead": "Scelga un ruolo. Altri agenti potrà crearli più tardi.",
+      "people": "Ufficio del personale",
+      "peopleAdmin": "Solo un’amministratrice o un amministratore può crearlo.",
+      "exists": "C’è già.",
+      "manualText": "Sa esattamente che cosa le serve?",
+      "manual": "Creare un agente da sé",
+      "meet": "Questo è {{name}}.",
+      "draftNote": "Nasce come bozza con un nome estratto a sorte. Il lavoro comincia solo dopo l’assunzione.",
+      "next": "Crea e continua"
+    },
+    "task": {
+      "ready": "{{agent}} è a disposizione.",
+      "question": "Da dove cominciamo?",
+      "suggestion": "Suggerimento",
+      "own": "Oppure con parole sue",
+      "draft": "{{agent}} è ancora una bozza. Con «Assumi e comincia» lo assume; da quel momento valgono gli accessi della sua configurazione.",
+      "review": "Vedere prima la configurazione",
+      "noModel": "Non è ancora registrato alcun accesso a un modello linguistico. Il compito attende finché non ce n’è uno.",
+      "go": "Si comincia",
+      "hireGo": "Assumi e comincia",
+      "skip": "Termina senza compito",
+      "none": "Non c’è ancora nessun agente.",
+      "noneText": "Un primo compito ha bisogno di qualcuno che lo prenda in carico. Può creare un agente in qualsiasi momento sotto «Agenti».",
+      "people1": "Cerchiamo qualcuno per la ricerca: cercare sul web, confrontare e riassumere con le fonti.",
+      "people2": "Ci serve qualcuno che esamini le richieste in arrivo e le inoltri al posto giusto.",
+      "other1": "Si presenti brevemente: che cosa può prendere in carico per noi e che cosa le serve per farlo?",
+      "other2": "Guardi a che cosa ha accesso e mi dica da dove dovremmo cominciare."
+    }
   },
   "brief": {
     "lead": "Il tuo reparto Personale ne ricava una bozza completa: carattere, ambito, procedure, accessi. Assumerlo tocca a te.",

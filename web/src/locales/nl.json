@@ -236,6 +236,10 @@
         "hint": "De opname toont elke stap: tool-aanroepen, acties op doelsystemen, goedkeuringen, kosten.",
         "action": "Naar de agenten"
       }
+    },
+    "signup": {
+      "title": "Wat wilt u uit handen geven?",
+      "lead": "Maak uw account aan. Daarna richt u uw werkruimte in en kiest u wie u bij uw eerste taak helpt."
     }
   },
   "audit": {
@@ -2430,18 +2434,13 @@
     "bannerLead": "Hij bestaat en kan worden ingesteld, maar werkt nog niet: geen toewijzing, geen hartslag, geen sandbox, geen kosten. Loop de configuratie na en neem hem dan aan."
   },
   "setup": {
-    "title": "Inrichting",
-    "subtitle": "drie vragen, elk over te slaan",
-    "lead": "Eerst het inloggegeven — zonder dat kan niets van wat deze interface biedt echt draaien. Daarna kan het meeste van de rest voor u worden gedaan in plaats van door u. Alles hier kan later ook met de hand.",
     "saving": "opslaan …",
     "engine": {
-      "title": "Engine en inloggegeven",
       "hint": "Waarmee uw agenten denken, en op wiens contract. De waarde wordt gecontroleerd voordat ze wordt opgeslagen.",
       "engine": "Engine",
       "kind": "Soort inloggegeven",
       "value": "Waarde",
       "valueHint": "Wordt opgeslagen als het geheim {{key}} en draagt vanaf dan de sandbox-runs, de configuratie-assistent en de afdeling Personeel.",
-      "save": "Controleren en opslaan",
       "checking": "controleren …",
       "done": "Er is een inloggegeven opgeslagen, en de werkplek eromheen bestaat."
     },
@@ -2451,7 +2450,7 @@
       "name": "Naam van de organisatie",
       "description": "Beschrijving",
       "placeholder": "Wij doen … Onze klanten zijn … Wat voor ons telt, is …",
-      "save": "Opslaan"
+      "next": "Opslaan en verder"
     },
     "people": {
       "title": "Uw afdeling Personeel",
@@ -2459,7 +2458,6 @@
       "lead": "Uit een paar zinnen schrijft hij een complete agent — karakter, taakgebied, werkwijzen, toegang — en laat die als ontwerp achter. Aannemen doet u zelf.",
       "noLLM": "Zonder Anthropic-inloggegeven in het controlevlak wordt hij uit het sjabloon gemaakt, zonder te zijn toegesneden op uw beschrijving.",
       "onboard": "Laat hem meteen na het aannemen de eerste drie collega's voorstellen",
-      "create": "De afdeling Personeel aanmaken",
       "creating": "aanmaken …",
       "open": "De afdeling Personeel openen"
     },
@@ -2468,7 +2466,57 @@
     "finish": "Klaar",
     "close": "Inrichting afronden",
     "closedNote": "De inrichting is afgerond en staat niet meer in de navigatie.",
-    "reopen": "Weer in de navigatie tonen"
+    "reopen": "Weer in de navigatie tonen",
+    "step": "Stap {{n}} van {{total}} · {{name}}",
+    "steps": {
+      "you": "Over u",
+      "model": "Taalmodel",
+      "org": "Bedrijf",
+      "agent": "Eerste agent",
+      "task": "Eerste taak"
+    },
+    "back": "Terug",
+    "next": "Verder",
+    "skip": "Overslaan",
+    "you": {
+      "title": "Hoe mogen we u noemen?",
+      "name": "Uw naam",
+      "hint": "Dit bepaalt alleen hoeveel covey u laat zien. U kunt het op elk moment wijzigen."
+    },
+    "model": {
+      "title": "Welk taalmodel moeten uw agenten gebruiken?",
+      "next": "Controleren en verder"
+    },
+    "agent": {
+      "title": "Wie moet er als eerste bij u beginnen?",
+      "lead": "Kies een rol. Meer agenten maakt u later aan.",
+      "people": "Personeelsafdeling",
+      "peopleAdmin": "Alleen een beheerder kan deze aanmaken.",
+      "exists": "Is er al.",
+      "manualText": "Weet u precies wat u nodig hebt?",
+      "manual": "Zelf een agent aanmaken",
+      "meet": "Dit is {{name}}.",
+      "draftNote": "Ontstaat als concept met een gedobbelde naam. Er wordt pas gewerkt nadat u hebt aangenomen.",
+      "next": "Aanmaken en verder"
+    },
+    "task": {
+      "ready": "{{agent}} staat klaar.",
+      "question": "Waarmee zullen we beginnen?",
+      "suggestion": "Voorstel",
+      "own": "Of in uw eigen woorden",
+      "draft": "{{agent}} is nog een concept. Met ‘Aannemen en beginnen’ neemt u aan; vanaf dan gelden de toegangen uit de configuratie.",
+      "review": "Eerst de configuratie bekijken",
+      "noModel": "Er is nog geen toegang tot een taalmodel opgeslagen. De taak wacht tot die er is.",
+      "go": "Aan de slag",
+      "hireGo": "Aannemen en beginnen",
+      "skip": "Afronden zonder taak",
+      "none": "Er is nog geen agent.",
+      "noneText": "Een eerste taak heeft iemand nodig die haar oppakt. Een agent maakt u op elk moment aan onder ‘Agenten’.",
+      "people1": "We zoeken iemand voor onderzoek: op het web zoeken, vergelijken en samenvatten met bronnen.",
+      "people2": "We hebben iemand nodig die binnenkomende verzoeken bekijkt en naar de juiste plek doorstuurt.",
+      "other1": "Stel u kort voor: wat kunt u van ons overnemen, en wat hebt u daarvoor nodig?",
+      "other2": "Bekijk waar u toegang toe hebt en zeg me waarmee we moeten beginnen."
+    }
   },
   "brief": {
     "lead": "Uw afdeling Personeel maakt hier een compleet ontwerp van: karakter, taakgebied, werkwijzen, toegang. Aannemen doet u zelf.",
