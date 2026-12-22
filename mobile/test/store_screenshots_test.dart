@@ -11,6 +11,7 @@ import 'package:covey_mobile/dictation.dart';
 import 'package:covey_mobile/host.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/icons.dart';
+import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/notes.dart';
@@ -306,9 +307,203 @@ class _Demo {
     'conversations': [launch(unread: 1), lena],
   };
 
+  // --- Theo beside the conversation: his profile sheet and his tasks. ---
+
+  Map<String, Object?> get theo => {
+    ..._agent(_theo, 'theo', 'Theo', _t('Developer', 'Entwickler'), 'd-dev', 'working'),
+    'owner_id': _meId,
+    'access': 'own',
+    'runtime': 'claude-code',
+    'model': 'sonnet',
+    'budget_usd': 60.0,
+    'budget_period': 'month',
+    'budget_spent_usd': 21.4,
+  };
+
+  Map<String, Object?> get theoConfig => {
+    'version': 7,
+    'files': {
+      'SOUL.md': _t(
+        '# Theo\n\nYou are the developer of the web shop. You fix what customers and support report, '
+            'smallest change first, and you say what you did in two sentences.\n\n'
+            'You never deploy on your own: every change goes up for review.',
+        '# Theo\n\nDu bist der Entwickler des Webshops. Du behebst, was Kunden und Support melden, '
+            'mit der kleinsten Änderung zuerst, und sagst in zwei Sätzen, was du getan hast.\n\n'
+            'Du lieferst nie selbst aus: Jede Änderung geht in die Prüfung.',
+      ),
+      'PLAYBOOKS.md': _t(
+        '# Playbooks\n\n## Fix a reported bug\n\nReproduce it first.\n\n## Review a pull request\n\nRead the tests first.\n',
+        '# Playbooks\n\n## Gemeldeten Fehler beheben\n\nZuerst nachstellen.\n\n## Pull Request prüfen\n\nZuerst die Tests lesen.\n',
+      ),
+      'ACCESS.md': '- system: github\n- system: jira\n',
+      'HEARTBEAT.md': '- täglich: 08:30 titel: Offene Reviews aufgabe: Offene Reviews durchsehen\n',
+    },
+  };
+
+  List<Object?> get theoSystems => [
+    {
+      'name': 'github',
+      'label': 'GitHub',
+      'kind': 'builtin',
+      'enabled': true,
+      'access': true,
+      'scopes': ['repo'],
+    },
+    {
+      'name': 'jira',
+      'label': 'Jira',
+      'kind': 'builtin',
+      'enabled': true,
+      'access': true,
+      'scopes': ['read'],
+    },
+    {'name': 'zammad', 'label': 'Zammad', 'kind': 'builtin', 'enabled': true, 'access': false},
+  ];
+
+  List<Object?> get theoHeartbeats => [
+    {
+      'name': _t('Open reviews', 'Offene Reviews'),
+      'task': _t('Look through the open reviews', 'Offene Reviews durchsehen'),
+      'daily_at': '08:30',
+      'in_window': true,
+      'source': 'config',
+      'last_fired_at': at(const Duration(hours: 5)),
+      'next_run': '',
+      'pending': false,
+    },
+    {
+      'name': _t('Tidy the wiki', 'Wiki aufräumen'),
+      'task': '',
+      'every_seconds': 43200,
+      'in_window': true,
+      'source': 'system',
+      'last_fired_at': at(const Duration(hours: 3)),
+      'next_run': at(const Duration(hours: -9)),
+      'pending': false,
+    },
+  ];
+
+  List<Object?> get guardrails => [
+    {
+      'id': 'g1',
+      'scope_level': 'org',
+      'rule_type': 'require_approval',
+      'pattern': 'github.merge',
+      'params': <String, Object?>{},
+      'enabled': true,
+    },
+    {
+      'id': 'g2',
+      'scope_level': 'org',
+      'rule_type': 'deny',
+      'pattern': 'github.delete_repo',
+      'params': <String, Object?>{},
+      'enabled': true,
+    },
+  ];
+
+  Map<String, Object?> _task(String id, String title, String state, Duration ago, {String origin = ''}) => {
+    'id': id,
+    'agent_id': _theo,
+    'title': title,
+    'body': '',
+    'state': state,
+    'priority': 0,
+    'origin': origin.isEmpty ? 'chat:ada@example.org' : origin,
+    'created_at': at(ago + const Duration(minutes: 20)),
+    'updated_at': at(ago),
+  };
+
+  List<Object?> get theoBacklog => [
+    _task(
+      't-mail',
+      _t('Password reset mail arrives twice', 'Passwort-Reset-Mail kommt doppelt an'),
+      'in_progress',
+      const Duration(minutes: 6),
+    ),
+    _task(
+      't-review',
+      _t('Look through the open reviews', 'Offene Reviews durchsehen'),
+      'open',
+      const Duration(hours: 5),
+      origin: 'heartbeat:open-reviews',
+    ),
+    _task(
+      't-footer',
+      _t('Imprint link in the footer is dead', 'Impressum-Link im Footer ist tot'),
+      'blocked',
+      const Duration(hours: 1),
+    ),
+    _task(
+      't-login',
+      _t('Login hangs after password reset', 'Anmeldung hängt nach Passwort-Reset'),
+      'done',
+      const Duration(minutes: 3),
+    ),
+    _task(
+      't-cart',
+      _t('Cart loses the voucher on reload', 'Warenkorb verliert den Gutschein beim Neuladen'),
+      'done',
+      const Duration(days: 1),
+    ),
+  ];
+
+  /// The recording of the login task: four tool calls, each with its result.
+  List<Object?> get theoRecording {
+    var n = 0;
+    Map<String, Object?> call(String id, String name, Map<String, Object?> input) => {
+      'id': ++n,
+      'agent_id': _theo,
+      'task_id': 't-login',
+      'kind': 'runtime',
+      'created_at': at(const Duration(minutes: 20)),
+      'payload': {
+        'type': 'assistant',
+        'message': {
+          'content': [
+            {'type': 'tool_use', 'id': id, 'name': name, 'input': input},
+          ],
+        },
+      },
+    };
+    Map<String, Object?> result(String id) => {
+      'id': ++n,
+      'agent_id': _theo,
+      'task_id': 't-login',
+      'kind': 'runtime',
+      'created_at': at(const Duration(minutes: 19)),
+      'payload': {
+        'type': 'user',
+        'message': {
+          'content': [
+            {'type': 'tool_result', 'tool_use_id': id, 'content': 'ok'},
+          ],
+        },
+      },
+    };
+    return [
+      call('c1', 'Grep', {'pattern': 'session_cookie'}),
+      result('c1'),
+      call('c2', 'Read', {'file_path': 'auth/reset.go'}),
+      result('c2'),
+      call('c3', 'Edit', {'file_path': 'auth/reset.go'}),
+      result('c3'),
+      call('c4', 'Bash', {'command': 'go test ./auth/...'}),
+      result('c4'),
+    ];
+  }
+
   /// The direct thread with Theo, told as a colleague would.
   Map<String, Object?> get theoThread => {
     'pending': false,
+    'tasks': [
+      _task(
+        't-mail',
+        _t('Password reset mail arrives twice', 'Passwort-Reset-Mail kommt doppelt an'),
+        'in_progress',
+        const Duration(minutes: 6),
+      ),
+    ],
     'entries': [
       {
         'kind': 'message',
@@ -321,7 +516,7 @@ class _Demo {
         'at': at(const Duration(minutes: 52)),
       },
       {
-        'kind': 'message',
+        'kind': 'answer',
         'id': 'e2',
         'author': 'agent',
         'text': _t(
@@ -342,7 +537,8 @@ class _Demo {
           'Der Reset-Link behält das alte Sitzungs-Cookie. Soll ich beim Reset alle Sitzungen des Nutzers beenden '
               'oder nur die im Browser?',
         ),
-        'task_state': 'in_progress',
+        // The task's state as it is now, on each of its lines.
+        'task_state': 'done',
         'at': at(const Duration(minutes: 30)),
       },
       {
@@ -497,6 +693,25 @@ class _Demo {
       '/conversations/c-launch' => launch(),
       '/conversations/c-launch/messages' => {'messages': launchMessages, 'more': false, 'pending': false},
       '/agents/$_theo/thread' => theoThread,
+      '/agents/$_theo' => theo,
+      '/agents/$_theo/config' => theoConfig,
+      '/agents/$_theo/systems' => theoSystems,
+      '/agents/$_theo/heartbeats' => theoHeartbeats,
+      '/agents/$_theo/backlog' => theoBacklog,
+      '/agents/$_theo/recording' => theoRecording,
+      '/agents/$_theo/placement' => {'runner_name': 'runner-a', 'live': true},
+      '/guardrails' => guardrails,
+      '/org/running' => [
+        {
+          'task_id': 't-mail',
+          'title': '',
+          'agent_id': _theo,
+          'agent_name': 'Theo',
+          'agent_slug': 'theo',
+          'since': at(const Duration(minutes: 6)),
+          'step': 'tool_use',
+        },
+      ],
       '/me/notes' => notes,
       '/me/notes/n1' => meetingNote,
       '/org/chart' => {'humans': humans, 'agents': agents},
@@ -622,6 +837,9 @@ class _Stage {
   }
 
   void tearDown() {
+    // What a picture opened stays closed for the next device.
+    PanelPref.open.value = false;
+    LevelPref.level.value = Level.standard;
     Host.debugOverride = null;
     debugDefaultTargetPlatformOverride = null;
     WindowZoom.scale.value = 1;
@@ -777,6 +995,13 @@ Future<void> _shoot(_Stage s) async {
     // A colleague's thread: Theo answers as a teammate would.
     await s.tapText('Theo');
     await s.save(name('thread'));
+    // The agent's profile sheet: on a phone a page of its own, opened from
+    // the conversation's head.
+    await s.tester.tap(find.byKey(const ValueKey('thread-head')));
+    await s.settle();
+    await s.save(name('agent_profile'));
+    s.nav.pop();
+    await s.settle();
     s.nav.pop();
     await s.settle();
     // A group with a colleague and two agents.
@@ -792,6 +1017,13 @@ Future<void> _shoot(_Stage s) async {
     await s.settle();
     await s.tapText('Theo');
     await s.save(name('team_thread'));
+    // The agent beside the conversation: its profile sheet in a column of
+    // its own, where the window has the room.
+    await s.tester.tap(find.byKey(const ValueKey('panel-toggle')));
+    await s.settle();
+    await s.save(name('team_thread_panel'));
+    await s.tester.tap(find.byKey(const ValueKey('panel-close')));
+    await s.settle();
     await s.tapText(s.demo.launchTitle);
     await s.save(name('group'));
   }
