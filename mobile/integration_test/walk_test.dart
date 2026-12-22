@@ -1,0 +1,86 @@
+import 'package:covey_mobile/face.dart';
+import 'package:covey_mobile/icons.dart';
+import 'package:covey_mobile/main.dart' as app;
+import 'package:covey_mobile/screens/thread.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+// A walk through the running app on a device: a simulator, or the Mac. The
+// widget tests draw the screens with a fake instance; this starts the real
+// app against a real one and goes where a person goes first.
+//
+//   flutter test integration_test/walk_test.dart -d <device> \
+//     --dart-define=COVEY_INSTANCE=http://localhost:8494 --dart-define=COVEY_KEY=covey_…
+//
+// The instance needs the team surface and at least one agent (`go run
+// ./demo/seed` gives both). At each stop the test prints `SHOT <name>` and
+// holds still for a moment, so that whoever started it can take a picture
+// from outside (`xcrun simctl io <device> screenshot`): a picture taken by
+// the device shows the status bar, the safe areas and the real blur, which a
+// picture taken from inside the app does not.
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  Future<void> settle(WidgetTester tester, [int seconds = 2]) async {
+    for (var i = 0; i < seconds * 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    await settle(tester, 1);
+    // ignore: avoid_print
+    print('SHOT $name');
+    await settle(tester, 4);
+  }
+
+  testWidgets('inbox, team, a conversation, the agent beside it, notes', (tester) async {
+    app.main();
+    await settle(tester, 8);
+
+    // The tour, on a first start: left at its first card.
+    for (final skip in ['Überspringen', 'Skip']) {
+      if (find.text(skip).evaluate().isNotEmpty) {
+        await tester.tap(find.text(skip));
+        await settle(tester);
+      }
+    }
+    await shot(tester, '1-first');
+
+    IconData icon(AppIcon i) => i.of(tester.element(find.byType(Scaffold).first));
+
+    await tester.tap(find.byIcon(icon(AppIcons.team)).first);
+    await settle(tester, 3);
+    await shot(tester, '2-team');
+
+    // The first agent in the list: a row with a face.
+    final face = find.byType(Face);
+    expect(face, findsWidgets, reason: 'the instance has agents');
+    await tester.tap(face.first);
+    await settle(tester, 4);
+    expect(find.byType(ThreadScreen), findsOneWidget);
+    await shot(tester, '3-conversation');
+
+    // The agent beside the conversation: from the head.
+    final head = find.descendant(of: find.byType(ThreadScreen), matching: find.byType(Face));
+    await tester.tap(head.first);
+    await settle(tester, 4);
+    await shot(tester, '4-agent');
+
+    // Back to the list where the conversation and the agent were pages.
+    for (var i = 0; i < 2; i++) {
+      final back = find.byType(BackButton);
+      if (back.evaluate().isEmpty) break;
+      await tester.tap(back.last);
+      await settle(tester);
+    }
+
+    await tester.tap(find.byIcon(icon(AppIcons.notes)).first);
+    await settle(tester, 3);
+    await shot(tester, '5-notes');
+    expect(tester.takeException(), isNull);
+  });
+}
