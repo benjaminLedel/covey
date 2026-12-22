@@ -3044,7 +3044,11 @@
       "aufgaben": "Zadania",
       "aktivitaet": "Aktywność",
       "alleAufgaben": "Wszystkie zadania"
-    }
+    },
+    "listeSuchen": "Szukaj w rozmowach",
+    "filterAlle": "Wszystkie",
+    "filterWartet": "Czekają na Ciebie",
+    "filterAktiv": "Aktywne"
   },
   "mobile": {
     "verbindenTitel": "Gdzie jest Państwa covey?",

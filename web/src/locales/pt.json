@@ -3044,7 +3044,11 @@
       "aufgaben": "Tarefas",
       "aktivitaet": "Atividade",
       "alleAufgaben": "Todas as tarefas"
-    }
+    },
+    "listeSuchen": "Pesquisar conversas",
+    "filterAlle": "Todas",
+    "filterWartet": "À sua espera",
+    "filterAktiv": "Ativas"
   },
   "mobile": {
     "verbindenTitel": "Onde está o seu covey?",

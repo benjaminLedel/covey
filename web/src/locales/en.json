@@ -3044,7 +3044,11 @@
       "aufgaben": "Tasks",
       "aktivitaet": "Activity",
       "alleAufgaben": "All tasks"
-    }
+    },
+    "listeSuchen": "Search conversations",
+    "filterAlle": "All",
+    "filterWartet": "Waiting for you",
+    "filterAktiv": "Active"
   },
   "mobile": {
     "verbindenTitel": "Where is your covey?",

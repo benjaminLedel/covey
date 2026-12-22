@@ -3044,7 +3044,11 @@
       "aufgaben": "任务",
       "aktivitaet": "活动",
       "alleAufgaben": "全部任务"
-    }
+    },
+    "listeSuchen": "搜索对话",
+    "filterAlle": "全部",
+    "filterWartet": "等待您处理",
+    "filterAktiv": "进行中"
   },
   "mobile": {
     "verbindenTitel": "你的 covey 在哪里？",

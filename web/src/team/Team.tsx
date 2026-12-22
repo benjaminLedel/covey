@@ -134,6 +134,8 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
      benutzt, und es nahm der Liste die Zeile, die sie zum Atmen braucht.
      Jetzt: die Lupe neben der Wortmarke, ⌘K und der Schrägstrich. */
   const [sucheOffen, setSucheOffen] = useState(false);
+  const [listeQ, setListeQ] = useState("");
+  const [listeFilter, setListeFilter] = useState<"alle" | "wartet" | "aktiv">("alle");
   /* Der markierte Kollege. Er liegt in der Schale und nicht in der
      Überblendung, weil die Überblendung nicht gerendert wird, solange sie zu
      ist — und der Verlauf sie genau so aufmacht: markiert. */
@@ -278,6 +280,23 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
     );
   };
 
+  /* The column's own filter, as the draft has it: a field that narrows the
+     list by name or last line, and three words for whom to show. While either
+     is set the list is flat — a search result has no departments. */
+  const q = listeQ.trim().toLowerCase();
+  const gefiltert = q !== "" || listeFilter !== "alle";
+  const passtText = (...teile: (string | undefined)[]) => q === "" || teile.some((x) => x?.toLowerCase().includes(q));
+  const trefferAgenten = liste
+    .filter((a) => {
+      const wartet = wartetBei.has(a.id);
+      if (listeFilter === "wartet" && !wartet) return false;
+      if (listeFilter === "aktiv" && zustandVon(a, wartet) !== "working") return false;
+      return passtText(a.display_name, a.job_title, verlauf.get(a.id)?.last_text);
+    })
+    .sort((x, y) => (Date.parse(verlauf.get(y.id)?.last_at ?? "") || 0) - (Date.parse(verlauf.get(x.id)?.last_at ?? "") || 0));
+  const trefferGespraeche =
+    listeFilter === "alle" ? andere.filter((c) => passtText(gespraechName(c, me.ID), c.last?.text)) : [];
+
   const pfad = useLocation().pathname;
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
   // The team page wants the full width: no list column beside it (#390).
@@ -314,11 +333,24 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           onSearch={() => sucheOeffnen()}
           toolsSlot={toolsSlot}
         >
-        {!live && !notizenOffen && (
-        <aside className="sidebar tm-sidebar">
+        {/* The list stands under the areas on every page but the notes, which
+            bring a list of their own. On the team page it shows only where the
+            sidebar is one panel — on a narrow window that page keeps its width. */}
+        {!notizenOffen && (
+        <aside className={`sidebar tm-sidebar${live ? " nur-breit" : ""}`}>
           <>
           <div className="tm-spalte-kopf">
             <h1 className="tm-spalte-titel">{t("conversation.title")}</h1>
+            <label className="tm-spalte-suche">
+              <NavIcon name="search" />
+              <input
+                type="search"
+                value={listeQ}
+                onChange={(e) => setListeQ(e.target.value)}
+                placeholder={t("team.listeSuchen")}
+                aria-label={t("team.listeSuchen")}
+              />
+            </label>
             {/* Hiring is the column's "+" (#395), as a new note is the notes'
                 — the conversation with the People department, who drafts;
                 her draft page while she is one; or setup without her. */}
@@ -343,15 +375,37 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             )}
             {phone && nurListe && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>
+          <div className="tm-spalte-filter" role="group" aria-label={t("conversation.title")}>
+            {(["alle", "wartet", "aktiv"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={listeFilter === f ? "on" : ""}
+                aria-pressed={listeFilter === f}
+                onClick={() => setListeFilter(f)}
+              >
+                {t(f === "alle" ? "team.filterAlle" : f === "wartet" ? "team.filterWartet" : "team.filterAktiv")}
+              </button>
+            ))}
+          </div>
           <nav className="tm-liste" aria-label={t("team.kollegen")}>
-            {zuletzt.length > 0 && (
+            {gefiltert && (
+              <section className="tm-gruppe">
+                {trefferAgenten.map((a) => kollegeZeile(a, true))}
+                {trefferGespraeche.map(gespraechZeile)}
+                {trefferAgenten.length + trefferGespraeche.length === 0 && (
+                  <p className="tm-leise">{t("team.nichtsGefunden")}</p>
+                )}
+              </section>
+            )}
+            {!gefiltert && zuletzt.length > 0 && (
               <section className="tm-gruppe">
                 <h2 className="tm-gruppe-kopf">{t("team.zuletzt")}</h2>
                 {zuletzt.map((z) => (z.agent ? kollegeZeile(z.agent, true) : gespraechZeile(z.gespraech!)))}
               </section>
             )}
 
-            {aeltereGespraeche.length > 0 && (
+            {!gefiltert && aeltereGespraeche.length > 0 && (
               <section className="tm-gruppe">
                 <h2 className="tm-gruppe-kopf">{t("conversation.title")}</h2>
                 {aeltereGespraeche.map(gespraechZeile)}
@@ -361,7 +415,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             {agents.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
             {!agents.isLoading && liste.length === 0 && <p className="tm-leise">{t("chat.noAgents")}</p>}
 
-            {gruppen.map((g) => (
+            {!gefiltert && gruppen.map((g) => (
               <section key={g.id || "ohne"} className="tm-gruppe">
                 <h2 className="tm-gruppe-kopf">
                   {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}

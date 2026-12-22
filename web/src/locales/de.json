@@ -3044,7 +3044,11 @@
       "aufgaben": "Aufgaben",
       "aktivitaet": "Aktivität",
       "alleAufgaben": "Alle Aufgaben"
-    }
+    },
+    "listeSuchen": "Gespräche durchsuchen",
+    "filterAlle": "Alle",
+    "filterWartet": "Warten auf Sie",
+    "filterAktiv": "Aktiv"
   },
   "mobile": {
     "verbindenTitel": "Wo ist Ihr covey?",

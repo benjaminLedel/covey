@@ -3044,7 +3044,11 @@
       "aufgaben": "Attività",
       "aktivitaet": "Cronologia",
       "alleAufgaben": "Tutte le attività"
-    }
+    },
+    "listeSuchen": "Cerca nelle conversazioni",
+    "filterAlle": "Tutte",
+    "filterWartet": "In attesa di lei",
+    "filterAktiv": "Attive"
   },
   "mobile": {
     "verbindenTitel": "Dov'è il suo covey?",

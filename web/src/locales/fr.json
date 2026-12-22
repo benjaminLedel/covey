@@ -3044,7 +3044,11 @@
       "aufgaben": "Tâches",
       "aktivitaet": "Activité",
       "alleAufgaben": "Toutes les tâches"
-    }
+    },
+    "listeSuchen": "Rechercher dans les conversations",
+    "filterAlle": "Toutes",
+    "filterWartet": "En attente de vous",
+    "filterAktiv": "Actives"
   },
   "mobile": {
     "verbindenTitel": "Où est votre covey ?",

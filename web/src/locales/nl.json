@@ -3044,7 +3044,11 @@
       "aufgaben": "Taken",
       "aktivitaet": "Activiteit",
       "alleAufgaben": "Alle taken"
-    }
+    },
+    "listeSuchen": "Gesprekken doorzoeken",
+    "filterAlle": "Alle",
+    "filterWartet": "Wachten op u",
+    "filterAktiv": "Actief"
   },
   "mobile": {
     "verbindenTitel": "Waar is uw covey?",

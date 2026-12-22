@@ -3044,7 +3044,11 @@
       "aufgaben": "タスク",
       "aktivitaet": "アクティビティ",
       "alleAufgaben": "すべてのタスク"
-    }
+    },
+    "listeSuchen": "会話を検索",
+    "filterAlle": "すべて",
+    "filterWartet": "あなたを待っています",
+    "filterAktiv": "稼働中"
   },
   "mobile": {
     "verbindenTitel": "あなたの covey はどこですか？",
