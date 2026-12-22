@@ -42,7 +42,7 @@ function Header() {
   return (
     <>
       <div className="flex items-baseline gap-3 mb-1">
-        <h1 className="text-[22px]">{t("administration.title")}</h1>
+        <h1 className="page-title">{t("administration.title")}</h1>
         <span className="muted">{own.data?.name ?? t("administration.subtitle")}</span>
       </div>
       <nav className="subnav">

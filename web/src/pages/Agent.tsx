@@ -130,7 +130,7 @@ export default function AgentPage({ me }: { me: Principal }) {
       </div>
 
       <div className="flex items-center gap-3 mb-5 flex-wrap">
-        <h1 className="text-[22px]">{a.display_name}</h1>
+        <h1 className="page-title">{a.display_name}</h1>
         {isDraft(a) ? (
           <span className="badge state st-draft">{t("dashboard.draftBadge")}</span>
         ) : a.wake_trouble && !a.killed ? (
@@ -187,7 +187,7 @@ export default function AgentPage({ me }: { me: Principal }) {
       </div>
 
       {isDraft(a) && (
-        <div className="card mb-4" style={{ borderStyle: "dashed" }}>
+        <div className="card mb-4">
           <div className="text-sm" style={{ fontWeight: 600, marginBottom: 2 }}>
             {t("hire.bannerTitle")}
           </div>
@@ -218,7 +218,7 @@ export default function AgentPage({ me }: { me: Principal }) {
         excludeFile={tab === "einstellungen" && sp.get("sub") === "config" ? "HEARTBEAT.md" : undefined}
       />
 
-      <div className="flex gap-1 mb-4 mt-5" style={{ borderBottom: "0.5px solid var(--border)" }}>
+      <div className="subnav mt-5">
         {(
           [
             ["backlog", t("agent.tabs.backlog")],
@@ -244,13 +244,8 @@ export default function AgentPage({ me }: { me: Principal }) {
               if (key === "recording") setRecTask(null);
               setTab(key);
             }}
-            className="btn sm"
-            style={{
-              border: "none",
-              borderRadius: "8px 8px 0 0",
-              borderBottom: tab === key ? "2px solid var(--text-accent)" : "2px solid transparent",
-              color: tab === key ? "var(--text-primary)" : "var(--text-secondary)",
-            }}
+            className={tab === key ? "active" : ""}
+            aria-current={tab === key ? "page" : undefined}
           >
             {label}
           </button>

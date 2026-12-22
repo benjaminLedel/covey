@@ -70,7 +70,7 @@ export default function VoicePage({ me }: { me: Principal }) {
 
       <header className="vp-head">
         <div className="vp-title">
-          <h1 className="text-[22px]">{v.name}</h1>
+          <h1 className="page-title">{v.name}</h1>
           {v.language && <span className="pill mut">{v.language}</span>}
           <div className="vc-actions">
             {showAction && (

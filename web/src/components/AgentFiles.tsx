@@ -658,7 +658,7 @@ function FileViewer({
             <iframe
               src={previewURL}
               title={path}
-              style={{ width: "100%", height: "60vh", border: "0.5px solid var(--border)", borderRadius: 6 }}
+              style={{ width: "100%", height: "60vh", border: 0, borderRadius: 12, background: "var(--fill)" }}
             />
           )}
           {d.preview === "binary" && <p className="text-sm">{t("agent.files.binary")}</p>}

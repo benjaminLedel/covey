@@ -21,7 +21,7 @@ export default function Organizations({ me }: { me: Principal }) {
   if (orgs.isError) {
     return (
       <div>
-        <h1 className="text-[22px] mb-3">{t("orgs.title")}</h1>
+        <h1 className="page-title mb-3">{t("orgs.title")}</h1>
         <p className="muted">{t("orgs.noAccess", { role: me.Role })}</p>
       </div>
     );

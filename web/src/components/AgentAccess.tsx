@@ -234,7 +234,7 @@ export function MetaOnlyNotice({ agent, role }: { agent: Agent; role: string }) 
   });
   const mayBreak = role === "security" || role === "auditor";
   return (
-    <div className="card mb-4" style={{ borderStyle: "dashed" }}>
+    <div className="card mb-4">
       <div className="text-sm" style={{ fontWeight: 600, marginBottom: 2 }}>{t("access.metaTitle")}</div>
       <p className="muted text-xs" style={{ maxWidth: 640 }}>{t("access.metaLead")}</p>
       {mayBreak && (

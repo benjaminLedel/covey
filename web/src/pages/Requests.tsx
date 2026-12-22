@@ -50,7 +50,7 @@ export default function Requests({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-1">
-        <h1 className="text-[22px]">{t("requests.title")}</h1>
+        <h1 className="page-title">{t("requests.title")}</h1>
         <span className="muted">{t("requests.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 720 }}>

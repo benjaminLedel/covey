@@ -38,7 +38,7 @@ function Tab({ me, which }: { me: Principal; which: "runtimes" | "workplaces" | 
   return (
     <>
       <div className="flex items-baseline gap-3 mb-1">
-        <h1 className="text-[22px]">{t("infra.title")}</h1>
+        <h1 className="page-title">{t("infra.title")}</h1>
         <span className="muted">{t("infra.subtitle")}</span>
       </div>
       <nav className="subnav">

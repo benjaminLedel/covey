@@ -77,7 +77,7 @@ export default function Inbox({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-1 flex-wrap">
-        <h1 className="text-[22px]">{t("inbox.title")}</h1>
+        <h1 className="page-title">{t("inbox.title")}</h1>
         <span className="muted">{t("inbox.open", { count: offen })}</span>
         <div className="flex items-center gap-3 ml-auto">
           <select value={agent} onChange={(e) => setAgent(e.target.value)} aria-label={t("inbox.filterAgent")}>
