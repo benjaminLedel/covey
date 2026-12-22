@@ -1062,6 +1062,8 @@
     "approve": "Valider",
     "deny": "Refuser",
     "editHint": "Corriger ici valide cette version — et la paire (agent, vous) rejoint la voix de l'agent.",
+    "showDraft": "Voir le brouillon",
+    "showDetails": "Voir les détails",
     "approveCorrected": "Valider corrigé",
     "title": "Validations",
     "pending": "{{count}} en attente",

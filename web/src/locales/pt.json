@@ -1062,6 +1062,8 @@
     "approve": "Aprovar",
     "deny": "Recusar",
     "editHint": "Corrigir aqui aprova esta versão — e o par (agente, você) vai para a voz do agente.",
+    "showDraft": "Ver rascunho",
+    "showDetails": "Ver detalhes",
     "approveCorrected": "Aprovar corrigido",
     "title": "Aprovações",
     "pending": "{{count}} pendentes",

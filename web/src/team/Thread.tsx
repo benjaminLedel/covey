@@ -1,13 +1,14 @@
-import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, post, setConversationMuted, type Agent, type ChatEntry, type ChatMark, type Department, type InboxEntry, type Laufend, type Principal, type Verlauf } from "../api";
+import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, photoUrl, post, setConversationMuted, type Agent, type ChatEntry, type ChatMark, type Department, type InboxEntry, type Laufend, type OrgChart, type Principal, type Verlauf } from "../api";
 import { Markdown } from "../components/Markdown";
 import Dauer from "../components/Dauer";
 import { useSucheOeffnen } from "../components/Suche";
 import { canManage } from "../pages/agent/roles";
-import Gesicht from "../components/Gesicht";
+import Gesicht, { federfarbe } from "../components/Gesicht";
+import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
 import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
@@ -38,6 +39,9 @@ const EntryCard = lazy(() => import("../pages/Inbox").then((m) => ({ default: m.
 const vonMir = (e: ChatEntry) =>
   e.author.startsWith("chat:") || e.author.startsWith("manual:") || e.author.startsWith("human:");
 
+/* The person an origin names ("chat:a@b" → "a@b"). */
+const person = (author: string) => author.slice(author.indexOf(":") + 1);
+
 /* Ein AUFTRAG ist Arbeit, die von woanders kam: ein Webhook, ein Takt, ein
    Trainingslauf, ein Kollege. Er stand bis hierher auf der Seite des Agenten
    und sah damit aus, als hätte der Agent vierzig Zeilen Anweisung gesagt —
@@ -45,7 +49,6 @@ const vonMir = (e: ChatEntry) =>
    sondern die Form einer Notiz am Rand: mittig, leise, mit der Quelle davor. */
 const istAuftrag = (e: ChatEntry) => e.kind === "message" && !vonMir(e);
 
-/** Die Person hinter einer Herkunft oder einem Verfasser ("chat:a@b" → "a@b"). */
 /** A message of one to a few emoji and nothing else, shown large (#396). */
 const nurEmoji = (text: string) => /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\uFE0F|\s){1,12}$/u.test(text.trim()) && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text);
 
@@ -146,6 +149,11 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
     queryFn: () => api<Department[] | null>("/departments"),
     staleTime: 300_000,
   });
+  /* The reader's own photo stands at their messages; the org chart the shell
+     keeps warm carries it. */
+  const chart = useQuery({ queryKey: ["org-chart"], queryFn: () => api<OrgChart>("/org/chart"), staleTime: 300_000 });
+  const ich = chart.data?.humans?.find((h) => h.id === me.ID);
+  const meinFoto = ich ? photoUrl(ich.id, ich.photo_id) : undefined;
   const abteilung = (abteilungen.data ?? []).find((d) => d.id === agent.data?.department_id)?.name ?? "";
   const stumm = useMutation({
     mutationFn: (muted: boolean) => setConversationMuted(thread.data!.conversation_id!, muted),
@@ -339,17 +347,24 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
     if ((n || anhaenge.length > 0) && !grenze && !neu.isPending) neu.mutate({ nachricht: n, dateien: anhaenge });
   };
 
+  const zustand = agent.data?.killed
+    ? "killed"
+    : offeneEntscheidungen.length > 0
+      ? "waiting"
+      : agent.data?.status === "sleeping"
+        ? "sleeping"
+        : "working";
+
   return (
-    <div className="tm-thread">
+    <div
+      className="tm-thread"
+      style={agent.data ? ({ "--feder": federfarbe(agent.data.slug) } as CSSProperties) : undefined}
+    >
       <Kopf
         verlauf={verlaufRef}
         zeichen={
           agent.data ? (
-            <Gesicht
-              schluessel={agent.data.slug}
-              zustand={agent.data.killed ? "killed" : agent.data.status === "sleeping" ? "sleeping" : "working"}
-              groesse={42}
-            />
+            <Gesicht schluessel={agent.data.slug} zustand={zustand} groesse={46} />
           ) : null
         }
         titel={agent.data?.display_name ?? "…"}
@@ -472,8 +487,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
              Trenner fällt zwischen sie. */
           const gruppe = (x: ChatEntry) => x.task_id ?? x.id;
           const neuerVorgang = i === 0 || gruppe(entries[i - 1]) !== gruppe(e);
-          /* Erster Eintrag einer Folge desselben Sprechers: nur er trägt das
-             Gesicht. */
           /* A run (#396): the same speaker again within five minutes, on
              the same day, in plain conversation. Only its first entry carries
              the face and the head; a question, a result or an error always
@@ -490,10 +503,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
             tag(vorige.at) === tag(e.at) &&
             Date.parse(e.at) - Date.parse(vorige.at) < 5 * 60_000 &&
             !(neuerVorgang && e.task_id && e.kind !== "message");
-          const erstesDerFolge = !folgt;
-          /* Kam die Arbeit nicht aus dem Chat, sagt die Zeile, woher: „aus
-             zammad" ist eine Auskunft, „Nachricht" wäre eine Behauptung. */
-          const herkunftName = herkunft(e.author) || t("chat.kind.message", "");
           const neuerTag = i === 0 || tag(entries[i - 1].at) !== tag(e.at);
           const datum = neuerTag ? tagName(e.at, i18n.language) : null;
           const quelle = e.kind === "message" ? herkunft(e.author) : "";
@@ -549,22 +558,29 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                 className={`tm-blase ${vonMir(e) ? "ich" : "er"} k-${e.kind}${e.unterwegs ? " unterwegs" : ""}${folgt ? " folgt" : ""}${nurEmoji(e.text) ? " emoji" : ""}`}
                 title={folgt ? uhr(e.at, i18n.language) : undefined}
               >
-                {/* Auf der Seite des Agenten steht sein Gesicht, und zwar nur
-                    beim ersten Eintrag einer Folge: Fünf Gesichter
-                    untereinander sind eine Bilderreihe, keine Unterhaltung. */}
-                {!vonMir(e) && (
-                  <span className="tm-blase-wer" aria-hidden="true">
-                    {erstesDerFolge && <Gesicht schluessel={agent.data?.slug ?? "?"} groesse={26} />}
-                  </span>
-                )}
+                {/* Everybody speaks from the left, under their face and name —
+                    the face only at the first entry of a run. */}
+                <span className="tm-blase-wer" aria-hidden="true">
+                  {folgt ? null : vonMir(e) ? (
+                    <Avatar
+                      name={person(e.author) === me.Email ? me.DisplayName || me.Email : person(e.author)}
+                      human
+                      size={36}
+                      photo={person(e.author) === me.Email ? meinFoto : undefined}
+                    />
+                  ) : (
+                    <Gesicht schluessel={agent.data?.slug ?? "?"} groesse={36} />
+                  )}
+                </span>
                 <div className="tm-blase-inhalt">
-                {/* The head names who speaks (#396): the agent, and the kind
-                    only where it means something; one's own entries need
-                    only the time. */}
+                {/* The head names who speaks (#396) and, only where it means
+                    something, the kind of entry. */}
                 {!folgt && (
                   <div className="tm-blase-kopf">
-                    {vonMir(e) ? null : e.kind === "message" ? (
-                      herkunftName
+                    {vonMir(e) ? (
+                      <span className="tm-blase-name">
+                        {person(e.author) === me.Email ? me.DisplayName || me.Email : person(e.author)}
+                      </span>
                     ) : (
                       <>
                         <span className="tm-blase-name">{agent.data?.display_name ?? ""}</span>
@@ -691,11 +707,11 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
         {/* What waits for this person's decision, with its buttons (#391). */}
         {offeneEntscheidungen.length > 0 && (
           <section className="tm-entscheiden" data-tour="entscheiden" aria-label={t("team.wartet")}>
-            <h3 className="tm-entscheiden-kopf">{t("team.wartet")}</h3>
+            <h3 className="sr-only">{t("team.wartet")}</h3>
             <Suspense fallback={null}>
               {offeneEntscheidungen.map((d) => (
                 <div key={`${d.type}:${d.id}`} className="tm-entscheiden-karte">
-                  <EntryCard entry={d} me={me} />
+                  <EntryCard entry={d} me={me} imGespraech />
                 </div>
               ))}
             </Suspense>
@@ -718,7 +734,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
         {tippt && (
           <article className="tm-blase er tm-tippt">
             <span className="tm-blase-wer" aria-hidden="true">
-              <Gesicht schluessel={agent.data?.slug ?? "?"} groesse={26} />
+              <Gesicht schluessel={agent.data?.slug ?? "?"} zustand="thinking" groesse={36} />
             </span>
             <div className="tm-blase-inhalt">
               <div className="tm-tippt-blase" aria-label={t("team.arbeitetGerade")}>

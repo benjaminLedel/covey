@@ -1062,6 +1062,8 @@
     "approve": "Goedkeuren",
     "deny": "Weigeren",
     "editHint": "Hier corrigeren keurt deze versie goed — en het paar (agent, jij) gaat naar de stem van de agent.",
+    "showDraft": "Concept bekijken",
+    "showDetails": "Details bekijken",
     "approveCorrected": "Gecorrigeerd goedkeuren",
     "title": "Goedkeuringen",
     "pending": "{{count}} in afwachting",

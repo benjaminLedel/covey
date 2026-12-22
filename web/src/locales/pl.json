@@ -1062,6 +1062,8 @@
     "approve": "Zatwierdź",
     "deny": "Odmów",
     "editHint": "Poprawka tutaj zatwierdza tę wersję — a para (agent, Ty) trafia do głosu agenta.",
+    "showDraft": "Pokaż szkic",
+    "showDetails": "Pokaż szczegóły",
     "approveCorrected": "Zatwierdź poprawione",
     "title": "Zatwierdzenia",
     "pending": "{{count}} oczekujących",
