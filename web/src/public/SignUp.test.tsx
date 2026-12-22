@@ -48,6 +48,8 @@ describe("SignUp", () => {
 
     expect(await screen.findByLabelText("E-Mail")).toBeInTheDocument();
     expect(screen.queryByLabelText("Wartelisten-Code")).not.toBeInTheDocument();
+    // The form is the onboarding's first step and opens with its question.
+    expect(screen.getByRole("heading", { name: "Was möchten Sie abgeben?" })).toBeInTheDocument();
   });
 
   it("schickt Code, Name, Adresse und Passwort — und bestätigt danach per Mail", async () => {
