@@ -1228,10 +1228,6 @@
       "hint": "Goes into the config of newly drafted agents, into every hiring brief and into the config assistant.",
       "save": "Save"
     },
-    "office": {
-      "label": "Office furnishing",
-      "hint": "How densely the rooms, corridors and lounges of the office are furnished. Applies to everyone in this organisation."
-    },
     "repo": {
       "title": "This platform's source",
       "empty": "Not set up. Without it covey Doctor reports symptoms instead of diagnoses — and without a target, nothing at all.",
@@ -2961,29 +2957,11 @@
     "schalterAria": "Switch between team and admin",
     "kollegen": "Colleagues",
     "wartet": "Waiting for you",
-    "bueroLegende": "Every room is a department, every desk a workplace. A glowing desk means a task is running there.",
     "raumEingang": "Entrance",
     "raumTresen": "Front desk",
-    "raumBesprechung": "Meeting room",
-    "raumTeekueche": "Kitchen",
-    "raumLounge": "Lounge",
-    "naeher": "Closer",
-    "weiter": "Further away",
-    "drehenLinks": "Turn left",
-    "drehenRechts": "Turn right",
-    "ansichtZurueck": "Reset the view",
     "ausstattung": "Furnishing",
-    "ausstattungSparsam": "sparse",
-    "ausstattungNormal": "normal",
-    "ausstattungUeppig": "rich",
-    "keinWebgl": "The office needs WebGL, and this browser does not provide it. The colleagues are in the “Live” view.",
-    "etage": "Floor",
-    "etageErd": "G",
-    "etageTitel": "Floor {{n}}",
-    "etageErdTitel": "Ground floor",
     "etageHoch": "One floor up",
     "etageRunter": "One floor down",
-    "meinZimmer": "Your room",
     "giessen": "Water the plant",
     "wartetTitel": "Hello, {{name}}",
     "wartetLead": "{{count}} points are waiting for a decision.",
@@ -3035,11 +3013,8 @@
       "lifecycle": "changes state",
       "action": "works in a target system"
     },
-    "schlaeft": "asleep",
     "bereit": "nothing to do",
-    "angenommen": "Accepted — the reply is in the conversation.",
     "gespraech": "Open conversation",
-    "senden": "Send",
     "hintergrund": "Running in the background",
     "hintergrundLeer": "Nothing is running.",
     "imGespraechSuchen": "Search the conversation with {{name}}",
@@ -3052,7 +3027,6 @@
     "zuletzt": "Recent",
     "ansicht": "View",
     "ansichtLive": "Live",
-    "ansichtBuero": "Office",
     "ansichtListe": "List",
     "ruht": "At rest",
     "gestoppt": "Stopped",
@@ -3362,9 +3336,9 @@
       "titel": "Welcome to covey",
       "text": "Your colleagues here are AI agents. You give them work the way you would give it to a person: by writing to them. This takes a minute and shows you where everything is."
     },
-    "buero": {
+    "live": {
       "titel": "Team",
-      "text": "Who is waiting for you, who is working and who is resting. The number shows how many decisions are waiting for you. Under “Office” you see the workforce as a building."
+      "text": "Who is waiting for you, who is working and who is resting. The number shows how many decisions are waiting for you."
     },
     "team": {
       "titel": "Conversations",

@@ -282,7 +282,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const pfad = useLocation().pathname;
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
   // The team page wants the full width: no list column beside it (#390).
-  const buero = pfad === "/";
+  const live = pfad === "/";
   const notizId = notizenOffen ? (pfad.split("/")[3] ?? null) : null;
   const imVerlauf = /^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen;
   const nurListe = pfad === "/team";
@@ -310,13 +310,13 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
       <div className="seite">
         <Rail
           me={me}
-          active={notizenOffen ? "notes" : buero ? "office" : "team"}
+          active={notizenOffen ? "notes" : live ? "live" : "team"}
           onLogout={onLogout}
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}
           toolsSlot={toolsSlot}
         >
-        {!buero && (
+        {!live && (
         <aside className="sidebar tm-sidebar">
           {notizenOffen ? (
             <Suspense fallback={null}>
@@ -351,12 +351,6 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             {phone && nurListe && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>
           <nav className="tm-liste" aria-label={t("team.kollegen")}>
-            {/* The places above the departments: the office, and the door to a
-                new colleague (#327) — the conversation with the People
-                department, who drafts, or, without one, setup, where she comes
-                from. Two rows of one kind: both are where one goes, not whom
-                one talks to. */}
-
             {zuletzt.length > 0 && (
               <section className="tm-gruppe">
                 <h2 className="tm-gruppe-kopf">{t("team.zuletzt")}</h2>

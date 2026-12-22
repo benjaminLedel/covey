@@ -1228,10 +1228,6 @@
       "hint": "Trafia do konfiguracji nowo przygotowanych agentów, do każdego zlecenia rekrutacyjnego i do asystenta konfiguracji.",
       "save": "Zapisz"
     },
-    "office": {
-      "label": "Wyposażenie biura",
-      "hint": "Jak gęsto umeblowane są pokoje, korytarze i strefy wypoczynku. Dotyczy całej organizacji."
-    },
     "repo": {
       "title": "Kod źródłowy tej platformy",
       "empty": "Nieskonfigurowane. Bez tego covey Doctor zgłasza objawy zamiast diagnoz — a bez celu nie zgłasza nic.",
@@ -2961,29 +2957,11 @@
     "schalterAria": "Przełączanie między zespołem a administracją",
     "kollegen": "Koledzy",
     "wartet": "Czeka na Państwa",
-    "bueroLegende": "Każdy pokój to dział, każde biurko to stanowisko pracy. Świecące biurko oznacza, że trwa tam zadanie.",
     "raumEingang": "Wejście",
     "raumTresen": "Recepcja",
-    "raumBesprechung": "Sala spotkań",
-    "raumTeekueche": "Kuchnia",
-    "raumLounge": "Lounge",
-    "naeher": "Bliżej",
-    "weiter": "Dalej",
-    "drehenLinks": "Obróć w lewo",
-    "drehenRechts": "Obróć w prawo",
-    "ansichtZurueck": "Przywróć widok",
     "ausstattung": "Wyposażenie",
-    "ausstattungSparsam": "skromne",
-    "ausstattungNormal": "zwykłe",
-    "ausstattungUeppig": "bogate",
-    "keinWebgl": "Biuro wymaga WebGL, a ta przeglądarka go nie udostępnia. Współpracownicy są w widoku „Na żywo”.",
-    "etage": "Piętro",
-    "etageErd": "P",
-    "etageTitel": "Piętro {{n}}",
-    "etageErdTitel": "Parter",
     "etageHoch": "Piętro wyżej",
     "etageRunter": "Piętro niżej",
-    "meinZimmer": "Twój pokój",
     "giessen": "Podlej roślinę",
     "wartetTitel": "Dzień dobry, {{name}}",
     "wartetLead": "{{count}} punktów czeka na decyzję.",
@@ -3035,11 +3013,8 @@
       "lifecycle": "zmienia stan",
       "action": "pracuje w systemie docelowym"
     },
-    "schlaeft": "śpi",
     "bereit": "nic do zrobienia",
-    "angenommen": "Przyjęto — odpowiedź jest w rozmowie.",
     "gespraech": "Otwórz rozmowę",
-    "senden": "Wyślij",
     "hintergrund": "Działa w tle",
     "hintergrundLeer": "Nic nie jest w toku.",
     "imGespraechSuchen": "Szukaj w rozmowie z {{name}}",
@@ -3052,7 +3027,6 @@
     "zuletzt": "Ostatnie",
     "ansicht": "Widok",
     "ansichtLive": "Na żywo",
-    "ansichtBuero": "Biuro",
     "ansichtListe": "Lista",
     "ruht": "Odpoczywają",
     "gestoppt": "Zatrzymani",
@@ -3362,9 +3336,9 @@
       "titel": "Witamy w covey",
       "text": "Państwa współpracownicy to tutaj agenci AI. Zleca im Państwo pracę tak, jak zleciliby ją Państwo człowiekowi: pisząc do nich. W minutę pokażemy, gdzie co jest."
     },
-    "buero": {
+    "live": {
       "titel": "Zespół",
-      "text": "Kto na Państwa czeka, kto pracuje, a kto odpoczywa. Liczba pokazuje, ile decyzji czeka na Państwa. W widoku „Biuro” widać zespół jako budynek."
+      "text": "Kto na Państwa czeka, kto pracuje, a kto odpoczywa. Liczba pokazuje, ile decyzji czeka na Państwa."
     },
     "team": {
       "titel": "Rozmowy",

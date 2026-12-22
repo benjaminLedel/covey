@@ -206,7 +206,7 @@ describe("App und die Team-Oberfläche", () => {
   });
 
   it("gibt die Wurzel dem Team, wenn die Organisation es eingeschaltet hat", async () => {
-    // The office measures its floor; jsdom does not.
+    // The page measures itself; jsdom does not.
     vi.stubGlobal(
       "ResizeObserver",
       class {

@@ -1,20 +1,15 @@
-import { Suspense, lazy } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
-import { api, inbox, isColleague, type Agent, type Department, type InboxEntry, type Laufend, type Principal } from "../api";
+import { Link } from "react-router";
+import { api, inbox, isColleague, type Agent, type InboxEntry, type Laufend, type Principal } from "../api";
 import Gesicht, { type Zustand } from "../components/Gesicht";
 import Dauer from "../components/Dauer";
 import { EntryCard } from "../pages/Inbox";
 
-/* The office carries three.js; it is loaded only when its view is opened. */
-const Buero = lazy(() => import("./Buero"));
-
 /* The team page — where everybody lands.
  *
- * Its first view, "Live", groups the agents by what they need from the reader:
- * those waiting for a decision, those at work, those at rest and those
- * stopped. The office is a second view of the same data; list and org chart
+ * It groups the agents by what they need from the reader: those waiting for a
+ * decision, those at work, those at rest and those stopped. List and org chart
  * are pages of their own and are only linked.
  *
  * A waiting agent carries its open items as the inbox draws them (EntryCard),
@@ -30,8 +25,6 @@ const KARTEN = 12;
 
 export default function Ueberblick({ me, einstellen }: { me: Principal; einstellen?: { to: string; title: string } }) {
   const { t } = useTranslation();
-  const [parameter] = useSearchParams();
-  const buero = parameter.get("view") === "office";
   const offen = useQuery({
     queryKey: ["inbox", "workspace-liste"],
     queryFn: () => inbox({ status: "open", sort: "urgent", limit: 100 }),
@@ -41,11 +34,6 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
     queryKey: ["agents"],
     queryFn: () => api<Agent[] | null>("/agents"),
     staleTime: 60_000,
-  });
-  const abteilungen = useQuery({
-    queryKey: ["departments"],
-    queryFn: () => api<Department[] | null>("/departments"),
-    staleTime: 300_000,
   });
   /* What is running, every ten seconds: the reason this page says something
      new after it has been opened. */
@@ -102,8 +90,7 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
       <header className="tm-ueberblick-kopf">
         <div className="tm-titelzeile">
           <nav className="tm-ansichten" aria-label={t("team.ansicht")}>
-            {ansicht(!buero, "/", t("team.ansichtLive"))}
-            {ansicht(buero, "/?view=office", t("team.ansichtBuero"))}
+            {ansicht(true, "/", t("team.ansichtLive"))}
             {ansicht(false, "/agents", t("team.ansichtListe"))}
             {ansicht(false, "/org", t("nav.org"))}
           </nav>
@@ -127,20 +114,7 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
         </div>
       </header>
 
-      {buero ? (
-        <section className="tm-buero">
-          <Suspense fallback={null}>
-            <Buero
-              agents={alle}
-              departments={abteilungen.data ?? []}
-              laufend={laeuft}
-              wartetBei={wartetBei}
-              me={me}
-            />
-          </Suspense>
-        </section>
-      ) : (
-        <>
+      <>
           {(wartende.size > 0 || ohneKarte.length > 0) && (
             <section className="tm-band">
               <h2>{t("team.wartet")}</h2>
@@ -211,8 +185,7 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
           )}
 
           {!agents.isLoading && alle.length === 0 && <p className="tm-leise">{t("chat.noAgents")}</p>}
-        </>
-      )}
+      </>
     </div>
   );
 }

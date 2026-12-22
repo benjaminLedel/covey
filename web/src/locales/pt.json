@@ -1228,10 +1228,6 @@
       "hint": "Vai para a configuração dos agentes acabados de redigir, para cada encomenda de contratação e para o assistente de configuração.",
       "save": "Guardar"
     },
-    "office": {
-      "label": "Mobiliário do escritório",
-      "hint": "Com que densidade estão mobiladas as salas, corredores e lounges. Aplica-se a toda a organização."
-    },
     "repo": {
       "title": "O código-fonte desta plataforma",
       "empty": "Por configurar. Sem isso, o covey Doctor relata sintomas em vez de diagnósticos — e sem destino, nada de nada.",
@@ -2961,29 +2957,11 @@
     "schalterAria": "Alternar entre equipa e administração",
     "kollegen": "Colegas",
     "wartet": "À sua espera",
-    "bueroLegende": "Cada sala é um departamento, cada mesa um posto de trabalho. Uma mesa iluminada significa que ali há uma tarefa em curso.",
     "raumEingang": "Entrada",
     "raumTresen": "Receção",
-    "raumBesprechung": "Sala de reuniões",
-    "raumTeekueche": "Copa",
-    "raumLounge": "Lounge",
-    "naeher": "Aproximar",
-    "weiter": "Afastar",
-    "drehenLinks": "Rodar para a esquerda",
-    "drehenRechts": "Rodar para a direita",
-    "ansichtZurueck": "Repor a vista",
     "ausstattung": "Mobiliário",
-    "ausstattungSparsam": "escasso",
-    "ausstattungNormal": "normal",
-    "ausstattungUeppig": "abundante",
-    "keinWebgl": "O escritório precisa de WebGL e este navegador não o disponibiliza. Os colegas estão na vista «Ao vivo».",
-    "etage": "Piso",
-    "etageErd": "R/C",
-    "etageTitel": "Piso {{n}}",
-    "etageErdTitel": "Rés-do-chão",
     "etageHoch": "Um piso acima",
     "etageRunter": "Um piso abaixo",
-    "meinZimmer": "A sua sala",
     "giessen": "Regar a planta",
     "wartetTitel": "Bom dia, {{name}}",
     "wartetLead": "{{count}} pontos aguardam uma decisão.",
@@ -3035,11 +3013,8 @@
       "lifecycle": "muda de estado",
       "action": "trabalha no sistema de destino"
     },
-    "schlaeft": "a dormir",
     "bereit": "nada para fazer",
-    "angenommen": "Aceite — a resposta está na conversa.",
     "gespraech": "Abrir a conversa",
-    "senden": "Enviar",
     "hintergrund": "A decorrer em segundo plano",
     "hintergrundLeer": "Nada em curso.",
     "imGespraechSuchen": "Procurar na conversa com {{name}}",
@@ -3052,7 +3027,6 @@
     "zuletzt": "Recentes",
     "ansicht": "Vista",
     "ansichtLive": "Ao vivo",
-    "ansichtBuero": "Escritório",
     "ansichtListe": "Lista",
     "ruht": "Em repouso",
     "gestoppt": "Parados",
@@ -3362,9 +3336,9 @@
       "titel": "Bem-vindo ao covey",
       "text": "Os seus colegas aqui são agentes de IA. Dá-lhes trabalho como o daria a uma pessoa: escrevendo-lhes. Num minuto mostramos-lhe onde está cada coisa."
     },
-    "buero": {
+    "live": {
       "titel": "Equipa",
-      "text": "Quem está à sua espera, quem está a trabalhar e quem descansa. O número indica quantas decisões estão à sua espera. Em «Escritório» vê a equipa como um edifício."
+      "text": "Quem está à sua espera, quem está a trabalhar e quem descansa. O número indica quantas decisões estão à sua espera."
     },
     "team": {
       "titel": "Conversas",

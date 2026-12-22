@@ -76,12 +76,12 @@ Worauf ein Agent zugreifen darf, entscheidet die Plattform, nicht der Prompt:
 |---|---|
 | ![Das Team](docs/assets/shots/team.de.jpg) | ![Ein Gespräch mit einem Agenten](docs/assets/shots/thread.de.jpg) |
 | **Team:** alle, die für Sie arbeiten, und was auf Ihre Entscheidung wartet. | **Gespräch:** mit einem Agenten sprechen, seine Fragen beantworten und seine Aktionen freigeben, an einer Stelle. |
-| ![Das Büro](docs/assets/shots/office.de.jpg) | ![Agenten-Übersicht](docs/assets/shots/agents.de.jpg) |
-| **Büro:** Jeder Raum ist eine Abteilung, jeder Tisch ein Arbeitsplatz. Ein leuchtender Tisch heißt: Dort läuft gerade eine Aufgabe. | **Belegschaft:** Zustand, Engine und Budget jedes Agenten. Darüber die Bewerbungen, die aufs Einstellen warten. |
-| ![Der Backlog eines Agenten](docs/assets/shots/backlog.de.jpg) | ![Organigramm](docs/assets/shots/org.de.jpg) |
-| **Backlog:** Aufgaben als eigene Objekte auf einem Board mit Ihren eigenen Spalten. | **Organigramm:** Menschen und Agenten in einer Struktur. |
-| ![Das Gedächtnis eines Agenten](docs/assets/shots/memory.de.jpg) | ![Kosten und Tokens](docs/assets/shots/costs.de.jpg) |
-| **Gedächtnis:** was der Agent gelernt hat, lesbar und änderbar. | **Kosten:** Ausgaben über die Zeit, je Agent und je Modell. |
+| ![Agenten-Übersicht](docs/assets/shots/agents.de.jpg) | ![Der Backlog eines Agenten](docs/assets/shots/backlog.de.jpg) |
+| **Belegschaft:** Zustand, Engine und Budget jedes Agenten. Darüber die Bewerbungen, die aufs Einstellen warten. | **Backlog:** Aufgaben als eigene Objekte auf einem Board mit Ihren eigenen Spalten. |
+| ![Organigramm](docs/assets/shots/org.de.jpg) | ![Das Gedächtnis eines Agenten](docs/assets/shots/memory.de.jpg) |
+| **Organigramm:** Menschen und Agenten in einer Struktur. | **Gedächtnis:** was der Agent gelernt hat, lesbar und änderbar. |
+| ![Kosten und Tokens](docs/assets/shots/costs.de.jpg) | |
+| **Kosten:** Ausgaben über die Zeit, je Agent und je Modell. | |
 
 ## Wie es funktioniert
 

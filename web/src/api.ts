@@ -145,7 +145,7 @@ export type AgentPhase = {
 export const isDraft = (a: Agent) => !a.hired_at;
 
 /** A colleague in the team surface (#414): hired, not an application. The
- *  team list, the office and the search show these; drafts belong to the
+ *  team list, the team page and the search show these; drafts belong to the
  *  administration, where they are hired. */
 export const isColleague = (a: Agent) => !isDraft(a) && a.status !== "applicant";
 
@@ -952,8 +952,6 @@ export const setHumanDepartment = (humanId: string, departmentId: string | null)
 export const setHumanManager = (humanId: string, managerId: string | null) =>
   patch<{ ok: boolean }>(`/org/humans/${humanId}/manager`, { manager_id: managerId ?? "" });
 
-export type OfficeFurnishing = "sparse" | "normal" | "rich";
-export const OFFICE_FURNISHINGS: OfficeFurnishing[] = ["sparse", "normal", "rich"];
 
 export type Organization = {
   id: string;
@@ -968,8 +966,6 @@ export type Organization = {
   platform_repo_can_file?: boolean;
   platform_repo_system: string;
   platform_repo_project: string;
-  /** How densely the office is furnished — the organisation's choice (#325). */
-  office_furnishing: OfficeFurnishing;
   fleet_killed: boolean;
   human_count: number;
   agent_count: number;

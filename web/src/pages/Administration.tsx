@@ -4,7 +4,7 @@ import { NavLink, Navigate, Route, Routes } from "react-router";
 import { api, type Agent, type Human, type OrgCostReport, type Organization, type Principal } from "../api";
 import Diagnostics from "./Diagnostics";
 import { VoiceProviderSettings } from "../components/VoiceProviderSettings";
-import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, OfficeFurnishing, PlatformRepo, PushSettings, ReachSettings, RecordingSettings, TeamSurfaceSettings, TriageSettings } from "./Org";
+import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, PlatformRepo, PushSettings, ReachSettings, RecordingSettings, TeamSurfaceSettings, TriageSettings } from "./Org";
 import { ProfileFieldsSettings } from "./Organizations";
 import { OrgVoiceDefaults } from "./voices/Slots";
 import { OrgAccessSettings } from "../components/AgentAccess";
@@ -90,7 +90,6 @@ function Profile({ me }: { me: Principal }) {
       <ProfileFieldsSettings />
       <h2 className="settings-group">{t("administration.groupWork")}</h2>
       <TeamSurfaceSettings />
-      <OfficeFurnishing />
       <TriageSettings />
       <ReachSettings me={me} />
       <PushSettings />

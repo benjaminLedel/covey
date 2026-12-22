@@ -1228,10 +1228,6 @@
       "hint": "Gaat mee in de configuratie van nieuw opgestelde agenten, in elke vacature-opdracht en in de configuratie-assistent.",
       "save": "Opslaan"
     },
-    "office": {
-      "label": "Inrichting van het kantoor",
-      "hint": "Hoe dicht de kamers, gangen en lounges van het kantoor zijn ingericht. Geldt voor iedereen in deze organisatie."
-    },
     "repo": {
       "title": "De broncode van dit platform",
       "empty": "Niet ingericht. Zonder dit meldt covey Doctor symptomen in plaats van diagnoses — en zonder doel helemaal niets.",
@@ -2961,29 +2957,11 @@
     "schalterAria": "Wisselen tussen team en beheer",
     "kollegen": "Collega's",
     "wartet": "Wacht op u",
-    "bueroLegende": "Elke ruimte is een afdeling, elk bureau een werkplek. Een oplichtend bureau betekent dat daar een taak loopt.",
     "raumEingang": "Ingang",
     "raumTresen": "Balie",
-    "raumBesprechung": "Vergaderruimte",
-    "raumTeekueche": "Keuken",
-    "raumLounge": "Lounge",
-    "naeher": "Dichterbij",
-    "weiter": "Verder weg",
-    "drehenLinks": "Naar links draaien",
-    "drehenRechts": "Naar rechts draaien",
-    "ansichtZurueck": "Weergave herstellen",
     "ausstattung": "Inrichting",
-    "ausstattungSparsam": "sober",
-    "ausstattungNormal": "normaal",
-    "ausstattungUeppig": "rijk",
-    "keinWebgl": "Het kantoor heeft WebGL nodig en deze browser biedt dat niet. De collega’s staan in de weergave ‘Live’.",
-    "etage": "Verdieping",
-    "etageErd": "BG",
-    "etageTitel": "Verdieping {{n}}",
-    "etageErdTitel": "Begane grond",
     "etageHoch": "Een verdieping omhoog",
     "etageRunter": "Een verdieping omlaag",
-    "meinZimmer": "Uw kamer",
     "giessen": "Plant water geven",
     "wartetTitel": "Goedendag, {{name}}",
     "wartetLead": "{{count}} punten wachten op een beslissing.",
@@ -3035,11 +3013,8 @@
       "lifecycle": "wisselt van toestand",
       "action": "werkt in het doelsysteem"
     },
-    "schlaeft": "slaapt",
     "bereit": "niets te doen",
-    "angenommen": "Aangenomen — het antwoord staat in het gesprek.",
     "gespraech": "Gesprek openen",
-    "senden": "Versturen",
     "hintergrund": "Draait op de achtergrond",
     "hintergrundLeer": "Er loopt niets.",
     "imGespraechSuchen": "Zoeken in het gesprek met {{name}}",
@@ -3052,7 +3027,6 @@
     "zuletzt": "Recent",
     "ansicht": "Weergave",
     "ansichtLive": "Live",
-    "ansichtBuero": "Kantoor",
     "ansichtListe": "Lijst",
     "ruht": "In rust",
     "gestoppt": "Gestopt",
@@ -3362,9 +3336,9 @@
       "titel": "Welkom bij covey",
       "text": "Uw collega's hier zijn AI-agenten. U geeft hun werk zoals u dat aan een mens zou geven: door ze te schrijven. In een minuut laten we zien waar alles staat."
     },
-    "buero": {
+    "live": {
       "titel": "Team",
-      "text": "Wie op u wacht, wie aan het werk is en wie rust. Het getal toont hoeveel beslissingen op u wachten. Onder ‘Kantoor’ ziet u het personeel als gebouw."
+      "text": "Wie op u wacht, wie aan het werk is en wie rust. Het getal toont hoeveel beslissingen op u wachten."
     },
     "team": {
       "titel": "Gesprekken",

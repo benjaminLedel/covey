@@ -1228,10 +1228,6 @@
       "hint": "新しく起草されたエージェントの設定、採用の依頼すべて、そして設定アシスタントに渡されます。",
       "save": "保存"
     },
-    "office": {
-      "label": "オフィスの備品",
-      "hint": "部屋、廊下、ラウンジにどれだけ備品を置くか。この組織の全員に適用されます。"
-    },
     "repo": {
       "title": "このプラットフォームのソース",
       "empty": "未設定です。これがないと covey Doctor は診断ではなく症状を報告するだけになり、報告先がなければ何も残りません。",
@@ -2961,29 +2957,11 @@
     "schalterAria": "チームと管理を切り替える",
     "kollegen": "同僚",
     "wartet": "お待ちしています",
-    "bueroLegende": "各部屋が部署、各デスクが作業場所です。デスクが光っているのは、そこで処理が動いている印です。",
     "raumEingang": "入口",
     "raumTresen": "受付",
-    "raumBesprechung": "会議室",
-    "raumTeekueche": "給湯室",
-    "raumLounge": "ラウンジ",
-    "naeher": "近づく",
-    "weiter": "遠ざける",
-    "drehenLinks": "左に回転",
-    "drehenRechts": "右に回転",
-    "ansichtZurueck": "表示をリセット",
     "ausstattung": "備品",
-    "ausstattungSparsam": "控えめ",
-    "ausstattungNormal": "標準",
-    "ausstattungUeppig": "充実",
-    "keinWebgl": "オフィスの表示には WebGL が必要ですが、このブラウザーは対応していません。同僚は「ライブ」表示にあります。",
-    "etage": "フロア",
-    "etageErd": "G",
-    "etageTitel": "{{n}} 階",
-    "etageErdTitel": "1 階",
     "etageHoch": "1 つ上のフロアへ",
     "etageRunter": "1 つ下のフロアへ",
-    "meinZimmer": "あなたの部屋",
     "giessen": "水をやる",
     "wartetTitel": "こんにちは、{{name}} さん",
     "wartetLead": "{{count}} 件が判断を待っています。",
@@ -3035,11 +3013,8 @@
       "lifecycle": "状態が変わります",
       "action": "対象システムで作業中"
     },
-    "schlaeft": "休止中",
     "bereit": "待機中",
-    "angenommen": "受け付けました。返答は会話に表示されます。",
     "gespraech": "会話を開く",
-    "senden": "送信",
     "hintergrund": "バックグラウンドで進行中",
     "hintergrundLeer": "進行中のものはありません。",
     "imGespraechSuchen": "{{name}} との会話を検索",
@@ -3052,7 +3027,6 @@
     "zuletzt": "最近",
     "ansicht": "表示",
     "ansichtLive": "ライブ",
-    "ansichtBuero": "オフィス",
     "ansichtListe": "一覧",
     "ruht": "休憩中",
     "gestoppt": "停止済み",
@@ -3362,9 +3336,9 @@
       "titel": "covey へようこそ",
       "text": "ここにいる同僚は AI エージェントです。人に頼むのと同じように、メッセージを書いて仕事を任せます。1 分ほどで、どこに何があるかをご案内します。"
     },
-    "buero": {
+    "live": {
       "titel": "チーム",
-      "text": "あなたを待っている人、作業中の人、休んでいる人がわかります。数字は、あなたの判断を待っている件数です。「オフィス」ではチームを建物として表示します。"
+      "text": "あなたを待っている人、作業中の人、休んでいる人がわかります。数字は、あなたの判断を待っている件数です。"
     },
     "team": {
       "titel": "会話",

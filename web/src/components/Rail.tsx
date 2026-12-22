@@ -24,7 +24,7 @@ import Tour, { TEAM_TOUR, tourGesehen } from "./Tour";
  *
  * Without the team surface (#328) there is no team to go to, and the notes
  * live in the console. */
-export type RailPlace = "office" | "team" | "workflows" | "notes" | "admin";
+export type RailPlace = "live" | "team" | "workflows" | "notes" | "admin";
 
 /** Below this width the rail is a tab bar. The team shell lets list and
  *  conversation take turns at the same break; app.css has the same number. */
@@ -60,7 +60,7 @@ export default function Rail({
     enabled: team,
   });
   const unread = (threads.data ?? []).reduce((n, th) => n + th.unread, 0);
-  /* The office's number: open decisions, the same query the team's list
+  /* The team page's number: open decisions, the same query the team's list
      keeps warm. */
   const waiting = useQuery({
     queryKey: ["inbox", "workspace-liste"],
@@ -86,7 +86,7 @@ export default function Rail({
   const phone = useNarrow(PHONE);
   const wide = !useNarrow();
 
-  // A badge counts unread messages, or on the office open decisions.
+  // A badge counts unread messages, or on the team page open decisions.
   const item = (place: RailPlace, to: string, icon: string, label: string, badge = 0) => (
     <Link
       to={to}
@@ -96,7 +96,7 @@ export default function Rail({
       title={label}
       aria-label={
         badge > 0
-          ? `${label} · ${place === "office" ? t("team.wartetLead", { count: badge }) : t("team.ungelesen", { count: badge })}`
+          ? `${label} · ${place === "live" ? t("team.wartetLead", { count: badge }) : t("team.ungelesen", { count: badge })}`
           : label
       }
     >
@@ -137,7 +137,7 @@ export default function Rail({
             <span className="tm-rail-wort">{t("nav.setupPage")}</span>
           </Link>
         )}
-        {team && item("office", "/", "team", t("team.workspace"), pending)}
+        {team && item("live", "/", "team", t("team.workspace"), pending)}
         {team && item("team", "/team", "chat", t("conversation.title"), unread)}
         {/* Workflows (#560) are their own place, not a setting: the live view
             is daily work, and a workflow crosses departments rather than

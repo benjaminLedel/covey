@@ -1228,10 +1228,6 @@
       "hint": "Entre dans la configuration des agents nouvellement rédigés, dans chaque brief de recrutement et dans l'assistant de configuration.",
       "save": "Enregistrer"
     },
-    "office": {
-      "label": "Ameublement du bureau",
-      "hint": "Densité de l'ameublement des salles, couloirs et espaces détente. S'applique à toute l'organisation."
-    },
     "repo": {
       "title": "Le code source de cette plateforme",
       "empty": "Non configuré. Sans cela, covey Doctor signale des symptômes au lieu de diagnostics — et sans cible, rien du tout.",
@@ -2961,29 +2957,11 @@
     "schalterAria": "Basculer entre l'équipe et l'administration",
     "kollegen": "Collègues",
     "wartet": "Vous attend",
-    "bueroLegende": "Chaque salle est un département, chaque table un poste de travail. Une table allumée signifie qu'une tâche y est en cours.",
     "raumEingang": "Entrée",
     "raumTresen": "Accueil",
-    "raumBesprechung": "Salle de réunion",
-    "raumTeekueche": "Cuisine",
-    "raumLounge": "Lounge",
-    "naeher": "Rapprocher",
-    "weiter": "Éloigner",
-    "drehenLinks": "Tourner à gauche",
-    "drehenRechts": "Tourner à droite",
-    "ansichtZurueck": "Réinitialiser la vue",
     "ausstattung": "Ameublement",
-    "ausstattungSparsam": "sobre",
-    "ausstattungNormal": "normal",
-    "ausstattungUeppig": "riche",
-    "keinWebgl": "Le bureau a besoin de WebGL, que ce navigateur ne fournit pas. Les collègues se trouvent dans la vue « En direct ».",
-    "etage": "Étage",
-    "etageErd": "RDC",
-    "etageTitel": "Étage {{n}}",
-    "etageErdTitel": "Rez-de-chaussée",
     "etageHoch": "Un étage plus haut",
     "etageRunter": "Un étage plus bas",
-    "meinZimmer": "Votre bureau",
     "giessen": "Arroser la plante",
     "wartetTitel": "Bonjour, {{name}}",
     "wartetLead": "{{count}} points attendent une décision.",
@@ -3035,11 +3013,8 @@
       "lifecycle": "change d'état",
       "action": "travaille dans le système cible"
     },
-    "schlaeft": "dort",
     "bereit": "rien à faire",
-    "angenommen": "Accepté — la réponse est dans la conversation.",
     "gespraech": "Ouvrir la conversation",
-    "senden": "Envoyer",
     "hintergrund": "En arrière-plan",
     "hintergrundLeer": "Rien n'est en cours.",
     "imGespraechSuchen": "Chercher dans la conversation avec {{name}}",
@@ -3052,7 +3027,6 @@
     "zuletzt": "Récents",
     "ansicht": "Affichage",
     "ansichtLive": "En direct",
-    "ansichtBuero": "Bureau",
     "ansichtListe": "Liste",
     "ruht": "Au repos",
     "gestoppt": "Arrêtés",
@@ -3362,9 +3336,9 @@
       "titel": "Bienvenue dans covey",
       "text": "Vos collègues ici sont des agents d'IA. Vous leur confiez du travail comme à une personne : en leur écrivant. En une minute, nous vous montrons où se trouve chaque chose."
     },
-    "buero": {
+    "live": {
       "titel": "Équipe",
-      "text": "Qui vous attend, qui travaille et qui se repose. Le nombre indique combien de décisions vous attendent. Sous « Bureau », vous voyez l'équipe sous forme de bâtiment."
+      "text": "Qui vous attend, qui travaille et qui se repose. Le nombre indique combien de décisions vous attendent."
     },
     "team": {
       "titel": "Conversations",

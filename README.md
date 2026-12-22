@@ -76,12 +76,12 @@ The platform, not the prompt, decides what an agent may reach:
 |---|---|
 | ![The team](docs/assets/shots/team.jpg) | ![A conversation with an agent](docs/assets/shots/thread.jpg) |
 | **Team:** everyone who works for you, and what is waiting for your decision. | **Conversation:** talk to an agent, answer its questions and approve its actions in one place. |
-| ![The office](docs/assets/shots/office.jpg) | ![Agent overview](docs/assets/shots/agents.jpg) |
-| **Office:** every room is a department, every desk a workplace. A glowing desk means a task is running there. | **Workforce:** state, engine and budget of every agent. Above them are the applications waiting to be hired. |
-| ![An agent's backlog](docs/assets/shots/backlog.jpg) | ![Org chart](docs/assets/shots/org.jpg) |
-| **Backlog:** tasks as first-class objects on a board with your own columns. | **Org chart:** humans and agents in one structure. |
-| ![An agent's memory](docs/assets/shots/memory.jpg) | ![Cost and tokens](docs/assets/shots/costs.jpg) |
-| **Memory:** what the agent has learned, readable and editable. | **Cost:** spend over time, per agent and per model. |
+| ![Agent overview](docs/assets/shots/agents.jpg) | ![An agent's backlog](docs/assets/shots/backlog.jpg) |
+| **Workforce:** state, engine and budget of every agent. Above them are the applications waiting to be hired. | **Backlog:** tasks as first-class objects on a board with your own columns. |
+| ![Org chart](docs/assets/shots/org.jpg) | ![An agent's memory](docs/assets/shots/memory.jpg) |
+| **Org chart:** humans and agents in one structure. | **Memory:** what the agent has learned, readable and editable. |
+| ![Cost and tokens](docs/assets/shots/costs.jpg) | |
+| **Cost:** spend over time, per agent and per model. | |
 
 ## How it works
 

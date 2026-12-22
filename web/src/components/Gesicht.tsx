@@ -101,21 +101,11 @@ export default function Gesicht({
   schluessel,
   zustand = "working",
   groesse = 26,
-  blick,
-  blickRef,
 }: {
   /** The agent's slug — the bird is computed from it. */
   schluessel: string;
   zustand?: Zustand;
   groesse?: number;
-  /* Where it looks, in units of the old 24-wide grid, about ±1.2. Set where
-     there is a reason — in the office the awake ones follow the pointer.
-     Without it the bird keeps to its own looking around. */
-  blick?: { x: number; y: number };
-  /* The same glance, only not through React: in the office it changes with
-     every frame. Whoever sets this hook gets the group and writes its
-     `transform` themselves (team/Buero.tsx). */
-  blickRef?: (g: SVGGElement | null) => void;
 }) {
   const id = useId();
   const g = useMemo(() => bauplan(schluessel), [schluessel]);
@@ -158,11 +148,7 @@ export default function Gesicht({
                    from outside, the inner the bird's own looking around.
                    Both on one group would let the animation overwrite the
                    glance every second. */
-                <g
-                  className="gesicht-blick"
-                  ref={blickRef}
-                  style={blick ? { transform: `translate(${blick.x * 2.4}px, ${blick.y * 2.4}px)` } : undefined}
-                >
+                <g className="gesicht-blick">
                   <g className="look">
                     <g className="blink">
                       <ellipse cx="41" rx="3.3" ry="5.6" />

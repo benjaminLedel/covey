@@ -1228,10 +1228,6 @@
       "hint": "会进入新起草智能体的配置、每一份招聘需求，以及配置助手。",
       "save": "保存"
     },
-    "office": {
-      "label": "办公室陈设",
-      "hint": "房间、走廊和休息区的陈设密度。适用于本组织的所有成员。"
-    },
     "repo": {
       "title": "本平台的源代码",
       "empty": "尚未设置。没有它，covey Doctor 报告的只是症状而不是诊断——没有目标，则什么也报不了。",
@@ -2961,29 +2957,11 @@
     "schalterAria": "在团队与管理之间切换",
     "kollegen": "同事",
     "wartet": "等着您",
-    "bueroLegende": "每个房间是一个部门，每张办公桌是一个工位。桌子发光表示那里正有任务在运行。",
     "raumEingang": "入口",
     "raumTresen": "前台",
-    "raumBesprechung": "会议室",
-    "raumTeekueche": "茶水间",
-    "raumLounge": "休息区",
-    "naeher": "放大",
-    "weiter": "缩小",
-    "drehenLinks": "向左旋转",
-    "drehenRechts": "向右旋转",
-    "ansichtZurueck": "重置视图",
     "ausstattung": "陈设",
-    "ausstattungSparsam": "简约",
-    "ausstattungNormal": "标准",
-    "ausstattungUeppig": "丰富",
-    "keinWebgl": "办公室视图需要 WebGL，而此浏览器不支持。同事可在“实时”视图中查看。",
-    "etage": "楼层",
-    "etageErd": "G",
-    "etageTitel": "{{n}} 层",
-    "etageErdTitel": "底层",
     "etageHoch": "上一层",
     "etageRunter": "下一层",
-    "meinZimmer": "你的房间",
     "giessen": "浇水",
     "wartetTitel": "您好，{{name}}",
     "wartetLead": "有 {{count}} 项等待决定。",
@@ -3035,11 +3013,8 @@
       "lifecycle": "状态变更",
       "action": "在目标系统中工作"
     },
-    "schlaeft": "休眠中",
     "bereit": "暂无任务",
-    "angenommen": "已接收，回复会出现在对话里。",
     "gespraech": "打开对话",
-    "senden": "发送",
     "hintergrund": "后台进行中",
     "hintergrundLeer": "当前没有进行中的任务。",
     "imGespraechSuchen": "在与 {{name}} 的对话中搜索",
@@ -3052,7 +3027,6 @@
     "zuletzt": "最近",
     "ansicht": "视图",
     "ansichtLive": "实时",
-    "ansichtBuero": "办公室",
     "ansichtListe": "列表",
     "ruht": "休息中",
     "gestoppt": "已停止",
@@ -3362,9 +3336,9 @@
       "titel": "欢迎使用 covey",
       "text": "这里的同事都是 AI 智能体。您给他们分配工作，就像给人分配一样：给他们写消息。花一分钟，我们带您看看各个功能在哪里。"
     },
-    "buero": {
+    "live": {
       "titel": "团队",
-      "text": "谁在等您、谁在工作、谁在休息，一目了然。数字表示有多少决定在等您处理。在“办公室”中可以把团队看作一栋楼。"
+      "text": "谁在等您、谁在工作、谁在休息，一目了然。数字表示有多少决定在等您处理。"
     },
     "team": {
       "titel": "对话",
