@@ -93,15 +93,15 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} className="login-card login-rise" style={{ animationDelay: "0.24s" }}>
-      <h2 className="login-card-title">{t("login.title")}</h2>
+    <form onSubmit={submit} className="pub-form">
+      <h2 className="pub-title">{t("login.title")}</h2>
       {abgelaufen && !error && (
-        <p className="login-note" role="status">
+        <p className="pub-note" role="status">
           {t("login.expired")}
         </p>
       )}
       {ssoError && !error && (
-        <p className="danger-text text-xs mb-3" role="alert">
+        <p className="pub-error" role="alert">
           {t(`login.ssoError.${ssoError}`, t("login.ssoError.failed"))}
         </p>
       )}
@@ -112,16 +112,15 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="username"
-        className="mb-3"
         required
       />
       {sso.sso && (
         <>
-          <button type="button" className="btn primary w-full justify-center mb-3" onClick={startSSO}>
+          <button type="button" className="btn primary pub-go" onClick={startSSO}>
             {sso.org_name ? t("login.ssoWith", { org: sso.org_name }) : t("login.sso")}
           </button>
           {!sso.required && (
-            <div className="login-divider" aria-hidden>
+            <div className="pub-divider" aria-hidden>
               <span />
               {t("login.orPassword")}
               <span />
@@ -138,27 +137,26 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
-            className="mb-4"
             required
           />
         </>
       )}
-      {error && <p className="danger-text text-xs mb-3">{error}</p>}
+      {error && <p className="pub-error">{error}</p>}
       {!sso.required && (
-        <button className={`btn ${sso.sso ? "" : "primary "}w-full justify-center`} disabled={busy}>
+        <button className={`btn ${sso.sso ? "" : "primary "}pub-go`} disabled={busy}>
           {busy ? t("login.submitting") : t("login.submit")}
         </button>
       )}
       {isLocal && (
         <>
-          <div className="login-divider" aria-hidden>
+          <div className="pub-divider" aria-hidden>
             <span />
             {t("login.localOnly")}
             <span />
           </div>
           <button
             type="button"
-            className="btn w-full justify-center"
+            className="btn pub-go"
             disabled={busy}
             onClick={() => login(DEMO_EMAIL, DEMO_PASSWORD)}
           >
@@ -170,11 +168,11 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
           `signup.mode`: a closed installation still has accounts, and whoever
           forgets theirs is not a stranger who wants to be let in — they are
           already inside (#168). */}
-      <p className="login-alt">
+      <p className="pub-alt">
         <Link to="/reset">{t("public.reset.forgot")}</Link>
       </p>
       {signupState.mode !== "off" && (
-        <p className="login-alt">
+        <p className="pub-alt">
           {t("public.signup.noAccount")}{" "}
           <Link to={pathOf("registrieren", lang)}>{t("public.signup.title")}</Link>
         </p>

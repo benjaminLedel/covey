@@ -1,0 +1,80 @@
+/* The flock (components/Gesicht.tsx): an agent's face is a bird, and each
+   state moves differently, so a glance tells them apart — a working bird
+   shuffles and hops, a thinking one sways and looks up, a waiting one waves,
+   a sleeping one breathes deeply. --delay keeps the flock out of step. The
+   SVG may overflow: the z of a sleeper drift past the head. Whoever asks for
+   less motion gets a bird that sits still; the z stay, because they are the
+   one place where the motion itself was the information. */
+.gesicht { flex: none; }
+.pip { overflow: visible; display:block; flex:none; }
+.pip .tip { transform-origin: 79px 55px; }
+.pip .wing { transform-origin: 27px 55px; }
+.pip .tuft { transform-box:fill-box; transform-origin:50% 100%; }
+.pip .plume { transform-origin:50px 87px; }
+.pip .hop { transform-origin:50px 95px; }
+.pip .blink { transform-origin: 50px 0; }
+.pip .snore path { opacity:0; }
+.pip.z-killed { filter:saturate(.38); }
+/* Each state moves differently, so a glance tells them apart: a working bird
+   shuffles and hops, a thinking one sways and looks up, a waiting one waves,
+   a sleeping one breathes deeply. --delay keeps the flock out of step. */
+@media (prefers-reduced-motion:no-preference) {
+  .pip .blink { animation: blink 5.2s var(--delay) infinite; }
+  .pip .look { animation: look 9s ease-in-out var(--delay) infinite; }
+  .pip .tuft { animation: sway 3.2s ease-in-out var(--delay) infinite; }
+  .pip:not(.z-killed) .plume { animation: breathe 3.8s ease-in-out var(--delay) infinite; }
+
+  .pip.z-working .hop { animation: hop 6.5s ease-in-out var(--delay) infinite; }
+  .pip.z-working .tip { animation: flutter 6.5s ease-in-out var(--delay) infinite; }
+  .pip.z-working .wing { animation: flutter-l 6.5s ease-in-out var(--delay) infinite; }
+
+  .pip.z-waiting .tip { animation: wave 5s ease-in-out var(--delay) infinite; }
+  .pip.z-waiting .hop { animation: hop 5s ease-in-out var(--delay) infinite; }
+
+  .pip.z-thinking .plume { animation: muse 3.6s ease-in-out infinite alternate; }
+  .pip.z-thinking .look { animation: lookup 3.6s ease-in-out infinite alternate; }
+  .pip .ponder circle { animation: ponder 1.8s ease-in-out infinite; }
+  .pip .ponder circle:nth-child(2) { animation-delay:.25s; }
+  .pip .ponder circle:nth-child(3) { animation-delay:.5s; }
+
+  .pip.z-sleeping .plume { animation: breathe-deep 4.8s ease-in-out var(--delay) infinite; }
+  .pip.z-sleeping .tuft { animation-duration:4.8s; }
+  .pip .snore path { animation: snore 4.8s ease-out var(--delay) infinite; }
+  .pip .snore path + path { animation-delay:calc(var(--delay) + 1.2s); }
+
+  .pip.z-speaking .plume { animation: chirp .42s infinite alternate; }
+  .pip.z-speaking .jaw { animation: jaw .21s infinite alternate; }
+  .pip.z-speaking .tip { animation: flutter 1.7s ease-in-out infinite; }
+  .pip.z-listening .plume { animation: tilt 2s ease-in-out infinite alternate; }
+
+  /* a bird you point at notices you */
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .hop { animation: greet .55s ease-out; }
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .tip { animation: flap .55s ease-in-out; }
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .wing { animation: flap-l .55s ease-in-out; }
+}
+@keyframes blink { 0%,45%,48%,51%,54%,100% {transform:scaleY(1)} 46.5%,52.5% {transform:scaleY(.08)} }
+@keyframes look { 0%,28%,82%,100% { transform:none; } 34%,50% { transform:translateX(2.4px); } 58%,74% { transform:translateX(-2.4px); } }
+@keyframes lookup { from { transform:translate(-1.5px,-1.5px); } to { transform:translate(2px,-2.5px); } }
+@keyframes sway { 0%,100% { transform:rotate(-5deg); } 50% { transform:rotate(6deg); } }
+@keyframes breathe { 50% { transform:scale(1.016,.968); } }
+@keyframes breathe-deep { 45%,55% { transform:scale(1.035,.945); } }
+@keyframes hop { 0%,84%,100% { transform:none; } 87% { transform:scale(1.04,.93); } 91% { transform:translateY(-8px) scale(.97,1.04); } 95% { transform:scale(1.03,.95); } 97.5% { transform:translateY(-2.5px); } }
+@keyframes greet { 0%,100% { transform:none; } 18% { transform:scale(1.05,.92); } 48% { transform:translateY(-9px) scale(.97,1.05); } 78% { transform:scale(1.03,.96); } }
+@keyframes flutter { 0%,84%,100% { transform:none; } 88%,94% { transform:rotate(-34deg); } 91%,97% { transform:rotate(6deg); } }
+@keyframes flutter-l { 0%,84%,100% { transform:none; } 88%,94% { transform:rotate(34deg); } 91%,97% { transform:rotate(-6deg); } }
+@keyframes flap { 0%,100% { transform:none; } 25%,65% { transform:rotate(-40deg); } 45%,85% { transform:rotate(6deg); } }
+@keyframes flap-l { 0%,100% { transform:none; } 25%,65% { transform:rotate(40deg); } 45%,85% { transform:rotate(-6deg); } }
+@keyframes muse { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@keyframes chirp { to { transform:translateY(-4px) rotate(3deg); } }
+@keyframes jaw { to { transform:translateY(2.2px); } }
+@keyframes tilt { from { transform:rotate(-2deg); } to { transform:rotate(7deg); } }
+@keyframes wave { 0%,62%,100% {transform:rotate(0)} 68%,80%,92% { transform:rotate(-94deg) } 74%,86% {transform:rotate(-58deg)} }
+@keyframes ponder { 0%,100% { opacity:.35; transform:none; } 50% { opacity:1; transform:translateY(-3px); } }
+@keyframes snore { 0% { opacity:0; transform:translate(-4px,6px) scale(.7); } 25% { opacity:.75; } 70%,100% { opacity:0; transform:translate(5px,-9px) scale(1.1); } }
+.pip.z-killed .pip-teile { filter: grayscale(1); opacity: 0.6; }
+.pip.z-killed { filter: none; }
+.pip-stopp circle { fill: var(--text-danger); stroke: var(--surface-2); stroke-width: 4; }
+.pip-stopp rect { fill: #ffffff; }
+@media (prefers-reduced-motion: reduce) {
+  .pip .snore path { opacity: 0.75; }
+}

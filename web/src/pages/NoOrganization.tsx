@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { post, type Principal } from "../api";
 import { useMemberships, useSwitchOrg } from "../components/OrgSwitcher";
-import { BirdMark } from "../public/chrome";
+import { Blatt } from "../public/chrome";
 
 /* Signed in, but without an organisation.
 
@@ -29,36 +29,34 @@ export default function NoOrganization({ me, onLogout }: { me: Principal; onLogo
   };
 
   return (
-    <div className="login-bg pub-shell">
-      <div className="landing pub-signin">
-        <div className="pub-signin-brand login-rise">
-          <BirdMark size={52} />
-          <h1 className="login-wordmark">covey</h1>
-        </div>
-        <div className="login-card login-rise" style={{ animationDelay: "0.16s" }}>
-          <h2 className="login-card-title">{t("noOrg.title")}</h2>
-          {seats.length > 0 ? (
-            <>
-              <p className="landing-pitch">{t("noOrg.pick")}</p>
-              {seats.map((m) => (
-                <button
-                  key={m.org_id}
-                  className="btn primary w-full justify-center mt-2"
-                  onClick={() => switchOrg.mutate(m.org_id)}
-                  disabled={switchOrg.isPending}
-                >
-                  {m.org_name}
-                </button>
-              ))}
-            </>
-          ) : (
-            <p className="landing-pitch">{t("noOrg.text", { email: me.Email })}</p>
-          )}
-          <button className="btn w-full justify-center mt-4" onClick={abmelden}>
-            {t("noOrg.signOut")}
-          </button>
-        </div>
-      </div>
+    <div className="pub-shell">
+      <main className="pub-main">
+        <Blatt zustand="sleeping">
+          <div className="pub-form">
+            <h2 className="pub-title">{t("noOrg.title")}</h2>
+            {seats.length > 0 ? (
+              <>
+                <p className="pub-lead">{t("noOrg.pick")}</p>
+                {seats.map((m) => (
+                  <button
+                    key={m.org_id}
+                    className="btn primary pub-go"
+                    onClick={() => switchOrg.mutate(m.org_id)}
+                    disabled={switchOrg.isPending}
+                  >
+                    {m.org_name}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <p className="pub-lead">{t("noOrg.text", { email: me.Email })}</p>
+            )}
+            <button className="btn pub-go" onClick={abmelden}>
+              {t("noOrg.signOut")}
+            </button>
+          </div>
+        </Blatt>
+      </main>
     </div>
   );
 }
