@@ -144,7 +144,9 @@ export default function Rail({
             belonging to one. */}
         {item("workflows", "/workflows", "flow", t("nav.workflows"))}
         {item("notes", team ? "/team/notes" : "/notes", "note", t("mobile.notizen"))}
-        {item("admin", "/agents", "sliders", t("team.verwaltung"))}
+        {/* With the team surface the agent list is a view of the team, so the
+            console opens on its first page of its own. */}
+        {item("admin", team ? "/costs" : "/agents", "sliders", t("team.verwaltung"))}
         {!wide && !phone && (
           <>
             <span className="tm-rail-luft" />

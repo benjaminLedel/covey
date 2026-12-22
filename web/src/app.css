@@ -4810,3 +4810,19 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   .agenten-kopf > .agenten-filter { flex: 1 0 100% !important; justify-content: flex-start !important; }
   .agenten-kopf .agent-search { flex: 1 0 100%; max-width: none; }
 }
+
+/* ── The team's list as cards (#864) ─────────────────────────────────────
+   On the team surface "Liste" is a grid of cards, as the draft draws it; the
+   console keeps its register. The state loses its capsule here: a dot and a
+   word under the name. */
+.agent-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.agent-karte { display: flex; flex-direction: column; gap: 8px; min-height: 132px; padding: 16px; border-radius: 16px; background: var(--surface-2); color: var(--text-primary); transition: background 0.15s; }
+.agent-karte:hover { background: var(--fill); }
+.agent-karte-kopf { display: flex; align-items: center; gap: 12px; }
+.agent-karte-name { font-size: 17px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-karte .badge.state { padding: 0; min-height: 0; background: none; border: 0; font-size: 13px; font-weight: 500; }
+.agent-karte-rolle { font-size: 15px; line-height: 1.4; }
+.agent-karte-meta { margin-top: auto; font-size: 12px; color: var(--text-secondary); }
+/* On the team's own views the console's navigation stays out of the sidebar;
+   as a drawer on a narrow window it is still there. */
+@media (min-width: 901px) { .seite .konsole-spalte.team-ansicht { display: none; } }

@@ -364,12 +364,20 @@ export default function Dashboard({ me }: { me: Principal }) {
             </h2>
             <span className="secondary text-xs">{g.agents.length}</span>
           </div>
-          <div className="register">
-            <RegisterKopf />
-            {g.agents.map((a) => (
-              <AgentRow key={a.id} agent={a} />
-            ))}
-          </div>
+          {me.TeamSurface ? (
+            <div className="agent-karten">
+              {g.agents.map((a) => (
+                <AgentKarte key={a.id} agent={a} />
+              ))}
+            </div>
+          ) : (
+            <div className="register">
+              <RegisterKopf />
+              {g.agents.map((a) => (
+                <AgentRow key={a.id} agent={a} />
+              ))}
+            </div>
+          )}
         </section>
       ))}
       {all.length === 0 && (
@@ -463,34 +471,7 @@ function AgentRow({
         {agent.budget_usd > 0 ? fmtUSD(agent.budget_usd) : <span className="reg-leer">—</span>}
       </div>
       <div className="reg-stand">
-        {/* An agent waiting for the platform otherwise looks like one
-            that is working. */}
-        {agent.phase ? (
-          <PhaseBadge phase={agent.phase} compact />
-        ) : (
-          !(draft && labelled) &&
-          /* "Sleeping" and "does not come up" looked the same. An agent
-             whose wake attempts fail therefore gets its own badge — and the
-             reason stands in the title, instead of waiting in the raw data
-             of the work record (#139). */
-          (agent.wake_trouble && !draft && !agent.killed ? (
-            <span
-              className="badge state st-wake-failed"
-              title={t("agent.wakeFailedWhy", {
-                n: agent.wake_trouble.failures,
-                err: agent.wake_trouble.error ?? "",
-              })}
-            >
-              {t("status.wakeFailed")}
-            </span>
-          ) : (
-            <span className={`badge state ${draft ? "st-draft" : `st-${agent.killed ? "killed" : agent.status}`}`}>
-              {draft
-                ? t("dashboard.draftBadge")
-                : t(`status.${agent.killed ? "killed" : agent.status}`, agent.status)}
-            </span>
-          ))
-        )}
+        <Stand agent={agent} draft={draft} labelled={labelled} />
       </div>
       <div className="reg-tun">
         {draft && onPick && (
@@ -531,6 +512,69 @@ function AgentRow({
             )}
           </>
         )}
+      </div>
+    </Link>
+  );
+}
+
+/* How an agent stands: one marker for the register's last column and for
+   the card on the team surface.
+
+   An agent waiting for the platform otherwise looks like one that is
+   working, so the phase comes first. */
+function Stand({ agent, draft, labelled = false }: { agent: Agent; draft: boolean; labelled?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {agent.phase ? (
+      <PhaseBadge phase={agent.phase} compact />
+    ) : (
+      !(draft && labelled) &&
+      /* "Sleeping" and "does not come up" looked the same. An agent
+         whose wake attempts fail therefore gets its own badge — and the
+         reason stands in the title, instead of waiting in the raw data
+         of the work record (#139). */
+      (agent.wake_trouble && !draft && !agent.killed ? (
+        <span
+          className="badge state st-wake-failed"
+          title={t("agent.wakeFailedWhy", {
+            n: agent.wake_trouble.failures,
+            err: agent.wake_trouble.error ?? "",
+          })}
+        >
+          {t("status.wakeFailed")}
+        </span>
+      ) : (
+        <span className={`badge state ${draft ? "st-draft" : `st-${agent.killed ? "killed" : agent.status}`}`}>
+          {draft
+            ? t("dashboard.draftBadge")
+            : t(`status.${agent.killed ? "killed" : agent.status}`, agent.status)}
+        </span>
+      ))
+    )}
+    </>
+  );
+}
+
+/* The agent as a card — the list of the team surface, as the 2027 draft has
+   it: the bird, the name, how it stands, what it does and what it runs on.
+   The register below stays the console's view, where a dozen values per
+   agent want an alignment; here a colleague is met, not looked up. */
+function AgentKarte({ agent }: { agent: Agent }) {
+  const draft = isDraft(agent);
+  return (
+    <Link to={`/team/${agent.id}?panel=profil`} className="agent-karte no-underline">
+      <div className="agent-karte-kopf">
+        <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={52} />
+        <div className="min-w-0">
+          <div className="agent-karte-name">{agent.display_name}</div>
+          <Stand agent={agent} draft={draft} />
+        </div>
+      </div>
+      {agent.job_title && <div className="agent-karte-rolle">{agent.job_title}</div>}
+      <div className="agent-karte-meta">
+        {agent.budget_usd > 0 && <>{fmtUSD(agent.budget_usd)} · </>}
+        {agent.runtime}
       </div>
     </Link>
   );

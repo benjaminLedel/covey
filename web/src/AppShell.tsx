@@ -280,6 +280,10 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   /* Workflows are a place of their own in the rail (#560); their pages
      need the width, and the console's navigation has nothing to say there. */
   const inWorkflows = location.pathname === "/workflows" || location.pathname.startsWith("/workflows/");
+  /* With the team surface the agent list and the org chart are two views of
+     the team (components/TeamAnsichten.tsx): the sidebar marks Team there and
+     keeps the console's navigation out of the way. */
+  const teamAnsicht = !!me.TeamSurface && (location.pathname === "/agents" || location.pathname === "/org");
 
   return (
     <div className="flex min-h-screen tm-drei">
@@ -292,7 +296,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
       <div className="seite">
         <Rail
           me={me}
-          active={location.pathname === "/notes" ? "notes" : inWorkflows ? "workflows" : "admin"}
+          active={location.pathname === "/notes" ? "notes" : inWorkflows ? "workflows" : teamAnsicht ? "live" : "admin"}
           onLogout={onLogout}
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}
@@ -302,7 +306,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
           <aside
             ref={menuPanel}
             id="konsole-nav"
-            className={`sidebar konsole-spalte${drawerOpen ? " offen" : ""}`}
+            className={`sidebar konsole-spalte${drawerOpen ? " offen" : ""}${teamAnsicht ? " team-ansicht" : ""}`}
             aria-label={t("team.verwaltung")}
             /* A link to the page one is on changes no address; it closes too. */
             onClick={(e) => drawerOpen && (e.target as Element).closest("a") && closeMenu()}
@@ -316,11 +320,11 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
                 organisation itself. The last group used to sit behind a toggle
                 that was closed by default — the member list three clicks deep. */}
             <div className="nav-group">
-              <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />
+              {!me.TeamSurface && <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />}
               {/* With the team surface, decisions are made in the conversation
                   with the agent (#391); the inbox is for installations without it. */}
               {!me.TeamSurface && <NavItem to="/inbox" icon="bell" label={t("nav.inbox")} count={pending} />}
-              <NavItem to="/org" icon="sitemap" label={t("nav.org")} />
+              {!me.TeamSurface && <NavItem to="/org" icon="sitemap" label={t("nav.org")} />}
               <NavItem to="/costs" icon="chart" label={t("nav.costs")} />
             </div>
             <div className="nav-sec">{t("nav.setup")}</div>
