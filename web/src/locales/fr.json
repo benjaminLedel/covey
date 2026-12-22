@@ -296,7 +296,10 @@
       "id_token": "La réponse du service de connexion n'a pas pu être vérifiée. Demandez à votre administrateur de vérifier l'URL de l'émetteur et l'ID client.",
       "no_email": "La connexion de votre organisation n'a pas transmis d'adresse e-mail.",
       "unverified_email": "La connexion de votre organisation n'a pas confirmé cette adresse e-mail."
-    }
+    },
+    "welcome": "Bon retour.",
+    "lead": "Connectez-vous pour continuer à travailler avec vos agents.",
+    "openSource": "Open source sous AGPL-3.0"
   },
   "sso": {
     "title": "Authentification unique",

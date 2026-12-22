@@ -296,7 +296,10 @@
       "id_token": "No se pudo verificar la respuesta del servicio de inicio de sesión. Pida a su administrador que revise la URL del emisor y el ID de cliente.",
       "no_email": "El inicio de sesión de su organización no envió una dirección de correo.",
       "unverified_email": "El inicio de sesión de su organización no ha confirmado esta dirección de correo."
-    }
+    },
+    "welcome": "Bienvenido de nuevo.",
+    "lead": "Inicie sesión para seguir trabajando con sus agentes.",
+    "openSource": "Código abierto bajo AGPL-3.0"
   },
   "sso": {
     "title": "Inicio de sesión único",

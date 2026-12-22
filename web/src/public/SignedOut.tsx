@@ -28,7 +28,8 @@ function AnmeldenPage({ onLogin, direct = false }: { onLogin: () => void; direct
   const { t } = useTranslation();
   return (
     <Blatt>
-      <p className="pub-tagline">{t("login.subtitle")}</p>
+      <h1 className="pub-gross">{t("login.welcome")}</h1>
+      <p className="pub-lead">{t("login.lead")}</p>
       {direct ? (
         <div className="pub-form">
           {error && (
@@ -97,7 +98,7 @@ export default function SignedOut({ onLogin }: { onLogin: () => void }) {
   return (
     <div className="pub-shell">
       <div className="pub-top">
-        <GitHubLink url={installation.source} />
+        <span className="pub-host">{window.location.host}</span>
         <LangPicker onSelect={wechsleSprache} />
       </div>
       <main className="pub-main">
@@ -123,6 +124,14 @@ export default function SignedOut({ onLogin }: { onLogin: () => void }) {
           </Routes>
         )}
       </main>
+      {/* The licence names the source, and the source is one click away: whoever
+          is offered the service is entitled to the code (AGPL-3.0). */}
+      {installation.source && (
+        <footer className="pub-fuss">
+          <span>{t("login.openSource")}</span>
+          <GitHubLink url={installation.source} variant="menu" />
+        </footer>
+      )}
     </div>
   );
 }

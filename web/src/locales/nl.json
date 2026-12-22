@@ -296,7 +296,10 @@
       "id_token": "Het antwoord van de aanmeldservice kon niet worden gecontroleerd. Vraag uw beheerder de issuer-URL en client-ID te controleren.",
       "no_email": "De aanmelding van uw organisatie heeft geen e-mailadres meegestuurd.",
       "unverified_email": "De aanmelding van uw organisatie heeft dit e-mailadres niet bevestigd."
-    }
+    },
+    "welcome": "Welkom terug.",
+    "lead": "Meld u aan om verder te werken met uw agents.",
+    "openSource": "Open source onder AGPL-3.0"
   },
   "sso": {
     "title": "Single sign-on",

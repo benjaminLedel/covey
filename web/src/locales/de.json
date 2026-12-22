@@ -296,7 +296,10 @@
       "id_token": "Die Antwort des Anmeldedienstes ließ sich nicht prüfen. Bitten Sie Ihre Administration, Issuer-URL und Client-ID zu prüfen.",
       "no_email": "Die Anmeldung Ihrer Organisation hat keine E-Mail-Adresse mitgeschickt.",
       "unverified_email": "Die Anmeldung Ihrer Organisation hat diese E-Mail-Adresse nicht bestätigt."
-    }
+    },
+    "welcome": "Willkommen zurück.",
+    "lead": "Melden Sie sich an, um mit Ihren Agenten weiterzuarbeiten.",
+    "openSource": "Open Source unter AGPL-3.0"
   },
   "sso": {
     "title": "Single Sign-on",

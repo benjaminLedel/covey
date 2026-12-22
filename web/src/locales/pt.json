@@ -296,7 +296,10 @@
       "id_token": "Não foi possível verificar a resposta do serviço de login. Peça ao administrador que verifique a URL do emissor e o ID do cliente.",
       "no_email": "O login da sua organização não enviou um endereço de e-mail.",
       "unverified_email": "O login da sua organização não confirmou este endereço de e-mail."
-    }
+    },
+    "welcome": "Bem-vindo de volta.",
+    "lead": "Inicie sessão para continuar a trabalhar com os seus agentes.",
+    "openSource": "Código aberto sob AGPL-3.0"
   },
   "sso": {
     "title": "Login único",

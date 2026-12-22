@@ -609,47 +609,50 @@ kbd {
    Sign-in, sign-up, reset, confirmation, "no organisation" and the pairing
    link (public/chrome.tsx, `Blatt`): one calm sheet, centred on the stage.
    On a phone the sheet is the screen. */
-.pub-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--stage); }
-.pub-top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 16px 0; }
-.pub-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px 48px; }
+.pub-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--surface-0); }
+.pub-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; padding: 10px 16px 0 24px; }
+.pub-host { font-size: 12px; color: var(--text-muted); }
+.pub-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 56px 24px 24px; }
+/* No card: the page is the sheet. One column the width of a form. */
 .pub-sheet {
   width: 100%;
-  max-width: 420px;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 32px 36px 36px;
-  background: var(--surface-0);
-  border-radius: 20px;
-  box-shadow: 0 24px 60px -32px var(--shadow-md), 0 0 0 0.5px var(--border);
+  align-items: stretch;
+  gap: 16px;
   text-align: center;
   animation: fade 0.3s var(--ease);
 }
-.pub-brand { display: inline-flex; align-items: center; gap: 8px; }
-.pub-brand h1 { font-size: 17px; }
-.pub-bird { line-height: 0; }
-.pub-tagline { margin: 0; font-size: 15px; color: var(--text-secondary); }
+.pub-trupp { display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px; line-height: 0; }
+.pub-trupp > * { margin: 0 -6px; }
+.pub-gross { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+.pub-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 24px 18px; font-size: 12px; color: var(--text-muted); }
+.pub-fuss .gh-menu { display: inline-flex; align-items: center; gap: 6px; padding: 0; color: var(--text-primary); font-size: 13px; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.pub-fuss .gh-menu .ic { width: 14px; height: 14px; }
+.pub-fuss .gh-menu .star { display: none; }
+.pub-tagline { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-secondary); }
 .pub-form { width: 100%; display: flex; flex-direction: column; text-align: left; }
-.pub-title { margin-bottom: 16px; font-size: 28px; font-weight: 700; line-height: 1.2; text-align: center; }
+.pub-title { margin: 0 0 16px; font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; text-align: center; text-wrap: balance; }
 .pub-form label { margin: 0 0 4px; }
-.pub-form input { min-height: 44px; margin-bottom: 14px; font-size: 16px; max-width: none; }
-.pub-lead { margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); text-align: center; overflow-wrap: anywhere; }
-.pub-go { width: 100%; min-height: 44px; margin-top: 6px; font-size: 16px; white-space: normal; text-align: center; }
+.pub-form input { min-height: 46px; margin-bottom: 16px; padding-inline: 14px; border-radius: 12px; font-size: 17px; max-width: none; }
+.pub-lead { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-secondary); text-align: center; overflow-wrap: anywhere; }
+.pub-go { width: 100%; min-height: 44px; margin-top: 0; font-size: 15px; font-weight: 600; white-space: normal; text-align: center; }
+.pub-go + .pub-go, .pub-divider + .pub-go { margin-top: 0; }
 /* Why somebody stands here who did not ask to: a filled note, not an error. */
 .pub-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .pub-error { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg-danger); font-size: 13px; line-height: 1.45; color: var(--text-danger); }
 .pub-hint { margin: -8px 0 14px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
 .pub-go + .pub-hint { margin-top: 14px; margin-bottom: 0; text-align: center; }
-.pub-alt { margin: 14px 0 0; font-size: 13px; text-align: center; color: var(--text-muted); }
+.pub-alt { margin: 16px 0 0; font-size: 15px; text-align: center; color: var(--text-secondary); }
 .pub-alt + .pub-alt { margin-top: 8px; }
 .pub-alt a { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.pub-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0 8px; font-size: 12px; color: var(--text-muted); }
+.pub-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; font-size: 13px; color: var(--text-muted); }
 .pub-divider span { flex: 1; height: 0.5px; background: var(--border-strong); }
 @media (max-width: 520px) {
-  .pub-shell { background: var(--surface-0); }
-  .pub-main { justify-content: flex-start; padding-top: 16px; }
-  .pub-sheet { max-width: 360px; padding: 8px 4px 0; box-shadow: none; }
+  .pub-main { padding-top: 24px; }
+  .pub-fuss { flex-direction: column; gap: 6px; text-align: center; }
+  .pub-gross, .pub-title { font-size: 28px; }
 }
 
 /* The language picker and the source link at the top of the open pages: a

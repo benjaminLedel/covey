@@ -296,7 +296,10 @@
       "id_token": "Nie udało się zweryfikować odpowiedzi usługi logowania. Poproś administratora o sprawdzenie URL wystawcy i ID klienta.",
       "no_email": "Logowanie Twojej organizacji nie przesłało adresu e-mail.",
       "unverified_email": "Logowanie Twojej organizacji nie potwierdziło tego adresu e-mail."
-    }
+    },
+    "welcome": "Witamy ponownie.",
+    "lead": "Proszę się zalogować, aby dalej pracować ze swoimi agentami.",
+    "openSource": "Open source na licencji AGPL-3.0"
   },
   "sso": {
     "title": "Logowanie jednokrotne",

@@ -296,7 +296,10 @@
       "id_token": "The sign-in service's answer could not be verified. Ask your administrator to check the issuer URL and client ID.",
       "no_email": "Your organisation's sign-in did not send an e-mail address.",
       "unverified_email": "Your organisation's sign-in has not confirmed this e-mail address."
-    }
+    },
+    "welcome": "Welcome back.",
+    "lead": "Sign in to carry on working with your agents.",
+    "openSource": "Open source under AGPL-3.0"
   },
   "sso": {
     "title": "Single sign-on",

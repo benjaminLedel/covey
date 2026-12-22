@@ -94,7 +94,6 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
 
   return (
     <form onSubmit={submit} className="pub-form">
-      <h2 className="pub-title">{t("login.title")}</h2>
       {abgelaufen && !error && (
         <p className="pub-note" role="status">
           {t("login.expired")}
@@ -105,10 +104,11 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
           {t(`login.ssoError.${ssoError}`, t("login.ssoError.failed"))}
         </p>
       )}
-      <label htmlFor="email">{t("login.email")}</label>
       <input
         id="email"
         type="email"
+        placeholder={t("login.email")}
+        aria-label={t("login.email")}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="username"
@@ -130,10 +130,11 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
       )}
       {!sso.required && (
         <>
-          <label htmlFor="password">{t("login.password")}</label>
           <input
             id="password"
             type="password"
+            placeholder={t("login.password")}
+            aria-label={t("login.password")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"

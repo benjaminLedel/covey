@@ -296,7 +296,10 @@
       "id_token": "Non è stato possibile verificare la risposta del servizio di accesso. Chiedi al tuo amministratore di controllare l'URL dell'emittente e l'ID client.",
       "no_email": "L'accesso della tua organizzazione non ha inviato un indirizzo e-mail.",
       "unverified_email": "L'accesso della tua organizzazione non ha confermato questo indirizzo e-mail."
-    }
+    },
+    "welcome": "Bentornato.",
+    "lead": "Acceda per continuare a lavorare con i suoi agenti.",
+    "openSource": "Open source con licenza AGPL-3.0"
   },
   "sso": {
     "title": "Single sign-on",
