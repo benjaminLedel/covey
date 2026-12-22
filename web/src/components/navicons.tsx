@@ -268,6 +268,13 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  /* A sheet with lines: a file somebody attached. */
+  doc: (
+    <>
+      <path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+      <path d="M9 11h6M9 14.5h6M9 18h3.5" />
+    </>
+  ),
   x: <path d="M6 6l12 12M18 6L6 18" />,
   arrowDown: (
     <>

@@ -2454,14 +2454,14 @@ nav.tm-liste {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 280px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: var(--fill);
-  font-size: 13px;
+  max-width: 320px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 15px;
   font-weight: 500;
 }
-.tm-anhang .ic { flex: none; width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; color: var(--text-secondary); }
+.tm-anhang .ic { flex: none; width: 20px; height: 20px; stroke-linecap: round; stroke-linejoin: round; stroke: currentColor; fill: none; stroke-width: 1.8; color: var(--text-secondary); }
 .tm-anhang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-anhang button {
   width: 18px;
