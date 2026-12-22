@@ -182,7 +182,7 @@ export default function Dashboard({ me }: { me: Principal }) {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-4 agenten-kopf">
+      <div className={`flex items-center gap-3 mb-4 agenten-kopf${me.TeamSurface ? " team" : ""}`}>
         {me.TeamSurface ? <TeamAnsichten aktuell="liste" /> : <h1 className="page-title">{t("dashboard.title")}</h1>}
         {/* The search at eye level with the heading, centred between it and
             the buttons: a row of its own below cost height for nothing. The
@@ -342,7 +342,7 @@ export default function Dashboard({ me }: { me: Principal }) {
       )}
 
       {drafts.length > 0 && groups.length > 0 && (
-        <h2 className="text-sm mb-2" style={{ fontWeight: 600 }}>
+        <h2 className="text-sm mb-3 mt-5" style={{ fontWeight: 600 }}>
           {t("dashboard.employed")}{" "}
           <span className="secondary text-xs" style={{ fontWeight: 400 }}>{t("dashboard.employedHint")}</span>
         </h2>

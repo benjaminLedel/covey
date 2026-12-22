@@ -4856,3 +4856,15 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 @media (max-width: 760px) { .tm-stand { order: 3; flex: 1 0 100%; margin: 0; font-size: 13px; } }
 .np-more .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .tm-panel-person { margin-bottom: 16px; }
+/* In the conversation the card stands under the agent's own messages: it
+   repeats neither the name nor the hour, its title has the row to itself, and
+   declining is one of two answers, not a danger (as on the team page). */
+.tm-entscheiden .card > div:first-child > :is(a.muted, span.ml-auto) { display: none; }
+.tm-entscheiden .card > div:first-child > strong { width: 100%; }
+.tm-entscheiden .btn.danger { color: var(--text-primary); }
+/* As a view of the team the list keeps its title words and its buttons on one
+   row; the search and the state filters have the row below to themselves. */
+.agenten-kopf.team { flex-wrap: wrap; row-gap: 14px; }
+.agenten-kopf.team > .tm-ansichten { margin-right: auto; }
+.agenten-kopf.team > .agenten-filter { order: 3; flex: 1 0 100% !important; justify-content: flex-start !important; flex-wrap: wrap; }
+.agenten-kopf.team .agent-search { flex: 0 1 320px; }

@@ -205,6 +205,14 @@ is allowed to know. The recommendation is: the role and the conversation, not th
 wiki memory. An answer that needs the memory is an answer that should have
 been a task.
 
+## One sidebar, three views of the team (#864)
+
+On a wide window the shell is one sidebar: the areas with their names, below them the list of conversations, the person at the foot. The list carries a field that narrows it by name, role or last line, and three filters — all, those waiting for the person, those at work; while either is set the list is flat, without departments.
+
+The team has three views, switched by the words in the page's title: **Live** (what waits for a decision, who works, who rests), **List** (every agent as a card; a card opens the agent's profile beside its conversation) and **Org chart**. With the surface on, the list and the chart are addressed as before (`/agents`, `/org`) but belong to the team: the sidebar marks Team there, the console's navigation does not list them, and its entry opens on the cost page. Without the surface the console keeps both, the list as a register of rows.
+
+There is no office view. The floor plan the surface once drew showed what the live view says in words, and is removed.
+
 ## The agent beside the conversation (#864)
 
 In a direct conversation with an agent, its face and name in the head open a panel at the right: profile (with cost, budget, wake and stop, and the settings), tasks, files, memory, tools and skills, and activity (recording and work record). The open tab stands in the address (`?panel=`); on a narrow window the panel takes the conversation's place. The panel holds no logic of its own: it mounts the agent page's components with that page's access checks and endpoints. The agent page stays.
