@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Oficina",
     "ansichtListe": "Lista",
     "ruht": "En reposo",
-    "gestoppt": "Detenidos"
+    "gestoppt": "Detenidos",
+    "panel": {
+      "oeffnen": "Abrir perfil y trabajo",
+      "schliessen": "Cerrar el panel lateral",
+      "zurueck": "Volver a la conversación",
+      "titel": "Todo sobre {{name}}",
+      "breite": "Anchura del panel lateral",
+      "ganzeSeite": "Abrir la página completa",
+      "aufgaben": "Tareas",
+      "aktivitaet": "Actividad",
+      "alleAufgaben": "Todas las tareas"
+    }
   },
   "mobile": {
     "verbindenTitel": "¿Dónde está su covey?",

@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Kantoor",
     "ansichtListe": "Lijst",
     "ruht": "In rust",
-    "gestoppt": "Gestopt"
+    "gestoppt": "Gestopt",
+    "panel": {
+      "oeffnen": "Profiel en werk openen",
+      "schliessen": "Zijpaneel sluiten",
+      "zurueck": "Terug naar het gesprek",
+      "titel": "Alles over {{name}}",
+      "breite": "Breedte van het zijpaneel",
+      "ganzeSeite": "Volledige pagina openen",
+      "aufgaben": "Taken",
+      "aktivitaet": "Activiteit",
+      "alleAufgaben": "Alle taken"
+    }
   },
   "mobile": {
     "verbindenTitel": "Waar is uw covey?",

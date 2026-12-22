@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { api, post, isDraft, isNotFound, type Agent, type Principal } from "../api";
+import { api, isDraft, isNotFound, type Agent, type Principal, type Verlauf } from "../api";
 import { AgentFiles } from "../components/AgentFiles";
-import { PhaseBadge } from "../components/PhaseBadge";
 import { AgentHome } from "../components/AgentHome";
-import { HireDialog } from "../components/HireDialog";
 import { MetaOnlyNotice } from "../components/AgentAccess";
-import { atLeast, canFiles, canKill, canManage, canRecord, canSecrets, canWork } from "./agent/roles";
+import { atLeast, canFiles, canManage, canRecord, canSecrets, canWork } from "./agent/roles";
+import { AgentActions, AgentState, DraftBanner } from "./agent/Head";
 import { AgentTooling } from "./agent/Tooling";
 import { AgentSettings } from "./agent/Settings";
 import { CostBar } from "./agent/CostBar";
@@ -49,7 +48,6 @@ const MOVED: Partial<Record<TabKey, [TabKey, string, string]>> = {
 export default function AgentPage({ me }: { me: Principal }) {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-  const qc = useQueryClient();
   const agent = useQuery({
     queryKey: ["agent", id],
     queryFn: () => api<Agent>(`/agents/${id}`),
@@ -82,7 +80,6 @@ export default function AgentPage({ me }: { me: Principal }) {
       { replace: false },
     );
   const [recTask, setRecTask] = useState<{ id: string; title: string } | null>(null);
-  const [hiring, setHiring] = useState(false);
 
   // What you set up once lives under the settings; what belongs together
   // lives under one tab. Old links land at the new place instead of on the
@@ -101,14 +98,6 @@ export default function AgentPage({ me }: { me: Principal }) {
       { replace: true },
     );
   }, [tab, setSp]);
-
-  const act = useMutation({
-    mutationFn: (action: string) => post(`/agents/${id}/${action}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["agent", id] });
-      qc.invalidateQueries({ queryKey: ["agents"] });
-    },
-  });
 
   if (agent.isLoading) return null;
   /* Not found means: not in the organisation this session works in. Most often
@@ -131,71 +120,17 @@ export default function AgentPage({ me }: { me: Principal }) {
 
       <div className="flex items-center gap-3 mb-5 flex-wrap">
         <h1 className="page-title">{a.display_name}</h1>
-        {isDraft(a) ? (
-          <span className="badge state st-draft">{t("dashboard.draftBadge")}</span>
-        ) : a.wake_trouble && !a.killed ? (
-          /* Not `schläft`: this agent is trying to wake up and cannot.
-             The reason belongs next to the state — an error that only the
-             raw recording data knows will not be read (#139). */
-          <span
-            className="badge state st-wake-failed"
-            title={t("agent.wakeFailedWhy", { n: a.wake_trouble.failures, err: a.wake_trouble.error ?? "" })}
-          >
-            {t("status.wakeFailed")}
-          </span>
-        ) : (
-          <span className={`badge state st-${a.killed ? "killed" : a.status}`}>
-            {t(`status.${a.killed ? "killed" : a.status}`, a.status)}
-          </span>
-        )}
-        {(a.status === "working" || a.status === "triage" || a.status === "triggered") && (
-          <span className="live-dot" title={t("agent.sandbox")} />
-        )}
-        {/* The status says `triggered`; what the agent is waiting for
-            only the phase tells — and on a fresh host that is the longest
-            wait the platform has. */}
-        {a.phase && <PhaseBadge phase={a.phase} />}
+        <AgentState agent={a} />
         <span className="muted text-xs mono">
           runtime: {a.runtime}
           {a.model && ` · ${a.model}`}
         </span>
         <span className="ml-auto" />
-        {/* A draft has no first day — `wecken` would be the wrong button
-            where `einstellen` stands. */}
-        {canManage(me.Role, a.access) && !isDraft(a) && (
-          <button className="btn sm" onClick={() => act.mutate("wake")}>
-            {t("agent.wake")}
-          </button>
-        )}
-        {canManage(me.Role, a.access) && isDraft(a) && (
-          <button className="btn sm primary" onClick={() => setHiring(true)}>
-            {t("hire.action")}
-          </button>
-        )}
-        {/* Kill switch only for one that can run. Stopping a draft
-            is not an action — it has not started. */}
-        {canKill(me.Role, a.access) && !isDraft(a) &&
-          (a.killed ? (
-            <button className="btn sm" onClick={() => act.mutate("resume")}>
-              {t("agent.resume")}
-            </button>
-          ) : (
-            <button className="btn sm danger" onClick={() => act.mutate("kill")} title="Kill-Switch">
-              {t("agent.stop")}
-            </button>
-          ))}
+        <ZumGespraech agent={a} me={me} />
+        <AgentActions agent={a} role={me.Role} />
       </div>
 
-      {isDraft(a) && (
-        <div className="card mb-4">
-          <div className="text-sm" style={{ fontWeight: 600, marginBottom: 2 }}>
-            {t("hire.bannerTitle")}
-          </div>
-          <p className="muted text-xs" style={{ maxWidth: 640 }}>{t("hire.bannerLead")}</p>
-        </div>
-      )}
-
-      {hiring && <HireDialog agent={a} onClose={() => setHiring(false)} />}
+      <DraftBanner agent={a} />
 
       <CostBar
         agentId={a.id}
@@ -297,6 +232,26 @@ export default function AgentPage({ me }: { me: Principal }) {
         </>
       )}
     </div>
+  );
+}
+
+/* The way from the console into the conversation with this agent. Offered only
+   where one can be held: the team surface is on, the agent has been hired, is
+   not stopped, and the thread says this seat may write to it (#440). */
+function ZumGespraech({ agent: a, me }: { agent: Agent; me: Principal }) {
+  const { t } = useTranslation();
+  const moeglich = !!me.TeamSurface && !isDraft(a) && !a.killed;
+  const thread = useQuery({
+    queryKey: ["thread", a.id],
+    queryFn: () => api<Verlauf>(`/agents/${a.id}/thread`),
+    enabled: moeglich,
+    retry: false,
+  });
+  if (!moeglich || !thread.data || !(thread.data.can_write ?? canManage(me.Role))) return null;
+  return (
+    <Link className="btn sm primary" to={`/team/${a.id}`}>
+      {t("team.gespraech")}
+    </Link>
   );
 }
 

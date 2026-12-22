@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Office",
     "ansichtListe": "List",
     "ruht": "At rest",
-    "gestoppt": "Stopped"
+    "gestoppt": "Stopped",
+    "panel": {
+      "oeffnen": "Open profile and work",
+      "schliessen": "Close side panel",
+      "zurueck": "Back to the conversation",
+      "titel": "Everything about {{name}}",
+      "breite": "Side panel width",
+      "ganzeSeite": "Open the full page",
+      "aufgaben": "Tasks",
+      "aktivitaet": "Activity",
+      "alleAufgaben": "All tasks"
+    }
   },
   "mobile": {
     "verbindenTitel": "Where is your covey?",

@@ -205,9 +205,13 @@ is allowed to know. The recommendation is: the role and the conversation, not th
 wiki memory. An answer that needs the memory is an answer that should have
 been a task.
 
+## The agent beside the conversation (#864)
+
+In a direct conversation with an agent, its face and name in the head open a panel at the right: profile (with cost, budget, wake and stop, and the settings), tasks, files, memory, tools and skills, and activity (recording and work record). The open tab stands in the address (`?panel=`); on a narrow window the panel takes the conversation's place. The panel holds no logic of its own: it mounts the agent page's components with that page's access checks and endpoints. The agent page stays.
+
 ## What the surface must not become
 
-A second console. Every one of the four steps above has a version that ends there: an editable chart, a message that can change a config, a group conversation that assigns work to departments, a cross-org view that also writes. The line is the same each time — **the team surface reads across and writes narrowly**, and anything that configures an agent stays where the config already is. The config proposal of section 5 keeps to it: a message produces a proposal, and putting it in effect is the agent page's accept, with its roles and checks.
+A second console. Every one of the four steps above has a version that ends there: an editable chart, a message that can change a config, a group conversation that assigns work to departments, a cross-org view that also writes. The line is the same each time — **the team surface reads across and writes narrowly**, and anything that configures an agent stays where the config already is — the panel above shows that place beside the conversation, it is not a second one. The config proposal of section 5 keeps to it: a message produces a proposal, and putting it in effect is the agent page's accept, with its roles and checks.
 
 ## Related
 

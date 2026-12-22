@@ -5083,3 +5083,130 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 @media (max-width: 360px) {
   .tm-team.tm-liste .tm-spalte-titel { font-size: 21px; }
 }
+
+/* ── The agent beside the conversation ────────────────────────────────
+   The draft's panel (mockup/app.css, .panel): an inset surface at the right
+   of the conversation, tinted by its agent's plumage, holding the agent
+   page's tabs in one column. Below 900px it takes the conversation's place. */
+.tm-mit-panel { position: relative; display: flex; height: 100%; min-height: 0; }
+.tm-mit-panel > .tm-thread { flex: 1; min-width: 0; }
+/* With the panel beside it the light fades out on both sides. */
+.tm-mit-panel.offen .tm-thread::before {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%, #000 55%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 55%, transparent);
+}
+/* The face and the name are one button that opens the panel. */
+.tm-kopf-wer:has(.tm-kopf-oeffnen) { position: relative; flex: 0 1 auto; margin-right: auto; padding: 4px 12px 4px 4px; margin-left: -4px; border-radius: 16px; }
+.tm-kopf-wer:has(.tm-kopf-oeffnen:hover) { background: var(--fill); }
+.tm-kopf-wer:has(.tm-kopf-oeffnen:focus-visible) { outline: 2px solid var(--text-accent); outline-offset: -2px; }
+.tm-kopf-oeffnen { border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.tm-kopf-oeffnen:focus-visible { outline: none; }
+.tm-kopf-oeffnen::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+/* The head's quiet line is cut, not wrapped, in the narrower column. */
+.tm-mit-panel.offen .tm-kopf-zeile { flex-wrap: nowrap; }
+.tm-mit-panel.offen .tm-kopf-zeile > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-mit-panel.offen .tm-kopf-zeile > .tm-zustand.state { display: block; }
+.tm-mit-panel.offen .tm-kopf-zeile .tm-zustand.state::before { display: inline-block; margin-right: 5px; }
+.tm-hg-alle { border: 0; background: none; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 500; color: var(--text-accent); cursor: pointer; }
+
+.tm-panel {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-breite, 440px);
+  /* The conversation keeps room to be read in. */
+  max-width: calc(100% - 380px);
+  min-height: 0;
+  margin: 8px 8px 8px 0;
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+        light-dark(color-mix(in oklab, var(--feder) 18%, transparent), color-mix(in oklab, var(--feder) 9%, transparent)),
+        transparent 320px
+      )
+      var(--surface-0);
+}
+.tm-panel-griff { position: absolute; left: -6px; top: 0; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; }
+.tm-panel-griff::after {
+  content: ""; position: absolute; left: 3px; top: 50%; width: 4px; height: 36px; margin-top: -18px;
+  border-radius: 2px; background: var(--border-strong); opacity: 0;
+}
+.tm-panel-griff:hover::after, .tm-panel-griff:active::after, .tm-panel-griff:focus-visible::after { opacity: 1; }
+.tm-panel-griff:focus-visible { outline: none; }
+
+.tm-panel-kopf { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 6px; }
+/* Six tabs do not fit one line of a narrow column; they wrap, so that none
+   hides behind a scroll. */
+.tm-panel-tabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px; padding-top: 3px; }
+.tm-panel-tab {
+  border: 0; background: none; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--text-secondary); white-space: nowrap;
+}
+.tm-panel-tab:hover { color: var(--text-primary); background: var(--fill); }
+.tm-panel-tab[aria-current] { color: var(--text-primary); background: var(--fill-2); font-weight: 600; }
+.tm-panel-kopf .tm-knopf { width: 32px; height: 32px; flex: none; }
+.tm-panel-zurueck, .tm-panel-name { display: none; }
+.tm-panel-zurueck .ic { transform: rotate(180deg); }
+
+.tm-panel-inhalt { flex: 1; min-height: 0; overflow: auto; padding: 6px 14px 20px; font-size: 14px; }
+.tm-panel-inhalt > * + * { margin-top: 12px; }
+.tm-panel-inhalt > .subnav { margin-top: 0; margin-bottom: 0; }
+
+.tm-panel-person { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.tm-panel-person h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.tm-panel-stand, .tm-panel-taten { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.tm-panel-taten:empty { display: none; }
+.tm-panel-daten { margin: 0; padding: 4px 14px; border-radius: 12px; background: var(--surface-2); }
+.tm-panel-daten > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
+.tm-panel-daten > div + div { border-top: 0.5px solid var(--border); }
+.tm-panel-daten dt { color: var(--text-secondary); }
+.tm-panel-daten dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.tm-panel-daten:empty { display: none; }
+.tm-panel-owner { margin: 8px 4px 0; font-size: 13px; color: var(--text-secondary); }
+.tm-panel-seite { display: block; margin: 8px 4px 0; font-size: 13px; color: var(--text-secondary); text-decoration: underline; }
+
+/* The agent page's components in one column. The page's rules answer to the
+   window's width; here the column is narrow however wide the window is. */
+.tm-panel .settings-panes { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.tm-panel .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+.tm-panel .cost-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.tm-panel .field-grid { grid-template-columns: minmax(0, 1fr); }
+.tm-panel .ps-row { grid-template-columns: minmax(0, 1fr) auto; }
+.tm-panel .ps-row > .ps-label { grid-column: 1 / -1; margin-bottom: -10px; }
+.tm-panel .ps-indent { margin-left: 0; }
+.tm-panel :is(.ps-dl > div, .identity-row) { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.tm-panel .kanban { grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
+/* The board's search takes its own line above its buttons. */
+.tm-panel :has(> .bl-search) { flex-wrap: wrap; }
+.tm-panel .bl-search { flex: 1 1 100%; width: auto; }
+.tm-panel .wiki-panes { grid-template-columns: minmax(0, 1fr); }
+.tm-panel .wiki-pane { max-height: none; }
+.tm-panel .rec-grid { grid-template-columns: minmax(0, 1fr); }
+/* A table wider than the column scrolls in itself. */
+.tm-panel .tbl:not(.files-tbl) { display: block; overflow-x: auto; }
+/* The file list would cut every name in the column, so each file takes three
+   lines: name and size, date, actions. The cells carry inline widths for the
+   wide table, hence the !important. */
+.tm-panel .files-tbl, .tm-panel .files-tbl :is(thead, tbody) { display: block; }
+.tm-panel .files-tbl tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.tm-panel .files-tbl tbody tr + tr { border-top: 0.5px solid var(--border); }
+.tm-panel .files-tbl td { border: 0; padding: 3px 8px; width: auto !important; }
+.tm-panel .files-tbl td:nth-child(2) { max-width: none !important; padding-top: 10px; }
+.tm-panel .files-tbl td:nth-child(3) { padding-top: 10px; }
+.tm-panel .files-tbl td:nth-child(n + 4) { grid-column: 2 / -1; }
+.tm-panel .files-tbl td:nth-child(5) { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.tm-panel .files-tbl th:nth-child(n + 3) { display: none; }
+
+@media (max-width: 900px) {
+  .tm-panel { position: absolute; inset: 0; width: auto; max-width: none; margin: 0; border: 0; border-radius: 0; }
+  /* Covered, so neither read nor reached with the keyboard. */
+  .tm-mit-panel.offen > .tm-thread { visibility: hidden; }
+  .tm-panel-griff, .tm-panel-zu { display: none !important; }
+  .tm-panel-zurueck { display: inline-flex; }
+  /* The way back and the name on one line, the tabs below over the whole width. */
+  .tm-panel-kopf { flex-wrap: wrap; align-items: center; }
+  .tm-panel-name { display: block; font-size: 17px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-panel-tabs { flex-basis: 100%; }
+}

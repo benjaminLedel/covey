@@ -3055,7 +3055,18 @@
     "ansichtBuero": "Biuro",
     "ansichtListe": "Lista",
     "ruht": "Odpoczywają",
-    "gestoppt": "Zatrzymani"
+    "gestoppt": "Zatrzymani",
+    "panel": {
+      "oeffnen": "Otwórz profil i pracę",
+      "schliessen": "Zamknij panel boczny",
+      "zurueck": "Wróć do rozmowy",
+      "titel": "Wszystko o: {{name}}",
+      "breite": "Szerokość panelu bocznego",
+      "ganzeSeite": "Otwórz pełną stronę",
+      "aufgaben": "Zadania",
+      "aktivitaet": "Aktywność",
+      "alleAufgaben": "Wszystkie zadania"
+    }
   },
   "mobile": {
     "verbindenTitel": "Gdzie jest Państwa covey?",
