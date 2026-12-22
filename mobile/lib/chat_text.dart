@@ -9,10 +9,14 @@ import 'theme.dart';
 /// `code` and [links](…) inline. Anything else stays text — nothing is
 /// guessed at, and no HTML is read.
 class ChatText extends StatelessWidget {
-  const ChatText(this.markdown, {super.key, required this.color});
+  const ChatText(this.markdown, {super.key, required this.color, this.style});
 
   final String markdown;
   final Color color;
+
+  /// The body's style where it is not the conversation's (a sheet beside
+  /// it reads a step smaller); the colour stays [color].
+  final TextStyle? style;
 
   static final _heading = RegExp(r'^(#{1,6})\s+(.*)$');
   static final _check = RegExp(r'^\s*[-*]\s+\[( |x|X)\]\s+(.*)$');
@@ -26,7 +30,7 @@ class ChatText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final body = context.type.bodyLarge!.copyWith(color: color);
+    final body = (style ?? context.type.bodyLarge!).copyWith(color: color);
     final blocks = <Widget>[];
     final lines = markdown.replaceAll('\r\n', '\n').split('\n');
     var gap = false;

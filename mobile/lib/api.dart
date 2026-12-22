@@ -182,6 +182,10 @@ class CoveyApi {
 
   Future<dynamic> delete(String path) => _send(() => _http.delete(_url(path), headers: _headers));
 
+  Future<dynamic> put(String path, Map<String, Object?> body) => _send(
+    () => _http.put(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
+  );
+
   Future<dynamic> post(String path, Map<String, Object?> body) => _send(
     () => _http.post(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
   );
@@ -520,6 +524,81 @@ class CoveyApi {
       woken: r['woken'] as bool? ?? false,
       message: m is Map<String, dynamic> ? ConversationMessage.fromJson(m) : null,
     );
+  }
+
+  // --- The agent beside the conversation (#869). ---
+
+  Future<AgentDetail> agent(String id) async => AgentDetail.fromJson(await get('/agents/$id') as Map<String, dynamic>);
+
+  /// The files that configure the agent, as the version in force.
+  Future<AgentConfig> agentConfig(String id) async =>
+      AgentConfig.fromJson(await get('/agents/$id/config') as Map<String, dynamic>);
+
+  /// Saves the agent's files as a new version. [files] is the whole set: a
+  /// file left out would be dropped, so a change is merged into what was read.
+  Future<AgentConfig> saveAgentConfig(String id, Map<String, String> files) async =>
+      AgentConfig.fromJson(await put('/agents/$id/config', {'files': files}) as Map<String, dynamic>);
+
+  Future<List<AgentSystem>> agentSystems(String id) async => [
+    for (final s in (await get('/agents/$id/systems') as List? ?? const []))
+      if (s is Map<String, dynamic>) AgentSystem.fromJson(s),
+  ];
+
+  Future<List<Heartbeat>> agentHeartbeats(String id) async => [
+    for (final h in (await get('/agents/$id/heartbeats') as List? ?? const []))
+      if (h is Map<String, dynamic>) Heartbeat.fromJson(h),
+  ];
+
+  Future<List<Guardrail>> guardrails() async => [
+    for (final g in (await get('/guardrails') as List? ?? const []))
+      if (g is Map<String, dynamic>) Guardrail.fromJson(g),
+  ];
+
+  /// Where the agent runs, or last ran; null where no runner is named.
+  Future<({String runner, bool live})?> agentPlacement(String id) async {
+    final out = await get('/agents/$id/placement');
+    if (out is! Map<String, dynamic>) return null;
+    final runner = out['runner_name'] as String? ?? '';
+    return runner.isEmpty ? null : (runner: runner, live: out['live'] as bool? ?? false);
+  }
+
+  /// What the agent has cost so far, in USD.
+  Future<double> agentCost(String id) async {
+    final out = await get('/agents/$id/cost') as Map<String, dynamic>;
+    return (out['total_usd'] as num?)?.toDouble() ?? 0;
+  }
+
+  Future<List<AgentTask>> agentBacklog(String id) async => [
+    for (final t in (await get('/agents/$id/backlog') as List? ?? const []))
+      if (t is Map<String, dynamic>) AgentTask.fromJson(t),
+  ];
+
+  /// Gives the agent a task by its title alone, as the web's tasks tab does.
+  Future<void> createTask(String agentId, String title) => post('/agents/$agentId/tasks', {'title': title, 'body': ''});
+
+  /// `wake`, `kill` or `resume`.
+  Future<void> agentAction(String id, String action) => post('/agents/$id/$action', const {});
+
+  /// What is being worked on across the organisation right now.
+  Future<List<RunningTask>> running() async => [
+    for (final r in (await get('/org/running') as List? ?? const []))
+      if (r is Map<String, dynamic>) RunningTask.fromJson(r),
+  ];
+
+  /// The newest events of the agent's recording, or one task's. Null where
+  /// the answer is not a list — the caller then shows no steps.
+  Future<List<RecordingEvent>?> recording(String agentId, {String? taskId}) async {
+    final out = await get(
+      taskId == null
+          ? '/agents/$agentId/recording'
+          : '/agents/$agentId/recording?task_id=${Uri.encodeQueryComponent(taskId)}',
+    );
+    if (out == null) return const [];
+    if (out is! List) return null;
+    return [
+      for (final e in out)
+        if (e is Map<String, dynamic>) RecordingEvent.fromJson(e),
+    ];
   }
 
   // --- The notetaker (#336): the seat's own notes. ---

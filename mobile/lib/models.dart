@@ -482,8 +482,10 @@ class ThreadEntry {
 
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`
-  /// for a note.
-  bool get fromPerson => mine ?? (author.startsWith('chat:') || author.startsWith('human:'));
+  /// for a note, `manual:<mail>` for a task given by hand. Anything else — a
+  /// webhook, the schedule, a colleague — is work that came from elsewhere.
+  bool get fromPerson =>
+      mine ?? (author.startsWith('chat:') || author.startsWith('human:') || author.startsWith('manual:'));
 
   /// A question the agent is parked on — the one line a reply goes to.
   bool get isOpenQuestion => kind == 'question' && taskState == 'blocked' && taskId != null;
@@ -518,17 +520,29 @@ final unreadTotal = ValueNotifier<int>(0);
 final threadsRead = ValueNotifier<int>(0);
 
 class Thread {
-  Thread({required this.entries, required this.pending});
+  Thread({required this.entries, required this.pending, this.tasks = const []});
 
   factory Thread.fromJson(Map<String, dynamic> j) => Thread(
     entries: [for (final e in (j['entries'] as List? ?? const [])) ThreadEntry.fromJson(e as Map<String, dynamic>)],
     pending: j['pending'] as bool? ?? false,
+    tasks: [
+      for (final t in (j['tasks'] as List? ?? const []))
+        if (t is Map<String, dynamic>) AgentTask.fromJson(t),
+    ],
   );
 
   final List<ThreadEntry> entries;
 
   /// A message is accepted and the triage has not decided yet.
   final bool pending;
+
+  /// The agent's tasks that are not finished. They are not among the
+  /// entries: those are what was said, and a run that has worked for an hour
+  /// has said nothing for an hour.
+  final List<AgentTask> tasks;
+
+  /// The task being worked on right now, if any.
+  AgentTask? get running => tasks.where((t) => t.state == 'in_progress').firstOrNull;
 }
 
 /// Somebody a conversation can have as a member (#440): a person (a seat)
@@ -1032,4 +1046,249 @@ class ApplicationResult {
   final String id;
   final bool ok;
   final String error;
+}
+
+// --- The agent beside the conversation (#869) -------------------------------
+
+/// What a seat may do with one agent (FR-004): meta < view < work < own. The
+/// server decides and checks; these only say what to offer. Where the server
+/// does not say (an older instance), the organisation's role decides, as on
+/// the web (web/src/pages/agent/roles.ts).
+abstract final class AgentAccess {
+  static const _rank = {'meta': 1, 'view': 2, 'work': 3, 'own': 4};
+
+  /// The access reaches [need]. Unknown access counts as reaching.
+  static bool atLeast(String access, String need) => access.isEmpty || (_rank[access] ?? 0) >= _rank[need]!;
+
+  static bool _manages(String role) => role == 'org_admin' || role == 'agent_owner';
+
+  /// Change the agent: its configuration.
+  static bool canManage(String role, String access) => access.isNotEmpty ? access == 'own' : _manages(role);
+
+  /// Give it work: tasks, wake, answers.
+  static bool canWork(String role, String access) => access.isNotEmpty ? atLeast(access, 'work') : _manages(role);
+
+  static bool canKill(String role, String access) =>
+      canManage(role, access) || role == 'org_admin' || role == 'security';
+}
+
+/// GET /agents/{id}: one agent with what its profile sheet shows.
+class AgentDetail {
+  AgentDetail({
+    required this.id,
+    required this.slug,
+    required this.displayName,
+    this.jobTitle = '',
+    this.status = '',
+    this.departmentId,
+    this.ownerId,
+    this.killed = false,
+    this.hired = true,
+    this.model = '',
+    this.runtime = '',
+    this.access = '',
+    this.budgetUsd = 0,
+    this.budgetPeriod = 'lifetime',
+    this.budgetSpentUsd,
+    this.wakeTrouble = false,
+  });
+
+  factory AgentDetail.fromJson(Map<String, dynamic> j) => AgentDetail(
+    id: j['id'] as String? ?? '',
+    slug: j['slug'] as String? ?? '',
+    displayName: j['display_name'] as String? ?? '',
+    jobTitle: j['job_title'] as String? ?? '',
+    status: j['status'] as String? ?? '',
+    departmentId: j['department_id'] as String?,
+    ownerId: j['owner_id'] as String?,
+    killed: j['killed'] as bool? ?? false,
+    hired: j['hired_at'] != null,
+    model: j['model'] as String? ?? '',
+    runtime: j['runtime'] as String? ?? '',
+    access: j['access'] as String? ?? '',
+    budgetUsd: (j['budget_usd'] as num?)?.toDouble() ?? 0,
+    budgetPeriod: j['budget_period'] as String? ?? 'lifetime',
+    budgetSpentUsd: (j['budget_spent_usd'] as num?)?.toDouble(),
+    wakeTrouble: j['wake_trouble'] is Map,
+  );
+
+  final String id;
+  final String slug;
+  final String displayName;
+  final String jobTitle;
+  final String status;
+  final String? departmentId;
+
+  /// The person who answers for the agent; none once they left.
+  final String? ownerId;
+  final bool killed;
+
+  /// Without a first day the agent is a draft: it cannot be woken or stopped.
+  final bool hired;
+
+  /// The language model, empty for the runtime's default; and the engine.
+  final String model;
+  final String runtime;
+
+  /// What the reading seat may do with this agent; empty on an older server.
+  final String access;
+
+  /// The cap, what it is measured against (`lifetime` or `month`) and the
+  /// spend in that period — the last only with a cap.
+  final double budgetUsd;
+  final String budgetPeriod;
+  final double? budgetSpentUsd;
+
+  /// The agent tries to wake and cannot.
+  final bool wakeTrouble;
+}
+
+/// GET /agents/{id}/config: the files that configure the agent, as one
+/// version.
+class AgentConfig {
+  AgentConfig({required this.version, required this.files});
+
+  factory AgentConfig.fromJson(Map<String, dynamic> j) => AgentConfig(
+    version: (j['version'] as num?)?.toInt() ?? 0,
+    files: {
+      for (final e in (j['files'] as Map<String, dynamic>? ?? const {}).entries)
+        if (e.value is String) e.key: e.value as String,
+    },
+  );
+
+  final int version;
+  final Map<String, String> files;
+
+  String file(String name) => files[name] ?? '';
+}
+
+/// One target system as GET /agents/{id}/systems lists it.
+class AgentSystem {
+  AgentSystem({required this.name, required this.label, required this.access, this.scopes = const []});
+
+  factory AgentSystem.fromJson(Map<String, dynamic> j) => AgentSystem(
+    name: j['name'] as String? ?? '',
+    label: j['label'] as String? ?? '',
+    access: j['access'] as bool? ?? false,
+    scopes: [
+      for (final s in (j['scopes'] as List? ?? const []))
+        if (s is String) s,
+    ],
+  );
+
+  final String name;
+  final String label;
+
+  /// Whether this agent reaches the system.
+  final bool access;
+  final List<String> scopes;
+}
+
+/// One entry of HEARTBEAT.md as GET /agents/{id}/heartbeats reports it.
+class Heartbeat {
+  Heartbeat({required this.name, this.everySeconds, this.dailyAt, this.nextRun, this.source = ''});
+
+  factory Heartbeat.fromJson(Map<String, dynamic> j) => Heartbeat(
+    name: j['name'] as String? ?? '',
+    everySeconds: (j['every_seconds'] as num?)?.toInt(),
+    dailyAt: j['daily_at'] as String?,
+    nextRun: _time(j['next_run']),
+    source: j['source'] as String? ?? '',
+  );
+
+  final String name;
+  final int? everySeconds;
+  final String? dailyAt;
+  final DateTime? nextRun;
+
+  /// `config` (HEARTBEAT.md) or `system` (set by the platform).
+  final String source;
+}
+
+/// One guard rail of GET /guardrails.
+class Guardrail {
+  Guardrail({required this.ruleType, required this.pattern, required this.enabled, this.scopeLevel = '', this.agentId});
+
+  factory Guardrail.fromJson(Map<String, dynamic> j) => Guardrail(
+    ruleType: j['rule_type'] as String? ?? '',
+    pattern: j['pattern'] as String? ?? '',
+    enabled: j['enabled'] as bool? ?? false,
+    scopeLevel: j['scope_level'] as String? ?? '',
+    agentId: j['agent_id'] as String?,
+  );
+
+  final String ruleType;
+  final String pattern;
+  final bool enabled;
+  final String scopeLevel;
+  final String? agentId;
+
+  /// Whether the rule holds for [agent]: an agent's own rule only for it.
+  bool appliesTo(String agent) => enabled && (scopeLevel != 'agent' || agentId == agent);
+}
+
+/// One task of an agent's backlog (GET /agents/{id}/backlog), and the short
+/// form the thread carries of the unfinished ones.
+class AgentTask {
+  AgentTask({
+    required this.id,
+    required this.title,
+    required this.state,
+    this.origin = '',
+    this.updatedAt,
+    this.redacted = false,
+  });
+
+  factory AgentTask.fromJson(Map<String, dynamic> j) => AgentTask(
+    id: j['id'] as String? ?? '',
+    title: j['title'] as String? ?? '',
+    state: j['state'] as String? ?? '',
+    origin: j['origin'] as String? ?? '',
+    updatedAt: _time(j['updated_at']),
+    redacted: j['redacted'] as bool? ?? false,
+  );
+
+  final String id;
+  final String title;
+  final String state;
+
+  /// Where the work came from (`chat:…`, `webhook:…`, `heartbeat:…`).
+  final String origin;
+  final DateTime? updatedAt;
+
+  /// Opened in a conversation the reader is not in: shown without its title.
+  final bool redacted;
+
+  bool get finished => state == 'done' || state == 'failed' || state == 'cancelled';
+}
+
+/// A task being worked on right now (GET /org/running): since when, and the
+/// kind of the last recorded step.
+class RunningTask {
+  RunningTask({required this.taskId, this.since, this.step = ''});
+
+  factory RunningTask.fromJson(Map<String, dynamic> j) =>
+      RunningTask(taskId: j['task_id'] as String? ?? '', since: _time(j['since']), step: j['step'] as String? ?? '');
+
+  final String taskId;
+  final DateTime? since;
+  final String step;
+}
+
+/// One event of an agent's recording (GET /agents/{id}/recording). Only what
+/// the steps of a conversation are read from.
+class RecordingEvent {
+  RecordingEvent({required this.id, required this.kind, this.taskId, this.payload = const {}});
+
+  factory RecordingEvent.fromJson(Map<String, dynamic> j) => RecordingEvent(
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    kind: j['kind'] as String? ?? '',
+    taskId: j['task_id'] as String?,
+    payload: j['payload'] is Map<String, dynamic> ? j['payload'] as Map<String, dynamic> : const {},
+  );
+
+  final int id;
+  final String kind;
+  final String? taskId;
+  final Map<String, dynamic> payload;
 }

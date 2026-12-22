@@ -51,4 +51,8 @@ abstract final class AppIcons {
   static const kindMeeting = AppIcon(Icons.groups_2_outlined, CupertinoIcons.person_3);
   static const picked = AppIcon(Icons.check_circle_rounded, CupertinoIcons.checkmark_alt_circle_fill);
   static const unpicked = AppIcon(Icons.radio_button_unchecked_rounded, CupertinoIcons.circle);
+
+  /// The agent's panel beside the conversation, and its tasks (#869).
+  static const panel = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_right);
+  static const tasks = AppIcon(Icons.checklist_rounded, CupertinoIcons.list_bullet);
 }

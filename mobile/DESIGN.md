@@ -104,13 +104,11 @@ typography:
     fontWeight: 500
     lineHeight: 1.3
 rounded:
-  bubble-tail: "6px"
   tile: "11px"
   control: "12px"
   composer: "14px"
   inset-group: "18px"
   card: "20px"
-  bubble: "20px"
   dialog: "24px"
   sheet: "28px"
   pill: "999px"
@@ -167,24 +165,23 @@ components:
     backgroundColor: "{colors.fill}"
     rounded: "{rounded.composer}"
     padding: "4px"
-  bubble-person:
-    backgroundColor: "{colors.accent-solid}"
-    textColor: "{colors.on-accent}"
+  entry:
+    textColor: "{colors.text-primary}"
     typography: "{typography.body}"
-    rounded: "{rounded.bubble}"
-    padding: "11px 16px"
-  bubble-agent:
+  entry-question:
     backgroundColor: "{colors.surface-2}"
     textColor: "{colors.text-primary}"
     typography: "{typography.body}"
-    rounded: "{rounded.bubble}"
-    padding: "11px 16px"
-  bubble-question:
+    rounded: "16px"
+    padding: "13px 16px"
+  kind-mark-question:
     backgroundColor: "{colors.bg-wait}"
     textColor: "{colors.text-wait}"
-    typography: "{typography.body}"
-    rounded: "{rounded.bubble}"
-    padding: "11px 16px"
+    typography: "{typography.label-small}"
+    rounded: "{rounded.pill}"
+  panel:
+    backgroundColor: "{colors.surface-0}"
+    width: "360px"
   capsule:
     backgroundColor: "{colors.glass}"
     rounded: "{rounded.pill}"
@@ -255,11 +252,11 @@ What is open stays open across a change of width: unfolding, turning or dragging
 A white page, warm neutral fills, ink for action, one orange for "waiting on you", and red reserved for failure. Every colour exists in a light and a dark value (`dark-*` in the frontmatter); code reads them through `context.colors`, never as literals.
 
 ### Primary
-- **Ink** (text-primary, and as accent-solid with on-accent on it): body text; the fill of primary buttons and of the person's own chat bubbles; the + in the capsule, text buttons, the cursor, links. There is no accent hue: text-accent is the ink and bg-accent the stronger fill.
+- **Ink** (text-primary, and as accent-solid with on-accent on it): body text; the fill of primary buttons; the + in the capsule, text buttons, the cursor, links. There is no accent hue: text-accent is the ink and bg-accent the stronger fill.
 - **Fill** and **Fill 2**: a resting control, field or chip, and its selected or pressed state. Translucent, so they hold on the page and on a card alike.
 
 ### Secondary
-- **Waiting Orange** (text-wait / bg-wait, fill-wait with on-wait, signal): an agent is asking the person — the question bubble and its Answer button, the reply banner above the composer, the kind badge of an open decision, the dot and the count of what waits. Nothing else is orange.
+- **Waiting Orange** (text-wait / bg-wait, fill-wait with on-wait, signal): an agent is asking the person — the dot and the word of a question's mark and its Answer button, the mark of the reply banner above the composer, the kind badge of an open decision, the dot and the count of what waits. Nothing else is orange.
 
 ### Tertiary
 - **Failure Red** (text-danger): error text, failed sends, the stop sign on a stopped bird, hanging up.
@@ -267,7 +264,7 @@ A white page, warm neutral fills, ink for action, one orange for "waiting on you
 
 ### Neutral
 - **Page** (surface-0): scaffold, app bar, the collapsed bar once scrolled.
-- **Card** (surface-2): groups, cards, agent bubbles, dialogs, sheets, menus, the rail.
+- **Card** (surface-2): groups, cards, a question's card, the sections of an agent's sheet, dialogs, sheets, menus, the rail.
 - **Pressed-in** (surface-1): a placeholder while a picture loads, a selected segment.
 - **Secondary / Muted text**: subtitles and captions; muted also carries unselected capsule items and chevrons.
 - **Hairline** and **Border strong**: dividers inside a list; drag handles, the focus line of a field, a quote's bar.
@@ -296,7 +293,7 @@ A white page, warm neutral fills, ink for action, one orange for "waiting on you
 - **Body** (400, 17px, 1.42): chat text, card body, note text, space subtitles (in muted).
 - **Body Secondary** (400, 15px, 1.4, secondary colour): row subtitles, dialog content.
 - **Caption** (400, 13px, muted): "is working on it" line and small meta.
-- **Label** (600, 15px): buttons and capsule items. **Label Small** (500, 12px, muted): states in words, inbox type, task tag above a bubble.
+- **Label** (600, 15px): buttons and capsule items. **Label Small** (500, 12px, muted): states in words, inbox type, the task line above a run of entries.
 
 ### Named Rules
 **The Tabular Time Rule.** Times and durations in row subtitles use tabular figures.
@@ -305,7 +302,7 @@ A white page, warm neutral fills, ink for action, one orange for "waiting on you
 
 A single column with a 16 pt side gutter everywhere. A space is `SpaceScroll`: pinned 44 pt bar (mark left in a 60 pt leading slot, avatar and actions right), the large title 2 pt under it, the subtitle 6 pt below, then content, then 112 pt of clearance so the floating capsule never covers the last row. Section titles take 26 pt above and 10 pt below, so they belong to what follows. Rows in a group are at least 62 pt tall, 14/10 padding, a 36 pt leading slot and 14 pt gap; dividers are indented 64 pt so they start at the text. Decision cards stack with 10 pt between them.
 
-Responsive: below 840 pt, one space at a time with the capsule; at 840 pt and wider, rail (72) | list pane (400) | detail, separated by 0.6 pt vertical hairlines, and the list pane drops its bar row (`compact`) so its title lines up with the detail. Chat bubbles are capped at 80% of the pane and 560 pt. Touch targets are at least 44 pt.
+Responsive: below 840 pt, one space at a time with the capsule; at 840 pt and wider, rail (72) | list pane (400) | detail, separated by 0.6 pt vertical hairlines, and the list pane drops its bar row (`compact`) so its title lines up with the detail. A conversation reads in a column of at most 760 pt, a question's card in 560 pt. A thread screen that is itself at least 760 pt wide carries the agent's panel beside the conversation, in a column of 360–400 pt behind a hairline; narrower, the panel is a pushed page. Touch targets are at least 44 pt.
 
 ## Elevation & Depth
 
@@ -319,7 +316,7 @@ Flat by default: depth is tonal, a soft fill on the white page (and a lighter gr
 
 ## Shapes
 
-Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12 on fields, menus and rail items, 14 on the composer, 18 on groups, 20 on cards, note bodies and bubbles, 24 on dialogs, 28 on bottom sheets. Every button is a capsule (stadium), and so are the floating controls: the space capsule, its items, the +. Chat bubbles tighten the corner nearest the speaker to 6 — a tail without a tail. The birds are drawn in code; the mark is a 64-unit ink tile with radius 14.
+Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12 on fields, menus and rail items, 14 on the composer, 18 on groups, 16 on a question's card, 20 on cards and note bodies, 24 on dialogs, 28 on bottom sheets. Every button is a capsule (stadium), and so are the floating controls: the space capsule, its items, the +. The birds are drawn in code; the mark is a 64-unit ink tile with radius 14.
 
 ## Components
 
@@ -328,7 +325,7 @@ Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12
 - **Primary:** ink fill (accent-solid), on-accent label (Label type).
 - **Second** (`OutlinedButton` in code): the `fill` tone without a stroke, ink label; used for retry, summarise, a second choice beside a primary.
 - **Text:** ink label, 44 pt minimum.
-- **Answer:** the waiting orange (fill-wait) inside a question bubble.
+- **Answer:** the waiting orange (fill-wait) under a question's card.
 - Press feedback is Flutter's InkSparkle; no hover styling beyond it.
 
 ### Cards / Containers
@@ -347,11 +344,20 @@ Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12
 - **Rail (wide):** surface-2, the mark on top, 44 pt items with 12 pt radius, the selected one on fill-2.
 - **Icons:** each icon is a Material/Cupertino pair chosen by platform (`AppIcons`); no emoji or text glyph stands in for one.
 
-### Chat Bubbles
-- Person: ink bubble, right-aligned. Agent: surface-2 bubble, left. Question: waiting wash and text with an Answer button. Error: agent bubble with danger text. The first line of a task's run carries "task · state" in Label Small. Newest at the bottom, list reversed.
+### Conversation
+- No bubbles (#869, as the web): every contribution stands on the left under its author — a 36 pt face or photo, the name in Title Small, the time in Label Small — the person's own among the others. A run by the same speaker within five minutes carries the head once; the lines after it follow in the same column.
+- What is said is Body in ink on the page. A question and an error are the two that stand on a card (16 pt corner, 560 pt at most): the question's on surface-2, the error's on a wash of the failure red; both in ink.
+- A question's mark is a pill in the waiting wash with the signal dot and the word in text-wait; the Answer button below it is the waiting orange. Nothing else of a question is orange.
+- The first line of a task's run carries "task · state" in Label Small above it; a tap leads to the agent's tasks. Work that came from elsewhere (a webhook, the schedule) is a quiet line that unfolds — source, title, time.
+- The steps of a piece of work follow the person's level (Settings, "View"): none on simple, one line "n steps" that unfolds on standard, unfolded with each command on technical. A level hides detail only — never an approval, an answer or the stop control.
+- Newest at the bottom, list reversed.
+
+### Agent Panel
+- Opens from the conversation's head (the bird and the name, or the panel button): beside the conversation where the thread screen is at least 760 pt wide, otherwise a pushed page with the system's way back. Open or closed is kept on the device.
+- Two tabs as capsules, the open one on fill-2. Profile: the bird at 104 pt, the name in Headline, the state in words, the current task as a capsule; a data group (role, responsible, model, budget meter in ink); then the sections — brief, ways of working, access, regularly, what the agent may do — each a surface-2 card with at most one action written in ink beside its title. Tasks: a field for a new one, then Running / Open / Recently done as cards; a waiting task's dot is the signal orange.
 
 ### The Bird (signature)
-An agent's face is a bird, computed from its slug (FNV-1a hash, identical to the web, `lib/face.dart` ported from `web/src/components/Gesicht.tsx`): one of eight fixed plumages (main, shade, light), one of four builds (body, tuft, breast feathers, eye height), facing left or right — so the same agent is the same bird in the browser and in the app. Each state moves differently: working breathes, looks around, blinks and hops now and then; waiting waves a wing; thinking sways and looks up with three dots rising; sleeping shuts its eyes, breathes deeply and lets two z drift away; stopped is grey and still with the no-entry sign. In a call the beak opens with the spoken word and the body leans into the person's voice. Motion stops under reduced motion (the z stay). The plumage's main colour (`faceTone`) may tint what belongs to that agent — the rings of a call, the send button of its conversation — with `on-plumage` ink on it. Sizes: 22 (pending line), 28–36 (rows, header), 72 (empty thread).
+An agent's face is a bird, computed from its slug (FNV-1a hash, identical to the web, `lib/face.dart` ported from `web/src/components/Gesicht.tsx`): one of eight fixed plumages (main, shade, light), one of four builds (body, tuft, breast feathers, eye height), facing left or right — so the same agent is the same bird in the browser and in the app. Each state moves differently: working breathes, looks around, blinks and hops now and then; waiting waves a wing; thinking sways and looks up with three dots rising; sleeping shuts its eyes, breathes deeply and lets two z drift away; stopped is grey and still with the no-entry sign. In a call the beak opens with the spoken word and the body leans into the person's voice. Motion stops under reduced motion (the z stay). The plumage's main colour (`faceTone`) may tint what belongs to that agent — the rings of a call, the send button of its conversation — with `on-plumage` ink on it. Sizes: 28 (working line), 34–36 (rows, header, conversation), 72 (empty thread), 104 (profile sheet).
 
 ### Mark and Start
 The ink tile with seven white dots — a flock in formation — painted in code from the web's numbers. At launch it assembles over 1.5 s (tile springs in, the dots arrive in turn, the flock drifts and settles, "covey" rises in) and is skipped entirely under reduced motion. The launcher icons are rendered from the same painter (`tool/render_icons.dart`).
