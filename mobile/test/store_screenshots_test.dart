@@ -61,6 +61,17 @@ const _devices = [
   // iPad 13" (iPad Pro M4 class): 1376 x 1032 points at 2x, landscape, where
   // the list and the thread stand side by side with room for both.
   _Device('ipad-13', Size(2752, 2064), 2, TargetPlatform.iOS, top: 24, bottom: 20),
+  // iPhone Duo, the outer display: 466 x 678 points at 3x, one column. The
+  // safe areas of the two Duo displays are estimates; Apple publishes the
+  // screenshot sizes, not the insets.
+  _Device('iphone-duo-outer', Size(1398, 2034), 3, TargetPlatform.iOS, top: 54, bottom: 30),
+  // iPhone Duo, the inner display: 669 x 951 points at 3x, the list and the
+  // conversation side by side (#869).
+  _Device('iphone-duo-inner', Size(2007, 2853), 3, TargetPlatform.iOS, top: 32, bottom: 21),
+  // The same display turned: 951 x 669 points, wide enough for the sidebar.
+  _Device('iphone-duo-inner-landscape', Size(2853, 2007), 3, TargetPlatform.iOS, top: 24, bottom: 21),
+  // iPad 11" upright: 834 x 1210 points at 2x.
+  _Device('ipad-11-portrait', Size(1668, 2420), 2, TargetPlatform.iOS, top: 24, bottom: 20),
   // Mac, 16:10 at 2x: a 1440 x 900 point window.
   _Device('mac', Size(2880, 1800), 2, TargetPlatform.macOS),
 ];
@@ -761,7 +772,9 @@ void main() {
 }
 
 Future<void> _shoot(_Stage s) async {
-  final phone = s.device.name == 'iphone-6.9';
+  // One column: a page is pushed and left again. From 600 points the
+  // detail stands beside the list.
+  final phone = s.device.pixels.width / s.device.scale < 600;
   await s.pumpApp(HomeScreen(api: s.api, onDisconnect: () {}));
   var n = 0;
   String name(String what) => '${(++n).toString().padLeft(2, '0')}_$what';

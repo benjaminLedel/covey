@@ -72,6 +72,18 @@ class _SpaceScrollState extends State<SpaceScroll> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final top = MediaQuery.paddingOf(context).top;
+    return LayoutBuilder(builder: (context, box) => _build(context, c, top, box.maxWidth));
+  }
+
+  /// A line of text is read, not scanned: where the pane is wider than this,
+  /// the content keeps to a column in its middle (#869) — the inbox on a
+  /// wide window.
+  static const _column = 760.0;
+
+  Widget _build(BuildContext context, CoveyColors c, double top, double width) {
+    final side = width > _column ? (width - _column) / 2 : 0.0;
+    Widget inColumn(Widget sliver) =>
+        side == 0 ? sliver : SliverPadding(padding: EdgeInsets.symmetric(horizontal: side), sliver: sliver);
     final scroll = CustomScrollView(
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -109,24 +121,30 @@ class _SpaceScrollState extends State<SpaceScroll> {
               ),
             ),
           ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, widget.compact ? top + 18 : 2, 16, 0),
-            child: Text(widget.title, style: context.type.headlineMedium),
+        inColumn(
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, widget.compact ? top + 18 : 2, 16, 0),
+              child: Text(widget.title, style: context.type.headlineMedium),
+            ),
           ),
         ),
         if (widget.subtitle != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Text(widget.subtitle!, style: context.type.bodyLarge?.copyWith(color: c.textMuted)),
+          inColumn(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: Text(widget.subtitle!, style: context.type.bodyLarge?.copyWith(color: c.textMuted)),
+              ),
             ),
           ),
         if (widget.search != null)
-          SliverToBoxAdapter(
-            child: Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: widget.search),
+          inColumn(
+            SliverToBoxAdapter(
+              child: Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: widget.search),
+            ),
           ),
-        ...widget.slivers,
+        for (final sliver in widget.slivers) inColumn(sliver),
         SliverToBoxAdapter(child: SizedBox(height: widget.bottomClearance)),
       ],
     );
@@ -306,7 +324,12 @@ class SpaceCapsule extends StatelessWidget {
     this.anker = const [],
     this.badges = const [],
     this.waiting = -1,
+    this.labels = true,
   });
+
+  /// Whether the chosen space carries its name. In a column beside a detail
+  /// (#869) there is no room for it; the title above says where one is.
+  final bool labels;
 
   final List<({IconData icon, String label})> spaces;
 
@@ -325,7 +348,25 @@ class SpaceCapsule extends StatelessWidget {
   final String addLabel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // The name goes when it does not fit: a small phone with large type.
+      // The capsule's padding (2 x 5), an item each (21 + 2 x 16), the
+      // chosen one's wider padding, gap and name, then the gap and the plus.
+      final name = selected >= 0 && selected < spaces.length ? spaces[selected].label : '';
+      final text = TextPainter(
+        text: TextSpan(text: name, style: context.type.labelLarge),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final needed = 10 + spaces.length * 53 + 4 + 8 + text.width + 10 + 58;
+      text.dispose();
+      return _row(context, labels && needed <= box.maxWidth);
+    },
+  );
+
+  Widget _row(BuildContext context, bool labels) {
     final c = context.colors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -346,6 +387,7 @@ class SpaceCapsule extends StatelessWidget {
                         selected: i == selected,
                         badge: i < badges.length ? badges[i] : null,
                         waiting: i == waiting,
+                        named: labels,
                         onTap: () => onSelect(i),
                       ),
                     ),
@@ -388,8 +430,10 @@ class _CapsuleItem extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.waiting = false,
+    this.named = true,
   });
 
+  final bool named;
   final IconData icon;
   final String label;
   final bool selected;
@@ -422,7 +466,7 @@ class _CapsuleItem extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Tooltip(
-        message: selected ? '' : label,
+        message: selected && named ? '' : label,
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
@@ -442,7 +486,7 @@ class _CapsuleItem extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   glyph,
-                  if (selected) ...[
+                  if (selected && named) ...[
                     const SizedBox(width: 8),
                     Text(label, style: context.type.labelLarge?.copyWith(color: fg)),
                   ],

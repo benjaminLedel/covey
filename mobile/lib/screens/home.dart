@@ -78,11 +78,23 @@ class _HomeScreenState extends State<HomeScreen> {
   Object? _meError;
   final _notes = GlobalKey<NotesScreenState>();
 
-  /// What stands beside the list on a wide window, one per kind (#403): the
-  /// conversation belongs to Team, the note to Notes. A single
-  /// pane for both kept the conversation beside the notes after a switch. On
-  /// a phone the detail is pushed instead, and these stay null.
+  /// What is open, one per kind (#403): the conversation belongs to Team,
+  /// the note to Notes. A single one for both kept the conversation beside
+  /// the notes after a switch. Where the window has a pane for it, it stands
+  /// there; where it has none, it is a page pushed over the list (#869).
   Widget? _thread, _note;
+
+  /// The page that shows the detail where it has no pane, and what it shows.
+  Route<void>? _page;
+  Widget? _paged;
+
+  /// One place in the tree for each of the two and for the spaces, whichever
+  /// layout holds them: a conversation keeps its draft and its place when
+  /// the window changes width under it — a phone unfolded, a window dragged
+  /// (#869).
+  final _threadSlot = GlobalKey(debugLabel: 'thread');
+  final _noteSlot = GlobalKey(debugLabel: 'note');
+  final _spacesSlot = GlobalKey(debugLabel: 'spaces');
 
   /// Where Notes stands among the spaces: last, after the inbox (#794) and
   /// Team. Without the team surface the app is the notetaker
@@ -106,12 +118,70 @@ class _HomeScreenState extends State<HomeScreen> {
     _space = i;
   });
 
-  /// The detail of the space on screen.
-  Widget? get _detail => _space == _notesIndex ? _note : _thread;
-
   /// From this width the spaces become a sidebar and the detail stands beside
   /// the list: a desktop window, a tablet in landscape.
   static const wide = 920.0;
+
+  /// From this width the list and the detail stand side by side, without the
+  /// sidebar (#869): a foldable phone's inner display in portrait (669 pt), a
+  /// tablet sharing its screen, a narrow window. Below it there is one
+  /// column, as on a phone — a foldable's outer display (466 pt) included.
+  static const medium = 600.0;
+
+  /// Whether the window has a pane for the open detail. The notes' table and
+  /// board take a medium window whole; a note then opens as a page.
+  bool _hasPane(double width, {required bool note}) {
+    if (width >= wide) return true;
+    if (width < medium) return false;
+    return !(note && _notesView != NotesView.list);
+  }
+
+  /// The open detail in its slot.
+  Widget? get _placedDetail {
+    final note = _space == _notesIndex;
+    final d = note ? _note : _thread;
+    return d == null ? null : KeyedSubtree(key: note ? _noteSlot : _threadSlot, child: d);
+  }
+
+  /// Brings the page in step with the window: none where the detail has a
+  /// pane, the open detail where it has not. Runs after a frame, since a
+  /// route cannot be pushed while one is being built.
+  void _settle() {
+    if (!mounted) return;
+    final note = _space == _notesIndex;
+    final detail = note ? _note : _thread;
+    final pane = _hasPane(MediaQuery.sizeOf(context).width, note: note);
+    final nav = Navigator.of(context);
+    if (pane || detail == null) {
+      final page = _page;
+      if (page == null) return;
+      _page = null;
+      _paged = null;
+      if (page.isActive) nav.removeRoute(page);
+      // The pane was held back while the page still showed the detail.
+      setState(() {});
+      return;
+    }
+    if (_page != null && identical(_paged, detail)) return;
+    final old = _page;
+    final slot = note ? _noteSlot : _threadSlot;
+    final page = MaterialPageRoute<void>(builder: (_) => KeyedSubtree(key: slot, child: detail));
+    _page = page;
+    _paged = detail;
+    nav.push(page).then((_) {
+      // Left by the person: nothing is open any more. Taken away by
+      // [_settle], the detail lives on in its pane.
+      if (_page != page || !mounted) return;
+      setState(() {
+        _page = null;
+        _paged = null;
+        if (identical(_note, detail)) _note = null;
+        if (identical(_thread, detail)) _thread = null;
+      });
+    });
+    if (old != null && old.isActive) nav.removeRoute(old);
+    setState(() {});
+  }
 
   @override
   void initState() {
@@ -203,22 +273,20 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Opens a conversation or a note: beside the list on a wide window, in
-  /// that kind's space; pushed on a phone.
+  /// Opens a conversation or a note, in that kind's space: beside the list
+  /// where the window has a pane, as a page where it has none ([_settle]).
   void _show(Widget detail, {required bool note}) {
-    if (MediaQuery.sizeOf(context).width >= wide) {
-      setState(() {
-        if (note) {
-          _note = detail;
-          _placed = true;
-          _space = _notesIndex;
-        } else {
-          _thread = detail;
-        }
-      });
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => detail));
+    setState(() {
+      if (note) {
+        _note = detail;
+        _placed = true;
+        _space = _notesIndex;
+      } else {
+        _thread = detail;
+        // A conversation opened from the notes belongs to Team.
+        if (_space == _notesIndex && (_me?.teamSurface ?? false)) _space = _teamIndex;
+      }
+    });
   }
 
   void _openThread(String agentId, String name, String slug, FaceState state) => _show(
@@ -378,7 +446,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    final isWide = MediaQuery.sizeOf(context).width >= wide;
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= wide;
+    final isMedium = !isWide && width >= medium;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
     final account = TourAnker(
       id: 'person',
       child: _AccountButton(
@@ -442,7 +513,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final space = _space.clamp(0, spaces.length - 1);
     final notesIndex = spaces.length - 1;
-    final body = IndexedStack(index: space, children: [for (final s in spaces) s.body]);
+    final body = IndexedStack(key: _spacesSlot, index: space, children: [for (final s in spaces) s.body]);
+    // While a page still shows the detail it is not also in a pane: one
+    // place in the tree at a time.
+    final detail = _page == null ? _placedDetail : null;
     final capsule = [for (final s in spaces) (icon: s.icon, label: s.label)];
     // What the tour points at (#402), in the order of `spaces`.
     final anker = <String?>[if (me.teamSurface) 'inbox', if (me.teamSurface) 'team', 'notes'];
@@ -478,63 +552,103 @@ class _HomeScreenState extends State<HomeScreen> {
             // The inbox takes the width; a thread opened from it stands
             // beside it.
             if ((space == notesIndex && _notesView != NotesView.list) || space == inboxIndex) ...[
-              Expanded(child: LightsInset(left: 0, child: body)),
-              if (_detail != null) ...[
+              Expanded(child: _pane(body)),
+              if (detail != null) ...[
                 const VerticalDivider(width: 0.6),
-                SizedBox(width: 560, child: LightsInset(left: 0, child: _detail!)),
+                SizedBox(width: 560, child: _pane(detail)),
               ],
             ] else ...[
               // The list gives way before the thread does (#376).
               SizedBox(
                 width: ((MediaQuery.sizeOf(context).width - 232) * 0.4).clamp(280, 400),
-                child: LightsInset(left: 0, child: body),
+                child: _pane(body),
               ),
               const VerticalDivider(width: 0.6),
-              Expanded(
-                child: LightsInset(
-                  left: 0,
-                  child:
-                      _detail ??
-                      Center(
-                        child: Text(
-                          context.t('mobile.waehlen'),
-                          style: context.type.bodyLarge?.copyWith(color: context.colors.textMuted),
-                        ),
-                      ),
-                ),
-              ),
+              Expanded(child: _pane(detail ?? const _Nothing())),
             ],
           ],
         ),
       );
     }
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          body,
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 0,
-            child: SafeArea(
-              minimum: const EdgeInsets.only(bottom: 12),
-              child: SpaceCapsule(
-                spaces: capsule,
-                selected: space,
-                onSelect: _select,
-                onAdd: () => _capture(notesIndex),
-                addLabel: context.t('mobile.neu'),
-                anker: anker,
-                badges: [for (var i = 0; i < spaces.length; i++) badge(i)],
-                waiting: inboxIndex,
-              ),
-            ),
-          ),
-        ],
+    Widget capsuleAt({required bool labels}) => Positioned(
+      left: 16,
+      right: 16,
+      bottom: 0,
+      child: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: SpaceCapsule(
+          spaces: capsule,
+          selected: space,
+          onSelect: _select,
+          onAdd: () => _capture(notesIndex),
+          addLabel: context.t('mobile.neu'),
+          anker: anker,
+          badges: [for (var i = 0; i < spaces.length; i++) badge(i)],
+          waiting: inboxIndex,
+          labels: labels,
+        ),
       ),
     );
+    // The detail between two layouts: held, unseen, for the frame until
+    // [_settle] has moved it to its page.
+    final held = detail == null ? null : Offstage(child: detail);
+
+    if (isMedium && _hasPane(width, note: space == notesIndex)) {
+      // The list as wide as a phone's, the detail in the rest: on a 669 pt
+      // display 281 and 388.
+      final list = (width * 0.42).clamp(280.0, 360.0);
+      return Scaffold(
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: list,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeRight: true,
+                child: Stack(children: [body, capsuleAt(labels: false)]),
+              ),
+            ),
+            const VerticalDivider(width: 0.6),
+            Expanded(child: _pane(detail ?? const _Nothing())),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      body: Stack(children: [body, ?held, capsuleAt(labels: true)]),
+    );
   }
+
+  /// A pane right of the first one: clear of the traffic lights, and of the
+  /// screen's left edge, which is not its own.
+  Widget _pane(Widget child) => MediaQuery.removePadding(
+    context: context,
+    removeLeft: true,
+    child: LightsInset(left: 0, child: child),
+  );
+}
+
+/// The pane with nothing open in it.
+class _Nothing extends StatelessWidget {
+  const _Nothing();
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.colors.surface0,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          context.t('mobile.waehlen'),
+          textAlign: TextAlign.center,
+          style: context.type.bodyLarge?.copyWith(color: context.colors.textMuted),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The person, as initials in a circle at the top right: the way into the

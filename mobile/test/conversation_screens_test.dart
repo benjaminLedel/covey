@@ -154,6 +154,11 @@ void main() {
   testWidgets('a group: listed with its newest line, read with deltas, written in, @ offers the members', (
     tester,
   ) async {
+    // A phone: beside a detail the list is a narrow column, and the way to
+    // start a conversation is an icon there.
+    tester.view.physicalSize = const Size(599, 956);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final asked = <Uri>[];
     final etags = <String?>[];
     final posted = <String>[];

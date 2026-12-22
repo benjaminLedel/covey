@@ -7,6 +7,7 @@ import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/inbox_space.dart';
 import 'package:covey_mobile/screens/team_space.dart';
+import 'package:covey_mobile/screens/thread.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:covey_mobile/ui.dart';
 import 'package:flutter/material.dart';
@@ -455,6 +456,91 @@ void main() {
       // The inbox is on screen, at full width, with the badge's count.
       expect(find.text('zammad.reply'), findsOneWidget);
       expect(find.text('6'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  // The three layouts (#869) and what happens to an open conversation when
+  // the window changes width under it: a foldable phone's outer display
+  // (466 pt), its inner one (669 pt), a wide window.
+  group('layouts', () {
+    Future<void> size(WidgetTester tester, double w, double h) async {
+      tester.view.physicalSize = Size(w, h);
+      tester.view.devicePixelRatio = 1;
+      await _settle(tester);
+    }
+
+    testWidgets('a conversation keeps its draft from a page to a pane and back', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(466, 678);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _Instance().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+
+      // Closed: one column, the conversation is a page over the list.
+      await tester.tap(find.text('Bea'));
+      await _settle(tester);
+      expect(find.byType(ThreadScreen), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget, reason: 'a page over the list');
+      await tester.enterText(find.byType(TextField).last, 'halb geschrieben');
+      final state = tester.state(find.byType(ThreadScreen));
+
+      // Unfolded: the list and the conversation side by side, no sidebar.
+      await size(tester, 669, 951);
+      expect(find.byType(ThreadScreen), findsOneWidget);
+      expect(tester.state(find.byType(ThreadScreen)), same(state), reason: 'the same conversation, not a new one');
+      expect(find.text('halb geschrieben'), findsOneWidget);
+      final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
+      expect(capsule.labels, isFalse, reason: 'no room for a name in the column');
+      expect(find.byType(BackButton), findsNothing, reason: 'beside the list there is nothing to go back to');
+      expect(find.text('Cem'), findsOneWidget, reason: 'the list stands beside the conversation');
+      expect(
+        tester.getTopLeft(find.byType(ThreadScreen)).dx,
+        greaterThan(tester.getTopRight(find.byType(SpaceCapsule)).dx),
+      );
+
+      // Turned: wide enough for the sidebar.
+      await size(tester, 951, 669);
+      expect(find.byType(SpaceCapsule), findsNothing);
+      expect(find.byTooltip('Eingang'), findsOneWidget);
+      expect(tester.state(find.byType(ThreadScreen)), same(state));
+      expect(find.text('halb geschrieben'), findsOneWidget);
+
+      // Closed again: a page, and leaving it leaves nothing open.
+      await size(tester, 466, 678);
+      expect(tester.state(find.byType(ThreadScreen)), same(state));
+      expect(find.text('halb geschrieben'), findsOneWidget);
+      await tester.pageBack();
+      await _settle(tester);
+      expect(find.byType(ThreadScreen), findsNothing);
+      expect(find.byType(SpaceCapsule), findsOneWidget);
+      await size(tester, 669, 951);
+      expect(find.byType(ThreadScreen), findsNothing, reason: 'what was left does not come back');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('no layout overflows at the sizes of the devices it is for', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(466, 678);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      // Outer and inner display of a foldable in both directions, a small
+      // phone, a phone on its side, tablets upright, shared and on their side.
+      for (final (w, h) in [
+        (466.0, 678.0), (678.0, 466.0), (669.0, 951.0), (951.0, 669.0),
+        (375.0, 667.0), (956.0, 440.0), (834.0, 1210.0), (1210.0, 834.0),
+        (507.0, 1032.0), (694.0, 1032.0), (1376.0, 1032.0), (1440.0, 900.0), (640.0, 480.0),
+      ]) {
+        await size(tester, w, h);
+        final e = tester.takeException();
+        expect(e, isNull, reason: 'at $w x $h: ${e is FlutterError ? e.toStringDeep() : e}');
+      }
       await tester.pumpWidget(const SizedBox());
     });
   });
