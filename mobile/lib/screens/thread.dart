@@ -437,7 +437,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
                           context.t(switch (widget.faceState) {
                             FaceState.killed => 'status.killed',
                             FaceState.sleeping => 'status.sleeping',
-                            FaceState.working => 'status.working',
+                            // Asking or thinking, it is at work: the bird shows which.
+                            FaceState.working || FaceState.waiting || FaceState.thinking => 'status.working',
                           }),
                           style: context.type.labelSmall,
                         ),
@@ -481,7 +482,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                 child: Row(
                                   children: [
                                     if (thinkerSlug.isNotEmpty) ...[
-                                      Face(slug: thinkerSlug, size: 22),
+                                      Face(slug: thinkerSlug, state: FaceState.thinking, size: 22),
                                       const SizedBox(width: 8),
                                     ],
                                     Text(
@@ -596,6 +597,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 // An answer goes to a question and carries no files.
                 onAttach: _answering != null ? null : _attach,
                 onRemove: (f) => setState(() => _files.remove(f)),
+                tint: !_isConversation && widget.agentSlug.isNotEmpty ? faceTone(widget.agentSlug) : null,
               ),
           ],
         ),
@@ -807,8 +809,8 @@ class _Line extends StatelessWidget {
     // two sides told apart by weight, not by a second colour. A question is
     // the one line that asks for something, so it gets the waiting tone and
     // its own answer button.
-    final bg = mine ? c.textPrimary : (question ? c.bgWait : c.surface2);
-    final fg = mine ? c.surface2 : (error ? c.textDanger : (question ? c.textWait : c.textPrimary));
+    final bg = mine ? c.accentSolid : (question ? c.bgWait : c.surface2);
+    final fg = mine ? c.onAccent : (error ? c.textDanger : (question ? c.textWait : c.textPrimary));
     const r = Radius.circular(20);
     const tight = Radius.circular(6);
     final time = entry.at == null ? '' : DateFormat.Hm(Strings.of(context).language).format(entry.at!);
@@ -878,7 +880,7 @@ class _Line extends StatelessWidget {
               '${entry.taskTitle} · ${context.t('status.${entry.taskState}')}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.type.labelSmall?.copyWith(color: mine ? c.surface2.withValues(alpha: 0.75) : null),
+              style: context.type.labelSmall?.copyWith(color: mine ? c.onAccent.withValues(alpha: 0.75) : null),
             ),
           ),
         if (emoji)
@@ -896,8 +898,8 @@ class _Line extends StatelessWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size(44, 40),
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              backgroundColor: c.textWait,
-              foregroundColor: c.surface2,
+              backgroundColor: c.fillWait,
+              foregroundColor: c.onWait,
               shape: const StadiumBorder(),
             ),
             child: Text(context.t('chat.answer')),
@@ -962,9 +964,11 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The compose box: a floating capsule like the space capsule, the field and
-/// a round send button inside, and above it — when an answer is being
-/// written — the question it answers.
+/// The compose box: a filled rounded rectangle, the + for what goes with the
+/// message on the left, the field, and the send button on the right — tinted
+/// in the plumage of the agent the conversation belongs to, ink where it
+/// belongs to no single one. Above it — when an answer is being written —
+/// the question it answers.
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
@@ -978,9 +982,14 @@ class _Composer extends StatelessWidget {
     required this.onRemove,
     this.mentions = const [],
     this.hint,
+    this.tint,
   });
 
   final TextEditingController controller;
+
+  /// The plumage of the agent this conversation is with; null in a group or
+  /// with a person, where the send button is ink.
+  final Color? tint;
 
   /// Who "@" offers (#440): a group's other members; empty elsewhere.
   final List<MentionCandidate> mentions;
@@ -1118,26 +1127,26 @@ class _Composer extends StatelessWidget {
                       avatar: Icon(AppIcons.attach.of(context), size: 16),
                       onDeleted: () => onRemove(f),
                       deleteButtonTooltipMessage: context.t('team.anhangEntfernen', args: {'name': f.name}),
-                      backgroundColor: c.surface2,
-                      side: BorderSide(color: c.hairline),
+                      backgroundColor: c.fill,
+                      side: BorderSide.none,
                       shape: const StadiumBorder(),
                     ),
                 ],
               ),
             ),
-          Glass(
-            radius: 28,
+          DecoratedBox(
+            decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(14)),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+              padding: const EdgeInsets.all(4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (onAttach != null)
                     SizedBox.square(
-                      dimension: 46,
+                      dimension: 44,
                       child: IconButton(
                         onPressed: enabled && !sending ? onAttach : null,
-                        icon: Icon(AppIcons.attach.of(context), color: c.textSecondary),
+                        icon: Icon(AppIcons.add.of(context), color: c.textSecondary),
                         tooltip: context.t('team.anhaengen'),
                       ),
                     )
@@ -1160,7 +1169,7 @@ class _Composer extends StatelessWidget {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           disabledBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.fromLTRB(2, 12, 8, 12),
+                          contentPadding: const EdgeInsets.fromLTRB(2, 11, 8, 11),
                           hintText: !enabled
                               ? context.t('mobile.teamAusKurz')
                               : answering != null
@@ -1171,10 +1180,14 @@ class _Composer extends StatelessWidget {
                     ),
                   ),
                   SizedBox.square(
-                    dimension: 46,
+                    dimension: 44,
                     child: IconButton.filled(
                       onPressed: enabled && !sending ? onSend : null,
-                      style: IconButton.styleFrom(backgroundColor: c.textPrimary, foregroundColor: c.surface2),
+                      style: IconButton.styleFrom(
+                        backgroundColor: tint ?? c.accentSolid,
+                        foregroundColor: tint == null ? c.onAccent : CoveyColors.onPlumage,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
                       icon: Icon(AppIcons.send.of(context)),
                       tooltip: answering != null ? context.t('chat.answer') : context.t('chat.send'),
                     ),
@@ -1236,7 +1249,7 @@ class _ReportState extends State<_Report> {
             margin: const EdgeInsets.only(top: 6),
             padding: const EdgeInsets.only(left: 10),
             decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: c.border, width: 2)),
+              border: Border(left: BorderSide(color: c.borderStrong, width: 2)),
             ),
             child: ChatText(widget.text, color: c.textSecondary),
           ),

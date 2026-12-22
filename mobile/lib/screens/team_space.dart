@@ -553,7 +553,7 @@ class _UnreadRow extends StatelessWidget {
                                 child: Text(
                                   n > 99 ? '99+' : '$n',
                                   style: context.type.labelMedium?.copyWith(
-                                    color: c.surface2,
+                                    color: c.onAccent,
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),

@@ -112,39 +112,19 @@ class Agent {
   /// A draft is not a colleague (spec/27): nobody writes to an applicant.
   bool get isApplicant => status == 'applicant';
 
-  /// Hired and not an application (#414): what the team list and the office
-  /// show. Drafts belong to the administration, where they are hired.
+  /// Hired and not an application (#414): what the team list shows. Drafts belong to the administration, where they are hired.
   final bool hired;
   bool get isColleague => hired && !isApplicant;
 }
 
 class Department {
-  Department({required this.id, required this.name, this.color = ''});
+  Department({required this.id, required this.name});
 
   factory Department.fromJson(Map<String, dynamic> j) =>
-      Department(id: j['id'] as String, name: j['name'] as String? ?? '', color: j['color'] as String? ?? '');
+      Department(id: j['id'] as String, name: j['name'] as String? ?? '');
 
   final String id;
   final String name;
-
-  /// A CSS hex like "#6d8c5a", or "" — the office draws the room's door
-  /// frame and skirting in it (#398).
-  final String color;
-}
-
-/// One entry of GET /org/running: a task being worked on right now. In the
-/// office it is what lights a screen (#398).
-class Running {
-  Running({required this.agentId, required this.title, this.step});
-
-  factory Running.fromJson(Map<String, dynamic> j) =>
-      Running(agentId: j['agent_id'] as String? ?? '', title: j['title'] as String? ?? '', step: j['step'] as String?);
-
-  final String agentId;
-  final String title;
-
-  /// The kind of the last recorded step, not its content.
-  final String? step;
 }
 
 /// One open point of GET /inbox: an approval (spec/06) or an open point of

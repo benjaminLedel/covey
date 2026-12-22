@@ -178,8 +178,9 @@ class FileChip extends StatelessWidget {
     final c = context.colors;
     final icon = file.isVideo ? AppIcons.video : AppIcons.file;
     return Material(
-      color: c.surface2,
-      shape: StadiumBorder(side: BorderSide(color: c.hairline)),
+      // A fill, so it holds on the bubble it stands in as on the page.
+      color: c.fill,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: Tooltip(
         message: context.t('chat.files.download', args: {'name': file.name}),

@@ -169,7 +169,7 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
-/// An inset group: white rows on the neutral sheet, one rounded body,
+/// An inset group: softly filled rows on the white page, one rounded body,
 /// hairlines between the rows that start where the text starts.
 class InsetGroup extends StatelessWidget {
   const InsetGroup({super.key, required this.children, this.dividerIndent = 64});
@@ -262,8 +262,8 @@ class GroupRow extends StatelessWidget {
 }
 
 /// Frosted glass, only on controls that float over content moving under them
-/// — the capsule, the +, the composer, the dictation button. The effect says
-/// "above", not "pretty".
+/// — the capsule, the +, the dictation button. The effect says "above", not
+/// "pretty". No rim: the shadow and the fill tell it from the page.
 class Glass extends StatelessWidget {
   const Glass({super.key, required this.child, this.radius = 999});
 
@@ -283,11 +283,7 @@ class Glass extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.glass,
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: c.hairline, width: 0.8),
-            ),
+            decoration: BoxDecoration(color: c.glass, borderRadius: BorderRadius.circular(radius)),
             child: child,
           ),
         ),
@@ -309,9 +305,14 @@ class SpaceCapsule extends StatelessWidget {
     required this.addLabel,
     this.anker = const [],
     this.badges = const [],
+    this.waiting = -1,
   });
 
   final List<({IconData icon, String label})> spaces;
+
+  /// The space whose count is of things waiting for the person; its badge is
+  /// the one orange. Every other count is ink.
+  final int waiting;
 
   /// A count per space, by index (#748); null or zero: none.
   final List<ValueListenable<int>?> badges;
@@ -344,6 +345,7 @@ class SpaceCapsule extends StatelessWidget {
                         label: spaces[i].label,
                         selected: i == selected,
                         badge: i < badges.length ? badges[i] : null,
+                        waiting: i == waiting,
                         onTap: () => onSelect(i),
                       ),
                     ),
@@ -385,6 +387,7 @@ class _CapsuleItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.badge,
+    this.waiting = false,
   });
 
   final IconData icon;
@@ -392,6 +395,7 @@ class _CapsuleItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final ValueListenable<int>? badge;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -407,8 +411,8 @@ class _CapsuleItem extends StatelessWidget {
             builder: (context, n, _) => Badge(
               isLabelVisible: n > 0,
               label: Text(n > 99 ? '99+' : '$n'),
-              backgroundColor: c.textPrimary,
-              textColor: c.surface2,
+              backgroundColor: waiting ? c.fillWait : c.accentSolid,
+              textColor: waiting ? c.onWait : c.onAccent,
               child: Icon(icon, size: 21, color: fg),
             ),
           );
@@ -428,7 +432,7 @@ class _CapsuleItem extends StatelessWidget {
             height: 48,
             padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 16),
             decoration: BoxDecoration(
-              color: selected ? c.textPrimary.withValues(alpha: 0.08) : Colors.transparent,
+              color: selected ? c.fill2 : Colors.transparent,
               borderRadius: BorderRadius.circular(999),
             ),
             child: AnimatedSize(
@@ -501,7 +505,7 @@ class _SearchFieldState extends State<SearchField> {
         isDense: true,
         hintText: widget.hint,
         filled: true,
-        fillColor: c.textPrimary.withValues(alpha: 0.06),
+        fillColor: c.fill,
         prefixIcon: Icon(AppIcons.search.of(context), size: 20, color: c.textMuted),
         suffixIcon: _text.text.isEmpty
             ? null
@@ -534,11 +538,7 @@ class GroupMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: c.surface0,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.hairline),
-      ),
+      decoration: BoxDecoration(color: c.fill2, shape: BoxShape.circle),
       child: Icon(AppIcons.kindMeeting.of(context), size: size * 0.52, color: c.textSecondary),
     );
   }

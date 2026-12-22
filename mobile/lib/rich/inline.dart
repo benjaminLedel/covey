@@ -11,7 +11,7 @@ class MarkdownController extends TextEditingController {
   MarkdownController({super.text});
 
   Color markerColor = const Color(0x66000000);
-  Color linkColor = const Color(0xFF8F3F18);
+  Color linkColor = const Color(0xFF1C1B1A);
 
   static final _inline = RegExp(r'(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|(\[[^\]\n]+\]\([^)\n]+\))');
 

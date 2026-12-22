@@ -180,7 +180,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                 if (!_manual)
                   TextButton(onPressed: () => setState(() => _manual = true), child: Text(context.t('mobile.manuell')))
                 else ...[
-                  Divider(color: c.border),
+                  Divider(color: c.borderStrong),
                   const SizedBox(height: 16),
                   Text(context.t('mobile.verbindenLead'), style: context.type.bodyMedium),
                   const SizedBox(height: 16),

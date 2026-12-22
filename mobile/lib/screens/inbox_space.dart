@@ -583,7 +583,8 @@ class _AgentLine extends StatelessWidget {
             child: Row(
               children: [
                 if (entry.agentSlug.isNotEmpty) ...[
-                  Face(slug: entry.agentSlug, state: FaceState.working, size: 28),
+                  // It is asking the person: the bird waves.
+                  Face(slug: entry.agentSlug, state: FaceState.waiting, size: 28),
                   const SizedBox(width: 10),
                 ],
                 Expanded(

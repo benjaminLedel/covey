@@ -23,7 +23,6 @@ import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'notes.dart';
-import 'office_space.dart';
 import 'review.dart';
 import 'suggestions.dart';
 import 'settings.dart';
@@ -39,11 +38,6 @@ import '../tour.dart';
 /// not a notice about a setting (#336). On a wide window the capsule becomes
 /// a sidebar, the way Arc keeps its spaces, and what is opened stands beside
 /// the list (#334).
-/// Whether the office (#398) is a space of its own. Off while it is a first
-/// draft: the plan is the web's, but the scene is still far plainer than the
-/// web's building. The code stays built and tested.
-const officeSpace = false;
-
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -85,15 +79,15 @@ class _HomeScreenState extends State<HomeScreen> {
   final _notes = GlobalKey<NotesScreenState>();
 
   /// What stands beside the list on a wide window, one per kind (#403): the
-  /// conversation belongs to Team and the office, the note to Notes. A single
+  /// conversation belongs to Team, the note to Notes. A single
   /// pane for both kept the conversation beside the notes after a switch. On
   /// a phone the detail is pushed instead, and these stay null.
   Widget? _thread, _note;
 
-  /// Where Notes stands among the spaces: last, after the inbox (#794), Team
-  /// and the office. Without the team surface the app is the notetaker
+  /// Where Notes stands among the spaces: last, after the inbox (#794) and
+  /// Team. Without the team surface the app is the notetaker
   /// (#336): notes alone.
-  int get _notesIndex => (_me?.teamSurface ?? false) ? (officeSpace ? 3 : 2) : 0;
+  int get _notesIndex => (_me?.teamSurface ?? false) ? 2 : 0;
 
   /// Where Team stands: after the inbox.
   static const _teamIndex = 1;
@@ -432,21 +426,6 @@ class _HomeScreenState extends State<HomeScreen> {
             compact: isWide,
           ),
         ),
-      // The office beside the team (#398). The web opens on it (#390); the
-      // app still opens on the team, the list that answers "who needs me?".
-      if (me.teamSurface && officeSpace)
-        (
-          icon: AppIcons.office.of(context),
-          label: context.t('team.ueberblick'),
-          body: OfficeSpace(
-            api: widget.api,
-            me: me,
-            onOpen: _openThread,
-            actions: actions,
-            bottomClearance: isWide ? 24 : capsuleClearance,
-            compact: isWide,
-          ),
-        ),
       (
         icon: AppIcons.notes.of(context),
         label: context.t('mobile.notizen'),
@@ -463,17 +442,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final space = _space.clamp(0, spaces.length - 1);
     final notesIndex = spaces.length - 1;
-    // The office takes the width, as on the web (#390); -1 without the team surface.
-    final officeIndex = me.teamSurface && officeSpace ? 2 : -1;
     final body = IndexedStack(index: space, children: [for (final s in spaces) s.body]);
     final capsule = [for (final s in spaces) (icon: s.icon, label: s.label)];
     // What the tour points at (#402), in the order of `spaces`.
-    final anker = <String?>[
-      if (me.teamSurface) 'inbox',
-      if (me.teamSurface) 'team',
-      if (me.teamSurface && officeSpace) null,
-      'notes',
-    ];
+    final anker = <String?>[if (me.teamSurface) 'inbox', if (me.teamSurface) 'team', 'notes'];
     final inboxIndex = me.teamSurface ? 0 : -1;
     final teamIndex = me.teamSurface ? _teamIndex : -1;
     // The inbox counts what waits (#794), Team what is unread (#393).
@@ -490,7 +462,8 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _Sidebar(
               spaces: [
-                for (var i = 0; i < spaces.length; i++) (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i)),
+                for (var i = 0; i < spaces.length; i++)
+                  (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i), waiting: i == inboxIndex),
               ],
               selected: space,
               onSelect: _select,
@@ -504,9 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // open note stands beside them.
             // The inbox takes the width; a thread opened from it stands
             // beside it.
-            if ((space == notesIndex && _notesView != NotesView.list) ||
-                space == officeIndex ||
-                space == inboxIndex) ...[
+            if ((space == notesIndex && _notesView != NotesView.list) || space == inboxIndex) ...[
               Expanded(child: LightsInset(left: 0, child: body)),
               if (_detail != null) ...[
                 const VerticalDivider(width: 0.6),
@@ -556,6 +527,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 addLabel: context.t('mobile.neu'),
                 anker: anker,
                 badges: [for (var i = 0; i < spaces.length; i++) badge(i)],
+                waiting: inboxIndex,
               ),
             ),
           ),
@@ -640,7 +612,7 @@ class _Sidebar extends StatelessWidget {
     this.anker = const [],
   });
 
-  final List<({IconData icon, String label, ValueListenable<int>? badge})> spaces;
+  final List<({IconData icon, String label, ValueListenable<int>? badge, bool waiting})> spaces;
 
   /// The tour's name for each space, by index (#402); null: none.
   final List<String?> anker;
@@ -657,7 +629,7 @@ class _Sidebar extends StatelessWidget {
     final width = MacChrome.active ? math.max(72.0, MacChrome.lightsRight) : 72.0;
     return Container(
       width: width,
-      color: c.surface1,
+      color: c.surface2,
       child: SafeArea(
         right: false,
         child: Padding(
@@ -681,6 +653,7 @@ class _Sidebar extends StatelessWidget {
                       label: spaces[i].label,
                       selected: i == selected,
                       badge: spaces[i].badge,
+                      waiting: spaces[i].waiting,
                       onTap: () => onSelect(i),
                     ),
                   ),
@@ -716,6 +689,7 @@ class _RailItem extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.accent = false,
+    this.waiting = false,
   });
 
   final IconData icon;
@@ -725,13 +699,14 @@ class _RailItem extends StatelessWidget {
   final ValueListenable<int>? badge;
   final bool accent;
 
+  /// The count is of things waiting for the person: the one orange.
+  final bool waiting;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final square = Material(
-      color: selected ? c.surface2 : (accent ? c.bgAccent : Colors.transparent),
-      elevation: selected ? 0.5 : 0,
-      shadowColor: Colors.black26,
+      color: selected ? c.fill2 : (accent ? c.fill : Colors.transparent),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -769,13 +744,17 @@ class _RailItem extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: c.textPrimary,
+                            color: waiting ? c.fillWait : c.accentSolid,
                             borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: c.surface1, width: 2),
+                            border: Border.all(color: c.surface2, width: 2),
                           ),
                           child: Text(
                             n > 99 ? '99+' : '$n',
-                            style: context.type.labelSmall?.copyWith(color: c.surface2, fontSize: 10, height: 1),
+                            style: context.type.labelSmall?.copyWith(
+                              color: waiting ? c.onWait : c.onAccent,
+                              fontSize: 10,
+                              height: 1,
+                            ),
                           ),
                         ),
                       ),

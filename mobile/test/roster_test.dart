@@ -4,7 +4,6 @@ import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/live.dart';
 import 'package:covey_mobile/models.dart';
-import 'package:covey_mobile/screens/office_space.dart';
 import 'package:covey_mobile/screens/team_space.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -14,8 +13,8 @@ import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 // #619: a colleague created or hired while the app is open turns up without
-// a restart. The instance says so with a `roster` event; the team and office
-// spaces read agents and departments again on it, and on a resync.
+// a restart. The instance says so with a `roster` event; the team space
+// reads agents and departments again on it, and on a resync.
 
 http.Response _json(Object body) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
@@ -42,7 +41,6 @@ class _Instance {
   final bool slowFirst;
   var grown = false;
   var agentReads = 0;
-  var departmentReads = 0;
   var inboxReads = 0;
 
   void grow() => grown = true;
@@ -57,7 +55,6 @@ class _Instance {
         return _json({'items': [], 'pending': 0});
       }
       if (p.endsWith('/departments')) {
-        departmentReads++;
         return _json([
           {'id': 'd1', 'name': 'Entwicklung', 'color': '#3f8ccb'},
         ]);
@@ -68,7 +65,6 @@ class _Instance {
         if (slowFirst && agentReads == 1) await Future<void>.delayed(const Duration(seconds: 2));
         return _json([_agent('a1', 'Bea'), if (mine) _agent('a2', 'Cem')]);
       }
-      if (p.endsWith('/org/running')) return _json([]);
       return http.Response('', 404);
     }),
   );
@@ -152,22 +148,6 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await _settle(tester);
     expect(find.text('Cem'), findsOneWidget, reason: 'the older read must not overwrite the newer one');
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('the office reads agents and departments again on a roster event', (tester) async {
-    final instance = _Instance();
-    await _pump(tester, OfficeSpace(api: instance.api(), me: _me(), onOpen: (_, _, _, _) {}));
-    final agents = instance.agentReads;
-    final departments = instance.departmentReads;
-    LiveEvents.instance.inject(const LiveEvent('task', 'a1', {}));
-    await _afterEvent(tester);
-    expect(instance.agentReads, agents, reason: 'a task moves who works, not the building');
-
-    LiveEvents.instance.inject(const LiveEvent('roster', '', {'change': 'departments'}));
-    await _afterEvent(tester);
-    expect(instance.agentReads, agents + 1);
-    expect(instance.departmentReads, departments + 1);
     await tester.pumpWidget(const SizedBox());
   });
 }

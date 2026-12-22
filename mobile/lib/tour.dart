@@ -116,7 +116,6 @@ class _TourState extends State<_Tour> {
       decoration: BoxDecoration(
         color: c.surface2,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.border, width: 0.5),
         boxShadow: [BoxShadow(color: c.shadow, blurRadius: 28, offset: const Offset(0, 10))],
       ),
       child: Column(

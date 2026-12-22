@@ -24,6 +24,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'system_font.dart';
+
 // The App Store screenshots (mobile/store/): the app's real screens, fed
 // made-up demo data by a fake instance, drawn at the sizes App Store Connect
 // asks for, in English and German. Skipped unless STORE_SHOTS=1, so a plain
@@ -553,19 +555,6 @@ class _HeardDictation extends Dictation {
 
 // --- Drawing --------------------------------------------------------------
 
-/// The fonts the app bundles, loaded for real: a test draws text in boxes
-/// otherwise.
-Future<void> _loadFonts() async {
-  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
-  for (final f in manifest.cast<Map<String, dynamic>>()) {
-    final loader = FontLoader(f['family'] as String);
-    for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
-      loader.addFont(rootBundle.load(a['asset'] as String));
-    }
-    await loader.load();
-  }
-}
-
 /// The traffic lights the Mac window draws itself, painted where they sit,
 /// so the picture reads as a window.
 class _TrafficLights extends StatelessWidget {
@@ -745,7 +734,7 @@ int _crc32(List<int> bytes) {
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
-    await _loadFonts();
+    await loadFontsForPictures();
     // Where the app keeps its files: a scratch directory, not the device's.
     final files = Directory.systemTemp.createTempSync('covey-store-shots');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
