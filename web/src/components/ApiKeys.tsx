@@ -106,7 +106,7 @@ export default function ApiKeys() {
           </p>
           <pre
             className="mono text-[12px]"
-            style={{ background: "var(--surface-2, rgba(0,0,0,.05))", padding: "6px 10px", borderRadius: 6, overflowX: "auto", margin: "0 0 8px" }}
+            style={{ background: "var(--fill)", padding: "8px 12px", borderRadius: 10, overflowX: "auto", margin: "0 0 8px" }}
           >
 {fresh.key.token}
           </pre>

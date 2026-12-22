@@ -156,14 +156,11 @@ function StatusBanner({ status }: { status: EgressStatus }) {
   const loose = (status.runners ?? []).filter((r) => !r.enforced);
   const ok = status.enforced && loose.length === 0;
   return (
-    <div
-      className="card mb-4 text-xs"
-      data-testid="egress-status"
-      style={{
-        padding: "10px 14px",
-        borderLeft: `3px solid ${ok ? "var(--text-success)" : "var(--text-warning)"}`,
-      }}
-    >
+    <div className={`notice mb-4 ${ok ? "ok" : "warn"}`} data-testid="egress-status">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {ok ? <path d="M4 12.5l5 5L20 6.5" /> : <path d="M12 4l9 16H3zM12 10v4M12 17.5h.01" />}
+      </svg>
+      <div>
       <span>{status.enforced ? t("egress.enforced") : t("egress.notEnforced")}</span>
       {loose.length > 0 && (
         <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
@@ -176,6 +173,7 @@ function StatusBanner({ status }: { status: EgressStatus }) {
           ))}
         </ul>
       )}
+      </div>
     </div>
   );
 }
@@ -192,13 +190,7 @@ function OpenCard({ status, canEdit }: { status: EgressStatus; canEdit: boolean 
     onSuccess: () => qc.invalidateQueries({ queryKey: ["egress"] }),
   });
   return (
-    <div
-      className="card mb-4"
-      style={{
-        padding: "13px 15px",
-        borderLeft: status.open ? "3px solid var(--text-warning)" : undefined,
-      }}
-    >
+    <div className={`card mb-4${status.open ? " warned" : ""}`}>
       <p className="text-xs font-medium" style={{ margin: "0 0 4px" }}>{t("egress.openTitle")}</p>
       <p className="muted text-xs" style={{ margin: "0 0 8px", maxWidth: 620 }}>{t("egress.openDesc")}</p>
       <div className="flex flex-wrap items-center gap-3">

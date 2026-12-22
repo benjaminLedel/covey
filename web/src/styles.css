@@ -37,7 +37,6 @@ picture { display: contents; }
   color-scheme: light dark;
 
   /* Exactly neutral, and layered rather than coloured.
-     
      Two earlier attempts are spent. Warm paper was the rendition every model
      ships for a filing-cabinet subject. Replacing it with a slightly green
      grey only removed the colour without putting anything in its place: at a
@@ -51,7 +50,6 @@ picture { display: contents; }
      the form sheet). Measured 4.65:1 or better for every text and mark
      against all three. */
   /* Eine Stufe mehr Kontrast, überall.
-     
      Die vorige Fassung bestand die Prüfung und sah trotzdem flau aus: Die
      leiseste Schriftstufe lag bei 4,71:1 — knapp über der Grenze, also
      genau dort, wo „besteht" und „liest sich gut" auseinandergehen —, und
@@ -90,7 +88,6 @@ picture { display: contents; }
      carries white at only 3.2:1 and cannot hold a button. Same value on the
      website, so the product has one mark and not two. */
   /* Der Lehm, tiefer gefasst und ohne Creme.
-     
      Die vorige Fassung (#a4522c auf #f6ece6) war die des Kanons der Website,
      und in der Anwendung las sie sich als Papierton: Jede getönte Fläche
      bekam einen Beigestich, und beige war auf der Website selbst schon
@@ -99,13 +96,11 @@ picture { display: contents; }
   --bg-accent: light-dark(rgb(120 116 108 / 0.2), rgb(136 132 124 / 0.36));
   --text-accent: var(--text-primary);
   /* Warten ist keine Warnung, und beide brauchen deshalb ihre eigene Farbe.
-     
      Solange es nur eine gab, trug Bernstein beides: den parkenden Agenten,
      der auf eine Antwort wartet, und die Zahl, die nicht zählt. Zwei
      Bedeutungen an einem Ton, und im Verlauf stand die wartende Frage in
      demselben Warmton wie die eigene Nachricht daneben — zwei warme Flächen,
      die um dieselbe Aufmerksamkeit warben.
-     
      Warten ist jetzt kühl: die einzige kalte Farbe der Oberfläche, und damit
      die, die aus dem Warmton heraussticht, ohne zu alarmieren. Bernstein
      bleibt der echten Warnung. Gemessen 6,9 bis 9,8:1. */
@@ -161,7 +156,6 @@ picture { display: contents; }
   --warning-ring: color-mix(in srgb, var(--text-warning) 34%, transparent);
   --wait-ring: color-mix(in srgb, var(--text-wait) 34%, transparent);
   --success-ring: color-mix(in srgb, var(--text-success) 30%, transparent);
-
   --radius: 12px;
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -302,7 +296,7 @@ textarea.code { font-family: var(--mono); font-size: 12px; line-height: 1.55; }
   position: absolute;
   top: 8px;
   right: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 9px;
   border-radius: 6px;
   border: 0.5px solid rgba(242, 238, 228, 0.22);
@@ -357,12 +351,9 @@ label { display: block; font-size: 13px; color: var(--text-secondary); margin: 0
    entry gets the field: the form white of a fill-in area, a rule down its
    left edge, and the indent that follows from it. The serif this used to
    carry was the warm world's voice and is gone with it. */
-.voice {
-  background: var(--surface-2);
-  border-left: 2px solid var(--border-strong);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  padding: 9px 12px;
-}
+.voice { background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 14px; }
 /* Ein <pre> in dieser Rolle behält den Umbruch, nicht die Schreibmaschine:
    der Text einer Aufgabe ist Prosa, die ihre Zeilenumbrüche selbst mitbringt.
    Ohne diese Zeile fiele er auf die Monospace des Browsers zurück — bis zum
@@ -440,7 +431,7 @@ pre.voice { font-family: inherit; }
 .act-feed details.tool[open] > summary .chev { transform: rotate(90deg); }
 
 .pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 8px;
   border-radius: 20px;
   flex-shrink: 0;
@@ -487,7 +478,7 @@ pre.voice { font-family: inherit; }
    klebte am Viewport, blieb beim Scrollen also mitten im Text stehen. Kurze
    Zustandsnamen deshalb immer mit Präfix. */
 .chip.is-fixed { color: var(--text-secondary); }
-.chip .src { font-family: var(--sans); font-size: 10.5px; color: var(--text-muted); }
+.chip .src { font-family: var(--sans); font-size: 12px; color: var(--text-muted); }
 
 @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .wikilink.missing {
@@ -498,22 +489,11 @@ pre.voice { font-family: inherit; }
 .wiki-h1 { font-size: 15px; }
 .wiki-h2 { font-size: 13.5px; }
 .wiki-h3 { font-size: 12.5px; color: var(--text-secondary); }
-.wiki-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  padding: 9px 12px;
-  border: none;
-  background: none;
-  border-bottom: 0.5px solid var(--border);
-  cursor: pointer;
-}
-.wiki-row:hover { background: var(--surface-1); }
-.wiki-row .t { font-weight: 500; font-size: 14px; color: var(--text-primary); }
-.wiki-row .p { color: var(--text-secondary); font-size: 12.5px; min-width: 0; }
-.wiki-refcount { font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+
+
+
+
+
 @keyframes wiki-spin {
   to { transform: rotate(360deg); }
 }
@@ -547,7 +527,8 @@ pre.voice { font-family: inherit; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Above the icon rail, which stays on screen at phone width. */
+  z-index: 80;
   background: var(--scrim);
   display: flex;
   align-items: flex-start;
@@ -598,7 +579,7 @@ pre.voice { font-family: inherit; }
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   background: var(--bg-accent);
   color: var(--text-accent);
@@ -610,13 +591,11 @@ pre.voice { font-family: inherit; }
 
 /* Inline-Hilfe: Slide-Over rechts, kontextsensitiv (HelpDrawer). */
 kbd {
+  border: 0; background: var(--fill);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 6px;
-  border: 0.5px solid var(--border-strong);
-  border-bottom-width: 1.5px;
   border-radius: 5px;
-  background: var(--surface-1);
   color: var(--text-secondary);
 }
 @keyframes slide-in { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -792,21 +771,19 @@ ol.md-list { list-style: decimal; }
 }
 .md-table th { background: var(--surface-2); font-weight: 500; white-space: nowrap; }
 
-.tgt-cat .n { font-size: 10.5px; color: var(--text-muted); }
+.tgt-cat .n { font-size: 12px; color: var(--text-muted); }
 .tgt-cat.active {
   background: var(--accent-solid);
   color: var(--on-accent);
 }
 .tgt-cat.active .n { color: var(--on-accent); }
 
-.btn.cta { color: var(--clay); border-color: var(--border-strong); }
-.btn.cta:hover { background: var(--tint-weak); }
 .tgt-card.off { background: var(--surface-1); }
 .tgt-card.off .tgt-name { color: var(--text-secondary); }
 .tgt-card.off .tgt-mark { opacity: 0.55; }
 .tgt-state.on { color: var(--text-success); }
 .tgt-state.on i { background: var(--text-success); border-color: var(--text-success); }
-.tgt-steps li.at { border-color: var(--clay); color: var(--text-primary); background: var(--tint-weak); }
+.tgt-steps li.at { background: var(--accent-solid); color: var(--on-accent); }
 .tgt-steps li.done .n { background: var(--text-success); color: var(--surface); border-color: transparent; }
 .tgt-steps .n {
   display: inline-flex;
@@ -816,7 +793,7 @@ ol.md-list { list-style: decimal; }
   height: 17px;
   border-radius: 50%;
   border: 0.5px solid var(--border);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .act-feed .act-phase.done { color: var(--text-muted); }
 /* Ohne bekannte Gesamtgröße läuft der Balken, statt eine Prozentzahl zu
@@ -829,9 +806,9 @@ ol.md-list { list-style: decimal; }
   0% { transform: translateX(-100%); }
   100% { transform: translateX(333%); }
 }
-.phase-badge.compact { font-size: 11.5px; gap: 6px; }
+.phase-badge.compact { font-size: 12px; gap: 6px; }
 .phase-badge.compact .act-bar { width: 48px; }
 
 /* Eine Phase, die nicht durchgelaufen ist. Sie steht ruhig wie die anderen,
    aber ohne Balken: was gescheitert ist, hat keinen Fortschritt. */
-.act-feed .act-phase.failed .ph b { color: var(--danger, #b3261e); }
+.act-feed .act-phase.failed .ph b { color: var(--text-danger); }

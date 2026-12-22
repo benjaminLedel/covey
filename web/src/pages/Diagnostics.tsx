@@ -97,7 +97,8 @@ export default function Diagnostics({ me, embedded = false }: { me: Principal; e
                         <span
                           title={f.blocking ? t("diagnostics.markBlocking") : f.ok ? t("diagnostics.markOk") : t("diagnostics.markNote")}
                           style={{
-                            color: f.blocking ? "var(--error)" : f.ok ? "var(--ok, var(--accent))" : "var(--warn, #b58900)",
+                            color: f.blocking ? "var(--text-danger)" : f.ok ? "var(--text-success)" : "var(--text-warning)",
+                            fontWeight: 700,
                           }}
                         >
                           {f.blocking ? "×" : f.ok ? "·" : "!"}
@@ -150,7 +151,7 @@ export default function Diagnostics({ me, embedded = false }: { me: Principal; e
                         <span
                           className="text-xs mono"
                           style={{
-                            color: f.severity === "warn" ? "var(--warn, #b58900)" : "var(--muted)",
+                            color: f.severity === "warn" ? "var(--text-warning)" : "var(--text-muted)",
                           }}
                         >
                           {f.rule}

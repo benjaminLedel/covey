@@ -8,7 +8,7 @@ export type HelpTopic = {
 };
 
 const Badge = ({ st, children }: { st: string; children: ReactNode }) => (
-  <span className={`badge state st-${st}`} style={{ fontSize: 11, padding: "1px 8px" }}>
+  <span className={`badge state st-${st}`} style={{ fontSize: 12, padding: "1px 8px" }}>
     {children}
   </span>
 );

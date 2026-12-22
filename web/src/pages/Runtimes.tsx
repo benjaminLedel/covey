@@ -88,7 +88,7 @@ export default function Runtimes({ me, embedded = false }: { me: Principal; embe
             </div>
             <p className="muted text-xs mb-2">{rt.description}</p>
             <span
-              className="text-[11px]"
+              className="text-xs"
               style={{ color: rt.credentials?.length ? "var(--clay)" : "var(--text-secondary)" }}
             >
               {rt.credentials?.length ? t("runtimes.needsCredential") : t("runtimes.noCredential")}

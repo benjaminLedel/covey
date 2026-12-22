@@ -288,7 +288,7 @@ function Dienstimages() {
           </button>
         </div>
       ))}
-      <div className="flex gap-2 items-center mt-3">
+      <div className="flex flex-wrap gap-2 items-center mt-3">
         <input
           className="mono"
           style={{ width: 220 }}
@@ -305,6 +305,7 @@ function Dienstimages() {
         />
         <button
           type="button"
+          className="btn"
           disabled={!pattern.trim() || hinzufuegen.isPending}
           onClick={() => hinzufuegen.mutate()}
         >

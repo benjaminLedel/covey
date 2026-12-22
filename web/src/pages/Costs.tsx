@@ -173,11 +173,11 @@ function CostChart({
             minWidth: 150,
           }}
         >
-          <div className="muted" style={{ fontSize: 11, marginBottom: 4 }}>{fmtPeriod(hb.period, bucket, locale)}</div>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{fmtPeriod(hb.period, bucket, locale)}</div>
           {metric === "cost" ? (
             <>
               <div style={{ fontWeight: 600 }}>{fmtUSD(hb.total_usd)}</div>
-              <div className="muted" style={{ fontSize: 11 }}>{t("costs.runs")}: {hb.entries}</div>
+              <div className="muted" style={{ fontSize: 12 }}>{t("costs.runs")}: {hb.entries}</div>
             </>
           ) : (
             <>
@@ -185,7 +185,7 @@ function CostChart({
                 <span><span style={{ color: "var(--serie-leise)" }}>■</span> {t("costs.input")}</span>
                 <span style={{ fontWeight: 600 }} title={exact(totalInput(hb))}>{fmtCount(totalInput(hb))}</span>
               </div>
-              <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 11 }}>
+              <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12 }}>
                 <span>{t("costs.ofWhichCached")}</span>
                 <span title={exact(hb.cache_read_tokens + hb.cache_creation_tokens)}>
                   {fmtCount(hb.cache_read_tokens + hb.cache_creation_tokens)}
