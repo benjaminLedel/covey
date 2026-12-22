@@ -20,8 +20,9 @@
 
 .badge {
   font-size: 12px;
+  font-weight: 500;
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -33,8 +34,8 @@
    tragen deshalb die Warte-Farbe und nicht die der Warnung. */
 .st-blocked, .st-pending, .st-in_progress { background: var(--bg-wait); color: var(--text-wait); }
 .st-done, .st-approved { background: var(--bg-success); color: var(--text-success); }
-.st-killed, .st-failed, .st-denied { background: transparent; color: var(--text-danger); border: 0.5px solid var(--border-danger); }
-.st-open { background: var(--surface-1); color: var(--text-secondary); border: 0.5px dashed var(--clay); }
+.st-killed, .st-failed, .st-denied { background: var(--bg-danger); color: var(--text-danger); }
+.st-open { background: var(--fill); color: var(--text-secondary); }
 
 /* ── State marks ──────────────────────────────────────────────────────
    Every state carries a drawn mark whose SHAPE says what it is; the
@@ -113,7 +114,7 @@
 /* Entwurf: angelegt, aber noch nicht eingestellt. Gestrichelt wie „offen" —
    es ist derselbe Gedanke, nur über einen Mitarbeiter statt über eine
    Aufgabe: da ist etwas, und es fehlt noch eine Entscheidung. */
-.st-draft { background: transparent; color: var(--text-secondary); border: 0.5px dashed var(--text-secondary); }
+.st-draft { background: var(--fill); color: var(--text-secondary); }
 
 /* Die Agentenkarte: gleich hoch wie ihre Nachbarn, Knöpfe am Fuß.
    Ohne das standen in einer Reihe drei verschieden hohe Karten, je nachdem
@@ -127,10 +128,8 @@
    Sieben Spalten: Zeichen, wer, Kürzel, Engine, Budget, Stand, Handlung.
    Unter 1000px fallen Kürzel und Engine weg, unter 720px auch das Budget:
    wer bleibt und wie er steht, ist das, wofür man die Liste öffnet. */
+/* The list stands on the page ground: no box, hairlines between the rows. */
 .register {
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
   overflow: hidden;
 }
 .reg-kopf,
@@ -141,13 +140,12 @@
   gap: 14px;
   padding: 10px 14px;
 }
-/* Der Spaltenkopf ist Vordruck: er steht still und wird nicht mitgelesen. */
+/* The column head is quiet text above the first hairline. */
 .reg-kopf {
-  padding-top: 8px;
+  padding-top: 4px;
   padding-bottom: 8px;
   border-bottom: 0.5px solid var(--border);
-  background: var(--surface-1);
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .reg-row {
@@ -195,22 +193,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  flex: 1 1 220px;
   max-width: 520px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  padding: 8px 14px;
   border-radius: 999px;
-  /* Dieselbe helle Fläche wie die Karten darunter — auf dem Papierton des
-     Hintergrunds verschwand das Feld sonst halb. */
-  background: var(--surface-2);
+  background: var(--fill);
   color: var(--text-secondary);
 }
 .agent-search:focus-within {
-  border-color: var(--text-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-accent) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-solid) 40%, transparent);
 }
 .agent-search input {
   flex: 1;
+  min-width: 0;
   border: 0;
   padding: 0;
   background: transparent;
@@ -230,12 +225,12 @@
 /* Die Bewerbungen: ein eigenes Feld, nicht nur eine Überschrift.
    Ein Agent, der noch nicht eingestellt ist, arbeitet nicht — zwischen den
    Kollegen stünde er da wie einer und wäre keiner. Deshalb gestrichelt
-   abgesetzt, mit ruhigem Grund: es ist ein Wartebereich, keine Warnung. */
+   abgesetzt, mit ruhigem Grund: es ist ein Wartebereich, keine Warnung.
+   (A filled tile under its own heading since #864.) */
 .applications {
-  border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: 16px;
   padding: 14px 16px 16px;
-  background: var(--surface-1);
+  background: var(--surface-2);
 }
 
 /* Die Notizen im laufenden Einstellungsgespräch. */
@@ -563,13 +558,10 @@
 }
 .timeline-item:last-child { border-bottom: none; }
 .kind-tag {
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fill);
   color: var(--text-secondary);
   flex-shrink: 0;
   height: fit-content;
@@ -594,10 +586,9 @@
 .rec-raw {
   margin: 6px 0 4px 12px;
   padding: 8px 10px;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
-  border-radius: 6px;
-  font-size: 11px;
+  background: var(--fill);
+  border-radius: 10px;
+  font-size: 11.5px;
   line-height: 1.5;
   overflow-x: auto;
   white-space: pre;
@@ -606,23 +597,30 @@
 }
 .kind-subagent { background: var(--bg-accent); color: var(--text-accent); font-style: italic; }
 
-/* Segment-Umschalter (Lesbar | Rohdaten) */
+/* Segmented control: a filled track, the active segment a raised thumb. */
 .seg {
   display: inline-flex;
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface-1);
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--fill);
 }
 .seg button {
+  flex-shrink: 0;
   border: 0;
+  border-radius: 8px;
   background: transparent;
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-secondary);
+  white-space: nowrap;
   cursor: pointer;
   font-family: inherit;
 }
+.seg button:hover { color: var(--text-primary); }
+.seg.scrolls { overflow-x: auto; scrollbar-width: thin; }
 
 /* Activity-Feed: erzählende Recording-Ansicht im Stil des Mockups. */
 .act-feed { padding: 4px 2px; }
@@ -642,9 +640,7 @@
   gap: 10px;
   margin: 14px 0 16px;
   color: var(--text-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 12.5px;
 }
 .act-day::before,
 .act-day::after {
@@ -705,9 +701,7 @@
 .act-feed .tool-sec:last-child { margin-bottom: 0; }
 .act-feed .tool-sec-l {
   display: block;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 12.5px;
   color: var(--text-muted);
   margin-bottom: 3px;
 }
@@ -819,22 +813,28 @@
   opacity: 0.8;
 }
 
-/* Daten-Tabellen (Egress-Log u. a.) */
-.tbl { width: 100%; font-size: 12.5px; border-collapse: collapse; }
+/* Data tables: quiet column heads, hairlines between rows, the row under the
+   pointer filled. */
+.tbl { width: 100%; font-size: 14px; border-collapse: collapse; }
 .tbl th {
   text-align: left;
   font-weight: 500;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 13px;
   color: var(--text-muted);
-  padding: 9px 14px 7px;
+  padding: 8px 12px;
   border-bottom: 0.5px solid var(--border);
   white-space: nowrap;
 }
-.tbl td { padding: 7px 14px; border-top: 0.5px solid var(--border); vertical-align: top; }
+.tbl td { padding: 10px 12px; border-top: 0.5px solid var(--border); vertical-align: top; }
 .tbl tbody tr:first-child td { border-top: none; }
-.tbl tbody tr:hover td { background: var(--surface-1); }
+.tbl tbody tr:hover td { background: var(--fill); }
+/* A card that holds nothing but a table is a box around a list; the list
+   stands on the page ground instead. */
+.konsole-inhalt :is(.card:has(> .tbl:only-child), .card:has(> div:only-child > .tbl:only-child)) {
+  background: transparent;
+  border-radius: 0;
+  padding-inline: 0;
+}
 
 /* Host-Muster-Chip (Egress-Allowlisten) */
 .chip {
@@ -843,9 +843,9 @@
   gap: 6px;
   font-family: var(--mono);
   font-size: 12px;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
-  border-radius: 6px;
+  background: var(--fill);
+  border: 0;
+  border-radius: 8px;
   padding: 3px 9px;
   color: var(--text-primary);
 }
@@ -975,9 +975,7 @@
 .wiki-group-h svg { flex: none; opacity: 0.75; }
 .wiki-group-h {
   padding: 3px 4px;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 .wiki-group-h .cnt { margin-left: auto; font-variant-numeric: tabular-nums; }
@@ -1056,9 +1054,7 @@
    verschiebt — dann fluchtet über zwölf Zeilen nichts mehr. */
 .wiki-log-day + .wiki-log-day { margin-top: 16px; }
 .wiki-log-day-h {
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12.5px;
   color: var(--text-muted);
   margin: 0 0 5px 2px;
 }
@@ -1127,16 +1123,20 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px 14px;
-  border-top: 0.5px solid var(--border);
+  padding: 4px 20px 18px;
 }
 
-/* Sub-Navigation innerhalb einer Seite (z. B. Egress: Übersicht | Templates) */
+/* Tabs inside a page (Egress: overview | templates): a filled track with a
+   raised thumb, like the segmented control. Links and buttons alike. */
 .subnav {
   display: flex;
   gap: 2px;
-  margin-bottom: 18px;
-  border-bottom: 0.5px solid var(--border);
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 20px;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--fill);
   /* More tabs than width (a phone, #463): the row scrolls inside itself
      instead of breaking a tab onto two lines or widening the page. */
   overflow-x: auto;
@@ -1144,20 +1144,24 @@
   scrollbar-width: none;
 }
 .subnav > * { flex-shrink: 0; white-space: nowrap; }
-.subnav a {
-  padding: 7px 13px 8px;
+.subnav a, .subnav button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -0.5px;
+  cursor: pointer;
   transition: color 0.12s;
 }
-.subnav a:hover { color: var(--text-primary); }
+.subnav a:hover, .subnav button:hover { color: var(--text-primary); }
 
 /* Stat-Kacheln (Monitoring-Übersicht) */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.stat { padding: 12px 15px; }
+.stat { padding: 14px 16px; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-success); animation: pulse-dot 1.6s infinite; }
 .help-backdrop {
   position: fixed;
@@ -1172,9 +1176,9 @@
   right: 0;
   height: 100vh;
   width: min(400px, 92vw);
-  background: var(--surface-2);
-  border-left: 0.5px solid var(--border);
-  box-shadow: -12px 0 32px var(--shadow-sm);
+  background: var(--surface-0);
+  border-radius: 20px 0 0 20px;
+  box-shadow: -16px 0 48px var(--shadow-md), 0 0 0 0.5px var(--border);
   padding: 18px 20px 40px;
   overflow-y: auto;
   z-index: 41;
@@ -1220,11 +1224,11 @@
 .kc.draggable:active { cursor: grabbing; }
 .kcol.droppable { outline: 1px dashed var(--border-strong); outline-offset: 2px; border-radius: var(--radius); }
 .kc-state { font-size: 10px; padding: 1px 6px; flex-shrink: 0; }
-.dot-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0.5px solid var(--border); border-radius: 6px; background: transparent; cursor: pointer; }
+.dot-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); cursor: pointer; }
 .kcol .kh { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; min-width: 0; }
 .kcol .kh .knm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kc { background: var(--surface-2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; font-size: 13px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
-.kc.expanded { border-color: var(--border-strong); }
+.kc { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.kc.expanded { background: var(--fill); }
 .kc .kc-title { display: flex; align-items: center; gap: 8px; }
 .kc .kc-title .kc-prio { margin-left: auto; color: var(--text-muted); font-size: 11px; flex-shrink: 0; }
 .kc .kc-detail { margin-top: 9px; padding-top: 9px; border-top: 0.5px solid var(--border); font-size: 12px; }
@@ -1247,7 +1251,7 @@
 /* One frame, three bands: the organisation, the tools, the ground. */
 .orgc {
   margin-top: 4px;
-  border: 0.5px solid var(--border); border-radius: 12px;
+  border-radius: 16px;
   background: var(--surface-2); overflow: hidden;
 }
 .orgc-head { padding: 14px 17px 12px; }
@@ -1265,7 +1269,7 @@
 .orgc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .orgc-zoom {
   display: inline-flex; align-items: center; gap: 2px; padding: 2px;
-  border: 0.5px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
+  border-radius: 999px; background: var(--fill);
 }
 .orgc-zoom .icon-btn { width: 26px; height: 26px; border: 0; }
 .orgc-pct { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--text-muted); }
@@ -1316,8 +1320,8 @@
   height: 100%; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 4px; justify-content: center;
   padding: 10px 12px;
-  background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 10px;
-  box-shadow: 0 1px 2px var(--shadow-xs);
+  background: var(--surface-0); border: 1px solid transparent; border-radius: 12px;
+  box-shadow: 0 1px 2px var(--shadow-sm);
   cursor: default;
   transition: border-color 0.12s, box-shadow 0.12s, opacity 0.15s;
 }
@@ -1336,7 +1340,7 @@
 .orgc-text { display: flex; flex-direction: column; min-width: 0; }
 .orgc-card.member .badge { flex: 0 1 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; font-size: 10px; padding: 2px 8px; }
 .orgc-card.member.lead { border-color: var(--border-strong); }
-.orgc-leadtag { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+.orgc-leadtag { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 12.5px; color: var(--text-secondary); }
 
 .orgc-toggle {
   flex: none; display: inline-flex; align-items: center; gap: 3px;
@@ -1473,8 +1477,7 @@
   margin: 0 0 8px;
   padding: 8px 10px;
   background: var(--surface-0);
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   overflow-x: auto;
 }
 .assist-msg .md-pre:last-child { margin-bottom: 0; }
@@ -1617,37 +1620,23 @@
   .theme-pill { display: none; }
 }
 
-/* Store-Ansicht: Tab-Umschalter als Buttons + Kategorie-Chips. */
-.subnav button {
-  padding: 7px 13px 8px;
-  font-size: 13px;
-  font-family: inherit;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -0.5px;
-  cursor: pointer;
-  transition: color 0.12s;
-}
-.subnav button:hover { color: var(--text-primary); }
-
+/* Store view: category chips. */
 .tgt-cats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tgt-cat {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
-  border-radius: 20px;
-  border: 0.5px solid var(--border);
-  background: var(--surface-2);
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  transition: color 0.12s, background 0.12s;
 }
-.tgt-cat:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.tgt-cat:hover { background: var(--fill-2); color: var(--text-primary); }
 
 /* Zielsysteme: Plugin-Karten in gleicher Höhe, Details im Modal. */
 .tgt-bar {
@@ -1675,9 +1664,8 @@
   gap: 10px;
   padding: 14px 16px;
   min-width: 0;
-  transition: border-color 0.14s, box-shadow 0.14s;
+  transition: background 0.14s;
 }
-.tgt-card:hover { border-color: var(--border-strong); box-shadow: 0 1px 3px var(--shadow-xs); }
 
 .tgt-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .tgt-mark {
@@ -1691,13 +1679,12 @@
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  background: var(--surface-1);
+  background: var(--fill);
   color: var(--text-secondary);
-  border: 0.5px solid var(--border);
 }
 .tgt-mark.lg { width: 40px; height: 40px; font-size: 14px; border-radius: 10px; }
-.tgt-mark.k-custom { background: var(--bg-accent); color: var(--text-accent); border-color: transparent; }
-.tgt-mark.k-mcp { background: var(--bg-pro); color: var(--text-pro); border-color: transparent; }
+.tgt-mark.k-custom { background: var(--bg-accent); color: var(--text-accent); }
+.tgt-mark.k-mcp { background: var(--bg-pro); color: var(--text-pro); }
 /* Marken-Signet: neutrale Kachel, damit die Logo-Farbe für sich steht. */
 .tgt-mark.brand { background: var(--surface-2); color: var(--text-secondary); }
 .tgt-mark svg { display: block; }
@@ -1724,13 +1711,12 @@
   letter-spacing: 0.02em;
   padding: 2px 8px;
   border-radius: 20px;
-  background: var(--surface-1);
-  color: var(--text-muted);
-  border: 0.5px solid var(--border);
+  background: var(--fill);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
-.tgt-kind.k-custom { background: var(--bg-accent); color: var(--text-accent); border-color: transparent; }
-.tgt-kind.k-mcp { background: var(--bg-pro); color: var(--text-pro); border-color: transparent; }
+.tgt-kind.k-custom { background: var(--bg-accent); color: var(--text-accent); }
+.tgt-kind.k-mcp { background: var(--bg-pro); color: var(--text-pro); }
 
 .tgt-desc {
   margin: 0;
@@ -1785,7 +1771,6 @@
   flex-wrap: wrap;
   margin-top: 22px;
   padding: 14px 16px;
-  background: var(--surface-1);
 }
 
 .tgt-dl-head {
@@ -1797,10 +1782,8 @@
 }
 .tgt-sec { margin-top: 16px; }
 .tgt-sec-h {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-muted);
   margin: 0 0 6px;
 }
@@ -1956,7 +1939,7 @@
 .badge.kind-question { background: var(--bg-warning); color: var(--text-warning); }
 .badge.kind-proposal { background: var(--bg-accent); color: var(--text-accent); }
 .badge.kind-finding { background: var(--bg-warning); color: var(--text-warning); }
-.badge.kind-issue { background: var(--surface-1); color: var(--text-secondary); border: 0.5px solid var(--border); }
+.badge.kind-issue { background: var(--fill); color: var(--text-secondary); }
 
 /* Die schmale Zeile der Auflistung: klappt zur ganzen Karte auf. */
 .inbox-row {
@@ -4062,7 +4045,54 @@ a.tm-file:hover { background: var(--tint); }
 .tm-drei .tm-notizen-seite { padding: 24px 32px 60px; overflow: auto; flex: 1; }
 /* The console's navigation as the middle column beside the rail (#389). */
 .tm-drei .konsole-spalte { width: 240px; padding-top: 14px; overflow-y: auto; }
-.konsole-inhalt { padding: 22px 26px 60px; }
+.konsole-inhalt { padding: 26px 32px 60px; }
+
+/* The head of a console page: a large title, a quiet subtitle beside it, the
+   page's actions as capsules on the right. */
+.page-title { font-size: 28px; font-weight: 700; letter-spacing: -0.022em; line-height: 1.2; }
+.page-title + .muted, .page-title + .secondary { font-size: 15px; }
+/* Hints are read, not deciphered: paragraphs of small print at 13px. */
+:is(.konsole-inhalt, .modal) p:is(.text-xs, .text-\[12\.5px\]) { font-size: 13px; line-height: 1.5; }
+.konsole-inhalt .card > h2.text-sm { font-size: 15px; }
+/* A value one would type or paste sits on a chip of its own. */
+:is(.konsole-inhalt, .modal) :not(pre) > code:not([class]) {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fill);
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+/* An empty list: one sentence, and a bird asleep above it. */
+.leerzustand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.leerzustand p { margin: 0; max-width: 360px; }
+
+/* A choice between several ways (new agent, template): filled rows. */
+.wahl-zeile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.wahl-zeile:hover { background: var(--fill-2); }
 .konsole-bar { display: none; }
 
 /* Phone width (#463): the console's navigation leaves the row and becomes a
@@ -4081,6 +4111,7 @@ a.tm-file:hover { background: var(--tint); }
   .konsole-bar-knopf[aria-expanded="true"] { background: var(--surface-1); color: var(--text-primary); }
   .konsole-bar-titel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
   .konsole-inhalt { padding: 16px 16px 48px; }
+  .page-title { font-size: 26px; }
   /* A page's heading row (title, subtitle, its buttons) wraps rather than
      squeezing the title to a word a line. */
   .konsole-inhalt .flex:has(> h1) { flex-wrap: wrap; row-gap: 8px; }
@@ -4612,23 +4643,23 @@ a.tm-file:hover { background: var(--tint); }
 .vp-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
 .vp-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .vp-title h1 { margin: 0; overflow-wrap: anywhere; }
-.vp-tabs { display: flex; gap: 2px; margin-bottom: 12px; border-bottom: 0.5px solid var(--border); overflow-x: auto; }
+.vp-tabs { display: flex; gap: 2px; width: fit-content; max-width: 100%; margin-bottom: 12px; padding: 2px; border-radius: 11px; background: var(--fill); overflow-x: auto; }
 .vp-tabs button {
-  padding: 7px 12px 8px;
+  padding: 5px 14px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -0.5px;
+  border-radius: 9px;
   background: none;
   color: var(--text-secondary);
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color 0.15s;
 }
 .vp-tabs button:hover { color: var(--text-primary); }
-.vp-tabs button.on { color: var(--text-primary); border-bottom-color: var(--text-accent); font-weight: 500; }
-.vp-tabs button:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: 6px; }
+.vp-tabs button.on { background: var(--thumb); color: var(--text-primary); box-shadow: 0 1px 2px var(--shadow-sm); }
+.vp-tabs button:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
 .vp-panel { padding: 18px 20px; }
 .vp-section { display: flex; flex-direction: column; gap: 22px; font-size: 13px; }
 .vp-h { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
@@ -4682,9 +4713,8 @@ a.tm-file:hover { background: var(--tint); }
   max-width: 100%;
   padding: 2px;
   gap: 2px;
-  border: 0.5px solid var(--border);
-  border-radius: 10px;
-  background: var(--tint-weak);
+  border-radius: 11px;
+  background: var(--fill);
 }
 .vf-seg label {
   position: relative;
@@ -4699,7 +4729,7 @@ a.tm-file:hover { background: var(--tint); }
   transition: background 0.15s, color 0.15s;
 }
 .vf-seg label:hover { color: var(--text-primary); }
-.vf-seg label.on { background: var(--surface-2); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px 2px var(--shadow-sm), inset 0 0 0 0.5px var(--border); }
+.vf-seg label.on { background: var(--thumb); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px 2px var(--shadow-sm); }
 .vf-seg label.on .vf-icon { color: var(--text-accent); }
 .vf-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: inherit; }
 .vf-seg label:has(input:focus-visible) { outline: 2px solid var(--accent-ring); outline-offset: 1px; }

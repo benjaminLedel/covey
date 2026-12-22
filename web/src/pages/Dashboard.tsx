@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "../components/person";
+import Gesicht from "../components/Gesicht";
 import { api, post, del, ApiError, isDraft, type Agent, type AgentTemplate, type ApplicationResult, type Department, type Principal } from "../api";
 import { rollAgentName, slugify } from "../names";
 import { fmtUSD } from "../format";
@@ -180,7 +181,7 @@ export default function Dashboard({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-center gap-3 mb-4">
-        <h1 className="text-[22px]">{t("dashboard.title")}</h1>
+        <h1 className="page-title">{t("dashboard.title")}</h1>
         {/* The search at eye level with the heading, centred between it and
             the buttons: a row of its own below cost height for nothing. The
             count "2 in the organisation" stood beside it and answered a
@@ -232,6 +233,8 @@ export default function Dashboard({ me }: { me: Principal }) {
             )}
           </div>
         )}
+        {/* Without a workforce there is no search to push the actions right. */}
+        {all.length === 0 && <span className="flex-1" />}
         {canManage(me.Role) && (
           <button className="btn primary" onClick={() => setShowCreate(true)}>
             {t("dashboard.newAgent")}
@@ -367,7 +370,12 @@ export default function Dashboard({ me }: { me: Principal }) {
           </div>
         </section>
       ))}
-      {all.length === 0 && <p className="muted">{t("dashboard.noAgents")}</p>}
+      {all.length === 0 && (
+        <div className="leerzustand">
+          <Gesicht schluessel="covey" zustand="sleeping" groesse={72} />
+          <p>{t("dashboard.noAgents")}</p>
+        </div>
+      )}
       {all.length > 0 && shown === 0 && <p className="muted">{t("dashboard.noMatch", { q })}</p>}
 
       {hiring && <HireDialog agent={hiring} onClose={() => setHiring(null)} />}
@@ -658,21 +666,7 @@ function ChoosePath({ onPick }: { onPick: (p: CreatePath) => void }) {
         <button
           key={p.key}
           onClick={() => onPick(p.key)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            padding: "14px 16px",
-            border: "1.5px solid var(--border)",
-            borderRadius: 8,
-            background: "var(--surface)",
-            cursor: "pointer",
-            textAlign: "left",
-            width: "100%",
-            transition: "border-color 0.15s",
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--clay)")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border)")}
+          className="wahl-zeile"
         >
           <span style={{ color: "var(--text-secondary)", flexShrink: 0 }}>{pathIcons[p.key]}</span>
           <div>
@@ -732,20 +726,7 @@ function TemplateStep({ onBack, onDone }: { onBack: () => void; onDone: (a: Agen
                   setDisplayName(tpl.name);
                   setSlug(slugify(tpl.name));
                 }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  padding: "12px 14px",
-                  border: "1.5px solid var(--border)",
-                  borderRadius: 7,
-                  background: "var(--surface)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  width: "100%",
-                }}
-                onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--clay)")}
-                onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border)")}
+                className="wahl-zeile"
               >
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 500, fontSize: 14 }}>{tpl.name}</div>

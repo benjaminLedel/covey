@@ -21,7 +21,7 @@ export default function Users({ me, embedded }: { me: Principal; embedded?: bool
   if (users.isError) {
     return (
       <div>
-        {!embedded && <h1 className="text-[22px] mb-3">{t("users.title")}</h1>}
+        {!embedded && <h1 className="page-title mb-3">{t("users.title")}</h1>}
         <p className="muted">{t("users.noAccess", { role: me.Role })}</p>
       </div>
     );
@@ -30,7 +30,7 @@ export default function Users({ me, embedded }: { me: Principal; embedded?: bool
   const list = users.data ?? [];
   return (
     <div>
-      {!embedded && <h1 className="text-[22px] mb-2">{t("users.title")}</h1>}
+      {!embedded && <h1 className="page-title mb-2">{t("users.title")}</h1>}
       {/* The list first (#743). Single sign-on has its own tab, the form
           opens on demand: adding someone is the rare case, looking up who
           is here and what they may do the common one. */}

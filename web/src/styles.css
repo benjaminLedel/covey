@@ -120,6 +120,7 @@ picture { display: contents; }
      nicht hat. */
   --bg-pro: light-dark(rgb(120 116 108 / 0.12), rgb(136 132 124 / 0.24));
   --text-pro: light-dark(#575552, #b2b0ac);
+  --bg-danger: light-dark(rgb(196 0 26 / 0.09), rgb(255 105 97 / 0.16));
   --text-danger: light-dark(#c4001a, #ff6961);
   --border-danger: light-dark(rgb(196 0 26 / 0.3), rgb(255 105 97 / 0.4));
   /* The signet keeps its colour so the mark stays the mark across website and
@@ -171,9 +172,13 @@ picture { display: contents; }
      navigation column. --signal is the one orange: an agent is asking you. */
   --fill: light-dark(rgb(120 116 108 / 0.12), rgb(136 132 124 / 0.24));
   --fill-2: light-dark(rgb(120 116 108 / 0.2), rgb(136 132 124 / 0.36));
+  /* The raised thumb of a segmented control or tab row on its filled track. */
+  --thumb: light-dark(#ffffff, #666462);
   --sidebar: light-dark(#f4f3f1, #131312);
   --stage: light-dark(#ecebe9, #0b0b0b);
   --signal: light-dark(#ff9500, #ff9f0a);
+  /* The second series of a chart beside ink. */
+  --serie-leise: color-mix(in srgb, var(--text-primary) 38%, transparent);
   --fill-wait: light-dark(#c25100, #ff9f0a);
   --on-wait: light-dark(#ffffff, #1d1d1f);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -230,7 +235,7 @@ h1, h2, h3 { font-weight: 650; letter-spacing: -0.015em; margin: 0; }
 .btn.danger { color: var(--text-danger); }
 .btn.sm { min-height: 28px; padding: 0 12px; font-size: 13px; }
 .st-working { background: var(--bg-accent); color: var(--text-accent); }
-.st-sleeping, .st-cancelled { background: var(--surface-1); color: var(--text-secondary); border: 0.5px solid var(--border); }
+.st-sleeping, .st-cancelled { background: var(--fill); color: var(--text-secondary); }
 /* Sichern: die Arbeit des Agenten ist vorbei, die der Plattform noch nicht.
    Deshalb gedämpft wie „schläft" und nicht betont wie „arbeitet" — es ist ein
    Übergang, kein Zustand, in dem jemand etwas von diesem Agenten erwarten
@@ -238,8 +243,8 @@ h1, h2, h3 { font-weight: 650; letter-spacing: -0.015em; margin: 0; }
 /* Weckt nicht: kein Zustand, in dem man den Agenten in Ruhe lässt. Deshalb in
    der Warnfarbe und nicht gedämpft wie „schläft" — es ist die einzige Stelle,
    an der die Oberfläche sagen kann, dass hier jemand hinsehen muss. */
-.st-wake-failed { background: var(--bg-danger, var(--surface-1)); color: var(--text-danger); border: 0.5px solid var(--border-danger, var(--border)); }
-.st-securing { background: var(--surface-1); color: var(--text-secondary); border: 0.5px dashed var(--border); }
+.st-wake-failed { background: var(--bg-danger); color: var(--text-danger); }
+.st-securing { background: var(--fill); color: var(--text-secondary); }
 .st-securing::after {
   content: "";
   width: 5px;
@@ -309,7 +314,7 @@ textarea.code { font-family: var(--mono); font-size: 12px; line-height: 1.55; }
    className="flex" auf einem <label> tut hier also nichts, und man sieht es
    erst im Browser. Deshalb: Beschriftung ÜBER dem Feld, so wie diese Regel es
    vorgibt, statt sie mit Utilities umbiegen zu wollen. */
-label { display: block; font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; }
+label { display: block; font-size: 13px; color: var(--text-secondary); margin: 0 0 6px; }
 /* The current page is a filled row, as everywhere a row is selected. Weight
    says it a second time, so the state does not hang on a tint alone. */
 .nav-item.active {
@@ -368,9 +373,9 @@ pre.voice { font-family: inherit; }
 .kind-action { background: var(--bg-accent); color: var(--text-accent); }
 .kind-lifecycle { background: var(--bg-success); color: var(--text-success); }
 .seg button.active {
-  background: var(--surface-2);
+  background: var(--thumb);
   color: var(--text-primary);
-  box-shadow: 0 0 0 0.5px var(--border);
+  box-shadow: 0 1px 2px var(--shadow-sm);
 }
 .act-feed .voice {
   font-size: 14px;
@@ -479,7 +484,7 @@ pre.voice { font-family: inherit; }
    griff die Utility ungehindert durch — der Chip verließ den Textfluss und
    klebte am Viewport, blieb beim Scrollen also mitten im Text stehen. Kurze
    Zustandsnamen deshalb immer mit Präfix. */
-.chip.is-fixed { border-style: dashed; color: var(--text-secondary); }
+.chip.is-fixed { color: var(--text-secondary); }
 .chip .src { font-family: var(--sans); font-size: 10.5px; color: var(--text-muted); }
 
 @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
@@ -520,11 +525,10 @@ pre.voice { font-family: inherit; }
 .chip.q {
   background: var(--bg-warning);
   color: var(--text-warning);
-  border-color: transparent;
   cursor: pointer;
 }
 .chip.q.on { outline: 1.5px solid var(--text-warning); outline-offset: 1px; }
-.chip.ok { background: var(--bg-success); color: var(--text-success); border-color: transparent; }
+.chip.ok { background: var(--bg-success); color: var(--text-success); }
 .wiki-log-row .at {
   color: var(--text-muted);
   font-size: 11.5px;
@@ -555,10 +559,9 @@ pre.voice { font-family: inherit; }
   display: flex;
   flex-direction: column;
   max-height: 82vh;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 18px 48px var(--shadow-md), 0 2px 8px var(--shadow-sm);
+  background: var(--surface-0);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px var(--shadow-md), 0 0 0 0.5px var(--border);
   animation: modal-in 0.16s ease;
   outline: none;
 }
@@ -570,18 +573,17 @@ pre.voice { font-family: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px 12px;
-  border-bottom: 0.5px solid var(--border);
+  padding: 16px 16px 4px 20px;
 }
-.modal-head h2 { font-size: 15px; font-weight: 500; }
-.modal-body { padding: 16px 18px; overflow-y: auto; font-size: 13px; }
-.subnav a.active {
+.modal-head h2 { font-size: 17px; font-weight: 600; }
+.modal-body { padding: 12px 20px 18px; overflow-y: auto; font-size: 13px; }
+.subnav a.active, .subnav button.active {
+  background: var(--thumb);
   color: var(--text-primary);
-  font-weight: 500;
-  border-bottom-color: var(--clay);
+  box-shadow: 0 1px 2px var(--shadow-sm);
 }
-.stat .v { font-size: 22px; font-weight: 500; line-height: 1.2; }
-.stat .l { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.stat .v { font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 
 /* „So funktioniert's"-Schritte */
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
@@ -599,8 +601,8 @@ pre.voice { font-family: inherit; }
   background: var(--bg-accent);
   color: var(--text-accent);
 }
-.step b { display: block; font-size: 12.5px; font-weight: 500; margin-bottom: 2px; }
-.step p { margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+.step b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.step p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
 
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
@@ -2107,18 +2109,12 @@ ol.md-list { list-style: decimal; }
   }
   .docs-content { padding: 24px 20px; }
 }
-.subnav button.active {
-  color: var(--text-primary);
-  font-weight: 500;
-  border-bottom-color: var(--clay);
-}
 .tgt-cat .n { font-size: 10.5px; color: var(--text-muted); }
 .tgt-cat.active {
-  background: var(--tint-weak);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+  background: var(--accent-solid);
+  color: var(--on-accent);
 }
-.tgt-cat.active .n { color: var(--clay); }
+.tgt-cat.active .n { color: var(--on-accent); }
 
 .btn.cta { color: var(--clay); border-color: var(--border-strong); }
 .btn.cta:hover { background: var(--tint-weak); }

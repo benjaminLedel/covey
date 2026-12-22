@@ -179,7 +179,7 @@ export default function RunnerDetail({ me }: { me: Principal }) {
           ← {t("runners.detail.back")}
         </Link>
         <div className="flex items-baseline gap-3 mt-1">
-          <h1 className="text-[22px]">
+          <h1 className="page-title">
             {r.name || (r.kind === "builtin" ? t("runners.builtin") : r.description || r.id.slice(0, 8))}
           </h1>
           <span

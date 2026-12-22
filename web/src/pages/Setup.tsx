@@ -55,7 +55,7 @@ export default function Setup() {
 
       <div className="setup-body">
         <div className="flex items-baseline gap-3 mb-2">
-          <h1 className="text-[22px]">{t("setup.title")}</h1>
+          <h1 className="page-title">{t("setup.title")}</h1>
           <span className="secondary">{t("setup.subtitle")}</span>
         </div>
         <p className="secondary text-xs mb-4">{t("setup.lead")}</p>

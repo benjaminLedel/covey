@@ -146,7 +146,7 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
   return (
     <div className="flex flex-col gap-6">
       <div>
-        {!embedded && <h1 className="text-[22px]">{t("runners.title")}</h1>}
+        {!embedded && <h1 className="page-title">{t("runners.title")}</h1>}
         <p className="muted text-sm">{t("runners.intro")}</p>
       </div>
 
