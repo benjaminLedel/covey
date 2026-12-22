@@ -634,7 +634,7 @@ function CredentialRow({
       {/* What the money number means hangs on the capacity kind — that stands
           there, instead of leaving it to the reader (spec/17). */}
       {!c.metered && c.usage.usd > 0 && (
-        <p className="muted m-0 mt-1" style={{ fontSize: 11 }}>
+        <p className="muted m-0 mt-1" style={{ fontSize: 12 }}>
           {t("runtimes.instances.notionalHint")}
         </p>
       )}

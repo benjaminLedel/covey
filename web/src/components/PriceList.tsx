@@ -48,7 +48,7 @@ function Delta({ now, prev, gutWennKleiner = false }: { now?: number; prev?: num
       ? "var(--text-success)"
       : "var(--text-warning)";
   return (
-    <span style={{ color: farbe, fontWeight: 400, fontSize: 11, whiteSpace: "nowrap" }}>
+    <span style={{ color: farbe, fontWeight: 400, fontSize: 12, whiteSpace: "nowrap" }}>
       {pct > 0 ? "▲" : "▼"} {Math.abs(pct)} %
     </span>
   );

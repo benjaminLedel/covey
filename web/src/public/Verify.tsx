@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { BirdMark } from "./chrome";
+import { Blatt } from "./chrome";
 import { usePublicLang } from "./lang";
 import { pathOf } from "./routes";
 import { resendVerification, verifyAddress } from "./signupState";
@@ -50,18 +50,12 @@ export default function Verify({ onLogin }: { onLogin: () => void }) {
   }, [token, onLogin]);
 
   const rahmen = (inhalt: React.ReactNode) => (
-    <div className="landing pub-signin">
-      <div className="pub-signin-brand login-rise">
-        <BirdMark size={52} />
-        <h1 className="login-wordmark">covey</h1>
-      </div>
-      {inhalt}
-    </div>
+    <Blatt zustand={state === "failed" ? "thinking" : "working"}>{inhalt}</Blatt>
   );
 
   if (state === "checking") {
     return rahmen(
-      <p className="landing-tagline login-rise" style={{ textAlign: "center" }}>
+      <p className="pub-tagline" role="status">
         {t("public.verify.checking")}
       </p>,
     );
@@ -69,9 +63,9 @@ export default function Verify({ onLogin }: { onLogin: () => void }) {
 
   if (state === "ok") {
     return rahmen(
-      <div className="login-card login-rise" style={{ animationDelay: "0.24s" }}>
-        <h2 className="login-card-title">{t("public.verify.okTitle")}</h2>
-        <p className="landing-pitch">{t("public.verify.okText")}</p>
+      <div className="pub-form">
+        <h2 className="pub-title">{t("public.verify.okTitle")}</h2>
+        <p className="pub-lead">{t("public.verify.okText")}</p>
       </div>,
     );
   }
@@ -92,11 +86,11 @@ export default function Verify({ onLogin }: { onLogin: () => void }) {
   };
 
   return rahmen(
-    <div className="login-card login-rise" style={{ animationDelay: "0.24s" }}>
-      <h2 className="login-card-title">{t("public.verify.failTitle")}</h2>
-      <p className="landing-pitch mb-4">{t("public.verify.failText")}</p>
+    <div className="pub-form">
+      <h2 className="pub-title">{t("public.verify.failTitle")}</h2>
+      <p className="pub-lead">{t("public.verify.failText")}</p>
       {resent ? (
-        <p className="login-note" role="status">{t("public.verify.resent")}</p>
+        <p className="pub-note" role="status">{t("public.verify.resent")}</p>
       ) : (
         <form onSubmit={neuSchicken}>
           <label htmlFor="verify-email">{t("public.verify.resendEmail")}</label>
@@ -106,15 +100,14 @@ export default function Verify({ onLogin }: { onLogin: () => void }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
-            className="mb-3"
             required
           />
-          <button className="btn primary w-full justify-center" disabled={busy}>
+          <button className="btn primary pub-go" disabled={busy}>
             {busy ? t("public.verify.resending") : t("public.verify.resend")}
           </button>
         </form>
       )}
-      <p className="login-alt">
+      <p className="pub-alt">
         <Link to={pathOf("anmelden", lang)}>{t("public.signup.signIn")}</Link>
       </p>
     </div>,

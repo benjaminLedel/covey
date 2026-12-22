@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api";
-import { BirdMark } from "./chrome";
+import { Blatt } from "./chrome";
 import { usePublicLang } from "./lang";
 import { pathOf } from "./routes";
 import { signup, useSignupState } from "./signupState";
@@ -58,19 +58,10 @@ export default function SignUp() {
   };
 
   const rahmen = (inhalt: React.ReactNode) => (
-    <div className="landing pub-signin">
-      <div className="pub-signin-brand login-rise">
-        <BirdMark size={52} />
-        <h1 className="login-wordmark">covey</h1>
-      </div>
-      <p
-        className="landing-tagline login-rise"
-        style={{ animationDelay: "0.08s", textAlign: "center" }}
-      >
-        {t("public.signup.subtitle")}
-      </p>
+    <Blatt>
+      <p className="pub-tagline">{t("public.signup.subtitle")}</p>
       {inhalt}
-    </div>
+    </Blatt>
   );
 
   /* While the answer is outstanding this holds nothing. A form that can
@@ -79,11 +70,11 @@ export default function SignUp() {
 
   if (state.mode === "off") {
     return rahmen(
-      <div className="login-card login-rise" style={{ animationDelay: "0.24s" }}>
-        <h2 className="login-card-title">{t("public.signup.closed.title")}</h2>
-        <p className="landing-pitch">{t("public.signup.closed.text")}</p>
+      <div className="pub-form">
+        <h2 className="pub-title">{t("public.signup.closed.title")}</h2>
+        <p className="pub-lead">{t("public.signup.closed.text")}</p>
         <Link
-          className="btn w-full justify-center mt-4"
+          className="btn pub-go"
           to={pathOf("anmelden", lang)}
         >
           {t("public.signup.signIn")}
@@ -97,9 +88,9 @@ export default function SignUp() {
        mail must not be left waiting for one. */
     const zweig = fertig ? "done" : "created";
     return rahmen(
-      <div className="login-card login-rise" style={{ animationDelay: "0.24s" }}>
-        <h2 className="login-card-title">{t(`public.signup.${zweig}.title`)}</h2>
-        <p className="landing-pitch">
+      <div className="pub-form">
+        <h2 className="pub-title">{t(`public.signup.${zweig}.title`)}</h2>
+        <p className="pub-lead">
           {t(`public.signup.${zweig}.text`, { email: email.trim() })}
         </p>
       </div>,
@@ -109,8 +100,8 @@ export default function SignUp() {
   const codeNoetig = state.mode === "waitlist";
 
   return rahmen(
-    <form onSubmit={absenden} className="login-card login-rise" style={{ animationDelay: "0.24s" }}>
-      <h2 className="login-card-title">{t("public.signup.title")}</h2>
+    <form onSubmit={absenden} className="pub-form">
+      <h2 className="pub-title">{t("public.signup.title")}</h2>
 
       {codeNoetig && (
         <>
@@ -124,7 +115,7 @@ export default function SignUp() {
             spellCheck={false}
             required
           />
-          <p className="field-hint mb-3">{t("public.signup.codeHint")}</p>
+          <p className="pub-hint">{t("public.signup.codeHint")}</p>
         </>
       )}
 
@@ -134,7 +125,6 @@ export default function SignUp() {
         value={name}
         onChange={(e) => setName(e.target.value)}
         autoComplete="name"
-        className="mb-3"
         required
       />
 
@@ -145,7 +135,6 @@ export default function SignUp() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoComplete="username"
-        className="mb-3"
         required
       />
 
@@ -159,15 +148,15 @@ export default function SignUp() {
         minLength={MIN_PASSWORT}
         required
       />
-      <p className="field-hint mb-4">{t("public.signup.passwordHint", { min: MIN_PASSWORT })}</p>
+      <p className="pub-hint">{t("public.signup.passwordHint", { min: MIN_PASSWORT })}</p>
 
-      {error && <p className="danger-text text-xs mb-3">{error}</p>}
+      {error && <p className="pub-error">{error}</p>}
 
-      <button className="btn primary w-full justify-center" disabled={busy}>
+      <button className="btn primary pub-go" disabled={busy}>
         {busy ? t("public.signup.submitting") : t("public.signup.submit")}
       </button>
 
-      <p className="login-alt">
+      <p className="pub-alt">
         {t("public.signup.haveAccount")}{" "}
         <Link to={pathOf("anmelden", lang)}>{t("public.signup.signIn")}</Link>
       </p>

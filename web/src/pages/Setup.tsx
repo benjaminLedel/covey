@@ -54,11 +54,9 @@ export default function Setup() {
       {st.closed && done < 3 && <ReopenSetup />}
 
       <div className="setup-body">
-        <div className="flex items-baseline gap-3 mb-2">
-          <h1 className="page-title">{t("setup.title")}</h1>
-          <span className="secondary">{t("setup.subtitle")}</span>
-        </div>
-        <p className="secondary text-xs mb-4">{t("setup.lead")}</p>
+        <h1 className="page-title">{t("setup.title")}</h1>
+        <p className="secondary mt-1 mb-1">{t("setup.subtitle")}</p>
+        <p className="secondary text-xs mb-5">{t("setup.lead")}</p>
 
         <EngineCard state={st} onDone={refresh} />
         <OrgCard state={st} onDone={refresh} />
@@ -82,13 +80,13 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="card mb-3">
-      <div className="flex items-baseline gap-2 mb-1">
+    <div className="card setup-card mb-3">
+      <div className="setup-card-head">
         <span className={`setup-n${done ? " done" : ""}`}>{done ? "✓" : n}</span>
-        <h2 className="text-sm" style={{ fontWeight: 600 }}>{title}</h2>
+        <h2>{title}</h2>
       </div>
-      <p className="muted text-xs mb-3" style={{ marginLeft: 28 }}>{hint}</p>
-      <div style={{ marginLeft: 28 }}>{children}</div>
+      <p className="setup-card-hint">{hint}</p>
+      <div className="setup-card-body">{children}</div>
     </div>
   );
 }

@@ -429,7 +429,7 @@ function TargetDetail({
             </span>
           </div>
           {p.manifest?.url && (
-            <div className="mono text-[11px] muted mt-1" style={{ wordBreak: "break-all" }}>
+            <div className="mono text-xs muted mt-1" style={{ wordBreak: "break-all" }}>
               {p.manifest.url}
             </div>
           )}
@@ -471,7 +471,7 @@ function TargetDetail({
                 type="password"
                 placeholder={t("targets.tokenPlaceholder")}
                 className="mono"
-                style={{ fontSize: 11, flex: 1, maxWidth: 320 }}
+                style={{ fontSize: 12, flex: 1, maxWidth: 320 }}
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
               />

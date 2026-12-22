@@ -116,7 +116,7 @@ function TemplateCard({
           <div className="flex items-center gap-2">
             <div className="font-medium" style={{ fontSize: 15 }}>{template.name}</div>
             {template.builtin && (
-              <span className="badge" style={{ fontSize: 11 }}>{t("templates.builtinBadge")}</span>
+              <span className="badge" style={{ fontSize: 12 }}>{t("templates.builtinBadge")}</span>
             )}
           </div>
           {template.description && (

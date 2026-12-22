@@ -1,4 +1,7 @@
 import { useId, useMemo } from "react";
+/* The stylesheet travels with the component: the signed-out pages show a bird
+   without loading app.css. */
+import "./gesicht.css";
 
 /* An agent's face: a bird from the flock.
  *
@@ -11,7 +14,7 @@ import { useId, useMemo } from "react";
  * every session — and nobody has to maintain one.
  *
  * It also shows the state the list otherwise carries only as a word, and each
- * state moves differently, so a glance tells them apart (app.css, `.pip`):
+ * state moves differently, so a glance tells them apart (gesicht.css, `.pip`):
  *
  *   working   — shuffles and hops now and then, looks around, blinks
  *   waiting   — waves a wing: it is asking somebody
