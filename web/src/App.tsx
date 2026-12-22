@@ -5,6 +5,7 @@ import { api, setUnauthorizedHandler, type Principal } from "./api";
 import { initialLang } from "./i18n";
 import { APP_LINK_PATHS, LANGS, MAIL_LINK_PATHS, PUBLIC_ROUTES, pathOf } from "./public/routes";
 import SignedOut from "./public/SignedOut";
+import { useLevelChosen } from "./level";
 
 /* The signed-in UI comes from its own bundle — it is the larger part of the
    application and none of the business of someone who reads the public
@@ -14,6 +15,7 @@ const AppShell = lazy(() => import("./AppShell"));
 const Team = lazy(() => import("./team/Team"));
 const NoOrganization = lazy(() => import("./pages/NoOrganization"));
 const PairLink = lazy(() => import("./pages/PairLink"));
+const FirstRun = lazy(() => import("./onboarding/FirstRun"));
 
 /* Zwei Schalen, und welche gilt, entscheidet die Adresse.
  *
@@ -155,6 +157,7 @@ export default function App() {
      errors — the ["me"] query did not rerun and knew
      nothing of it. */
   const [abgelaufen, setAbgelaufen] = useState(false);
+  const levelChosen = useLevelChosen();
   const me = useQuery({
     queryKey: ["me"],
     queryFn: () => api<Principal>("/auth/me"),
@@ -210,6 +213,16 @@ export default function App() {
   /* Signed in again: back to the place where the session broke off. */
   const weiter = weiterZiel(location.search);
   if (weiter) return <Navigate to={weiter} replace />;
+  /* The first sign-in asks once how much somebody wants to see (#864). Not on
+     the onboarding, which asks it itself, and not on an address out of a mail:
+     a link carrying a token is answered before anything else is asked. */
+  if (!levelChosen && location.pathname !== "/setup" && !MAIL_LINK_PATHS.includes(location.pathname)) {
+    return (
+      <Suspense fallback={null}>
+        <FirstRun me={me.data!} />
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={null}>
       {/* Only for an organisation that has turned it on (#328). Otherwise the
