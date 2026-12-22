@@ -1062,6 +1062,8 @@
     "approve": "Freigeben",
     "deny": "Ablehnen",
     "editHint": "Wer hier korrigiert, gibt diese Fassung frei — und das Paar (Agent, Sie) geht an die Stimme des Agenten.",
+    "showDraft": "Entwurf ansehen",
+    "showDetails": "Details ansehen",
     "approveCorrected": "Korrigiert freigeben",
     "title": "Freigaben",
     "pending": "{{count}} ausstehend",

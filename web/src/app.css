@@ -2214,7 +2214,7 @@
 
 
 /* ── Die Liste links ──────────────────────────────────────────────────── *//* ── Die Liste links ──────────────────────────────────────────────────── */
-.tm-liste {
+nav.tm-liste {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -2226,126 +2226,69 @@
 .tm-ohne-triage { margin: 0 0 6px; padding: 0 4px; font-size: 12px; }
 .tm-ohne-triage a { color: inherit; text-decoration: underline; }
 
-/* Was wartet steht ganz oben und ist der Grund, warum es diese Oberfläche
-   gibt. Der Punkt davor ist gefüllt, solange etwas offen ist — und er trägt
-   eine Zahl daneben, weil ein Punkt allein eine Farbe ist und keine Aussage. */
-.tm-wartet {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 11px;
-  margin-bottom: 14px;
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-.tm-wartet:hover { background: var(--tint-weak); }
-.tm-wartet.on { background: var(--bg-accent); color: var(--text-accent); }
-.tm-wartet-punkt {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--text-muted);
-}
-.tm-wartet-punkt[data-offen="true"] {
-  background: var(--text-wait);
-  border-color: var(--text-wait);
-}
-.tm-zahl {
-  margin-left: auto;
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--bg-wait);
-  color: var(--text-wait);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
 .tm-gruppe { margin-bottom: 14px; }
 .tm-gruppe-kopf {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 11px;
-  font-size: 11px;
+  padding: 6px 10px 3px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 /* Die Farbe der Abteilung, so wie das Organigramm sie führt. Sie steht als
    Punkt und nie allein: daneben der Name. */
 .tm-dept-punkt { width: 9px; height: 9px; border-radius: 3px; flex: none; }
 
+/* A row of the list: the bird, the name and when, one line of what was said.
+   The selected one is filled and tinted with that agent's plumage. */
 .tm-kollege {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 11px;
-  border-radius: var(--radius);
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
   text-decoration: none;
   color: var(--text-primary);
 }
-/* Das Zeichen trägt die Farbe der Abteilung in seinem Ring; ohne eine
-   bekommt es den getönten Grund und die Akzentfarbe (siehe Workspace.tsx,
-   warum der Ring und nicht die Fläche). */
-.tm-kollege-zeichen { flex: none; display: inline-flex; }
+.tm-kollege-zeichen { flex: none; display: inline-flex; justify-content: center; width: 40px; }
 .tm-kollege-text { min-width: 0; flex: 1; }
-/* Unread (#385): the name in bold, the newest line in the primary colour,
-   and a count in the ink colour — three signs, none of them colour alone. */
-.tm-kollege.neu .tm-kollege-name { font-weight: 650; }
-.tm-kollege.neu .tm-kollege-rolle { color: var(--text-primary); }
+/* Unread (#385): the name and the newest line stronger, and a count in the
+   ink colour — three signs, none of them colour alone. */
+.tm-kollege.neu .tm-kollege-name { font-weight: 700; }
+.tm-kollege.neu .tm-kollege-rolle { color: var(--text-primary); font-weight: 500; }
 .tm-ungelesen {
   flex: none;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
   border-radius: 999px;
-  background: var(--text-primary);
-  color: var(--surface-0);
-  font-size: 11.5px;
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-size: 11px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.tm-kollege:hover { background: var(--tint-weak); }
-.tm-kollege.on { background: var(--bg-accent); }
-.tm-kollege.on .tm-kollege-name { color: var(--text-accent); }
+.tm-kollege:hover { background: var(--fill); }
+.tm-kollege.on { background: color-mix(in oklab, var(--feder, var(--text-muted)) 30%, var(--sidebar)); }
+/* On the tint the quiet inks lose their contrast; the row's text steps up. */
+.tm-kollege.on .tm-kollege-rolle,
+.tm-kollege.on .tm-kollege-zeit { color: var(--text-primary); }
 /* Der Name kürzt, statt umzubrechen: Eine Liste, in der eine Zeile zwei Zeilen
    hoch ist und die nächste eine, hat keinen Rhythmus mehr — und „Incident-
    Erstresponder" ist kein Sonderfall, sondern der Normalfall in einem
    Organigramm mit deutschen Rollennamen. */
-.tm-kollege-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 14px; }
+.tm-kollege-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 15px; font-weight: 600; }
 .tm-kollege-wort { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* When the last message was (#747): at the end of the name row, quiet. */
-.tm-kollege-zeit { margin-left: auto; flex: none; padding-left: 6px; font-size: 11.5px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.tm-kollege.neu .tm-kollege-zeit { color: var(--text-accent); }
-/* Wer wartet, trägt die Marke am Namen. Sie ist ein Punkt in der Warnfarbe —
-   und weil eine Farbe allein keine Aussage ist, trägt sie einen Titel und ein
-   Label für alles, was nicht sieht. */
-.tm-kollege-wartet {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--text-wait);
-  /* Der Ring hebt den Punkt von jedem Grund ab, auf dem die Zeile liegen
-     kann — auch von der getönten Fläche der ausgewählten Zeile. */
-  box-shadow: 0 0 0 2px var(--surface-1);
-}
-.tm-kollege-rolle {
-  display: block;
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.tm-kollege-zeit { margin-left: auto; flex: none; font-size: 12px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tm-kollege-unten { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tm-kollege-rolle { flex: 1; min-width: 0; font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Waiting for the reader: the orange dot, with a label for whoever does not
+   see it. The bird of that row waves as well. */
+.tm-kollege-wartet { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--signal); }
 
 /* ── Der Verlauf ──────────────────────────────────────────────────────── */
 .tm-haupt {
@@ -2357,62 +2300,39 @@
   flex-direction: column;
   background: var(--surface-0);
 }
-.tm-thread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.tm-thread-kopf {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--border);
+/* The agent's colour as light from above: it fades out downwards and towards
+   the list, with no edge. --feder is set on the conversation; without it (two
+   people, several agents) there is no tint. */
+.tm-thread { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.tm-thread::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 300px;
+  pointer-events: none;
+  /* Weaker in dark, where the same share would swallow the quiet inks. */
+  background: linear-gradient(
+    light-dark(color-mix(in oklab, var(--feder, transparent) 30%, transparent), color-mix(in oklab, var(--feder, transparent) 12%, transparent)),
+    light-dark(color-mix(in oklab, var(--feder, transparent) 18%, transparent), color-mix(in oklab, var(--feder, transparent) 8%, transparent)) 22%,
+    light-dark(color-mix(in oklab, var(--feder, transparent) 7%, transparent), color-mix(in oklab, var(--feder, transparent) 3%, transparent)) 55%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%);
+  mask-image: linear-gradient(90deg, transparent, #000 46%);
 }
-.tm-thread-kopf h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-.tm-thread-kopf p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
-/* Die Kopfzeile gehört dem, mit dem man spricht — die Werkzeuge stehen als
-   zwei Symbole daneben, nicht als Feld und Satz. */
-.tm-thread-werkzeuge { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.tm-werkzeug {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius);
-  color: var(--text-muted);
-}
-.tm-werkzeug:hover { background: var(--tint); color: var(--text-primary); }
-.tm-werkzeug .ic {
-  width: 17px;
-  height: 17px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.tm-thread-werkzeuge input {
-  width: 220px;
-  padding: 7px 11px;
-  font-size: 13px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-0);
-  color: var(--text-primary);
-}
-.tm-thread-werkzeuge input::placeholder { color: var(--text-muted); }
-.tm-thread-verwaltung:hover { text-decoration: underline; }
 
+/* A team messenger: everyone speaks from the left, under their name. */
 .tm-verlauf {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* A reading width, centred (#396): on a wide window the lines do not
-     run from one edge to the other. */
-  padding: 20px max(24px, calc(50% - 420px));
+  padding: 16px 26px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
+.tm-verlauf > * { flex: none; }
 
 /* Die Trennlinie je Vorgang. Ohne sie liest sich ein Verlauf, in dem Chat,
    Webhook und Takt nebeneinander stehen, als ein einziges durcheinander
@@ -2421,9 +2341,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 14px 0 2px;
+  margin: 8px 0 -4px 46px;
+  max-width: 760px;
 }
-.tm-vorgang-linie { flex: 1; height: 1px; background: var(--border); }
+.tm-vorgang-linie { flex: 1; height: 0.5px; background: var(--border); }
+.tm-vorgang-linie:first-child { display: none; }
 .tm-vorgang-titel {
   font-size: 12px;
   font-weight: 500;
@@ -2435,139 +2357,113 @@
   white-space: nowrap;
 }
 .tm-vorgang-titel:hover { color: var(--text-primary); text-decoration: underline; }
-.tm-vorgang-quelle { font-size: 11px; color: var(--text-muted); }
 
-.tm-blase { max-width: min(70ch, 78%); display: flex; gap: 10px; align-items: flex-start; }
-.tm-blase.ich { align-self: flex-end; }
-.tm-blase.er { align-self: flex-start; }
+.tm-blase { display: flex; gap: 10px; align-items: flex-start; max-width: 806px; }
 /* Die Spalte für das Gesicht steht auch dort, wo keins gezeichnet wird:
    Sonst rutschen die Folgeeinträge eines Sprechers unter sein Gesicht. */
-.tm-blase-wer { flex: none; width: 26px; }
-.tm-blase-inhalt { min-width: 0; }
+.tm-blase-wer { flex: none; display: flex; width: 36px; }
+.tm-blase-wer .avatar:not(.avatar-foto) { background: var(--fill-2); color: var(--text-primary); }
+.tm-blase-wer .avatar-foto { border-radius: 50%; object-fit: cover; }
+.tm-blase-inhalt { min-width: 0; flex: 1; }
 /* Verfasser und Uhrzeit. Die Uhrzeit steht an jedem Eintrag — ein Verlauf
    ohne sie ist eine Liste von Sätzen —, das Datum nur beim Wechsel. */
 .tm-blase-kopf {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .tm-blase-kopf time { font-variant-numeric: tabular-nums; }
-.tm-blase.ich .tm-blase-kopf { justify-content: flex-end; }
 
 /* Der Tagestrenner. Er steht mittig und ohne Linie: Die Linien gehören den
    Vorgängen, und zwei Arten Trennung in einer Spalte sind eine zu viel. */
 .tm-tag {
   align-self: center;
-  margin: 10px 0 2px;
-  padding: 2px 12px;
-  border-radius: 999px;
-  background: var(--tint-weak);
-  font-size: 11.5px;
-  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
-.tm-blase-text {
-  padding: 9px 14px;
-  border-radius: 18px;
-  font-size: 14.5px;
-  line-height: 1.55;
-  background: var(--tint-weak);
-  border: 1px solid transparent;
-}
-/* Die eigene Nachricht ist GEFÜLLT, nicht getönt.
-   
-   Eine Tönung war die lehmigste Fläche der Oberfläche und zugleich die
-   größte; gefüllt mit Tinte trägt dieselbe Blase den höchsten Kontrast, den
-   die Palette hat (16,9:1), und die Marke bleibt dort, wo sie hingehört —
-   im Signet und an den Verweisen. Dasselbe Prinzip wie beim Hauptknopf:
-   Was handelt, wird mit Tinte gefüllt, nicht mit Farbe. */
-.tm-blase.ich .tm-blase-text {
-  background: var(--accent-solid);
-  border-color: transparent;
-  color: var(--on-accent);
-}
-.tm-blase.ich .tm-blase-text a { color: inherit; text-decoration: underline; }
-/* Die Frage ist der Moment, um den es geht: der Agent steht still. */
-.tm-blase.k-question .tm-blase-text {
-  background: var(--bg-wait);
-  border-color: var(--wait-ring);
-}
-.tm-blase.k-result .tm-blase-text {
-  background: var(--bg-success);
-  border-color: var(--success-ring);
-}
+.tm-blase-text { font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+/* The question is the moment it is about: the agent stands still. It and an
+   error are cards; everything else is plain speech. */
+.tm-blase.k-question .tm-blase-text,
 .tm-blase.k-error .tm-blase-text {
-  border-color: var(--border-danger);
-  background: var(--danger-tint);
+  max-width: 560px;
+  margin-top: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
 }
+.tm-blase.k-error .tm-blase-text { background: var(--danger-tint); }
 .tm-blase-text p + p { margin-top: 8px; }
 .tm-blase-text pre, .tm-blase-text code { font-size: 12.5px; }
 
 .tm-antwort { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.tm-antwort textarea { width: 100%; resize: vertical; }
+.tm-antwort textarea { width: 100%; max-width: 560px; resize: vertical; }
 .tm-antwort-knoepfe { display: flex; gap: 8px; }
 
-/* Der Eingabebereich ist ein Feld, kein Formular: ein gerundeter Kasten, in
-   dem Büroklammer, Text und Senden nebeneinander liegen. Vorher standen ein
-   Kasten und ein Knopf nebeneinander, und der Knopf sah aus wie das Ende
-   eines Dialogs statt wie das Ende eines Satzes. */
+/* The composer is docked at the foot of the conversation: a filled, rounded
+   field with a round send button in the agent's plumage. */
 .tm-eingabe {
   flex: none;
-  /* The same reading width as the conversation above it (#396). */
-  padding: 12px max(24px, calc(50% - 420px)) 18px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
+  padding: 10px 20px 16px;
+  border-top: 0.5px solid var(--border);
 }
 .tm-eingabe-reihe {
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  padding: 5px 5px 5px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 16px;
-  background: var(--surface-0);
-  transition: border-color 0.15s;
+  padding: 5px;
+  border-radius: 24px;
+  background: var(--fill);
+  transition: box-shadow 0.15s;
 }
-.tm-eingabe-reihe:focus-within { border-color: var(--accent-ring); }
+.tm-eingabe-reihe:focus-within { box-shadow: 0 0 0 2px color-mix(in oklab, var(--feder, var(--text-muted)) 55%, var(--text-muted)); }
 .tm-eingabe-reihe textarea {
   flex: 1;
-  min-height: 34px;
+  min-width: 0;
+  min-height: 36px;
   max-height: 40vh;
-  padding: 7px 2px;
+  padding: 6px 4px;
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
   resize: none;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--text-primary);
   outline: none;
   field-sizing: content;
 }
-.tm-eingabe-reihe textarea::placeholder { color: var(--text-muted); }
+.tm-eingabe-reihe textarea::placeholder { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-eingabe-knopf,
 .tm-eingabe-senden {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
-.tm-eingabe-knopf { color: var(--text-muted); }
-.tm-eingabe-knopf:hover:not(:disabled) { background: var(--tint); color: var(--text-primary); }
+.tm-eingabe-knopf { color: var(--text-secondary); }
+.tm-eingabe-knopf:hover:not(:disabled) { background: var(--fill-2); color: var(--text-primary); }
 /* Senden ist gefüllt: die eine Handlung dieses Kastens. */
-.tm-eingabe-senden { background: var(--accent-solid); color: var(--on-accent); }
-.tm-eingabe-senden:disabled { background: var(--tint); color: var(--text-muted); }
+.tm-eingabe-senden { background: var(--feder, var(--accent-solid)); color: var(--on-accent); }
+.tm-thread[style] .tm-eingabe-senden { color: var(--on-feder); }
+.tm-thread[style] .tm-eingabe-senden:disabled,
+.tm-eingabe-senden:disabled { background: var(--fill); color: var(--text-muted); }
 .tm-eingabe-knopf .ic,
 .tm-eingabe-senden .ic {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.9;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2579,33 +2475,32 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 260px;
-  padding: 4px 6px 4px 9px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-0);
-  font-size: 12.5px;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 13px;
+  font-weight: 500;
 }
-.tm-anhang .ic { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.9; color: var(--text-muted); }
+.tm-anhang .ic { flex: none; width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; color: var(--text-secondary); }
 .tm-anhang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-anhang button {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   line-height: 1;
 }
-.tm-anhang button:hover { background: var(--tint); color: var(--text-primary); }
+.tm-anhang button:hover { background: var(--fill-2); color: var(--text-primary); }
 /* The files a message carries (#586): pictures as pictures, the rest as
    chips that download. */
 .tm-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; max-width: 100%; }
-.tm-blase.ich .tm-files { justify-content: flex-end; }
-.tm-file-image { display: block; max-width: min(320px, 100%); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
-.tm-file-image img { display: block; max-width: 100%; max-height: 320px; object-fit: contain; background: var(--surface-0); }
+.tm-file-image { display: block; max-width: min(320px, 100%); border-radius: 12px; overflow: hidden; }
+.tm-file-image img { display: block; max-width: 100%; max-height: 320px; object-fit: contain; background: var(--surface-1); }
 .tm-file-video { display: block; max-width: min(360px, 100%); max-height: 320px; border-radius: 12px; background: #000; }
 .tm-file { color: inherit; text-decoration: none; }
-a.tm-file:hover { background: var(--tint); }
-.tm-file .tm-leise { font-size: 11.5px; white-space: nowrap; }
+a.tm-file:hover { background: var(--fill-2); }
+.tm-file .tm-leise { padding: 0; font-size: 12px; white-space: nowrap; }
 .tm-fehler { padding: 0 24px 12px; color: var(--text-danger); font-size: 13px; }
 
 /* The status line between "sent" and "working": the platform about
@@ -2614,8 +2509,8 @@ a.tm-file:hover { background: var(--tint); }
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 2px 0 8px 36px;
-  font-size: 12.5px;
+  margin: 0 0 0 46px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .tm-status strong { font-weight: 600; color: var(--text-secondary); }
@@ -2634,9 +2529,8 @@ a.tm-file:hover { background: var(--tint); }
 .tm-leitfaden {
   margin: 8px auto 12px;
   max-width: 56ch;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 14px 16px;
+  border-radius: 16px;
   background: var(--surface-2);
 }
 .tm-leitfaden-titel { margin: 0 0 4px; font-weight: 600; }
@@ -2650,10 +2544,10 @@ a.tm-file:hover { background: var(--tint); }
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-1);
+  max-width: 560px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
 }
 .tm-entwurf-zeichen { display: flex; flex: none; }
 .tm-entwurf-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
@@ -2661,14 +2555,15 @@ a.tm-file:hover { background: var(--tint); }
 .tm-entwurf-rolle { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-entwurf-hin {
   flex: none;
-  padding: 5px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: var(--text-accent);
-  color: var(--surface-2);
+  background: var(--accent-solid);
+  color: var(--on-accent);
   font-size: 12px;
+  font-weight: 500;
   text-decoration: none;
 }
-.tm-entwurf.eingestellt .tm-entwurf-hin { background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); }
+.tm-entwurf.eingestellt .tm-entwurf-hin { background: var(--fill); color: var(--text-secondary); }
 
 .tm-leer { margin: auto; text-align: center; max-width: 42ch; }
 .tm-leer p { font-size: 15px; }
@@ -2729,12 +2624,7 @@ a.tm-file:hover { background: var(--tint); }
 .tm-wartet-zeile time { font-size: 12px; white-space: nowrap; }
 .tm-wartet-alle { display: inline-block; margin-top: 18px; font-size: 13px; color: var(--text-accent); }
 
-/* Schmale Fenster: Die Spalte bleibt stehen, wie sie in der Konsole stehen
-   bleibt — zwei Schalen, ein Verhalten. Nur die Blase gibt nach. */
-@media (max-width: 860px) {
-  .tm-blase { max-width: 88%; }
-  .tm-thread-werkzeuge input { width: 130px; }
-}
+
 
 /* ── Das Gesicht eines Agenten ─────────────────────────────────────────
    Gezeichnet in team/Gesicht.tsx; hier steht nur, wie es sich verhält.
@@ -2985,10 +2875,9 @@ a.tm-file:hover { background: var(--tint); }
    deshalb unter dem Trenner, der den Vorgang eröffnet — nicht unter jeder
    Zeile: Ein Verlauf, unter dessen jeder Zeile Zeichen stehen, ist ein
    Verlauf aus Zeichen. */
-/* Sie stehen unter der Nachricht, zu der sie gehören, und auf deren Seite —
-   mittig unter dem Trenner gehörten sie zu allem und zu nichts. */
+/* Sie stehen unter der Nachricht, zu der sie gehören — mittig unter dem
+   Trenner gehörten sie zu allem und zu nichts. */
 .tm-marken { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.tm-blase.ich .tm-marken { justify-content: flex-end; }
 /* Die Marken teilen die Breite der Blase, nicht die der Spalte daneben. */
 .tm-blase-inhalt > .tm-marken { width: 100%; }
 .tm-marke {
@@ -2997,15 +2886,15 @@ a.tm-file:hover { background: var(--tint); }
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-0);
+  border: 1px solid transparent;
+  background: var(--fill);
   font-size: 13px;
   line-height: 1.2;
 }
-.tm-marke:hover:not(:disabled) { border-color: var(--border-strong); }
+.tm-marke:hover:not(:disabled) { background: var(--fill-2); }
 /* Die eigene Marke trägt den Akzent: „ich war das" ist die einzige Auskunft,
    die eine Reaktion über den Leser selbst gibt. */
-.tm-marke.meine { background: var(--bg-accent); border-color: var(--accent-ring); }
+.tm-marke.meine { background: var(--fill-2); border-color: var(--text-muted); }
 .tm-marke-zahl { font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .tm-marke-plus { color: var(--text-muted); font-size: 14px; padding: 3px 10px; }
 .tm-marke-wahl { position: relative; }
@@ -3013,14 +2902,12 @@ a.tm-file:hover { background: var(--tint); }
 .tm-marke-liste {
   position: absolute;
   bottom: calc(100% + 6px);
-  left: 50%;
-  translate: -50% 0;
+  left: 0;
   z-index: 31;
   display: flex;
   gap: 2px;
   padding: 5px;
   border-radius: 999px;
-  border: 1px solid var(--border-strong);
   background: var(--surface-2);
   box-shadow: 0 10px 28px -10px var(--shadow-md);
 }
@@ -3040,10 +2927,7 @@ a.tm-file:hover { background: var(--tint); }
 .tm-tippt-blase {
   display: inline-flex;
   gap: 4px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--surface-0);
-  border: 1px solid var(--border);
+  padding: 15px 2px;
 }
 .tm-tippt-blase span {
   width: 6px;
@@ -3068,11 +2952,10 @@ a.tm-file:hover { background: var(--tint); }
    hätte er vierzig Zeilen Anweisung gesagt — dabei ist es das, was ihm
    gesagt wurde. Jetzt eine Notiz am Rand, zugeklappt, mit der Quelle davor. */
 .tm-auftrag {
-  align-self: center;
-  width: min(72ch, 92%);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface-0);
+  margin-left: 46px;
+  max-width: 760px;
+  border-radius: 12px;
+  background: var(--surface-1);
 }
 .tm-auftrag summary {
   display: flex;
@@ -3115,9 +2998,6 @@ a.tm-file:hover { background: var(--tint); }
   color: var(--text-secondary);
 }
 
-/* Die Antwort des Agenten ohne Aufgabe: dieselbe Blase wie seine Notizen,
-   damit nicht zwei Formen dasselbe sagen. */
-.tm-blase.k-answer .tm-blase-text { background: var(--tint-weak); }
 
 /* ── Was gerade läuft ──────────────────────────────────────────────────
    Die einzige Zeile des Überblicks, die sich ändert, während man sie
@@ -3506,34 +3386,12 @@ a.tm-file:hover { background: var(--tint); }
  * wo man landet.
  */
 
-/* Das Symbol in der Kopfzeile trägt die Zahl. Eine Zahl ohne Symbol wäre
-   eine Kennziffer, ein Symbol ohne Zahl eine Schaltfläche, die nichts sagt. */
-.tm-vorgaenge { position: relative; }
-.tm-vorgaenge.hat .ic { color: var(--text-accent); }
-.tm-vorgaenge.auf { background: var(--tint-weak); }
-.tm-vorgaenge-zahl {
-  position: absolute;
-  top: 1px;
-  right: 0;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--text-accent);
-  color: var(--surface-2);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 15px;
-  text-align: center;
-}
-
 .tm-vorgaenge-flaeche {
   flex: 0 0 auto;
   max-height: 44vh;
   overflow-y: auto;
-  padding: 10px 18px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-1);
+  padding: 10px 12px;
+  background: var(--surface-2);
 }
 .tm-vorgaenge-flaeche ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .tm-hg {
@@ -3552,7 +3410,7 @@ a.tm-file:hover { background: var(--tint); }
   text-align: left;
   cursor: pointer;
 }
-.tm-hg:hover { background: var(--surface-2); }
+.tm-hg:hover { background: var(--fill); }
 .tm-hg .tm-art { grid-area: art; }
 .tm-hg-titel {
   grid-area: titel;
@@ -3971,7 +3829,7 @@ a.tm-file:hover { background: var(--tint); }
 .tm-spalte-kopf { display: flex; align-items: center; gap: 8px; margin: 2px 6px 12px 8px; min-height: 30px; }
 .tm-spalte-titel { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; margin: 0; flex: 1; }
 .tm-spalte-plus {
-  width: 30px; height: 30px; border: 0; border-radius: 8px; background: var(--text-primary); color: var(--surface-0);
+  width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent);
   font-size: 18px; line-height: 1; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex: none;
 }
@@ -3979,17 +3837,15 @@ a.tm-file:hover { background: var(--tint); }
 /* Conversations (#440): the second button of the column's head, the list of
    conversations with people and groups, a group's members, and the picker
    that starts one. */
-.tm-spalte-neu { background: var(--tint); color: var(--text-primary); }
+.tm-spalte-neu { background: var(--fill); color: var(--text-primary); }
 .tm-spalte-neu .ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tm-gruppe-zeichen {
-  width: 36px; height: 36px; border-radius: 50%; background: var(--tint); color: var(--text-muted);
+  width: 40px; height: 40px; border-radius: 50%; background: var(--fill-2); color: var(--text-secondary);
   display: inline-flex; align-items: center; justify-content: center; flex: none;
 }
-.tm-gruppe-zeichen.klein { width: 22px; height: 22px; }
 .tm-gruppe-zeichen .ic { width: 55%; height: 55%; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tm-werkzeug.auf { background: var(--bg-accent); color: var(--text-accent); }
-.tm-bezug { font-size: 12px; color: var(--text-muted); border-left: 2px solid var(--border); padding-left: 8px; margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-antworten { margin-top: 4px; border: 0; background: none; padding: 0; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.tm-bezug { font-size: 13px; color: var(--text-muted); border-left: 2px solid var(--border-strong); padding-left: 8px; margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-antworten { display: block; margin-top: 4px; border: 0; background: none; padding: 0; font-size: 13px; color: var(--text-muted); cursor: pointer; }
 .tm-antworten:hover { color: var(--text-primary); text-decoration: underline; }
 .tm-aelter { align-self: center; margin-bottom: 8px; }
 .tm-mitglieder ul { gap: 4px; }
@@ -4112,13 +3968,32 @@ a.tm-file:hover { background: var(--tint); }
 .tm-rail-punkt { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--text-accent); box-shadow: 0 0 0 2px var(--bg-accent); }
 
 /* Decisions in the conversation (#391). */
-.tm-entscheiden { margin: 18px 0 8px; padding: 14px 16px 6px; border-radius: 14px; background: var(--bg-wait); }
-.tm-entscheiden-kopf { margin: 0 0 10px; font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-wait); }
-.tm-entscheiden-karte { background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+/* The open decision, in the message column: the one place an agent hands
+   something to a person. The card is the inbox's (pages/Inbox.tsx), dressed
+   for the conversation: an orange label, the title, the folded draft and the
+   two answers. */
+.tm-entscheiden { display: flex; flex-direction: column; gap: 10px; margin-left: 46px; max-width: 560px; }
+.tm-entscheiden .card { margin: 0; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--surface-2); box-shadow: none; }
+.tm-entscheiden .card .badge { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.tm-entscheiden .card .badge.kind-approval { flex-basis: 100%; color: var(--text-wait); }
+.tm-entscheiden .card .badge.kind-approval::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); }
+.tm-entscheiden .card strong { font-size: 16px; line-height: 1.3; }
+.tm-entwurf-text-auf { margin: 0 0 10px; font-size: 14px; }
+.tm-entwurf-text-auf > summary { width: fit-content; cursor: pointer; font-weight: 500; }
+.tm-entwurf-text-auf > :not(summary) { margin-top: 8px; }
+.tm-entscheiden .card textarea { background: var(--surface-0); }
 .tm-entschieden {
-  display: flex; align-items: baseline; gap: 8px; margin: 8px auto; padding: 5px 12px; max-width: 640px;
-  border-radius: 999px; background: var(--tint-weak); font-size: 12.5px; color: var(--text-secondary);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 760px;
+  margin-left: 46px;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
+/* The status class is also a badge's fill; the line stays plain, the word
+   at its end carries the outcome. */
+div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); }
 .tm-entschieden-art { font-weight: 600; color: var(--text-primary); }
 .tm-entschieden-titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-entschieden-wie { font-weight: 550; }
@@ -4128,18 +4003,14 @@ a.tm-file:hover { background: var(--tint); }
 .setup-closed { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 10px 16px; font-size: 13px; color: var(--text-secondary); background: var(--tint-weak); }
 
 /* The conversation as a conversation (#396). */
-.tm-thread-wer { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.tm-thread-wer h1 { margin: 0; }
-.tm-thread-wer p { margin: 1px 0 0; }
-.tm-blase.folgt { margin-top: -8px; }
-.tm-blase.er:not(.folgt) .tm-blase-text { border-top-left-radius: 6px; }
-.tm-blase.ich:not(.folgt) .tm-blase-text { border-top-right-radius: 6px; }
-.tm-blase-name { font-weight: 600; color: var(--text-secondary); }
+.tm-blase.folgt { margin-top: -12px; }
+.tm-blase-name { font-size: 15px; font-weight: 600; color: var(--text-primary); }
 .tm-blase-art { font-weight: 600; padding: 0 7px; border-radius: 999px; font-size: 11px; line-height: 17px; }
 .tm-blase-art.a-question { background: var(--bg-wait); color: var(--text-wait); }
+.tm-blase-art.a-question::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--signal); }
 .tm-blase-art.a-result { background: var(--bg-success); color: var(--text-success); }
 .tm-blase-art.a-error { background: var(--danger-tint); color: var(--text-danger); }
-.tm-blase.emoji .tm-blase-text { background: none !important; border: 0; padding: 0 2px; font-size: 34px; line-height: 1.15; color: inherit; }
+.tm-blase.emoji .tm-blase-text { background: none; padding: 0; font-size: 34px; line-height: 1.15; }
 
 /* The tour (#402). The highlight is a hole in the dimming: one element
    with a shadow as large as the window, so the target stays lit and
@@ -4253,60 +4124,49 @@ a.tm-file:hover { background: var(--tint); }
 .linkish:hover { text-decoration: underline; }
 
 /* ── The head of a conversation (#440, team/Kopf.tsx) ───────────────────
-   In the column of the messages, over them: they scroll under a surface
-   that lets them through, and the line appears only once something is
-   under it. The column is the one .tm-verlauf draws — the same padding
-   formula, so name and actions stand where the messages begin and end. */
-.tm-thread { position: relative; --kopf-h: 76px; }
-.tm-thread .tm-verlauf { padding-top: calc(var(--kopf-h) + 12px); }
-.tm-kopf {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
-  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.15s, box-shadow 0.15s;
+   Over the messages and without a surface of its own, so the plumage light
+   behind it reaches the top. Once something is scrolled under it, the
+   messages fade out at their upper edge; no line is drawn. */
+.tm-kopf { position: relative; z-index: 5; flex: none; }
+.tm-kopf.darunter + .tm-verlauf {
+  -webkit-mask-image: linear-gradient(transparent, #000 16px);
+  mask-image: linear-gradient(transparent, #000 16px);
 }
-.tm-kopf.darunter { border-bottom-color: var(--border); box-shadow: 0 6px 18px -12px var(--shadow-sm); }
 .tm-kopf-reihe {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: var(--kopf-h);
-  padding: 10px max(24px, calc(50% - 420px));
+  gap: 8px;
+  min-height: 66px;
+  padding: 10px 14px 10px 20px;
 }
 .tm-kopf-wer { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
 .tm-kopf-text { min-width: 0; }
 .tm-kopf-text h1 {
-  font-size: 17px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25;
+  font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .tm-kopf-zeile {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  margin-top: 2px; font-size: 13px; color: var(--text-muted);
+  margin-top: 2px; font-size: 13px; color: var(--text-secondary);
 }
-.tm-kopf-zeile > * + *::before { content: "·"; margin-right: 6px; color: var(--text-muted); }
-.tm-kopf-aktionen { display: flex; align-items: center; gap: 2px; flex: none; }
+.tm-kopf-zeile > * + *::before { content: "·"; margin-right: 6px; }
+.tm-kopf-aktionen { display: flex; align-items: center; gap: 6px; flex: none; }
 /* A button with a name: 36px, above the 24px WCAG 2.2 minimum and the 32px
    the surface keeps everywhere, and a label that shows on hover and focus. */
 .tm-knopf {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border: 0; border-radius: var(--radius);
-  background: none; color: var(--text-secondary); cursor: pointer; text-decoration: none;
+  width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: var(--fill); color: var(--text-primary); cursor: pointer; text-decoration: none;
 }
-.tm-knopf:hover { background: var(--tint); color: var(--text-primary); }
+.tm-knopf:hover { background: var(--fill-2); }
 .tm-knopf:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 1px; }
-.tm-knopf.an { background: var(--bg-accent); color: var(--text-accent); }
+.tm-knopf.an { background: var(--accent-solid); color: var(--on-accent); }
 .tm-knopf .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tm-knopf-zahl {
   position: absolute; top: 3px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px;
-  border-radius: 8px; background: var(--text-accent); color: var(--surface-0);
-  font-size: 10px; font-weight: 650; line-height: 15px; text-align: center;
+  border-radius: 8px; background: var(--accent-solid); color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--surface-0); font-size: 10px; font-weight: 650; line-height: 15px; text-align: center;
 }
 .tm-knopf[data-tip]:hover::after,
 .tm-knopf[data-tip]:focus-visible::after {
@@ -4324,7 +4184,7 @@ a.tm-file:hover { background: var(--tint); }
 .tm-menue-link:hover { background: var(--surface-2); color: var(--text-primary); }
 .tm-menue-link .ic { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 /* The panels that open from the head stand in its column too. */
-.tm-kopf > section { margin: 0 max(24px, calc(50% - 420px)) 12px; border: 0.5px solid var(--border); border-radius: 12px; }
+.tm-kopf > section { margin: 0 20px 10px; border-radius: 16px; }
 /* The state in the quiet line: the product's drawn mark and the word, no pill. */
 .tm-zustand.state { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; }
 .tm-zustand.state::before {
@@ -4334,14 +4194,14 @@ a.tm-file:hover { background: var(--tint); }
 .tm-zustand.st-sleeping { color: var(--text-muted); }
 /* A group: its first faces overlapping, and how many there are. */
 .tm-stapel { display: inline-flex; align-items: center; }
-.tm-stapel > * + * { margin-left: -9px; }
-.tm-stapel > * { box-shadow: 0 0 0 2px var(--surface-2); border-radius: 50%; }
+.tm-stapel > * + * { margin-left: -6px; }
+.tm-stapel > * { box-shadow: 0 0 0 2px var(--surface-0); border-radius: 50%; }
 .tm-stapel-zahl {
   display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px;
   border-radius: 14px; background: var(--tint); color: var(--text-secondary); font-size: 12px; font-weight: 600;
 }
 .tm-stapel-knopf { border: 0; background: none; padding: 2px; border-radius: 18px; cursor: pointer; }
-.tm-stapel-knopf:hover { background: var(--tint); }
+.tm-stapel-knopf:hover { background: var(--fill); }
 .tm-stapel-knopf:focus-visible { outline: 2px solid var(--text-accent); }
 .tm-titel-feld { font: inherit; font-size: 16px; font-weight: 650; padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-0); color: var(--text-primary); width: min(320px, 100%); }
 /* The way back to the list, only where the list is not beside it. */
@@ -4354,9 +4214,20 @@ a.tm-file:hover { background: var(--tint); }
   .tm-drei.tm-liste .tm-haupt { display: none; }
   .tm-drei.tm-liste .tm-sidebar { flex: 1; width: auto; }
   .tm-kopf-zurueck { display: inline-flex; margin-left: -8px; }
-  .tm-kopf-reihe { padding: 10px 12px; gap: 8px; }
-  .tm-verlauf { padding-left: 12px; padding-right: 12px; }
-  .tm-kopf > section { margin: 0 12px 12px; }
+  .tm-kopf-reihe { min-height: 56px; padding: 8px 10px; gap: 6px; }
+  .tm-kopf-wer { gap: 8px; }
+  .tm-kopf-wer > .gesicht { width: 38px; height: 38px; }
+  .tm-kopf-aktionen { gap: 4px; }
+  /* Role and state each take a line of their own and are cut, not wrapped. */
+  .tm-kopf-zeile { flex-direction: column; align-items: stretch; gap: 0; }
+  .tm-kopf-zeile > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-kopf-zeile > * + *::before { content: none; }
+  .tm-kopf-zeile > .tm-zustand.state { display: block; }
+  .tm-zustand.state::before { display: inline-block; margin-right: 5px; }
+  .tm-verlauf { padding-left: 14px; padding-right: 14px; }
+  .tm-eingabe { padding: 8px 12px 14px; }
+  .tm-thread::before { -webkit-mask-image: none; mask-image: none; }
+  .tm-kopf > section { margin: 0 12px 10px; }
 }
 
 /* Building a voice (#458, #464): a list of six steps and the one step that is
@@ -4788,21 +4659,25 @@ a.tm-file:hover { background: var(--tint); }
 /* A configuration change drafted from the chat (#491): a card inside the
    agent's bubble, like the drafts of the People department. */
 .tm-vorschlag {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-1);
+  margin-top: 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: 100%;
+  gap: 8px;
+  max-width: 560px;
   overflow-x: auto;
 }
-.tm-vorschlag-kopf { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.tm-vorschlag-art { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-.tm-vorschlag-titel { font-size: 13px; }
-.tm-vorschlag-text { font-size: 13px; }
+/* The status class is also a badge's colour; the card keeps its own ink. */
+.tm-vorschlag.st-pending { color: var(--text-primary); }
+.tm-vorschlag-kopf { display: flex; flex-direction: column; gap: 3px; }
+.tm-vorschlag-art { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+/* Orange with its dot while it waits for a decision. */
+.tm-vorschlag.st-pending .tm-vorschlag-art { display: flex; align-items: center; gap: 6px; color: var(--text-wait); }
+.tm-vorschlag.st-pending .tm-vorschlag-art::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); }
+.tm-vorschlag-titel { font-size: 16px; line-height: 1.3; }
+.tm-vorschlag-text { font-size: 14px; color: var(--text-secondary); }
 .tm-vorschlag-warnung { margin: 0; font-size: 12px; color: var(--text-wait); }
 .tm-vorschlag-knoepfe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .tm-vorschlag-stand { margin: 0; font-size: 12px; color: var(--text-muted); }

@@ -1062,6 +1062,8 @@
     "approve": "Approva",
     "deny": "Nega",
     "editHint": "Correggere qui approva questa versione — e la coppia (agente, tu) va alla voce dell'agente.",
+    "showDraft": "Mostra bozza",
+    "showDetails": "Mostra dettagli",
     "approveCorrected": "Approva corretto",
     "title": "Approvazioni",
     "pending": "{{count}} in attesa",

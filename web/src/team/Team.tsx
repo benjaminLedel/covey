@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useState } from "react";
+import { Suspense, lazy, useCallback, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from "react-router";
@@ -6,7 +6,7 @@ import { PEOPLE_SLUG, api, inbox, isColleague, isDraft, myConversations, myThrea
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
 import Rail from "../components/Rail";
-import Gesicht from "../components/Gesicht";
+import Gesicht, { federfarbe } from "../components/Gesicht";
 import Suche, { SucheProvider, useSucheKuerzel } from "../components/Suche";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
@@ -64,7 +64,18 @@ function Wann({ iso, lang }: { iso: string; lang: string }) {
 const eingestellt = isColleague;
 
 /** Der Zustand, den das Gesicht zeigt — dieselbe Ableitung wie im Dashboard. */
-const zustandVon = (a: Agent) => (a.killed ? "killed" : a.status === "sleeping" ? "sleeping" : "working");
+const zustandVon = (a: Agent, wartet: boolean) =>
+  a.killed ? "killed" : wartet ? "waiting" : a.status === "sleeping" ? "sleeping" : "working";
+
+/* The plumage a row or a conversation is tinted with. A group takes its
+   agent's only where there is exactly one; with several, none of them owns
+   the place. */
+export const federstil = (slug?: string) =>
+  slug ? ({ "--feder": federfarbe(slug) } as CSSProperties) : undefined;
+const einzigerAgent = (c: ConversationSummary) => {
+  const agenten = c.members.filter((m) => !m.left_at && m.kind === "agent");
+  return agenten.length === 1 ? agenten[0].slug : undefined;
+};
 
 /* Die Abteilungsfarbe steht am Kopf der Gruppe und nicht noch einmal am
    einzelnen Kollegen: Seit jeder ein Gesicht hat, trägt das Zeichen schon
@@ -191,14 +202,15 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         key={c.id}
         to={`/team/c/${c.id}`}
         className={({ isActive }) => `tm-kollege ${isActive ? "on" : ""} ${c.unread > 0 ? "neu" : ""}`}
+        style={federstil(einzigerAgent(c))}
       >
         <span className="tm-kollege-zeichen">
           {c.kind === "group" ? (
-            <span className="tm-gruppe-zeichen klein" aria-hidden="true">
+            <span className="tm-gruppe-zeichen" aria-hidden="true">
               <NavIcon name="chat" />
             </span>
           ) : (
-            <Avatar name={anderer?.name ?? "?"} human size={22} />
+            <Avatar name={anderer?.name ?? "?"} human size={40} />
           )}
         </span>
         <span className="tm-kollege-text">
@@ -206,17 +218,19 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             <span className="tm-kollege-wort">{gespraechName(c, me.ID)}</span>
             {c.last && <Wann iso={at} lang={lang} />}
           </span>
-          <span className="tm-kollege-rolle">
-            {c.last
-              ? `${c.kind === "group" && c.last.author_name ? c.last.author_name + ": " : ""}${c.last.text}`
-              : t("conversation.emptyThread")}
+          <span className="tm-kollege-unten">
+            <span className="tm-kollege-rolle">
+              {c.last
+                ? `${c.kind === "group" && c.last.author_name ? c.last.author_name + ": " : ""}${c.last.text}`
+                : t("conversation.emptyThread")}
+            </span>
+            {c.unread > 0 && (
+              <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: c.unread })}>
+                {Math.min(c.unread, 99)}
+              </span>
+            )}
           </span>
         </span>
-        {c.unread > 0 && (
-          <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: c.unread })}>
-            {Math.min(c.unread, 99)}
-          </span>
-        )}
       </NavLink>
     );
   };
@@ -226,30 +240,32 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
      last thing said; in a department it is the role. */
   const kollegeZeile = (a: Agent, mitText: boolean) => {
     const th = verlauf.get(a.id);
+    const wartet = wartetBei.has(a.id);
     return (
       <NavLink
         key={a.id}
         to={`/team/${a.id}`}
         className={({ isActive }) => `tm-kollege ${isActive ? "on" : ""} ${ungelesen.has(a.id) ? "neu" : ""}`}
+        style={federstil(a.slug)}
       >
         <span className="tm-kollege-zeichen">
-          <Gesicht schluessel={a.slug} zustand={zustandVon(a)} groesse={22} />
+          <Gesicht schluessel={a.slug} zustand={zustandVon(a, wartet)} groesse={40} />
         </span>
         <span className="tm-kollege-text">
           <span className="tm-kollege-name">
             <span className="tm-kollege-wort">{a.display_name}</span>
-            {wartetBei.has(a.id) && (
-              <span className="tm-kollege-wartet" title={t("team.wartet")} aria-label={t("team.wartet")} />
-            )}
             {th && <Wann iso={th.last_at} lang={lang} />}
           </span>
-          <span className="tm-kollege-rolle">{(mitText && th?.last_text) || a.job_title || a.slug}</span>
-        </span>
-        {ungelesen.has(a.id) && (
-          <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: ungelesen.get(a.id)!.unread })}>
-            {Math.min(ungelesen.get(a.id)!.unread, 99)}
+          <span className="tm-kollege-unten">
+            <span className="tm-kollege-rolle">{(mitText && th?.last_text) || a.job_title || a.slug}</span>
+            {wartet && <span className="tm-kollege-wartet" role="img" title={t("team.wartet")} aria-label={t("team.wartet")} />}
+            {ungelesen.has(a.id) && (
+              <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: ungelesen.get(a.id)!.unread })}>
+                {Math.min(ungelesen.get(a.id)!.unread, 99)}
+              </span>
+            )}
           </span>
-        )}
+        </span>
       </NavLink>
     );
   };

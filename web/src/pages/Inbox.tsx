@@ -207,9 +207,20 @@ function EntryRow({ entry, me }: { entry: InboxEntry; me: Principal }) {
   );
 }
 
-export function EntryCard({ entry, me, onCollapse }: { entry: InboxEntry; me: Principal; onCollapse?: () => void }) {
+export function EntryCard({
+  entry,
+  me,
+  onCollapse,
+  imGespraech,
+}: {
+  entry: InboxEntry;
+  me: Principal;
+  onCollapse?: () => void;
+  /** Inside a conversation the parameters of an approval are folded away. */
+  imGespraech?: boolean;
+}) {
   if (entry.type === "approval" && entry.approval) {
-    return <ApprovalCard entry={entry} approval={entry.approval} me={me} onCollapse={onCollapse} />;
+    return <ApprovalCard entry={entry} approval={entry.approval} me={me} onCollapse={onCollapse} imGespraech={imGespraech} />;
   }
   if (entry.type === "question" && entry.question) {
     return <QuestionCard entry={entry} text={entry.question.text} onCollapse={onCollapse} />;
@@ -275,11 +286,13 @@ function ApprovalCard({
   approval,
   me,
   onCollapse,
+  imGespraech,
 }: {
   entry: InboxEntry;
   approval: Approval;
   me: Principal;
   onCollapse?: () => void;
+  imGespraech?: boolean;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -298,28 +311,37 @@ function ApprovalCard({
   const [text, setText] = useState<string | null>(null);
   const changed = text !== null && text.trim() !== "" && text.trim() !== original.trim();
 
+  const inhalt = original && entry.pending && darf ? (
+    <>
+      {/* Correcting instead of only refusing. A reviewer who disliked one
+          sentence had to send the agent back to guess — and the pair that
+          falls out of an edit is what a voice learns from (spec/24). */}
+      <textarea
+        className="mb-1"
+        rows={Math.min(14, Math.max(4, original.split("\n").length + 2))}
+        style={{ width: "100%" }}
+        value={text ?? original}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="muted text-xs mb-2">{t("approvals.editHint")}</div>
+    </>
+  ) : (
+    <pre className="diff-body mb-2" style={{ padding: "6px 10px" }}>
+      {JSON.stringify(approval.params, null, 2)}
+    </pre>
+  );
+
   return (
     <div className="card mb-2">
       <CardHead entry={entry} kindLabel={t("inbox.type.approval")} kindClass="kind-approval" onCollapse={onCollapse} />
       <div className="muted text-xs mb-2">{t("inbox.agentWaiting")}</div>
-      {original && entry.pending && darf ? (
-        <>
-          {/* Correcting instead of only refusing. A reviewer who disliked one
-              sentence had to send the agent back to guess — and the pair that
-              falls out of an edit is what a voice learns from (spec/24). */}
-          <textarea
-            className="mb-1"
-            rows={Math.min(14, Math.max(4, original.split("\n").length + 2))}
-            style={{ width: "100%" }}
-            value={text ?? original}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <div className="muted text-xs mb-2">{t("approvals.editHint")}</div>
-        </>
+      {imGespraech ? (
+        <details className="tm-entwurf-text-auf">
+          <summary>{original ? t("approvals.showDraft") : t("approvals.showDetails")}</summary>
+          {inhalt}
+        </details>
       ) : (
-        <pre className="diff-body mb-2" style={{ padding: "6px 10px" }}>
-          {JSON.stringify(approval.params, null, 2)}
-        </pre>
+        inhalt
       )}
       {entry.pending && darf && (
         <div className="flex items-center gap-2">

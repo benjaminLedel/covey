@@ -1062,6 +1062,8 @@
     "approve": "承認",
     "deny": "却下",
     "editHint": "ここで修正すると、この版が承認され、対（エージェントとあなた）がそのエージェントのボイスに渡ります。",
+    "showDraft": "下書きを表示",
+    "showDetails": "詳細を表示",
     "approveCorrected": "修正して承認",
     "title": "承認",
     "pending": "{{count}} 件が保留中",

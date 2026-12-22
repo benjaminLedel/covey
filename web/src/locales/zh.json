@@ -1062,6 +1062,8 @@
     "approve": "批准",
     "deny": "拒绝",
     "editHint": "在此修改即批准该版本——并且这一对（代理与你）会进入该代理的文风。",
+    "showDraft": "查看草稿",
+    "showDetails": "查看详情",
     "approveCorrected": "批准修改版",
     "title": "审批",
     "pending": "{{count}} 项待处理",

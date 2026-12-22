@@ -1062,6 +1062,8 @@
     "approve": "Approve",
     "deny": "Deny",
     "editHint": "Correcting here approves this version — and the pair (agent, you) goes to the agent's voice.",
+    "showDraft": "Show draft",
+    "showDetails": "Show details",
     "approveCorrected": "Approve corrected",
     "title": "Approvals",
     "pending": "{{count}} pending",

@@ -176,6 +176,8 @@ picture { display: contents; }
   --signal: light-dark(#ff9500, #ff9f0a);
   --fill-wait: light-dark(#c25100, #ff9f0a);
   --on-wait: light-dark(#ffffff, #1d1d1f);
+  /* A glyph on a bird's plumage: the plumage is light in both schemes. */
+  --on-feder: #1c1b1a;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
