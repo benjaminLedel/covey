@@ -1,3 +1,4 @@
+import { Zeichen } from "../../components/navicons";
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
@@ -287,7 +288,7 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
               disabled={setName.isPending}
               onClick={async () => setName.mutate((await rollAgentName()).name)}
             >
-              🎲
+              <Zeichen name="dice" />
             </button>
           )}
         </span>

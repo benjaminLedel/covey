@@ -1,3 +1,4 @@
+import { Zeichen } from "../components/navicons";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -771,7 +772,7 @@ function TemplateStep({ onBack, onDone }: { onBack: () => void; onDone: (a: Agen
                 setSlug(g.slug);
               }}
             >
-              🎲
+              <Zeichen name="dice" />
             </button>
           </div>
         </div>

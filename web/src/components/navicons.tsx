@@ -109,6 +109,20 @@ const icons: Record<string, JSX.Element> = {
       <path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20" />
     </>
   ),
+  /* A voice note. */
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </>
+  ),
+  /* Roll a name: a die showing five. */
+  dice: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -270,6 +284,16 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
 };
+
+/* An icon standing on its own, outside a navigation row or a button that
+   styles `.ic` itself: it brings its own stroke (`.zeichen` in styles.css). */
+export function Zeichen({ name }: { name: string }) {
+  return (
+    <span className="zeichen" aria-hidden="true">
+      <svg viewBox="0 0 24 24">{icons[name]}</svg>
+    </span>
+  );
+}
 
 export function NavIcon({ name }: { name: string }) {
   return (

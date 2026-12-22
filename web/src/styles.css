@@ -814,3 +814,7 @@ ol.md-list { list-style: decimal; }
 /* Eine Phase, die nicht durchgelaufen ist. Sie steht ruhig wie die anderen,
    aber ohne Balken: was gescheitert ist, hat keinen Fortschritt. */
 .act-feed .act-phase.failed .ph b { color: var(--text-danger); }
+
+/* An icon on its own (components/navicons.tsx, Zeichen). */
+.zeichen { display: inline-flex; flex: none; }
+.zeichen svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

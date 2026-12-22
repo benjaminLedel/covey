@@ -1,3 +1,4 @@
+import { Zeichen } from "../components/navicons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -205,7 +206,10 @@ export default function Notes() {
   );
 }
 
-export const kindGlyph = (n: Note) => (n.kind === "meeting" ? "👥" : n.kind === "voice" ? "🎙️" : "📄");
+/* The sign a note carries until somebody picks one of their own: drawn, in
+   the interface's line, so the list does not depend on how a system draws
+   emoji. A chosen icon (n.icon) stays what the person chose. */
+export const kindGlyph = (n: Note) => <Zeichen name={n.kind === "meeting" ? "team" : n.kind === "voice" ? "mic" : "note"} />;
 
 export function groupByDay(list: Note[], locale: string, t: (k: string) => string) {
   const out: { day: string; notes: Note[] }[] = [];

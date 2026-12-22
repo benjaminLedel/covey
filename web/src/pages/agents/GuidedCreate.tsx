@@ -1,3 +1,4 @@
+import { Zeichen } from "../../components/navicons";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -126,7 +127,7 @@ export function GuidedCreate({ onBack, onDone }: { onBack: () => void; onDone: (
                     setSlug(g.slug);
                   }}
                 >
-                  🎲
+                  <Zeichen name="dice" />
                 </button>
               </div>
             </Field>
