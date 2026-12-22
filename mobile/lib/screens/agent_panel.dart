@@ -161,17 +161,26 @@ class _AgentPanelState extends State<AgentPanel> {
                     ),
                   ),
                 )
-              : tab == AgentPanelTab.tasks
-              ? AgentTasks(key: ValueKey('tasks:${a.id}'), api: widget.api, me: widget.me, agent: a)
-              : AgentProfile(
-                  key: ValueKey('profile:${a.id}'),
-                  api: widget.api,
-                  me: widget.me,
-                  agent: a,
-                  faceState: a.killed ? FaceState.killed : widget.faceState,
-                  currentTask: widget.currentTask,
-                  onTasks: () => widget.tab.value = AgentPanelTab.tasks,
-                  onChanged: _load,
+              // As a page on a wide window - a tablet, a foldable's inner
+              // display - the sheet keeps to a column: a row whose label and
+              // value stand 700 points apart is not read as one.
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: tab == AgentPanelTab.tasks
+                        ? AgentTasks(key: ValueKey('tasks:${a.id}'), api: widget.api, me: widget.me, agent: a)
+                        : AgentProfile(
+                            key: ValueKey('profile:${a.id}'),
+                            api: widget.api,
+                            me: widget.me,
+                            agent: a,
+                            faceState: a.killed ? FaceState.killed : widget.faceState,
+                            currentTask: widget.currentTask,
+                            onTasks: () => widget.tab.value = AgentPanelTab.tasks,
+                            onChanged: _load,
+                          ),
+                  ),
                 ),
         ),
       ),

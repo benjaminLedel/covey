@@ -182,6 +182,13 @@ const _phone = Size(430, 900);
 const _wide = Size(1000, 800);
 
 void main() {
+  test('a paragraph flows; headings, lists and code keep their lines', () {
+    expect(
+      flowed('# Role\nYou take issues that are small\nand well described.\n\n- one\n  still one\n- two\n\n```\na\nb\n```\nafter'),
+      '# Role\nYou take issues that are small and well described.\n\n- one still one\n- two\n\n```\na\nb\n```\nafter',
+    );
+  });
+
   setUpAll(initializeDateFormatting);
   setUp(() {
     PanelPref.open.value = false;

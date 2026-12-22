@@ -561,7 +561,7 @@ class _AgentProfileState extends State<AgentProfile> {
           _Clamp(
             clamp: !_whole && soul.length > 420,
             child: SelectionArea(
-              child: ChatText(_withoutTitle(soul), color: c.textPrimary, style: small),
+              child: ChatText(flowed(_withoutTitle(soul)), color: c.textPrimary, style: small),
             ),
           ),
           if (soul.length > 420)
@@ -606,7 +606,7 @@ class _AgentProfileState extends State<AgentProfile> {
           // A file without sections is shown as it is written.
           _Clamp(
             clamp: playbooks.length > 420,
-            child: ChatText(_withoutTitle(playbooks), color: c.textPrimary, style: small),
+            child: ChatText(flowed(_withoutTitle(playbooks)), color: c.textPrimary, style: small),
           )
         else if (!editing)
           _Hint(context.t('team.profil.arbeitsweisenLeer')),
@@ -981,4 +981,36 @@ class _Clamp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A config file's text with its paragraphs flowing: a line break inside a
+/// paragraph is how the file was wrapped by whoever wrote it, not a break the
+/// reader should see at some other width. Headings, list items, quotes,
+/// tables and fenced code keep their lines.
+String flowed(String markdown) {
+  final out = <String>[];
+  var fenced = false;
+  var open = false;
+  final own = RegExp(r'^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\|)');
+  for (final line in markdown.replaceAll('\r\n', '\n').split('\n')) {
+    if (line.trimLeft().startsWith('```')) {
+      fenced = !fenced;
+      out.add(line);
+      open = false;
+      continue;
+    }
+    if (fenced || line.trim().isEmpty || own.hasMatch(line)) {
+      out.add(line);
+      // A list item may run on into the next line; a heading may not.
+      open = !fenced && RegExp(r'^\s*([-*+]|\d+[.)])\s').hasMatch(line);
+      continue;
+    }
+    if (open || (out.isNotEmpty && out.last.trim().isNotEmpty && !own.hasMatch(out.last) && !out.last.trimLeft().startsWith('```'))) {
+      out[out.length - 1] = '${out.last.trimRight()} ${line.trim()}';
+    } else {
+      out.add(line);
+    }
+    open = true;
+  }
+  return out.join('\n');
 }

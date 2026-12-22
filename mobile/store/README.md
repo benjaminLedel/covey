@@ -48,15 +48,17 @@ It writes to `store/screenshots/`, or to `STORE_SHOTS_DIR`. Times are relative t
 
 | Device folder | Pixels | App Store Connect size | Shots |
 |---|---|---|---|
-| `iphone-6.9` | 1320 × 2868 | iPhone 6.9" (required) | inbox, team, thread with an agent, group, notes, dictation, pairing |
-| `iphone-duo-outer` | 1398 × 2034 | iPhone Duo, outer display (optional until April 2027) | the same seven, in one column |
-| `iphone-duo-inner` | 2007 × 2853 | iPhone Duo, inner display | inbox, team beside a thread, group, notes beside a meeting note, pairing |
-| `iphone-duo-inner-landscape` | 2853 × 2007 | iPhone Duo, inner display turned | the same five, with the sidebar |
-| `ipad-13` | 2752 × 2064, landscape | iPad 13" (required, the app runs on iPad) | the same five |
-| `ipad-11-portrait` | 1668 × 2420 | iPad 11", upright | the same five, list and detail without the sidebar |
-| `mac` | 2880 × 1800 | Mac, 16:10 | the same five, in the Mac's window with its traffic lights |
+| `iphone-6.9` | 1320 × 2868 | iPhone 6.9" (required) | inbox, team, thread with an agent, the agent's profile, group, notes, dictation, pairing |
+| `iphone-duo-outer` | 1398 × 2034 | iPhone Duo, outer display (optional until April 2027) | the same eight, in one column beside the status bar |
+| `iphone-duo-inner` | 2007 × 2853 | iPhone Duo, inner display | inbox, team beside a thread, the agent's profile, group, notes beside a meeting note, pairing |
+| `iphone-duo-inner-landscape` | 2853 × 2007 | iPhone Duo, inner display turned | the same six, with the sidebar |
+| `ipad-13` | 2752 × 2064, landscape | iPad 13" (required, the app runs on iPad) | the same six, the agent's profile beside the thread |
+| `ipad-11-portrait` | 1668 × 2420 | iPad 11", upright | the same six, list and detail without the sidebar |
+| `mac` | 2880 × 1800 | Mac, 16:10 | the same six, in the Mac's window with its traffic lights |
 
-The safe areas of the two iPhone Duo displays are estimates in the test: Apple publishes the screenshot sizes, not the insets. The pictures have the right size and the right layout; where the status bar's band ends may differ by a few points from the device.
+The outer display of the iPhone Duo keeps its status bar at the right edge (84 of 466 points) and nothing at the top; the test carries those insets as the simulator reports them. The inner display's insets are an estimate: the simulator opens the device only by hand, in Device Hub. Its pictures have the right size and the right layout; where the status bar's band ends may differ by a few points from the device.
+
+`integration_test/walk_test.dart` is the counterpart on a device: it starts the real app against a real instance on a simulator, walks through it, and prints the size and the insets the device gives the app.
 
 The app draws the iPhone and iPad screenshots with the platform set to iOS and the Mac ones with it set to macOS (`Host.debugOverride`, `mobile/lib/host.dart`), whatever machine runs the test. The status bar is left empty. The PNGs are written without an alpha channel, which App Store Connect refuses.
 
