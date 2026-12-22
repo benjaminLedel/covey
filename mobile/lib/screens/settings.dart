@@ -18,6 +18,7 @@ import '../dictation.dart';
 import '../dictation_view.dart';
 import '../i18n.dart';
 import '../icons.dart';
+import '../level.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../push.dart';
@@ -549,6 +550,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
 
+          // How much of an agent's work the conversations show (#869): the
+          // web's three levels, kept on this device.
+          if (me.teamSurface) ...[
+            SectionTitle(context.t('level.label')),
+            ValueListenableBuilder<Level>(
+              valueListenable: LevelPref.level,
+              builder: (context, level, _) => InsetGroup(
+                dividerIndent: 14,
+                children: [
+                  for (final (l, title, text) in [
+                    (Level.simple, context.t('level.simple'), context.t('level.simpleText')),
+                    (Level.standard, context.t('level.standard'), context.t('level.standardText')),
+                    (Level.tech, context.t('level.tech'), context.t('level.techText')),
+                  ])
+                    _LevelRow(
+                      key: ValueKey('level:${l.name}'),
+                      title: title,
+                      text: text,
+                      selected: l == level,
+                      onTap: () => LevelPref.set(l),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('level.hint'), style: small),
+            ),
+          ],
+
           // Notifications (#379): questions, answers, results.
           if (PushNotices.supported && me.teamSurface) ...[
             SectionTitle(context.t('mobile.mitteilungen')),
@@ -705,6 +736,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One of the three levels of detail: its name, what it shows, and the mark
+/// on the one in force. The sentence wraps — it is the explanation.
+class _LevelRow extends StatelessWidget {
+  const _LevelRow({super.key, required this.title, required this.text, required this.selected, required this.onTap});
+
+  final String title;
+  final String text;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 62),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title, style: context.type.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(text, style: context.type.bodyMedium),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Icon(
+                  selected ? AppIcons.picked.of(context) : AppIcons.unpicked.of(context),
+                  size: 22,
+                  color: selected ? c.textAccent : c.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

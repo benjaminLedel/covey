@@ -11,6 +11,7 @@ import 'chrome.dart';
 import 'diagnostics.dart';
 import 'face.dart';
 import 'i18n.dart';
+import 'level.dart';
 import 'pairing.dart';
 import 'prefs.dart';
 import 'profile.dart';
@@ -216,6 +217,8 @@ class _CoveyAppState extends State<CoveyApp> {
     // The speech model and language picked in settings (#351).
     unawaited(SpeechModel.instance.loadPrefs());
     unawaited(CallSettings.load());
+    unawaited(LevelPref.load());
+    unawaited(PanelPref.load());
     // A new version of the Mac app, from the releases (#421).
     unawaited(Updater.start());
     // Somebody who disconnected stays disconnected (#405): a key the
