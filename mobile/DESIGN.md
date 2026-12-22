@@ -233,7 +233,13 @@ The app is a few spaces — the Inbox (what waits for the person, first), Team a
 
 The page is white (`#1C1C1B` in dark) and what stands on it is a soft warm fill: a card, a group, a sheet is `surface-2`, a control or a field the translucent `fill`. Structure comes from these fills, not from strokes; a hairline remains only between the rows of one list. The accent is ink. Orange says one thing only — an agent is waiting for the person. Every other colour belongs to the birds, which are computed from each agent's slug, and a place that belongs to an agent may take its tint from the plumage.
 
-On windows 840 pt and wider the capsule becomes a 72 pt rail, the list pane is 400 pt, and the thread or note opens beside it.
+The window's width decides between three layouts (#869):
+
+- **Below 600 pt — one column.** A phone, and a foldable phone's outer display (466 pt). The capsule floats over the space; a conversation or a note is a page pushed over it.
+- **600 pt to 919 pt — list and detail.** A foldable's inner display upright (669 pt), a tablet upright or sharing its screen, a narrow desktop window. The list is a column of 42% of the width, between 280 and 360 pt, with the capsule under it; the capsule has no room for a name there and shows icons only. The detail takes the rest. The notes' table and board take the window whole, and a note then opens as a page.
+- **From 920 pt — sidebar, list and detail.** The capsule becomes a 72 pt rail, the list pane is 40% of what remains, between 280 and 400 pt, and the thread or note stands beside it. The inbox and the notes' table and board take the width, with an open detail 560 pt wide beside them.
+
+What is open stays open across a change of width: unfolding, turning or dragging a window moves the conversation between page and pane with its draft and its place. A pane wider than 760 pt keeps its content to a column of that width. The capsule drops its name wherever the name does not fit beside the plus (a small phone with large type).
 
 **Key Characteristics:**
 - White page, softly filled cards, fills instead of borders.

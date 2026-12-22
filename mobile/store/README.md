@@ -48,9 +48,15 @@ It writes to `store/screenshots/`, or to `STORE_SHOTS_DIR`. Times are relative t
 
 | Device folder | Pixels | App Store Connect size | Shots |
 |---|---|---|---|
-| `iphone-6.9` | 1320 × 2868 | iPhone 6.9" (required) | team, thread with an agent, group, notes, dictation, pairing |
-| `ipad-13` | 2752 × 2064, landscape | iPad 13" (required, the app runs on iPad) | team beside a thread, group, notes beside a meeting note, pairing |
-| `mac` | 2880 × 1800 | Mac, 16:10 | the same four, in the Mac's window with its traffic lights |
+| `iphone-6.9` | 1320 × 2868 | iPhone 6.9" (required) | inbox, team, thread with an agent, group, notes, dictation, pairing |
+| `iphone-duo-outer` | 1398 × 2034 | iPhone Duo, outer display (optional until April 2027) | the same seven, in one column |
+| `iphone-duo-inner` | 2007 × 2853 | iPhone Duo, inner display | inbox, team beside a thread, group, notes beside a meeting note, pairing |
+| `iphone-duo-inner-landscape` | 2853 × 2007 | iPhone Duo, inner display turned | the same five, with the sidebar |
+| `ipad-13` | 2752 × 2064, landscape | iPad 13" (required, the app runs on iPad) | the same five |
+| `ipad-11-portrait` | 1668 × 2420 | iPad 11", upright | the same five, list and detail without the sidebar |
+| `mac` | 2880 × 1800 | Mac, 16:10 | the same five, in the Mac's window with its traffic lights |
+
+The safe areas of the two iPhone Duo displays are estimates in the test: Apple publishes the screenshot sizes, not the insets. The pictures have the right size and the right layout; where the status bar's band ends may differ by a few points from the device.
 
 The app draws the iPhone and iPad screenshots with the platform set to iOS and the Mac ones with it set to macOS (`Host.debugOverride`, `mobile/lib/host.dart`), whatever machine runs the test. The status bar is left empty. The PNGs are written without an alpha channel, which App Store Connect refuses.
 
