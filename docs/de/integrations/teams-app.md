@@ -1,7 +1,7 @@
 ---
 slug: teams-app
 title: Microsoft Teams (Organisations-Bot)
-description: Ein Teams-Bot für die ganze Organisation, eingerichtet in der covey-Oberfläche – jeder Agent mit Zugriff ist ansprechbar, schreibt in Kanäle und kann mit dem eigenen Teams-Zugriff der schreibenden Person arbeiten. Keine Azure-Registrierung pro Agent, keine Server-Konfiguration.
+description: "Ein Teams-Bot für die ganze Organisation, eingerichtet in der covey-Oberfläche: Agenten sind ansprechbar und schreiben in Kanäle, ohne Azure-Registrierung je Agent."
 ---
 
 Ein Runbook für den Konnektor `teamsapp`. Er ist der zweite Weg nach Teams
