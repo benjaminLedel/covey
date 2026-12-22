@@ -3023,7 +3023,6 @@
     "startetImage": "O posto de trabalho está a ser preparado: a obter a imagem{{mb}}.",
     "startetHome": "O posto de trabalho está a ser restaurado.",
     "kannNichtStarten": "Não é possível arrancar: {{error}}",
-    "ueberblick": "O escritório",
     "arbeitenJetzt": "A trabalhar agora",
     "ueberblickArbeiten": "{{count}} estão a trabalhar. Nada precisa de decisão.",
     "ueberblickArbeiten_one": "Um colega está a trabalhar. Nada precisa de decisão.",

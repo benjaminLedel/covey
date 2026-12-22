@@ -3023,7 +3023,6 @@
     "startetImage": "Le poste de travail se prépare : téléchargement de l'image{{mb}}.",
     "startetHome": "Le poste de travail est restauré.",
     "kannNichtStarten": "Impossible de démarrer : {{error}}",
-    "ueberblick": "Le bureau",
     "arbeitenJetzt": "Au travail",
     "ueberblickArbeiten": "{{count}} travaillent. Rien n'attend de décision.",
     "ueberblickArbeiten_one": "Un collègue travaille. Rien n'attend de décision.",

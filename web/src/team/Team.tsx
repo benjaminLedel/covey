@@ -267,87 +267,88 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           icons, each with its name as tooltip and for screen readers. The
           list beside it changes with the choice; the content right of it
           with the row picked there. */}
-      <Rail
-        me={me}
-        active={notizenOffen ? "notes" : buero ? "office" : "team"}
-        onLogout={onLogout}
-        onHelp={() => setHelpOpen(true)}
-        onSearch={() => sucheOeffnen()}
-      />
+      <div className="seite">
+        <Rail
+          me={me}
+          active={notizenOffen ? "notes" : buero ? "office" : "team"}
+          onLogout={onLogout}
+          onHelp={() => setHelpOpen(true)}
+          onSearch={() => sucheOeffnen()}
+        />
 
-      {!buero && (
-      <aside className="sidebar tm-sidebar">
-        {notizenOffen ? (
-          <Suspense fallback={null}>
-            <NotesSidebar selected={notizId} />
-          </Suspense>
-        ) : (
-        <>
-        <div className="tm-spalte-kopf">
-          <h1 className="tm-spalte-titel">{t("team.workspace")}</h1>
-          {/* Hiring is the column's "+" (#395), as a new note is the notes'
-              — the conversation with the People department, who drafts;
-              her draft page while she is one; or setup without her. */}
-          {/* A new conversation (#440): with a person, a colleague, or a group. */}
-          <button
-            className="tm-spalte-plus tm-spalte-neu"
-            onClick={() => setNeuOffen(true)}
-            title={t("conversation.new")}
-            aria-label={t("conversation.new")}
-          >
-            <NavIcon name="chat" />
-          </button>
-          {darfEinstellen && (
-            <Link
-              to={!people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`}
-              className="tm-spalte-plus"
-              title={!people ? t("team.einstellenOhne") : peopleEntwurf ? `${t("team.einstellen")} — ${t("team.einstellenEntwurf")}` : t("team.einstellen")}
-              aria-label={t("team.einstellen")}
+        {!buero && (
+        <aside className="sidebar tm-sidebar">
+          {notizenOffen ? (
+            <Suspense fallback={null}>
+              <NotesSidebar selected={notizId} />
+            </Suspense>
+          ) : (
+          <>
+          <div className="tm-spalte-kopf">
+            <h1 className="tm-spalte-titel">{t("conversation.title")}</h1>
+            {/* Hiring is the column's "+" (#395), as a new note is the notes'
+                — the conversation with the People department, who drafts;
+                her draft page while she is one; or setup without her. */}
+            {/* A new conversation (#440): with a person, a colleague, or a group. */}
+            <button
+              className="tm-spalte-plus tm-spalte-neu"
+              onClick={() => setNeuOffen(true)}
+              title={t("conversation.new")}
+              aria-label={t("conversation.new")}
             >
-              +
-            </Link>
+              <NavIcon name="chat" />
+            </button>
+            {darfEinstellen && (
+              <Link
+                to={!people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`}
+                className="tm-spalte-plus"
+                title={!people ? t("team.einstellenOhne") : peopleEntwurf ? `${t("team.einstellen")} — ${t("team.einstellenEntwurf")}` : t("team.einstellen")}
+                aria-label={t("team.einstellen")}
+              >
+                +
+              </Link>
+            )}
+          </div>
+          <nav className="tm-liste" aria-label={t("team.kollegen")}>
+            {/* The places above the departments: the office, and the door to a
+                new colleague (#327) — the conversation with the People
+                department, who drafts, or, without one, setup, where she comes
+                from. Two rows of one kind: both are where one goes, not whom
+                one talks to. */}
+
+            {zuletzt.length > 0 && (
+              <section className="tm-gruppe">
+                <h2 className="tm-gruppe-kopf">{t("team.zuletzt")}</h2>
+                {zuletzt.map((z) => (z.agent ? kollegeZeile(z.agent, true) : gespraechZeile(z.gespraech!)))}
+              </section>
+            )}
+
+            {aeltereGespraeche.length > 0 && (
+              <section className="tm-gruppe">
+                <h2 className="tm-gruppe-kopf">{t("conversation.title")}</h2>
+                {aeltereGespraeche.map(gespraechZeile)}
+              </section>
+            )}
+
+            {agents.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
+            {!agents.isLoading && liste.length === 0 && <p className="tm-leise">{t("chat.noAgents")}</p>}
+
+            {gruppen.map((g) => (
+              <section key={g.id || "ohne"} className="tm-gruppe">
+                <h2 className="tm-gruppe-kopf">
+                  {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}
+                  {g.name}
+                </h2>
+                {g.mitglieder.map((a) => kollegeZeile(a, false))}
+              </section>
+            ))}
+          </nav>
+
+          </>
           )}
-        </div>
-        <nav className="tm-liste" aria-label={t("team.kollegen")}>
-          {/* The places above the departments: the office, and the door to a
-              new colleague (#327) — the conversation with the People
-              department, who drafts, or, without one, setup, where she comes
-              from. Two rows of one kind: both are where one goes, not whom
-              one talks to. */}
-
-          {zuletzt.length > 0 && (
-            <section className="tm-gruppe">
-              <h2 className="tm-gruppe-kopf">{t("team.zuletzt")}</h2>
-              {zuletzt.map((z) => (z.agent ? kollegeZeile(z.agent, true) : gespraechZeile(z.gespraech!)))}
-            </section>
-          )}
-
-          {aeltereGespraeche.length > 0 && (
-            <section className="tm-gruppe">
-              <h2 className="tm-gruppe-kopf">{t("conversation.title")}</h2>
-              {aeltereGespraeche.map(gespraechZeile)}
-            </section>
-          )}
-
-          {agents.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
-          {!agents.isLoading && liste.length === 0 && <p className="tm-leise">{t("chat.noAgents")}</p>}
-
-          {gruppen.map((g) => (
-            <section key={g.id || "ohne"} className="tm-gruppe">
-              <h2 className="tm-gruppe-kopf">
-                {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}
-                {g.name}
-              </h2>
-              {g.mitglieder.map((a) => kollegeZeile(a, false))}
-            </section>
-          ))}
-        </nav>
-
-        </>
+        </aside>
         )}
-      </aside>
-      )}
-
+      </div>
       <main className="tm-haupt">
         <Suspense fallback={null}>
           <Routes>

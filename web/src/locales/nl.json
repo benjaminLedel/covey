@@ -3023,7 +3023,6 @@
     "startetImage": "De werkplek wordt voorbereid: de image wordt opgehaald{{mb}}.",
     "startetHome": "De werkplek wordt hersteld.",
     "kannNichtStarten": "Kan niet starten: {{error}}",
-    "ueberblick": "Kantoor",
     "arbeitenJetzt": "Nu aan het werk",
     "ueberblickArbeiten": "{{count}} zijn aan het werk. Niets vraagt om een beslissing.",
     "ueberblickArbeiten_one": "Eén collega is aan het werk. Niets vraagt om een beslissing.",

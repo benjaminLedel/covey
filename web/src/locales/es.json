@@ -3023,7 +3023,6 @@
     "startetImage": "Se prepara el puesto de trabajo: descargando la imagen{{mb}}.",
     "startetHome": "Se restaura el puesto de trabajo.",
     "kannNichtStarten": "No se puede iniciar: {{error}}",
-    "ueberblick": "La oficina",
     "arbeitenJetzt": "Trabajando ahora",
     "ueberblickArbeiten": "{{count}} están trabajando. Nada requiere una decisión.",
     "ueberblickArbeiten_one": "Un colega está trabajando. Nada necesita una decisión.",

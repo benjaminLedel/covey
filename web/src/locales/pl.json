@@ -3023,7 +3023,6 @@
     "startetImage": "Stanowisko pracy jest przygotowywane: pobieranie obrazu{{mb}}.",
     "startetHome": "Stanowisko pracy jest przywracane.",
     "kannNichtStarten": "Nie można uruchomić: {{error}}",
-    "ueberblick": "Biuro",
     "arbeitenJetzt": "Teraz pracują",
     "ueberblickArbeiten": "Pracuje {{count}}. Nic nie czeka na decyzję.",
     "ueberblickArbeiten_one": "Jeden współpracownik pracuje. Nic nie wymaga decyzji.",

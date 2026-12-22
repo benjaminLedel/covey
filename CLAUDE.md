@@ -14,7 +14,7 @@ An enterprise platform that treats **AI agents like employees**: an identity, an
 - The code, laid out as in `spec/10-architecture-stack.md`: `cmd/covey` (control plane), `cmd/coveyd` (sandbox daemon), `cmd/covey-runner` (the remote runner), `internal/…`, `web/` (React SPA, embedded), `migrations/` (embedded).
 - `internal/integration/` — the acceptance checklist from `spec/11-mvp-plan.md` as an integration test suite (a real Postgres on port 5433, an in-process daemon over a real WebSocket, a mock runtime, a fake Zammad).
 - `demo/fakezammad/` — a Zammad double for local demos.
-- `mockup/covey-ui-mockup.html` — a static HTML mockup; the React UI takes its design language from it (CSS variables, Inter/Lora).
+- `mockup/` — static HTML drafts. `app-clickdummy.html` (with `flock.css`, `app.css`, `flock.js`) is the 2027 design the React UI is being brought to: system type, warm neutral surfaces, fills instead of card borders, capsule controls, ink as the accent, orange for "an agent is asking you", and the birds as the only colour. `covey-ui-mockup.html` is the earlier draft.
 - `.claude/skills/covey-agent/` — a Claude Code skill for **building, designing and updating covey agents**: it produces a `covey.agent-config` bundle following the repo's conventions (SOUL/PLAYBOOKS/ACCESS/HEARTBEAT, loop protection, `warm_sandbox`) and optionally creates the agent through the API. Start at its `SKILL.md`.
 
 Development workflow: `make dev-db && make bootstrap && make run` (see the README). Tests: `make test`; integration tests: `make test-integration` (they need the dev database and skip when port 5433 is unreachable). `web/dist` has to exist before the Go build (`cd web && npm run build`) — `//go:embed` pulls it into the binary.

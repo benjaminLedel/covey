@@ -365,13 +365,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 8px 11px;
-  border-radius: var(--radius);
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 13.5px;
-  margin-bottom: 1px;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   transition: background 0.12s, color 0.12s;
 }
@@ -380,14 +381,14 @@
   height: 18px;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.9;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex-shrink: 0;
-  opacity: 0.72;
+  opacity: 0.85;
   transition: opacity 0.12s, color 0.12s;
 }
-.nav-item:hover { background: var(--surface-2); color: var(--text-primary); }
+.nav-item:hover { background: var(--fill); color: var(--text-primary); }
 .nav-item:hover .ic { opacity: 1; }
 .nav-item .count {
   margin-left: auto;
@@ -401,12 +402,10 @@
 .nav-item kbd { margin-left: auto; }
 
 .nav-sec {
-  margin: 16px 0 5px;
-  padding: 0 11px;
-  font-size: 10.5px;
+  margin: 18px 0 4px;
+  padding: 0 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 /* Fuß der Sidebar: Nutzer + Aktionen, leicht und ohne Kasten — nur eine
@@ -2356,7 +2355,7 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--surface-2);
+  background: var(--surface-0);
 }
 .tm-thread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .tm-thread-kopf {
@@ -2740,120 +2739,87 @@ a.tm-file:hover { background: var(--tint); }
 /* ── Das Gesicht eines Agenten ─────────────────────────────────────────
    Gezeichnet in team/Gesicht.tsx; hier steht nur, wie es sich verhält.
 
-   Die Bewegung ist bewusst klein: Die Augen wandern um einen halben Pixel,
-   das Lid schließt sich für einen Wimpernschlag, und jedes Gesicht hat
-   seinen eigenen Takt (--takt aus der Komponente), damit nicht vierzig
-   Kollegen im Gleichschritt blinzeln. Wer weniger Bewegung verlangt,
-   bekommt ein Gesicht, das ruhig dasitzt — das ist ganz unten geregelt. */
-/* Das SVG darf überlaufen: Die z beim Schlafen steigen über den Kopf hinaus,
-   und ein Raster, das sie beschneidet, schneidet genau die Bewegung weg. */
-.gesicht { flex: none; display: block; overflow: visible; }
-.gesicht-kopf { fill: light-dark(var(--ton), var(--ton-dunkel)); }
-.gesicht-augen circle { fill: light-dark(#ffffff, #12100f); }
-.gesicht-lid,
-.gesicht-mund {
-  stroke: light-dark(#ffffff, #12100f);
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  fill: none;
-}
-.gesicht-mund-o {
-  fill: none;
-  stroke: light-dark(#ffffff, #12100f);
-  stroke-width: 1.5;
-}
-/* Die z tragen die Farbe des Kopfes, nicht die der Augen: Sie stehen neben
-   ihm auf dem Grund der Seite, nicht auf ihm. */
-.gesicht-zzz text {
-  fill: light-dark(var(--ton), var(--ton-dunkel));
-  font-size: 7px;
-  font-weight: 700;
-  font-family: var(--sans);
-}
+/* The flock (components/Gesicht.tsx): an agent's face is a bird, and each
+   state moves differently, so a glance tells them apart — a working bird
+   shuffles and hops, a thinking one sways and looks up, a waiting one waves,
+   a sleeping one breathes deeply. --delay keeps the flock out of step. The
+   SVG may overflow: the z of a sleeper drift past the head. Whoever asks for
+   less motion gets a bird that sits still; the z stay, because they are the
+   one place where the motion itself was the information. */
+.gesicht { flex: none; }
+.pip { overflow: visible; display:block; flex:none; }
+.pip .tip { transform-origin: 79px 55px; }
+.pip .wing { transform-origin: 27px 55px; }
+.pip .tuft { transform-box:fill-box; transform-origin:50% 100%; }
+.pip .plume { transform-origin:50px 87px; }
+.pip .hop { transform-origin:50px 95px; }
+.pip .blink { transform-origin: 50px 0; }
+.pip .snore path { opacity:0; }
+.pip.z-killed { filter:saturate(.38); }
+/* Each state moves differently, so a glance tells them apart: a working bird
+   shuffles and hops, a thinking one sways and looks up, a waiting one waves,
+   a sleeping one breathes deeply. --delay keeps the flock out of step. */
+@media (prefers-reduced-motion:no-preference) {
+  .pip .blink { animation: blink 5.2s var(--delay) infinite; }
+  .pip .look { animation: look 9s ease-in-out var(--delay) infinite; }
+  .pip .tuft { animation: sway 3.2s ease-in-out var(--delay) infinite; }
+  .pip:not(.z-killed) .plume { animation: breathe 3.8s ease-in-out var(--delay) infinite; }
 
-/* Arbeitet: der Kopf atmet, die Augen sehen sich um, und ab und zu wird
-   geblinzelt. Drei Bewegungen mit drei Dauern, die sich nicht zu einem Takt
-   addieren — ein Gesicht, das im Metrum nickt, ist eine Maschine, und das ist
-   das Gegenteil dessen, was diese Liste zeigen soll. */
-.gesicht.z-working .gesicht-kopf {
-  animation: gesicht-atmen 3.7s var(--takt, 0s) infinite ease-in-out;
-  transform-origin: center;
-}
-@keyframes gesicht-atmen {
-  0%, 100% { transform: scale(1) translateY(0); }
-  50% { transform: scale(1.085) translateY(-0.35px); }
-}
-.gesicht.z-working .gesicht-augen {
-  animation: gesicht-blick 5.3s var(--takt, 0s) infinite ease-in-out;
-  transform-origin: center;
-}
-@keyframes gesicht-blick {
-  0%, 18% { transform: translate(0, 0); }
-  26%, 40% { transform: translate(2.6px, -0.7px); }
-  48%, 58% { transform: translate(0, 0.5px); }
-  66%, 82% { transform: translate(-2.6px, 0.5px); }
-  90%, 100% { transform: translate(0, 0); }
-}
-.gesicht.z-working .gesicht-augen circle {
-  animation: gesicht-blinzeln 7.1s calc(var(--takt, 0s) + 1.5s) infinite;
-  transform-origin: center;
-}
-@keyframes gesicht-blinzeln {
-  0%, 62%, 100% { transform: scaleY(1); }
-  64.5%, 65.5% { transform: scaleY(0.1); }
-  /* Zweimal blinzeln kurz hintereinander — einmal alle sieben Sekunden
-     sieht aus wie ein Aussetzer, zweimal wie ein Lebewesen. */
-  93%, 100% { transform: scaleY(1); }
-  95%, 96% { transform: scaleY(0.1); }
-}
+  .pip.z-working .hop { animation: hop 6.5s ease-in-out var(--delay) infinite; }
+  .pip.z-working .tip { animation: flutter 6.5s ease-in-out var(--delay) infinite; }
+  .pip.z-working .wing { animation: flutter-l 6.5s ease-in-out var(--delay) infinite; }
 
-.gesicht.z-working .gesicht-mund {
-  animation: gesicht-mund 5.3s var(--takt, 0s) infinite ease-in-out;
-  transform-origin: center;
-}
-@keyframes gesicht-mund {
-  0%, 24% { transform: scaleX(1); }
-  32%, 46% { transform: scaleX(0.6); }
-  54%, 100% { transform: scaleX(1); }
-}
+  .pip.z-waiting .tip { animation: wave 5s ease-in-out var(--delay) infinite; }
+  .pip.z-waiting .hop { animation: hop 5s ease-in-out var(--delay) infinite; }
 
-/* Schläft: der Kopf atmet weiter, langsamer und tiefer, der Mund geht mit,
-   und darüber steigen drei z auf. Ein Agent, der schläft, ist nicht tot —
-   er wartet auf sein Ereignis, und das soll man ihm ansehen. */
-.gesicht.z-sleeping .gesicht-kopf,
-.gesicht.z-sleeping .gesicht-mund-o {
-  animation: gesicht-atmen 5.2s var(--takt, 0s) infinite ease-in-out;
-  transform-origin: center;
-}
-.gesicht-zzz text {
-  opacity: 0;
-  animation: gesicht-zzz 4.2s var(--takt, 0s) infinite ease-out;
-}
-.gesicht-zzz .z2 { animation-delay: calc(var(--takt, 0s) + 0.5s); }
-.gesicht-zzz .z3 { animation-delay: calc(var(--takt, 0s) + 1s); }
-@keyframes gesicht-zzz {
-  0% { opacity: 0; transform: translate(0, 2px) scale(0.7); }
-  25% { opacity: 0.95; }
-  55% { opacity: 0.85; }
-  100% { opacity: 0; transform: translate(3px, -6px) scale(1.15); }
-}
+  .pip.z-thinking .plume { animation: muse 3.6s ease-in-out infinite alternate; }
+  .pip.z-thinking .look { animation: lookup 3.6s ease-in-out infinite alternate; }
+  .pip .ponder circle { animation: ponder 1.8s ease-in-out infinite; }
+  .pip .ponder circle:nth-child(2) { animation-delay:.25s; }
+  .pip .ponder circle:nth-child(3) { animation-delay:.5s; }
 
-/* Gestoppt: kein Ton mehr. Das Gesicht bleibt, es ist nur nicht mehr da. */
-/* Only the face: the stop sign on its corner keeps its red (#414). */
-.gesicht.z-killed .gesicht-teile { filter: grayscale(1); opacity: 0.55; }
-.gesicht-stopp circle { fill: var(--text-danger); stroke: var(--surface-2); stroke-width: 1.3; }
-.gesicht-stopp rect { fill: #ffffff; }
+  .pip.z-sleeping .plume { animation: breathe-deep 4.8s ease-in-out var(--delay) infinite; }
+  .pip.z-sleeping .tuft { animation-duration:4.8s; }
+  .pip .snore path { animation: snore 4.8s ease-out var(--delay) infinite; }
+  .pip .snore path + path { animation-delay:calc(var(--delay) + 1.2s); }
 
+  .pip.z-speaking .plume { animation: chirp .42s infinite alternate; }
+  .pip.z-speaking .jaw { animation: jaw .21s infinite alternate; }
+  .pip.z-speaking .tip { animation: flutter 1.7s ease-in-out infinite; }
+  .pip.z-listening .plume { animation: tilt 2s ease-in-out infinite alternate; }
+
+  /* a bird you point at notices you */
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .hop { animation: greet .55s ease-out; }
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .tip { animation: flap .55s ease-in-out; }
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .wing { animation: flap-l .55s ease-in-out; }
+}
+@keyframes blink { 0%,45%,48%,51%,54%,100% {transform:scaleY(1)} 46.5%,52.5% {transform:scaleY(.08)} }
+@keyframes look { 0%,28%,82%,100% { transform:none; } 34%,50% { transform:translateX(2.4px); } 58%,74% { transform:translateX(-2.4px); } }
+@keyframes lookup { from { transform:translate(-1.5px,-1.5px); } to { transform:translate(2px,-2.5px); } }
+@keyframes sway { 0%,100% { transform:rotate(-5deg); } 50% { transform:rotate(6deg); } }
+@keyframes breathe { 50% { transform:scale(1.016,.968); } }
+@keyframes breathe-deep { 45%,55% { transform:scale(1.035,.945); } }
+@keyframes hop { 0%,84%,100% { transform:none; } 87% { transform:scale(1.04,.93); } 91% { transform:translateY(-8px) scale(.97,1.04); } 95% { transform:scale(1.03,.95); } 97.5% { transform:translateY(-2.5px); } }
+@keyframes greet { 0%,100% { transform:none; } 18% { transform:scale(1.05,.92); } 48% { transform:translateY(-9px) scale(.97,1.05); } 78% { transform:scale(1.03,.96); } }
+@keyframes flutter { 0%,84%,100% { transform:none; } 88%,94% { transform:rotate(-34deg); } 91%,97% { transform:rotate(6deg); } }
+@keyframes flutter-l { 0%,84%,100% { transform:none; } 88%,94% { transform:rotate(34deg); } 91%,97% { transform:rotate(-6deg); } }
+@keyframes flap { 0%,100% { transform:none; } 25%,65% { transform:rotate(-40deg); } 45%,85% { transform:rotate(6deg); } }
+@keyframes flap-l { 0%,100% { transform:none; } 25%,65% { transform:rotate(40deg); } 45%,85% { transform:rotate(-6deg); } }
+@keyframes muse { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@keyframes chirp { to { transform:translateY(-4px) rotate(3deg); } }
+@keyframes jaw { to { transform:translateY(2.2px); } }
+@keyframes tilt { from { transform:rotate(-2deg); } to { transform:rotate(7deg); } }
+@keyframes wave { 0%,62%,100% {transform:rotate(0)} 68%,80%,92% { transform:rotate(-94deg) } 74%,86% {transform:rotate(-58deg)} }
+@keyframes ponder { 0%,100% { opacity:.35; transform:none; } 50% { opacity:1; transform:translateY(-3px); } }
+@keyframes snore { 0% { opacity:0; transform:translate(-4px,6px) scale(.7); } 25% { opacity:.75; } 70%,100% { opacity:0; transform:translate(5px,-9px) scale(1.1); } }
+.pip.z-killed .pip-teile { filter: grayscale(1); opacity: 0.6; }
+.pip.z-killed { filter: none; }
+.pip-stopp circle { fill: var(--text-danger); stroke: var(--surface-2); stroke-width: 4; }
+.pip-stopp rect { fill: #ffffff; }
 @media (prefers-reduced-motion: reduce) {
-  .gesicht .gesicht-kopf,
-  .gesicht .gesicht-augen,
-  .gesicht .gesicht-augen circle,
-  .gesicht .gesicht-mund,
-  .gesicht .gesicht-mund-o { animation: none; }
-  /* Die z bleiben stehen, statt zu verschwinden: Sie sind die einzige
-     Stelle, an der die Bewegung selbst die Auskunft war. */
-  .gesicht-zzz text { animation: none; opacity: 0.9; }
+  .pip .snore path { opacity: 0.75; }
 }
+
 
 /* Der Platzhalter um ein Gesicht — er hält dieselbe Grundfläche wie das
    Monogramm daneben, damit eine Liste aus Menschen und Agenten nicht
@@ -5075,3 +5041,78 @@ a.tm-file:hover { background: var(--tint); }
   box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 .cfg-savebar > :first-child { flex: 1; }
+
+
+/* ── One sidebar (#864) ──────────────────────────────────────────────────
+   The rail of icons and the column beside it were two surfaces for one
+   question: where am I, and where can I go. On a wide window they are one
+   sidebar now — the mark, the areas with their names, below them the
+   navigation of the area one is in, the person at the foot. The areas stand
+   in the same order as in the apps.
+
+   The markup keeps both parts (components/Rail.tsx and the column of each
+   shell) inside a wrapper, `.seite`. On a narrow window the wrapper
+   dissolves (`display: contents`) and they are the rail and the drawer, or
+   the rail and the list, that they were: every rule written for those widths
+   keeps applying. The break is the console's own (CONSOLE_NARROW). */
+.seite { display: contents; }
+.tm-rail-name { display: none; }
+@media (min-width: 901px) {
+  .seite {
+    position: sticky; top: 0; z-index: 60; flex: none;
+    display: flex; flex-direction: column;
+    width: 272px; height: 100vh; height: 100dvh;
+    background: var(--sidebar);
+  }
+  .seite .tm-rail {
+    position: static; width: auto; height: auto; flex: none; z-index: auto;
+    align-items: stretch; gap: 1px; padding: 12px 10px 8px;
+    background: none; border: 0;
+  }
+  .seite .tm-rail-mark {
+    align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 8px; border-radius: 10px;
+    color: var(--text-primary); text-decoration: none;
+  }
+  .seite .tm-rail-name { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .seite .tm-rail-item {
+    width: auto; height: 34px; justify-content: flex-start; gap: 10px; padding: 0 10px;
+    border-radius: 10px; font-size: 14px; font-weight: 500; font-family: inherit; text-align: left;
+  }
+  .seite .tm-rail-item .ic { width: 18px; height: 18px; flex: none; stroke-width: 1.7; }
+  .seite .tm-rail-item:hover { background: var(--fill); }
+  .seite .tm-rail-item.on { background: var(--fill-2); box-shadow: none; font-weight: 600; }
+  .seite .tm-rail-item.on::before { content: none; }
+  /* The words are the labels here, not only the tooltip. */
+  .seite .tm-rail-wort { position: static; width: auto; height: auto; overflow: hidden; clip: auto; text-overflow: ellipsis; flex: 1; min-width: 0; order: 1; }
+  /* The count moves to the end of the row. Orange where it counts what is
+     waiting for the reader, the one colour that means "an agent is asking
+     you"; the number itself carries the meaning. */
+  .seite .tm-rail-zahl {
+    position: static; order: 2; min-width: 20px; height: 20px; padding: 0 6px; line-height: 20px; font-size: 11.5px;
+    background: var(--fill-wait); color: var(--on-wait); box-shadow: none;
+  }
+  .seite .tm-rail-punkt { position: static; order: 2; box-shadow: none; }
+  .seite .tm-rail-luft { display: none; }
+  /* Search sits in the mark's row; the person stands at the foot, below
+     the area's own navigation. Both are placed against the sidebar. */
+  .seite .tm-rail > button.tm-rail-item { position: absolute; top: 12px; right: 10px; width: 34px; padding: 0; justify-content: center; }
+  .seite .tm-rail > button.tm-rail-item .tm-rail-wort { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
+  .seite .side-foot.compact { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; padding: 0; align-items: flex-start; }
+  .seite .side-foot.compact .foot-menu { left: 0; right: auto; bottom: calc(100% + 8px); }
+
+  /* The area's own navigation: the conversations, or the console's pages. */
+  .seite > .sidebar {
+    position: static; flex: 1; min-height: 0; width: auto; height: auto;
+    padding: 8px 10px 0; margin-bottom: 58px;
+    border: 0; border-top: 0.5px solid var(--border); background: none;
+  }
+  .tm-drei .seite > .tm-sidebar, .tm-drei .seite > .konsole-spalte { width: auto; padding-top: 10px; }
+  .seite > .konsole-spalte { overflow-y: auto; }
+  /* The area's name already stands in the row above, marked as current. */
+  .seite > .konsole-spalte > .tm-spalte-kopf { display: none; }
+}
+/* While the console's drawer is open on a narrow window it has to stand
+   above the scrim, and it lives inside the rail's wrapper now. */
+@media (max-width: 900px) {
+  .tm-drei .konsole-spalte { z-index: 72; }
+}

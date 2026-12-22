@@ -3023,7 +3023,6 @@
     "startetImage": "The workplace is being prepared: fetching the image{{mb}}.",
     "startetHome": "The workplace is being restored.",
     "kannNichtStarten": "Cannot start: {{error}}",
-    "ueberblick": "Office",
     "arbeitenJetzt": "Working now",
     "ueberblickArbeiten": "{{count}} are working. Nothing needs a decision.",
     "ueberblickArbeiten_one": "One colleague is working. Nothing needs a decision.",

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, inbox, myThreads, setupIsOpen, type Principal, type SetupState } from "../api";
-import { BirdMark } from "./BirdMark";
+import { Marke } from "./BirdMark";
 import { NavIcon } from "./navicons";
 import ShellFoot from "./ShellFoot";
 import Tour, { TEAM_TOUR, tourGesehen } from "./Tour";
@@ -88,7 +88,8 @@ export default function Rail({
   return (
     <nav className="tm-rail" aria-label={t("team.bereiche")}>
       <Link to={team ? "/" : "/agents"} className="tm-rail-mark" aria-label="covey">
-        <BirdMark size={30} />
+        <Marke size={24} />
+        <span className="tm-rail-name">covey</span>
       </Link>
       {setupOpen && (
         <Link to="/setup" className="tm-rail-item tm-rail-setup" title={t("nav.setupPage")} aria-label={t("nav.setupPage")}>
@@ -97,8 +98,8 @@ export default function Rail({
           <span className="tm-rail-wort">{t("nav.setupPage")}</span>
         </Link>
       )}
-      {team && item("office", "/", "office", t("team.ueberblick"), pending)}
-      {team && item("team", "/team", "chat", t("team.workspace"), unread)}
+      {team && item("office", "/", "team", t("team.workspace"), pending)}
+      {team && item("team", "/team", "chat", t("conversation.title"), unread)}
       {/* Workflows (#560) are their own place, not a setting: the live view
           is daily work, and a workflow crosses departments rather than
           belonging to one. */}
@@ -108,6 +109,7 @@ export default function Rail({
       <span className="tm-rail-luft" />
       <button className="tm-rail-item" data-tour="search" onClick={onSearch} title={`${t("team.suche")} (⌘K)`} aria-label={t("team.suche")}>
         <NavIcon name="search" />
+        <span className="tm-rail-wort">{t("team.suche")}</span>
       </button>
       <ShellFoot me={me} onLogout={onLogout} onHelp={onHelp} onTour={team ? () => setTour(true) : undefined} compact />
       {tour && <Tour schritte={TEAM_TOUR} onEnde={() => setTour(false)} />}

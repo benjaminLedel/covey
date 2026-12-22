@@ -3023,7 +3023,6 @@
     "startetImage": "La postazione viene preparata: scaricamento dell'immagine{{mb}}.",
     "startetHome": "La postazione viene ripristinata.",
     "kannNichtStarten": "Impossibile avviare: {{error}}",
-    "ueberblick": "L'ufficio",
     "arbeitenJetzt": "Al lavoro",
     "ueberblickArbeiten": "{{count}} stanno lavorando. Nulla richiede una decisione.",
     "ueberblickArbeiten_one": "Un collega sta lavorando. Nulla richiede una decisione.",

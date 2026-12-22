@@ -209,7 +209,7 @@ That machinery is gone. The website lives in its own repository and on its own h
 - **SPA fallback with an honest 404:** the root, the two open addresses and every app path get the shell; an unknown path gets 404 rather than the shell with status 200.
 - **`robots.txt` locks everything.** It stays a handler rather than a file because the decision belongs to the server, not to the frontend build. There is no `sitemap.xml` any more: nothing here is meant to be found.
 - **The address only at runtime:** covey is self-hosted, every installation has its own domain. Whatever leaves the interface for a foreign system — a webhook URL to paste into Zammad, an install command — is assembled from the request, overridable via `COVEY_SITE_URL`. Deliberately **not** `COVEY_PUBLIC_URL`: that is the control plane's address as reachable by the sandboxes and therefore an internal operational address.
-- **Fonts in the binary:** Inter and Lora ship with it rather than being loaded from Google's CDN — our own CSP allows no foreign hosts, and every visitor's IP would otherwise go to a third party.
+- **No font files:** the interface is set in the system's own typeface (`system-ui`), so nothing is shipped and nothing is fetched — our own CSP allows no foreign hosts, and a font from a CDN would send every visitor's IP to a third party.
 
 ## Operations & bootstrapping
 

@@ -218,7 +218,8 @@ describe("App und die Team-Oberfläche", () => {
     serverMitSitzung(() => true, true);
     renderApp(<App />, "/");
 
-    expect(await screen.findByText("Büro")).toBeInTheDocument();
+    // The root is the team's place, and the sidebar names it so (#864).
+    expect((await screen.findByRole("link", { name: "Team" })).getAttribute("href")).toBe("/");
     // Administration is a row among the places (#387).
     expect(screen.getByRole("link", { name: "Verwaltung" }).getAttribute("href")).toBe("/agents");
   });

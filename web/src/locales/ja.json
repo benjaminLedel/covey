@@ -3023,7 +3023,6 @@
     "startetImage": "作業環境を準備しています: イメージを取得中{{mb}}。",
     "startetHome": "作業環境を復元しています。",
     "kannNichtStarten": "起動できません: {{error}}",
-    "ueberblick": "オフィス",
     "arbeitenJetzt": "作業中",
     "ueberblickArbeiten": "{{count}} 名が作業中です。判断を待つものはありません。",
     "ueberblickArbeiten_one": "{{count}} 名が作業中です。判断を待つものはありません。",
