@@ -4029,5 +4029,16 @@
         "owner": "Son propriétaire"
       }
     }
+  },
+  "level": {
+    "label": "Affichage",
+    "title": "Que souhaitez-vous voir ?",
+    "hint": "Vous pouvez changer cet affichage à tout moment.",
+    "simple": "Simple",
+    "simpleText": "Seulement les réponses. Les détails techniques restent masqués.",
+    "standard": "Standard",
+    "standardText": "Vous pouvez déplier chaque étape du travail.",
+    "tech": "Technique",
+    "techText": "Chaque étape avec sa commande, ainsi que le terminal et le modèle de langage."
   }
 }

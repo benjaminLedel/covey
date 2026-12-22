@@ -4029,5 +4029,16 @@
         "owner": "Il suo proprietario"
       }
     }
+  },
+  "level": {
+    "label": "Vista",
+    "title": "Quanto desidera vedere?",
+    "hint": "Può cambiare questa vista in qualsiasi momento.",
+    "simple": "Semplice",
+    "simpleText": "Solo le risposte. I dettagli tecnici restano nascosti.",
+    "standard": "Standard",
+    "standardText": "Può espandere i singoli passaggi del lavoro.",
+    "tech": "Tecnica",
+    "techText": "Ogni passaggio con il suo comando, più terminale e modello linguistico."
   }
 }

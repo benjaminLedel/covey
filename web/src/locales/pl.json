@@ -4029,5 +4029,16 @@
         "owner": "Jego właściciel"
       }
     }
+  },
+  "level": {
+    "label": "Widok",
+    "title": "Ile chcesz widzieć?",
+    "hint": "Ten widok możesz zmienić w każdej chwili.",
+    "simple": "Prosty",
+    "simpleText": "Tylko odpowiedzi. Szczegóły techniczne pozostają ukryte.",
+    "standard": "Standardowy",
+    "standardText": "Poszczególne kroki pracy można rozwinąć.",
+    "tech": "Techniczny",
+    "techText": "Każdy krok z poleceniem, do tego terminal i model językowy."
   }
 }

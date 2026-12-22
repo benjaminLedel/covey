@@ -4029,5 +4029,16 @@
         "owner": "Its owner"
       }
     }
+  },
+  "level": {
+    "label": "View",
+    "title": "How much would you like to see?",
+    "hint": "You can change this view at any time.",
+    "simple": "Simple",
+    "simpleText": "Just the answers. Technical details stay hidden.",
+    "standard": "Standard",
+    "standardText": "You can unfold the individual steps of the work.",
+    "tech": "Technical",
+    "techText": "Every step with its command, plus terminal and language model."
   }
 }

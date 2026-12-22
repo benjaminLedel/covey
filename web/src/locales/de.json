@@ -4029,5 +4029,16 @@
         "owner": "Sein Owner"
       }
     }
+  },
+  "level": {
+    "label": "Ansicht",
+    "title": "Wie viel möchten Sie sehen?",
+    "hint": "Sie können diese Ansicht jederzeit wechseln.",
+    "simple": "Einfach",
+    "simpleText": "Nur die Antworten. Technische Einzelheiten bleiben verborgen.",
+    "standard": "Standard",
+    "standardText": "Die einzelnen Arbeitsschritte können Sie aufklappen.",
+    "tech": "Technisch",
+    "techText": "Jeder Schritt mit Befehl, dazu Terminal und Sprachmodell."
   }
 }

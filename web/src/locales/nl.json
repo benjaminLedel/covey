@@ -4029,5 +4029,16 @@
         "owner": "De eigenaar"
       }
     }
+  },
+  "level": {
+    "label": "Weergave",
+    "title": "Hoeveel wilt u zien?",
+    "hint": "U kunt deze weergave op elk moment wijzigen.",
+    "simple": "Eenvoudig",
+    "simpleText": "Alleen de antwoorden. Technische details blijven verborgen.",
+    "standard": "Standaard",
+    "standardText": "U kunt de afzonderlijke werkstappen uitklappen.",
+    "tech": "Technisch",
+    "techText": "Elke stap met het commando, plus terminal en taalmodel."
   }
 }
