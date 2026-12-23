@@ -128,7 +128,7 @@ func (st apiKeyStore) Principal(ctx context.Context, tokenHash string) (identity
 		return identity.Principal{}, uuid.Nil, err
 	}
 	p.Role = identity.NormalizeRole(role)
-	p.ViaAPIKey = true
+	p.ViaAPIKey, p.KeyID = true, keyID
 
 	// "Last used" is worth having and not worth a write per request. An
 	// interface that polls would otherwise turn every key into a write load of
@@ -234,6 +234,10 @@ func (st apiKeyStore) Rotate(ctx context.Context, accountID, id uuid.UUID, token
 	if err := tx.QueryRow(ctx, `INSERT INTO api_keys (id, account_id, human_id, name, prefix, token_hash, expires_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at`,
 		k.ID, accountID, humanID, k.Name, k.Prefix, hashToken(token), expires).Scan(&k.CreatedAt); err != nil {
+		return APIKey{}, err
+	}
+	// A key that applies a repository (#915) is still that key after a rotation.
+	if _, err := tx.Exec(ctx, "UPDATE org_config_source SET key_id=$1 WHERE key_id=$2", k.ID, id); err != nil {
 		return APIKey{}, err
 	}
 	if _, err := tx.Exec(ctx, "DELETE FROM api_keys WHERE id=$1", id); err != nil {

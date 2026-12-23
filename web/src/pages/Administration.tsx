@@ -8,6 +8,7 @@ import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, Platf
 import { ProfileFieldsSettings } from "./Organizations";
 import { OrgVoiceDefaults } from "./voices/Slots";
 import { OrgAccessSettings } from "../components/AgentAccess";
+import { ConfigSourceSettings } from "../components/ConfigSource";
 import Users from "./Users";
 import SSOSettings from "../components/SSOSettings";
 import { fmtUSD } from "../format";
@@ -85,6 +86,7 @@ function Profile({ me }: { me: Principal }) {
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>
         {t("administration.profileDesc")}
       </p>
+      <ConfigSourceSettings />
       <h2 className="settings-group">{t("administration.groupCompany")}</h2>
       <div className="settings-grid">
         <CompanyDescription />

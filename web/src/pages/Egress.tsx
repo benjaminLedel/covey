@@ -7,6 +7,7 @@ import {
   type EgressBuiltin, type EgressStats, type EgressStatus, type EgressTemplate, type Principal,
 } from "../api";
 import { AddHostForm, EgressLogTable, HostChips } from "../components/EgressBits";
+import { useConfigClosed } from "../components/ConfigSource";
 import { ConfirmDialog, Modal } from "../components/Modal";
 
 // Egress area with subpages: overview (status + monitoring) and templates
@@ -14,10 +15,11 @@ import { ConfirmDialog, Modal } from "../components/Modal";
 // the egress tab of the agent page; the proxy enforces the effective allowlist
 // fail-closed.
 export default function Egress({ me }: { me: Principal }) {
-  const canEdit = me.Role === "org_admin" || me.Role === "security";
+  const mayEdit = me.Role === "org_admin" || me.Role === "security";
+  const canEdit = mayEdit && !useConfigClosed();
   return (
     <Routes>
-      <Route index element={<Overview canEdit={canEdit} />} />
+      <Route index element={<Overview canEdit={canEdit} canOpen={mayEdit} />} />
       <Route path="templates" element={<TemplatesPage canEdit={canEdit} />} />
       <Route path="templates/:id" element={<TemplateDetail canEdit={canEdit} />} />
     </Routes>
@@ -44,7 +46,9 @@ function Header() {
   );
 }
 
-function Overview({ canEdit }: { canEdit: boolean }) {
+// `canOpen`: the switch for the whole allowlist does not stand in a repository
+// (#915) and therefore stays with its roles.
+function Overview({ canEdit, canOpen }: { canEdit: boolean; canOpen: boolean }) {
   const { t } = useTranslation();
   const status = useQuery({ queryKey: ["egress", "status"], queryFn: () => api<EgressStatus>("/egress") });
   const stats = useQuery({
@@ -62,7 +66,7 @@ function Overview({ canEdit }: { canEdit: boolean }) {
 
       {status.data && <StatusBanner status={status.data} />}
 
-      {status.data && <OpenCard status={status.data} canEdit={canEdit} />}
+      {status.data && <OpenCard status={status.data} canEdit={canOpen} />}
 
       {status.data && <DefaultsCard status={status.data} canEdit={canEdit} />}
 

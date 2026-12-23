@@ -13,6 +13,7 @@ import { GuidedCreate } from "./agents/GuidedCreate";
 import { Brief } from "./agents/Brief";
 import { Modal, ConfirmDialog } from "../components/Modal";
 import { Onboarding } from "../components/Onboarding";
+import { useConfigClosed } from "../components/ConfigSource";
 import { HireDialog } from "../components/HireDialog";
 import { HireSelected, HireSelectedResult, SelectAllApplications } from "../components/HireSelected";
 import { fmtBytes } from "../format";
@@ -97,6 +98,7 @@ const canSecurity = (role: string) => role === "org_admin" || role === "security
 export default function Dashboard({ me }: { me: Principal }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const closed = useConfigClosed();
   const agents = useQuery({ queryKey: ["agents"], queryFn: () => api<Agent[]>("/agents") });
   const departments = useQuery({ queryKey: ["departments"], queryFn: () => api<Department[]>("/departments") });
   const [sp, setSp] = useSearchParams();
@@ -141,7 +143,7 @@ export default function Dashboard({ me }: { me: Principal }) {
     queryKey: ["fleet"],
     queryFn: () => api<{ fleet_killed: boolean }>("/fleet"),
   });
-  const creating = createPath(sp.get("create"));
+  const creating = closed ? null : createPath(sp.get("create"));
   const [hiring, setHiring] = useState<Agent | null>(null);
   const [rejecting, setRejecting] = useState<Agent | null>(null);
   // Several applications at once (#792): a selection mode over the field.
@@ -236,7 +238,7 @@ export default function Dashboard({ me }: { me: Principal }) {
         )}
         {/* Without a workforce there is no search to push the actions right. */}
         {all.length === 0 && <span className="flex-1" />}
-        {canManage(me.Role) && (
+        {canManage(me.Role) && !closed && (
           <Link className="btn primary" to="/agents/new">
             {t("dashboard.newAgent")}
           </Link>

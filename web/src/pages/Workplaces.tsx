@@ -1,3 +1,4 @@
+import { useConfigClosed } from "../components/ConfigSource";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -245,6 +246,7 @@ function Dienstimages() {
   const qc = useQueryClient();
   const [pattern, setPattern] = useState("");
   const [notiz, setNotiz] = useState("");
+  const closed = useConfigClosed();
 
   const liste = useQuery({
     queryKey: ["service-images"],
@@ -281,14 +283,14 @@ function Dienstimages() {
             type="button"
             className="ghost text-xs"
             style={{ marginLeft: "auto" }}
-            disabled={entfernen.isPending}
+            disabled={closed || entfernen.isPending}
             onClick={() => entfernen.mutate(p.id)}
           >
             {t("workplaces.serviceImagesRemove")}
           </button>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2 items-center mt-3">
+      {!closed && <div className="flex flex-wrap gap-2 items-center mt-3">
         <input
           className="mono"
           style={{ width: 220 }}
@@ -311,7 +313,7 @@ function Dienstimages() {
         >
           {t("workplaces.serviceImagesAdd")}
         </button>
-      </div>
+      </div>}
       {hinzufuegen.isError && (
         <p className="danger-text text-xs mt-2">
           {String((hinzufuegen.error as Error)?.message ?? "")}

@@ -40,6 +40,7 @@ import {
 } from "../../api";
 import { fmtDelta } from "../../format";
 import { ConfirmDialog } from "../../components/Modal";
+import { useConfigClosed } from "../../components/ConfigSource";
 import { canManage } from "../agent/roles";
 import { BlockIcon, CanvasContext, edgeTypes, nodeTypes, unstaffed, type CanvasState, type Tab } from "./canvas";
 import { DecisionCard } from "./ChatCards";
@@ -112,7 +113,9 @@ function Editor({ me }: { me: Principal }) {
   const [params] = useSearchParams();
   const qc = useQueryClient();
   const flow = useReactFlow();
-  const manage = canManage(me.Role);
+  // Running a workflow is work and stays; writing it may be closed (#915).
+  const operate = canManage(me.Role);
+  const manage = operate && !useConfigClosed();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<"ask" | "busy" | null>(null);
   const [deleteError, setDeleteError] = useState("");
@@ -383,7 +386,7 @@ function Editor({ me }: { me: Principal }) {
   const current: WorkflowRun | undefined = runQ.data;
   const at = current ? doc.blocks[current.step] : undefined;
   if (current && at?.type === "approval" && current.state === "waiting") {
-    const may = manage || namesMe(at.cfg.who, me);
+    const may = operate || namesMe(at.cfg.who, me);
     waiting = (
       <DecisionCard
         recipient={String(at.cfg.who || doc.meta.owner)}
@@ -474,7 +477,7 @@ function Editor({ me }: { me: Principal }) {
             setSelected(null);
           }}
           onEnd={
-            manage
+            operate
               ? async (reason) => {
                   await cancelWorkflowRun(ref, current.id, reason);
                   await refreshRuns();
@@ -490,7 +493,7 @@ function Editor({ me }: { me: Principal }) {
           filter={runFilter}
           step={runStep}
           query={runQuery}
-          canStart={manage && doc.meta.mode !== "off"}
+          canStart={operate && doc.meta.mode !== "off"}
           onFilter={setRunFilter}
           onStep={setRunStep}
           onQuery={setRunQuery}

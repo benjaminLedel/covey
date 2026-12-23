@@ -1,3 +1,4 @@
+import { useConfigClosed } from "../components/ConfigSource";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -145,6 +146,7 @@ function RuntimeCard({
   const invalidate = () => qc.invalidateQueries({ queryKey: ["runtime-instances"] });
   const path = `/runtime-instances/${rt.id}`;
 
+  const closed = useConfigClosed();
   const remove = useMutation({ mutationFn: () => del(path), onSuccess: invalidate });
   const moveHere = useMutation({
     mutationFn: (agentID: string) => post(`/agents/${agentID}/runtime-instance`, { runtime_id: rt.id }),
@@ -297,7 +299,7 @@ function RuntimeCard({
             <button
               key={a.id}
               className="btn sm"
-              disabled={moveHere.isPending}
+              disabled={closed || moveHere.isPending}
               title={t("runtimes.instances.strayHint", { name: a.display_name })}
               onClick={() => moveHere.mutate(a.id)}
             >

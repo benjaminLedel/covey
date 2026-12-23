@@ -62,6 +62,9 @@ curl -sS -X POST "$COVEY_URL/api/v1/agents/import" \
   --data-binary @agent.bundle.json
 ```
 
+A whole organisation is built from a directory with the same key: see
+[Agents as code](agents-as-code.md).
+
 ## 4. What a key may do — and what it may not
 
 **A key carries the rights of its seat.** Not more, not less. An auditor's key

@@ -17,6 +17,7 @@ import {
   type Principal,
 } from "../api";
 import { MetaOnlyNotice } from "../components/AgentAccess";
+import { ConfigSourceLine, useConfigClosed } from "../components/ConfigSource";
 import { BirdEditor, randomLook } from "../components/BirdEditor";
 import Gesicht, { vollerLook, type Zustand } from "../components/Gesicht";
 import { Markdown } from "../components/Markdown";
@@ -148,6 +149,9 @@ export default function AgentProfil({
   const level = useLevel();
   const sieht = atLeast(a.access, "view");
   const darf = canManage(me.Role, a.access);
+  /* What the sheet writes stands in files, and those may come from a
+     repository (#915). Where the agent runs does not. */
+  const schreibt = !useConfigClosed() && darf;
   const geheim = canSecrets(me.Role, a.access, a.visibility);
   const bereiche = settingsSubs(t as never, darf, geheim);
   const [mehr, setMehr] = useState(false);
@@ -180,7 +184,7 @@ export default function AgentProfil({
   return (
     <div className="tm-prof">
       <div className="tm-panel-person">
-        <Vogel agent={a} zustand={zustand} darf={darf} />
+        <Vogel agent={a} zustand={zustand} darf={schreibt} />
         <h2>{a.display_name}</h2>
         <div className="tm-panel-stand">
           <AgentState agent={a} />
@@ -193,6 +197,7 @@ export default function AgentProfil({
         )}
       </div>
 
+      <ConfigSourceLine />
       <DraftBanner agent={a} />
       <Daten agent={a} darf={darf} />
 
@@ -201,7 +206,7 @@ export default function AgentProfil({
       ) : (
         <>
           {atLevel(level, "standard") && <LintFindings agentId={a.id} />}
-          <Blatt agent={a} darf={darf} zeige={zeige} />
+          <Blatt agent={a} darf={schreibt} zeige={zeige} />
           {atLevel(level, "standard") && <Performance agentId={a.id} />}
           {atLevel(level, "tech") && (
             <CostBar

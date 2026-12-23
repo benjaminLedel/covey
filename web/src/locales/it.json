@@ -4413,5 +4413,16 @@
   "plus": {
     "capture": "Annotare",
     "lookBack": "Riepilogo"
+  },
+  "configSource": {
+    "notice": "La configurazione di questa organizzazione proviene da un repository e si modifica lì:",
+    "title": "Configurazione da un repository",
+    "since": "dal {{date}}",
+    "desc": "Agenti, reparti, egress, guard rail, skill e workflow sono bloccati qui. Li modifica solo la chiave API che applica il repository. Assunzioni, arresti, attività e valori dei segreti restano a voi.",
+    "keyGone": "La chiave API che applica il repository non esiste più. Aprite la configurazione e applicate il repository una volta con una nuova chiave.",
+    "keys": "Chiavi API",
+    "open": "Apri per modificare qui",
+    "openConfirm": "In seguito chiunque abbia il ruolo adatto potrà di nuovo modificare la configurazione qui. La prossima applicazione dal repository la blocca di nuovo e sovrascrive ciò che ne differisce.",
+    "proposal": "La configurazione proviene da un repository. Riportate la modifica lì e rifiutatela qui."
   }
 }

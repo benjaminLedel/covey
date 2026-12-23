@@ -13,11 +13,12 @@ import { TargetIcon } from "../../components/TargetIcon";
 
 import { TargetSetupWizard } from "../targets/SetupWizard";
 import { AgentSkills } from "./AgentSkills";
+import { useConfigClosed } from "../../components/ConfigSource";
 
 export function AgentTooling({
   agentId,
-  canManage,
-  canSecrets,
+  canManage: manages,
+  canSecrets: secrets,
   canSetUp,
 }: {
   agentId: string;
@@ -26,6 +27,10 @@ export function AgentTooling({
   /** Turn a system on for the organisation and hand out its key. */
   canSetUp: boolean;
 }) {
+  // All of it stands in the repository where one manages the organisation (#915).
+  const closed = useConfigClosed();
+  const canManage = manages && !closed;
+  const canSecrets = secrets && !closed;
   const { t } = useTranslation();
   const [sp, setSp] = useSearchParams();
   const subs = [

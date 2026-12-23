@@ -1,3 +1,4 @@
+import { useConfigClosed } from "../components/ConfigSource";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -499,12 +500,16 @@ function ItemCard({
     onSuccess: () => qc.invalidateQueries({ queryKey: ["inbox"] }),
   });
 
+  // Accepting a proposal writes the configuration, and that may come from a
+  // repository (#915): then it is carried over there and rejected here.
+  const closed = useConfigClosed() && item.kind === "proposal";
   const konflikt = (item.conflicts?.length ?? 0) > 0;
   // Who may decide: the depth of the proposal decides it, not the
   // click. If it touches ACCESS.md or EGRESS.md, security decides.
   const darfEntscheiden = canManage(me.Role) || me.Role === "security";
   const darfAnnehmen =
     darfEntscheiden &&
+    !closed &&
     !konflikt &&
     (!item.needs_security || me.Role === "org_admin" || me.Role === "security");
 
@@ -574,7 +579,7 @@ function ItemCard({
           <button
             className="btn sm primary"
             disabled={!darfAnnehmen || decide.isPending}
-            title={darfAnnehmen ? undefined : t(konflikt ? "improvements.blockedConflict" : "improvements.blockedSecurity")}
+            title={darfAnnehmen ? undefined : t(closed ? "configSource.proposal" : konflikt ? "improvements.blockedConflict" : "improvements.blockedSecurity")}
             onClick={() => decide.mutate(true)}
           >
             {item.kind === "proposal" ? t("improvements.accept") : t("improvements.done")}
@@ -582,6 +587,7 @@ function ItemCard({
           <button className="btn sm danger" disabled={decide.isPending} onClick={() => decide.mutate(false)}>
             {t("improvements.reject")}
           </button>
+          {closed && <span className="muted text-xs">{t("configSource.proposal")}</span>}
           {decide.isError && <span className="danger-text text-xs">{(decide.error as Error).message}</span>}
         </div>
       )}

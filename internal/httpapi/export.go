@@ -657,8 +657,8 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 		if len(b.Guardrails) > 0 {
 			restricted = append(restricted, "guardrails")
 		}
-		if len(b.EgressTemplates) > 0 || len(parseEgressFile(b.Files["EGRESS.md"]).Templates) > 0 ||
-			len(parseEgressFile(b.Files["EGRESS.md"]).Hosts) > 0 {
+		if len(b.EgressTemplates) > 0 || len(egress.ParseFile(b.Files["EGRESS.md"]).Templates) > 0 ||
+			len(egress.ParseFile(b.Files["EGRESS.md"]).Hosts) > 0 {
 			restricted = append(restricted, "egress")
 		}
 		access := agents.ParseAccess(b.Files["ACCESS.md"])

@@ -25,6 +25,7 @@ import { Heartbeats } from "./Heartbeats";
 import { WebhookTrigger } from "./Webhook";
 import { AgentVoices } from "../voices/Slots";
 import { AgentAccessPanel } from "../../components/AgentAccess";
+import { useConfigClosed } from "../../components/ConfigSource";
 
 type PaneProps = {
   agent: Agent;
@@ -54,11 +55,14 @@ export function settingsSubs(t: TFunction, canManage: boolean, canSecrets: boole
     .map(([key, label]) => [key, label]);
 }
 
-/** One area of the settings, without the menu around it. */
+/** One area of the settings, without the menu around it. With a configuration
+ *  from a repository (#915) it is read here; what does not stand there —
+ *  recording, voices, credentials, removing the agent — stays. */
 export function AgentSettingsPane({ sub, agent, editable, canManage, canSecrets, isSecurity, role }: PaneProps & { sub: string }) {
+  const closed = useConfigClosed();
   return (
     <>
-      {sub === "allgemein" && <AgentSettingsGeneral agent={agent} editable={editable} />}
+      {sub === "allgemein" && <AgentSettingsGeneral agent={agent} editable={editable && !closed} operable={editable} />}
       {sub === "heartbeat" && <Heartbeats agentId={agent.id} canManage={canManage} killed={agent.killed} />}
       {sub === "webhook" && canManage && <WebhookTrigger agentId={agent.id} />}
       {sub === "config" && (
@@ -66,12 +70,12 @@ export function AgentSettingsPane({ sub, agent, editable, canManage, canSecrets,
           agentId={agent.id}
           slug={agent.slug}
           displayName={agent.display_name}
-          canManage={canManage}
+          canManage={canManage && !closed}
           canExport={canManage || isSecurity}
         />
       )}
-      {sub === "egress" && <AgentEgress agentId={agent.id} canEdit={canSecrets} />}
-      {sub === "secrets" && canSecrets && <AgentSecrets agentId={agent.id} />}
+      {sub === "egress" && <AgentEgress agentId={agent.id} canEdit={canSecrets && !closed} />}
+      {sub === "secrets" && canSecrets && <AgentSecrets agentId={agent.id} closed={closed} />}
       {sub === "zugriff" && <AgentAccessPanel agent={agent} role={role} />}
     </>
   );
@@ -123,7 +127,7 @@ export function AgentSettings(props: PaneProps) {
   );
 }
 
-function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boolean }) {
+function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; editable: boolean; operable: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -443,7 +447,7 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
     </div>
     {/* The voices it writes in, per occasion (#471) — beside how it thinks,
         before where it works. */}
-    <AgentVoices agent={agent} editable={editable} />
+    <AgentVoices agent={agent} editable={operable} />
     <div className="card mb-4" style={{ maxWidth: 760, padding: "14px 18px 4px" }}>
       <div className="text-sm font-medium mb-1">{t("agent.settings.group.workplace")}</div>
       <p className="muted text-xs mt-0 mb-2">{t("agent.settings.group.workplaceHint")}</p>
@@ -585,7 +589,7 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
         <select
           key={`reclvl:${agent.recording_level}`}
           defaultValue={agent.recording_level || ""}
-          disabled={!editable || setRecordingLevel.isPending}
+          disabled={!operable || setRecordingLevel.isPending}
           onChange={(e) => {
             if (e.target.value !== (agent.recording_level || "")) setRecordingLevel.mutate(e.target.value);
           }}
@@ -607,7 +611,7 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
           defaultValue={agent.recording_retention_days ?? ""}
           className="mono"
           style={{ width: 90 }}
-          disabled={!editable || setRecordingRetention.isPending}
+          disabled={!operable || setRecordingRetention.isPending}
           onBlur={(e) => {
             const roh = e.target.value.trim();
             const wert = roh === "" ? null : Number(roh);
@@ -661,11 +665,11 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
         </a>
         <span className="muted text-xs">{t("agent.settings.diagnosticsHint")}</span>
       </div>
-      {!editable && (
+      {!operable && (
         <p className="muted text-xs mt-2">{t("agent.settings.readOnly")}</p>
       )}
       {anyError && <p className="danger-text text-xs mt-2">{String(anyError.error)}</p>}
-      {editable && (
+      {operable && (
         <div style={{ marginTop: 24, paddingTop: 14, borderTop: "0.5px solid var(--border)" }}>
           <p className="text-xs muted mb-2">{t("agent.settings.dangerZone")}</p>
           {!confirmDelete ? (

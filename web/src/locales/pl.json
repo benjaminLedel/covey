@@ -4413,5 +4413,16 @@
   "plus": {
     "capture": "Zapisz",
     "lookBack": "Podsumowanie"
+  },
+  "configSource": {
+    "notice": "Konfiguracja tej organizacji pochodzi z repozytorium i tam się ją zmienia:",
+    "title": "Konfiguracja z repozytorium",
+    "since": "od {{date}}",
+    "desc": "Agenci, działy, egress, guard rails, skille i workflow są tutaj zablokowane. Zmienia je tylko klucz API, który stosuje repozytorium. Zatrudnianie, zatrzymywanie, zadania i wartości sekretów pozostają w Twoich rękach.",
+    "keyGone": "Klucz API, który stosuje repozytorium, już nie istnieje. Otwórz konfigurację, a potem zastosuj repozytorium raz z nowym kluczem.",
+    "keys": "Klucze API",
+    "open": "Otwórz do edycji tutaj",
+    "openConfirm": "Potem każda osoba z odpowiednią rolą może znów zmieniać konfigurację tutaj. Następne zastosowanie z repozytorium ponownie ją zablokuje i nadpisze to, co się od niego różni.",
+    "proposal": "Konfiguracja pochodzi z repozytorium. Przenieś zmianę tam i odrzuć ją tutaj."
   }
 }

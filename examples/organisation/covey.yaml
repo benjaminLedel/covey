@@ -1,0 +1,28 @@
+kind: covey.org-config
+version: 1
+
+# Closes these settings in covey, so that this repository is the only place to
+# change them. Switch it on when the pipeline runs (step 5 of the guide).
+# managed_by: https://github.com/your-company/covey-config
+
+description: >-
+  We publish short, well-sourced briefings for our customers.
+
+departments:
+  - name: Editorial
+    color: "#336699"
+    leads: [lead]          # an agent's folder, or a person's e-mail address
+
+egress:
+  templates:
+    - name: reference-sites
+      description: Pages the research may open
+      hosts:
+        - pattern: "*.wikipedia.org"
+
+# Limits for every agent. They hold outside the agent, whatever it was told.
+guardrails:
+  - rule_type: deny_action
+    pattern: "*:delete*"
+  - rule_type: budget_limit
+    params: { usd: 200, period: month }

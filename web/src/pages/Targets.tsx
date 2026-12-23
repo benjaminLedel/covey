@@ -8,6 +8,7 @@ import { TargetSetupWizard } from "./targets/SetupWizard";
 import { CatalogTab } from "./targets/Catalog";
 import { TeamsAppPanel } from "./targets/TeamsApp";
 import { TeamsUserPanel } from "./targets/TeamsUser";
+import { useConfigClosed } from "../components/ConfigSource";
 import { GitHubAppOutcome } from "./targets/GitHubApp";
 import { secretValueProps } from "../noAutofill";
 
@@ -90,6 +91,7 @@ export default function Targets({ me }: { me: Principal }) {
   });
 
   const canEdit = me.Role === "org_admin" || me.Role === "security";
+  const closed = useConfigClosed();
   const invalidate = () => qc.invalidateQueries({ queryKey: ["targets"] });
 
   const toggle = useMutation({
@@ -287,7 +289,7 @@ export default function Targets({ me }: { me: Principal }) {
           canEdit={canEdit}
           onClose={() => setDetail(null)}
           onToggle={() => toggle.mutate({ name: open.name, enabled: !open.enabled })}
-          togglePending={toggle.isPending}
+          togglePending={closed || toggle.isPending}
           onDelete={() => setConfirmDel(open)}
           onDiscover={(token) => discover.mutate({ name: open.name, token })}
           discoverPending={discover.isPending}

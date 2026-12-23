@@ -3,6 +3,14 @@
 See the [optional Kubernetes deployment](kubernetes/README.md) for a runner
 with gVisor, network isolation and persistent agent homes.
 
+## An organisation as a directory
+
+[`organisation/`](organisation) is a small organisation in the form
+`covey config apply` builds from
+([docs](../docs/en/operations/agents-as-code.md)). With the pipelines for GitHub
+and GitLab it is also the starting point for a repository that administers
+covey ([docs](../docs/en/operations/agents-repository.md)).
+
 ## Example agents (bundles)
 
 Importable agent configurations (`kind: covey.agent-config`). Import through

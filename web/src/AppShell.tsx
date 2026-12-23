@@ -29,6 +29,7 @@ import {
 import i18n, { initialLang, ladeSprache } from "./i18n";
 import HelpDrawer from "./components/HelpDrawer";
 import { NavIcon } from "./components/navicons";
+import { ConfigSourceNotice, useConfigClosed } from "./components/ConfigSource";
 import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
@@ -173,6 +174,7 @@ function pageTitleKey(path: string): string {
 export default function AppShell({ me, onLogout }: { me: Principal; onLogout: () => void }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const closed = useConfigClosed();
   const [helpOpen, setHelpOpen] = useState(false);
   /* Sitz, Organisationswechsel, Erscheinungsbild, Sprache und Abmelden liegen
      im Fuß (components/ShellFoot.tsx) — er ist in beiden Schalen derselbe. */
@@ -279,7 +281,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   }
 
   /* A new colleague is met the same way (#889). */
-  if (location.pathname === "/agents/new" && maySetUp(me)) {
+  if (location.pathname === "/agents/new" && maySetUp(me) && !closed) {
     return (
       <Suspense fallback={null}>
         <NewAgent me={me} />
@@ -421,6 +423,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
               called for. No placeholder: the frame already stands, and a
               spinner for two hundred milliseconds is a flicker, not a
               signal. */}
+          <ConfigSourceNotice />
           <Suspense fallback={null}>
           <Routes>
             <Route path="/agents" element={<Dashboard me={me} />} />

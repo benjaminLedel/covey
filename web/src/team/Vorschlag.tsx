@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { decideImprovement, type ProposalCard } from "../api";
+import { useConfigClosed } from "../components/ConfigSource";
 import { FileDiff } from "../components/FileDiff";
 import { Markdown } from "../components/Markdown";
 
@@ -32,6 +33,7 @@ export default function Vorschlag({ card }: { card: ProposalCard }) {
     : "";
   const wer = card.approvers.join(", ");
   const widens = card.widens ?? [];
+  const closed = useConfigClosed(); // the repository decides (#915)
   const konflikt = (card.conflicts ?? []).length > 0;
 
   return (
@@ -68,8 +70,8 @@ export default function Vorschlag({ card }: { card: ProposalCard }) {
           <div className="tm-vorschlag-knoepfe">
             <button
               className="btn primary sm"
-              disabled={!card.can_accept || entscheiden.isPending}
-              title={card.can_accept ? undefined : t(konflikt ? "improvements.blockedConflict" : "improvements.blockedSecurity")}
+              disabled={closed || !card.can_accept || entscheiden.isPending}
+              title={closed ? t("configSource.proposal") : card.can_accept ? undefined : t(konflikt ? "improvements.blockedConflict" : "improvements.blockedSecurity")}
               onClick={() => entscheiden.mutate(true)}
             >
               {t("chatProposal.accept")}

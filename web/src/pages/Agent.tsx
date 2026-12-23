@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api, isDraft, isNotFound, type Agent, type Principal, type Verlauf } from "../api";
 import { AgentFiles } from "../components/AgentFiles";
 import { AgentHome } from "../components/AgentHome";
+import { useConfigClosed } from "../components/ConfigSource";
 import { MetaOnlyNotice } from "../components/AgentAccess";
 import { atLeast, canFiles, canManage, canRecord, canSecrets, canSetUpTargets, canWork } from "./agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "./agent/Head";
@@ -80,6 +81,7 @@ export default function AgentPage({ me }: { me: Principal }) {
       { replace: false },
     );
   const [recTask, setRecTask] = useState<{ id: string; title: string } | null>(null);
+  const closed = useConfigClosed();
 
   // What you set up once lives under the settings; what belongs together
   // lives under one tab. Old links land at the new place instead of on the
@@ -192,7 +194,7 @@ export default function AgentPage({ me }: { me: Principal }) {
           agentId={a.id}
           phase={a.phase}
           canManage={canWork(me.Role, a.access)}
-          canEditBoard={canManage(me.Role, a.access)}
+          canEditBoard={!closed && canManage(me.Role, a.access)}
           onShowRecording={(id, title) => {
             setRecTask({ id, title });
             setTab("recording");

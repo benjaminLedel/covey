@@ -112,7 +112,9 @@ type Pending =
 // to, rendered by the page. Head, tools and ground share one frame.
 // `canManage`: whether the viewer may change a department's audience note
 // and voices (#471); the dialog opens for everybody, locked for the others.
-export function OrgChart({ chart, orgName, head, canManage = false }: { chart: OrgChartData; orgName: string; head?: ReactNode; canManage?: boolean }) {
+// `closed`: departments and the place of agents come from a repository (#915);
+// people do not stand there and can still be moved.
+export function OrgChart({ chart, orgName, head, canManage = false, closed = false }: { chart: OrgChartData; orgName: string; head?: ReactNode; canManage?: boolean; closed?: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>("view");
@@ -408,7 +410,7 @@ export function OrgChart({ chart, orgName, head, canManage = false }: { chart: O
             {/* Edit mode never shrinks, so "fit" could only mean 100 %: the button steps aside. */}
             {!editing && <button className="icon-btn" onClick={fit} title={t("org.chart.zoomFit")} aria-label={t("org.chart.zoomFit")}><Ico d={IC.fit} /></button>}
           </div>
-          {editing && (
+          {editing && !closed && (
             <button className="btn sm" onClick={() => setShowNew((v) => !v)} aria-expanded={showNew}>
               {t("org.newDept")}
             </button>
@@ -468,7 +470,7 @@ export function OrgChart({ chart, orgName, head, canManage = false }: { chart: O
                 {n.kind === "dept" && (
                   <DeptCard
                     node={n}
-                    editing={editing}
+                    editing={editing && !closed}
                     dragging={dragging}
                     onToggle={() => collapse.toggle(n.dept.id, n.total)}
                     onDrop={() => drop(n.dept.id, null)}
@@ -489,7 +491,7 @@ export function OrgChart({ chart, orgName, head, canManage = false }: { chart: O
                 {n.kind === "member" && (
                   <MemberCard
                     node={n}
-                    editing={editing}
+                    editing={editing && (!closed || n.member.kind === "human")}
                     depts={chart.departments}
                     members={model.members}
                     dragging={dragging}

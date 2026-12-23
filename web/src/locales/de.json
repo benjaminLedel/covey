@@ -4413,5 +4413,16 @@
   "plus": {
     "capture": "Festhalten",
     "lookBack": "Rückblick"
+  },
+  "configSource": {
+    "notice": "Die Konfiguration dieser Organisation kommt aus einem Repository und wird dort geändert:",
+    "title": "Konfiguration aus einem Repository",
+    "since": "seit {{date}}",
+    "desc": "Agenten, Abteilungen, Egress, Guard-Rails, Skills und Workflows sind hier gesperrt. Nur der API-Schlüssel, der das Repository anwendet, ändert sie. Einstellen, Stoppen, Aufgaben und die Werte von Secrets bleiben bei dir.",
+    "keyGone": "Den API-Schlüssel, der das Repository anwendet, gibt es nicht mehr. Öffne die Konfiguration und wende das Repository einmal mit einem neuen Schlüssel an.",
+    "keys": "API-Schlüssel",
+    "open": "Hier zum Bearbeiten öffnen",
+    "openConfirm": "Danach kann jede Person mit der passenden Rolle die Konfiguration wieder hier ändern. Das nächste Anwenden aus dem Repository sperrt sie wieder und überschreibt, was davon abweicht.",
+    "proposal": "Die Konfiguration kommt aus einem Repository. Übernimm die Änderung dort und lehne sie hier ab."
   }
 }

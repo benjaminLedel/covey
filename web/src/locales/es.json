@@ -4413,5 +4413,16 @@
   "plus": {
     "capture": "Anotar",
     "lookBack": "Repaso"
+  },
+  "configSource": {
+    "notice": "La configuración de esta organización procede de un repositorio y se cambia allí:",
+    "title": "Configuración desde un repositorio",
+    "since": "desde el {{date}}",
+    "desc": "Los agentes, departamentos, egress, guard rails, skills y workflows están bloqueados aquí. Solo los cambia la clave de API que aplica el repositorio. Contratar, detener, las tareas y los valores de los secretos siguen en sus manos.",
+    "keyGone": "La clave de API que aplica el repositorio ya no existe. Abra la configuración y aplique el repositorio una vez con una clave nueva.",
+    "keys": "Claves de API",
+    "open": "Abrir para editar aquí",
+    "openConfirm": "Después, cualquier persona con el rol adecuado podrá volver a cambiar la configuración aquí. La próxima aplicación desde el repositorio la bloquea de nuevo y sobrescribe lo que difiera.",
+    "proposal": "La configuración procede de un repositorio. Traslade el cambio allí y rechácelo aquí."
   }
 }

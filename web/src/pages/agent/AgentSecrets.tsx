@@ -12,7 +12,9 @@ import {
 import { SecretLifetimeLine, SecretValue } from "../Secrets";
 import { secretKeyProps, secretValueProps } from "../../noAutofill";
 
-export function AgentSecrets({ agentId }: { agentId: string }) {
+// `closed`: which secrets of the organisation the agent gets is written in the
+// repository (#915); its own ones are values and stay editable.
+export function AgentSecrets({ agentId, closed = false }: { agentId: string; closed?: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const own = useQuery({
@@ -78,7 +80,7 @@ export function AgentSecrets({ agentId }: { agentId: string }) {
             onChange={(e) => {
               if (e.target.value) assign.mutate(e.target.value);
             }}
-            disabled={assign.isPending || assignable.length === 0}
+            disabled={closed || assign.isPending || assignable.length === 0}
           >
             <option value="">
               {assignable.length === 0 ? t("agent.secrets.noMoreOrg") : t("agent.secrets.selectSecret")}
@@ -104,7 +106,7 @@ export function AgentSecrets({ agentId }: { agentId: string }) {
                   <span className="muted text-xs">{t("agent.secrets.shadowed")}</span>
                 )}
                 <SecretValue secret={s} />
-                <button className="btn sm" disabled={unassign.isPending} onClick={() => unassign.mutate(s.key)}>
+                <button className="btn sm" disabled={closed || unassign.isPending} onClick={() => unassign.mutate(s.key)}>
                   {t("agent.secrets.removeAssignment")}
                 </button>
               </div>

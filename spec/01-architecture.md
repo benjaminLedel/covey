@@ -42,7 +42,7 @@ Stateful and always on. Responsible for:
 - **Identity & secrets broker** — issues agent identities and short-lived, scoped access tokens. See [`04-identity-secrets.md`](04-identity-secrets.md).
 - **Guard-rail / policy engine** — holds the central, platform-enforced guard rails and decides every security-relevant request (credential request, egress, tool/action approval) against the policies in force. See [`06-observability-control.md`](06-observability-control.md).
 - **Observability** — receives recording streams, evaluates them, raises alerts, caps cost. See [`06-observability-control.md`](06-observability-control.md).
-- **Config sync** — reads the agent configuration from Git and compiles a system prompt + runtime config from it (see [`02-agent-model.md`](02-agent-model.md)).
+- **Config sync** — takes the agent configuration in and compiles a system prompt + runtime config from it. From Git it arrives through the API: `covey config apply` builds an organisation from a directory (see [`02-agent-model.md`](02-agent-model.md), *An organisation as a directory*).
 
 The control plane must be highly available — it is the single point of truth. Its state (registry, backlog, recording metadata) lives in a classic relational DB (PostgreSQL fits), the knowledge-graph memory separately (see [`05-memory.md`](05-memory.md)).
 
