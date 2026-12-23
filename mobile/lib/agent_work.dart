@@ -137,6 +137,7 @@ class HomeStore {
 class WikiPage {
   WikiPage.fromJson(Map<String, dynamic> j)
     : id = _s(j['id']),
+      agentId = _s(j['agent_id']),
       slug = _s(j['slug']),
       title = _s(j['title']),
       content = _s(j['content']),
@@ -146,6 +147,9 @@ class WikiPage {
       changed = _time(j['updated_at']) ?? _time(j['created_at']);
 
   final String id;
+
+  /// Who keeps the page.
+  final String agentId;
   final String slug;
   final String title;
   final String content;
@@ -419,6 +423,9 @@ extension AgentWork on CoveyApi {
   // Memory.
   Future<List<WikiPage>> memories(String agent, {String q = ''}) =>
       _all(q.isEmpty ? '/agents/$agent/memories' : '/agents/$agent/memories?q=${_q(q)}', WikiPage.fromJson);
+  /// The pages of every agent whose work this seat sees (#886), newest first.
+  Future<List<WikiPage>> allPages({String q = ''}) =>
+      _all(q.isEmpty ? '/wiki/pages' : '/wiki/pages?q=${_q(q)}', WikiPage.fromJson);
   Future<void> addMemory(String agent, {required String title, required String content, required String type}) =>
       post('/agents/$agent/memories', {'content': content, 'title': title, 'type': type});
   Future<void> updateMemory(String id, {required String title, required String content}) =>

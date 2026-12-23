@@ -80,7 +80,7 @@ class _TargetsPageState extends State<TargetsPage> with AdminReads {
           p,
     ]..sort((a, b) => a.enabled == b.enabled ? a.title.compareTo(b.title) : (a.enabled ? -1 : 1));
     return AdminPage(
-      title: context.t('nav.targets'),
+      title: context.t('place.connections'),
       intro: context.t('targets.desc'),
       error: error,
       loading: loading,

@@ -292,6 +292,11 @@ const icons: Record<string, JSX.Element> = {
   ),
   wide: <path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" />,
   narrow: <path d="M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6" />,
+  /* The live browser's controls (#887). */
+  reload: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,
+  pause: <path d="M9 6v12M15 6v12" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  lock: <path d="M7 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />,
   dots: (
     <>
       <circle cx="12" cy="5.5" r="0.9" />

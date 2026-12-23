@@ -248,6 +248,9 @@ type Orchestrator struct {
 	// centrally and briefly cached, because the provider's endpoint has a rate
 	// limit of its own (usage.go).
 	usage *usageCache
+
+	// browsers are the live views of the agents' browsers (livebrowser.go).
+	browsers *browserDesk
 }
 
 func New(opts Options) *Orchestrator {
@@ -291,6 +294,7 @@ func New(opts Options) *Orchestrator {
 	return &Orchestrator{
 		Options:      opts,
 		usage:        newUsageCache(),
+		browsers:     newBrowserDesk(),
 		sessions:     map[uuid.UUID]*session{},
 		waiting:      map[uuid.UUID]chan DaemonLink{},
 		dying:        map[uuid.UUID]chan string{},
@@ -1253,8 +1257,10 @@ func (o *Orchestrator) AttachDaemon(agentID uuid.UUID, link DaemonLink) error {
 	if ch == nil {
 		return fmt.Errorf("no session is waiting for agent %s", agentID)
 	}
+	tap := newBrowserTap(link)
 	select {
-	case ch <- link:
+	case ch <- tap:
+		o.browsers.attach(agentID, tap)
 		return nil
 	default:
 		return fmt.Errorf("agent %s already has a connection", agentID)

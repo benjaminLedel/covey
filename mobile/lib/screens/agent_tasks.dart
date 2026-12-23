@@ -44,9 +44,8 @@ class _AgentTasksState extends State<AgentTasks> {
   String? _error;
   bool _creating = false;
 
-  /// The task that stands unfolded, and the one something is being done with.
+  /// The task that stands unfolded.
   String? _open;
-  String? _acting;
   StreamSubscription<void>? _live;
   Timer? _poll;
 
@@ -111,92 +110,6 @@ class _AgentTasksState extends State<AgentTasks> {
     } finally {
       if (mounted) setState(() => _creating = false);
     }
-  }
-
-  Future<void> _act(AgentTask t, Future<void> Function(String id) run) async {
-    setState(() {
-      _acting = t.id;
-      _error = null;
-    });
-    try {
-      await run(t.id);
-      if (mounted) setState(() => _open = null);
-      await _load();
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _acting = null);
-    }
-  }
-
-  Future<void> _discard(AgentTask t, String name) async {
-    final yes = await confirmDanger(
-      context,
-      title: context.t('agent.backlog.discardConfirm', args: {'title': name}),
-      yes: context.t('agent.backlog.discard'),
-    );
-    if (yes && mounted) await _act(t, widget.api.cancelTask);
-  }
-
-  /// What the unfolded task says, and what may be done with it. The server
-  /// checks again; this leaves out what it would refuse.
-  Widget _detail(BuildContext context, AgentTask t, String name) {
-    final c = context.colors;
-    final may = AgentAccess.canWork(widget.me.role, widget.agent.access);
-    final idle = _acting == null;
-    final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
-    return Padding(
-      padding: const EdgeInsets.only(left: 18, bottom: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (t.redacted) SheetHint(context.t('agent.backlog.redactedHint')),
-          for (final text in [t.body, t.result])
-            if (text.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: SelectionArea(
-                  child: ChatText(clip(text, 1200), color: c.textPrimary, style: small),
-                ),
-              ),
-          if (t.error.isNotEmpty) SheetError(clip(t.error, 600)),
-          Wrap(
-            spacing: 16,
-            children: [
-              if (widget.onRecording != null)
-                SheetLink(
-                  key: ValueKey('task-recording:${t.id}'),
-                  label: context.t('agent.backlog.showRecording'),
-                  quiet: true,
-                  onTap: () => widget.onRecording!(t, name),
-                ),
-              if (may && (t.state == 'failed' || t.state == 'cancelled'))
-                SheetLink(
-                  key: ValueKey('task-retry:${t.id}'),
-                  label: context.t('agent.backlog.reschedule'),
-                  quiet: true,
-                  onTap: idle ? () => _act(t, widget.api.retryTask) : null,
-                ),
-              if (may && t.finished)
-                SheetLink(
-                  key: ValueKey('task-archive:${t.id}'),
-                  label: context.t('agent.backlog.archive'),
-                  quiet: true,
-                  onTap: idle ? () => _act(t, widget.api.archiveTask) : null,
-                ),
-              if (may && !t.finished)
-                SheetLink(
-                  key: ValueKey('task-discard:${t.id}'),
-                  label: context.t('agent.backlog.discard'),
-                  quiet: true,
-                  danger: true,
-                  onTap: idle ? () => _discard(t, name) : null,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 
   // Each key written out: tool/sync_locales.dart finds keys only that way.
@@ -356,13 +269,7 @@ class _AgentTasksState extends State<AgentTasks> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 // Orange where the agent waits for somebody.
-                color: switch (t.state) {
-                  'in_progress' => c.textPrimary,
-                  'blocked' => c.signal,
-                  'failed' => c.textDanger,
-                  'done' => c.textSuccess,
-                  _ => c.textMuted,
-                },
+                color: taskTone(context, t.state),
               ),
             ),
           ),
@@ -413,8 +320,157 @@ class _AgentTasksState extends State<AgentTasks> {
             child: row,
           ),
         ),
-        if (open) _detail(context, t, name),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.only(left: 18),
+            child: TaskDetail(
+              api: widget.api,
+              task: t,
+              name: name,
+              may: AgentAccess.canWork(widget.me.role, widget.agent.access),
+              onRecording: widget.onRecording == null ? null : () => widget.onRecording!(t, name),
+              onChanged: () async {
+                if (mounted) setState(() => _open = null);
+                await _load();
+              },
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// The colour of a task's state; orange where the agent waits for somebody.
+Color taskTone(BuildContext context, String state) {
+  final c = context.colors;
+  return switch (state) {
+    'in_progress' => c.textPrimary,
+    'blocked' => c.signal,
+    'failed' => c.textDanger,
+    'done' => c.textSuccess,
+    _ => c.textMuted,
+  };
+}
+
+/// What an unfolded task says, and what may be done with it. The server
+/// checks again; this leaves out what it would refuse.
+class TaskDetail extends StatefulWidget {
+  const TaskDetail({
+    super.key,
+    required this.api,
+    required this.task,
+    required this.name,
+    required this.may,
+    required this.onChanged,
+    this.onRecording,
+    this.onConversation,
+  });
+
+  final CoveyApi api;
+  final AgentTask task;
+  final String name;
+  final bool may;
+  final Future<void> Function() onChanged;
+  final VoidCallback? onRecording;
+  final VoidCallback? onConversation;
+
+  @override
+  State<TaskDetail> createState() => _TaskDetailState();
+}
+
+class _TaskDetailState extends State<TaskDetail> {
+  bool _acting = false;
+  String? _error;
+
+  Future<void> _act(Future<void> Function(String id) run) async {
+    setState(() {
+      _acting = true;
+      _error = null;
+    });
+    try {
+      await run(widget.task.id);
+      await widget.onChanged();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _discard() async {
+    final yes = await confirmDanger(
+      context,
+      title: context.t('agent.backlog.discardConfirm', args: {'title': widget.name}),
+      yes: context.t('agent.backlog.discard'),
+    );
+    if (yes && mounted) await _act(widget.api.cancelTask);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = widget.task;
+    final may = widget.may;
+    final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (t.redacted) SheetHint(context.t('agent.backlog.redactedHint')),
+          for (final text in [t.body, t.result])
+            if (text.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SelectionArea(
+                  child: ChatText(clip(text, 1200), color: c.textPrimary, style: small),
+                ),
+              ),
+          if (t.error.isNotEmpty) SheetError(clip(t.error, 600)),
+          if (_error != null) SheetError(_error!),
+          Wrap(
+            spacing: 16,
+            children: [
+              if (widget.onConversation != null)
+                SheetLink(
+                  key: ValueKey('task-conversation:${t.id}'),
+                  label: context.t('place.toConversation'),
+                  quiet: true,
+                  onTap: widget.onConversation,
+                ),
+              if (widget.onRecording != null)
+                SheetLink(
+                  key: ValueKey('task-recording:${t.id}'),
+                  label: context.t('agent.backlog.showRecording'),
+                  quiet: true,
+                  onTap: widget.onRecording,
+                ),
+              if (may && (t.state == 'failed' || t.state == 'cancelled'))
+                SheetLink(
+                  key: ValueKey('task-retry:${t.id}'),
+                  label: context.t('agent.backlog.reschedule'),
+                  quiet: true,
+                  onTap: _acting ? null : () => _act(widget.api.retryTask),
+                ),
+              if (may && t.finished)
+                SheetLink(
+                  key: ValueKey('task-archive:${t.id}'),
+                  label: context.t('agent.backlog.archive'),
+                  quiet: true,
+                  onTap: _acting ? null : () => _act(widget.api.archiveTask),
+                ),
+              if (may && !t.finished)
+                SheetLink(
+                  key: ValueKey('task-discard:${t.id}'),
+                  label: context.t('agent.backlog.discard'),
+                  quiet: true,
+                  danger: true,
+                  onTap: _acting ? null : _discard,
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

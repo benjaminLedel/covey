@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -16,6 +18,26 @@ import 'decision_cards.dart';
 /// How many things wait for the person in the inbox — the badge on its
 /// entry in the capsule and the sidebar (#794).
 final inboxOpen = ValueNotifier<int>(0);
+
+/// How many of them are an agent's question or approval: they stand in its
+/// conversation too, and count there (#886).
+final inboxTalks = ValueNotifier<int>(0);
+
+/// The agents that ask: live they stand beside what they ask, not a second
+/// time among those at work.
+final inboxAsking = ValueNotifier<Set<String>>(const {});
+
+/// What waits and stands with the team alone: applications, workflow steps,
+/// the points of reviews.
+final teamCount = DerivedCount([inboxOpen, inboxTalks], () => inboxOpen.value - inboxTalks.value, () => true);
+
+/// The conversations' count: the agents that wait for an answer or a
+/// decision; with none of them, what is unread.
+final talksCount = DerivedCount(
+  [inboxTalks, unreadTotal],
+  () => inboxTalks.value > 0 ? inboxTalks.value : unreadTotal.value,
+  () => inboxTalks.value > 0,
+);
 
 /// The kinds the inbox groups by, in the order it shows them.
 enum InboxGroup { questions, agents, workflows, applications, improvements }
@@ -70,7 +92,12 @@ class InboxSpace extends StatefulWidget {
     this.actions = const [],
     this.bottomClearance = capsuleClearance,
     this.compact = false,
+    this.below,
   });
+
+  /// What stands under the waiting things (#886): the team at work. With it,
+  /// nothing waiting is no page of its own.
+  final List<Widget>? below;
 
   final CoveyApi api;
 
@@ -221,7 +248,13 @@ class _InboxSpaceState extends State<InboxSpace> {
   /// Everything that still waits: what the badge and the subtitle say.
   int get _open => _shownEntries.length + _workflowsOpen + _appsOpen;
 
-  void _count() => inboxOpen.value = _open;
+  void _count() {
+    final asking = _shownEntries.where((e) => groupOf(e) != InboxGroup.improvements);
+    inboxTalks.value = asking.length;
+    final who = {for (final e in asking) e.agentId};
+    if (!setEquals(who, inboxAsking.value)) inboxAsking.value = who;
+    inboxOpen.value = _open;
+  }
 
   void _reloadSoon() {
     _reload?.cancel();
@@ -387,20 +420,45 @@ class _InboxSpaceState extends State<InboxSpace> {
             onDecided: () => _onEntryDecided(e),
           )
         : PlainEntryCard(key: ValueKey('entry:${e.id}'), entry: e);
+    final toThread = e.agentId.isEmpty || open == null || !widget.me.canChat
+        ? null
+        : () => open(e.agentId, e.agentName, e.agentSlug, FaceState.working);
+    if (widget.below != null && e.agentName.isNotEmpty) {
+      return _Asking(entry: e, onOpen: toThread, child: card);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (e.agentName.isNotEmpty)
-          _AgentLine(
-            entry: e,
-            onTap: e.agentId.isEmpty || open == null || !widget.me.canChat
-                ? null
-                : () => open(e.agentId, e.agentName, e.agentSlug, FaceState.working),
-          ),
+        if (e.agentName.isNotEmpty) _AgentLine(entry: e, onTap: toThread),
         card,
       ],
     );
   }
+
+  /// What the agents wait for, live (#886): one group, each beside its bird,
+  /// two in a row where the window has the room.
+  Widget _asking(BuildContext context, List<InboxEntry> entries) => SliverToBoxAdapter(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(context.t('team.wartet')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final two = box.maxWidth >= 860 && entries.length > 1;
+              final width = two ? (box.maxWidth - 24) / 2 : math.min(box.maxWidth, 640.0);
+              return Wrap(
+                spacing: 24,
+                runSpacing: 10,
+                children: [for (final e in entries) SizedBox(width: width, child: _entry(context, e))],
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
 
   List<Widget> _workflowSection(BuildContext context) {
     final open = _workflows ?? const <WorkflowDecision>[];
@@ -536,7 +594,11 @@ class _InboxSpaceState extends State<InboxSpace> {
     final waiting = _open;
     return SpaceScroll(
       title: context.t('mobile.eingang'),
-      subtitle: !loaded || waiting == 0 ? null : context.t('mobile.freigabenOffen', count: waiting),
+      subtitle: !loaded || (waiting == 0 && (widget.below == null || _error != null))
+          ? null
+          : waiting == 0
+          ? context.t('mobile.eingangLeer')
+          : context.t('mobile.freigabenOffen', count: waiting),
       actions: widget.actions,
       onRefresh: _load,
       bottomClearance: widget.bottomClearance,
@@ -546,18 +608,67 @@ class _InboxSpaceState extends State<InboxSpace> {
           SliverToBoxAdapter(child: EmptyNote(context.t('mobile.eingangFehler')))
         else if (!loaded)
           SliverToBoxAdapter(child: EmptyNote(context.t('common.loading')))
-        else if (nothing)
+        else if (nothing && widget.below == null)
           SliverToBoxAdapter(child: _Empty())
         else ...[
-          ..._agentEntries(context, InboxGroup.questions, context.t('mobile.eingangRueckfragen'), questions),
-          ..._agentEntries(context, InboxGroup.agents, context.t('mobile.eingangKollegen'), agents),
+          if (widget.below != null) ...[
+            if (questions.isNotEmpty || agents.isNotEmpty) _asking(context, [...questions, ...agents]),
+          ] else ...[
+            ..._agentEntries(context, InboxGroup.questions, context.t('mobile.eingangRueckfragen'), questions),
+            ..._agentEntries(context, InboxGroup.agents, context.t('mobile.eingangKollegen'), agents),
+          ],
           ..._workflowSection(context),
           ..._applications(context),
           ..._agentEntries(context, InboxGroup.improvements, context.t('mobile.eingangVorschlaege'), improvements),
         ],
+        ...?widget.below,
       ],
     );
   }
+}
+
+/// An agent asking the person something (#886): the bird beside the card where
+/// there is room for it; the card says who waits and leads to the thread.
+class _Asking extends StatelessWidget {
+  const _Asking({required this.entry, required this.child, this.onOpen});
+
+  final InboxEntry entry;
+  final VoidCallback? onOpen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final card = WaitingOn(name: entry.agentName, onOpen: onOpen, child: child);
+      if (box.maxWidth < 440 || entry.agentSlug.isEmpty) return card;
+      return Row(
+        children: [
+          InkWell(
+            onTap: onOpen,
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              width: 96,
+              child: Column(
+                children: [
+                  Face(slug: entry.agentSlug, state: FaceState.waiting, size: 72),
+                  const SizedBox(height: 2),
+                  Text(
+                    entry.agentName,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.titleSmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: card),
+        ],
+      );
+    },
+  );
 }
 
 /// The agent an entry is about, above its card: the face, the name, and the

@@ -5,6 +5,7 @@ import { type Agent, type Principal } from "../api";
 import { mitPanel, type PanelKey } from "./panelAddress";
 import AgentProfil from "./AgentProfil";
 import AgentAufgaben from "./AgentAufgaben";
+import AgentBrowser from "./AgentBrowser";
 import { AgentFiles } from "../components/AgentFiles";
 import { AgentHome } from "../components/AgentHome";
 import { federfarbe, type Zustand } from "../components/Gesicht";
@@ -105,17 +106,19 @@ export default function AgentPanel({
   /* The same conditions as the agent page. A seat with metadata only (FR-004)
      sees the profile, the cost and the kill switch — not the agent's work. */
   const sieht = atLeast(a.access, "view");
+  const akte = sieht && canRecord(me.Role, a.access);
   const tabs = (
     [
       ["profil", t("agent.settings.profile"), true],
       ["aufgaben", t("team.panel.aufgaben"), sieht],
+      /* The live browser shows what the recording shows, only earlier (#887). */
+      ["browser", t("liveBrowser.tab"), akte],
       ["dateien", t("agent.tabs.files"), sieht && canFiles(me.Role, a.access)],
       ["gedaechtnis", t("agent.tabs.memory"), sieht],
       ["werkzeuge", t("agent.tabs.toolsSkills"), sieht],
       ["aktivitaet", t("team.panel.aktivitaet"), sieht],
     ] as const
   ).filter(([, , darf]) => darf);
-  const akte = sieht && canRecord(me.Role, a.access);
   const gewollt: PanelKey = panel === "akte" ? (akte ? "akte" : "aktivitaet") : panel;
   const offen: PanelKey = gewollt === "akte" || tabs.some(([k]) => k === gewollt) ? gewollt : "profil";
   const reiter = offen === "akte" ? "aktivitaet" : offen;
@@ -218,6 +221,7 @@ export default function AgentPanel({
               }}
             />
           )}
+          {offen === "browser" && <AgentBrowser agent={a} zustand={zustand} />}
           {offen === "dateien" && (
             <>
               <AgentFiles agent={a} canWrite={canManage(me.Role, a.access)} />

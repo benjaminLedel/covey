@@ -72,6 +72,48 @@ List<WorkStep> stepsOf(Iterable<RecordingEvent> events) {
   return out;
 }
 
+/// One command in the agent's shell and what came back.
+class ShellRun {
+  ShellRun(this.command);
+  final String command;
+  String output = '';
+  bool failed = false;
+}
+
+/// The shell commands among a recording's events, oldest first, whichever
+/// order they arrive in. What came back is cut: a build log is not read here.
+List<ShellRun> shellRuns(Iterable<RecordingEvent> events) {
+  final out = <ShellRun>[];
+  final byId = <String, ShellRun>{};
+  for (final e in events.toList()..sort((a, b) => a.id.compareTo(b.id))) {
+    final message = e.payload['message'];
+    if (e.kind != 'runtime' || message is! Map || message['content'] is! List) continue;
+    for (final b in message['content'] as List) {
+      if (b is! Map) continue;
+      final input = b['input'];
+      if (b['type'] == 'tool_use' && b['name'] == 'Bash' && input is Map && input['command'] is String) {
+        final run = ShellRun(input['command'] as String);
+        out.add(run);
+        if (b['id'] is String) byId[b['id'] as String] = run;
+      } else if (b['type'] == 'tool_result') {
+        final run = byId[b['tool_use_id']];
+        if (run == null) continue;
+        final said = b['content'];
+        final text = said is List
+            ? [
+                for (final x in said)
+                  if (x is Map && x['text'] is String) x['text'],
+              ].join('\n')
+            : '${said ?? ''}';
+        run
+          ..failed = b['is_error'] == true
+          ..output = text.length > 2000 ? '${text.substring(0, 2000)}…' : text;
+      }
+    }
+  }
+  return out;
+}
+
 /// The steps per task, from the newest events of the agent's recording. One
 /// request covers the tasks of the conversation one is looking at; a task
 /// older than that window is fetched once it is unfolded.

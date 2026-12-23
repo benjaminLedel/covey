@@ -82,5 +82,10 @@ abstract final class AppIcons {
   static const server = AppIcon(Icons.dns_outlined, CupertinoIcons.rectangle_stack);
   static const sliders = AppIcon(Icons.tune_rounded, CupertinoIcons.slider_horizontal_3);
   static const edit = AppIcon(Icons.edit_outlined, CupertinoIcons.pencil);
+  static const lock = AppIcon(Icons.lock_outline_rounded, CupertinoIcons.lock);
+  static const pulse = AppIcon(Icons.monitor_heart_outlined, CupertinoIcons.waveform_path_ecg);
+  static const chat = AppIcon(Icons.chat_bubble_outline_rounded, CupertinoIcons.chat_bubble);
+  static const checked = AppIcon(Icons.check_box_outlined, CupertinoIcons.checkmark_square);
+  static const sidebar = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_left);
   static const laptop = AppIcon(Icons.laptop_mac_rounded, CupertinoIcons.device_laptop);
 }

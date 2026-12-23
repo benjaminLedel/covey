@@ -168,7 +168,8 @@ void main() {
     await show(tester, OrganisationPage(i.admin(system: true)));
     await tap(tester, find.byKey(const ValueKey('organisation:usage')));
     expect(find.text('of them busy'), findsOneWidget);
-    await tap(tester, find.byKey(const ValueKey('organisation:diagnostics')));
+    // The diagnostics are a place of their own (#886).
+    await show(tester, OrganisationPage(i.admin(system: true), key: UniqueKey(), only: OrganisationTab.diagnostics));
     expect(find.text('no guard'), findsOneWidget);
     await tap(tester, button('It is in our backup'));
     expect(i.bodyOf('POST /platform/doctor/home-store-backup'), {'confirmed': true});
@@ -214,7 +215,7 @@ void main() {
     testWidgets('fits $size', (tester) async {
       final i = _instance();
       await show(tester, OrganisationPage(i.admin(system: true)), size: size);
-      for (final tab in ['profile', 'members', 'signIn', 'usage', 'diagnostics']) {
+      for (final tab in ['profile', 'usage']) {
         await tap(tester, find.byKey(ValueKey('organisation:$tab')));
         for (var n = 0; n < 14; n++) {
           await tester.drag(find.byType(ListView).first, const Offset(0, -500));

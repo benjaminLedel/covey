@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'prefs.dart';
 import 'host.dart';
+import 'place.dart';
+import 'prefs.dart';
 
 /// The window's own chrome on macOS (#356): no grey title bar above the app,
 /// but one unified bar — the traffic lights sit in the app's top bar, as in
@@ -239,6 +240,18 @@ class ChromeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PlaceHead.of(context)) {
+      final own = actions?.where((a) => a is! SizedBox).toList() ?? const [];
+      return own.isEmpty
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: SizedBox(
+                height: 44,
+                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: own),
+              ),
+            );
+    }
     if (!MacChrome.active) {
       return AppBar(
         title: title,

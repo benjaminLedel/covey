@@ -16,7 +16,6 @@ import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/notes.dart';
 import 'package:covey_mobile/theme.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -26,6 +25,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'places.dart';
 import 'system_font.dart';
 
 // The App Store screenshots (mobile/store/): the app's real screens, fed
@@ -872,7 +872,7 @@ class _Stage {
         debugShowCheckedModeBanner: false,
         navigatorKey: _nav,
         locale: _locales[localeName],
-        theme: coveyTheme(Brightness.light),
+        theme: coveyThemeFor(Brightness.light, device.pixels.width / device.scale),
         builder: (context, child) => RepaintBoundary(
           key: _shot,
           child: Stack(
@@ -1005,14 +1005,12 @@ Future<void> _shoot(_Stage s) async {
   var n = 0;
   String name(String what) => '${(++n).toString().padLeft(2, '0')}_$what';
 
+  // The app opens on the team: what waits, who works, who rests.
+  await s.save(name('team'));
+  await goTo(s.tester, AppIcons.chat);
+  await s.settle();
   if (phone) {
-    // The app opens on what waits for the person.
-    await s.save(name('inbox'));
-    // The team space: the conversations and the colleagues. The capsule
-    // names only the space one is in; the others are icons.
-    await s.tester.tap(find.byIcon(AppIcons.team.apple).first);
-    await s.settle();
-    await s.save(name('team'));
+    await s.save(name('conversations'));
     // A colleague's thread: Theo answers as a teammate would.
     await s.tapText('Theo');
     await s.save(name('thread'));
@@ -1031,11 +1029,6 @@ Future<void> _shoot(_Stage s) async {
     s.nav.pop();
     await s.settle();
   } else {
-    // The inbox first, then the team: on a wide window the list and the
-    // thread stand side by side.
-    await s.save(name('inbox'));
-    await s.tester.tap(find.byIcon(AppIcons.team.apple).first);
-    await s.settle();
     await s.tapText('Theo');
     await s.save(name('team_thread'));
     // The agent beside the conversation: its profile sheet in a column of
@@ -1057,14 +1050,9 @@ Future<void> _shoot(_Stage s) async {
   }
 
   // The notes: a meeting with its summary, voice notes, a text.
-  if (phone) {
-    await s.tester.tap(find.byIcon(AppIcons.notes.apple).first);
-    await s.settle();
-  } else {
-    // The sidebar carries icons only.
-    await s.tester.tap(find.byIcon(CupertinoIcons.square_pencil).first);
-    await s.settle();
-  }
+  await goTo(s.tester, AppIcons.book);
+  await look(s.tester, 'notes');
+  await s.settle();
   if (phone) {
     await s.save(name('notes'));
   } else {

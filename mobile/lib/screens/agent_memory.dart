@@ -24,7 +24,25 @@ enum _Sort { recent, relevance, title }
 /// that link each other, their graph, the log of what was written, and the
 /// nights in which it tidies up.
 class AgentMemory extends StatefulWidget {
-  const AgentMemory({super.key, required this.api, required this.agentId, required this.mayWrite});
+  const AgentMemory({
+    super.key,
+    required this.api,
+    required this.agentId,
+    required this.mayWrite,
+    this.page,
+    this.showsBack = true,
+    this.onLeave,
+  });
+
+  /// Opened on this page, from the library of everybody's pages (#886).
+  final WikiPage? page;
+
+  /// Whether the open page offers the way back to the list; beside the
+  /// library's own list there is nothing to go back to.
+  final bool showsBack;
+
+  /// Told when the page that was opened from outside is left or forgotten.
+  final VoidCallback? onLeave;
 
   final CoveyApi api;
   final String agentId;
@@ -53,6 +71,7 @@ class _AgentMemoryState extends State<AgentMemory> {
   String _query = '';
   Timer? _typing;
 
+  bool _forgotten = false;
   bool _adding = false;
   bool _editing = false;
   bool _busy = false;
@@ -70,6 +89,7 @@ class _AgentMemoryState extends State<AgentMemory> {
       final sort = _Sort.values.where((s) => s.name == v).firstOrNull;
       if (mounted && sort != null) setState(() => _sort = sort);
     }, onError: (Object _) {});
+    _slug = widget.page?.slug;
     _load();
   }
 
@@ -154,7 +174,12 @@ class _AgentMemoryState extends State<AgentMemory> {
 
   Future<void> _forget(WikiPage p) async {
     final yes = await confirmDanger(context, title: p.name, yes: context.t('agent.memory.forget'));
-    if (yes && mounted) await _run(() => widget.api.deleteMemory(p.id), () => _slug = null);
+    if (!yes || !mounted) return;
+    await _run(() => widget.api.deleteMemory(p.id), () {
+      _slug = null;
+      if (p.id == widget.page?.id) _forgotten = true;
+    });
+    if (mounted && _forgotten) widget.onLeave?.call();
   }
 
   String _typeName(BuildContext context, String type) => switch (type) {
@@ -170,7 +195,12 @@ class _AgentMemoryState extends State<AgentMemory> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = _pages ?? const <WikiPage>[];
+    // The page asked for may be older than the agent's newest fifty.
+    final from = widget.page;
+    final pages = [
+      ...?_pages,
+      if (from != null && !(_pages ?? const []).any((p) => p.id == from.id) && !_forgotten) from,
+    ];
     final page = pages.where((p) => p.slug == _slug).firstOrNull;
     if (page != null && _view == _View.pages) return _pageView(context, page, pages);
     return ListView(
@@ -456,9 +486,11 @@ class _AgentMemoryState extends State<AgentMemory> {
       padding: sheetPadding(context, top: 4),
       children: [
         SheetBack(
+          shown: widget.showsBack || page.id != widget.page?.id,
           label: context.t('agent.memory.allPages'),
           onBack: () => setState(() {
-            _slug = null;
+            // From a linked page back to the one that was opened.
+            _slug = widget.showsBack ? null : widget.page?.slug;
             _editing = false;
           }),
           actions: [

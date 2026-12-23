@@ -12,7 +12,7 @@ EdgeInsets sheetPadding(BuildContext context, {required double top}) =>
 /// The soft fill a section stands on. A material, so that a touch on what is
 /// inside shows on it.
 class SheetBox extends StatelessWidget {
-  const SheetBox({super.key, required this.child, required this.margin, required this.padding});
+  const SheetBox({super.key, required this.child, this.margin = EdgeInsets.zero, required this.padding});
 
   final Widget child;
   final EdgeInsets margin;
@@ -340,7 +340,10 @@ class _CapsuleTabsState<T extends Enum> extends State<CapsuleTabs<T>> {
 /// from. As a page the system's back gesture takes the same step, instead of
 /// leaving the whole panel.
 class SheetBack extends StatelessWidget {
-  const SheetBack({super.key, required this.label, required this.onBack, this.actions = const []});
+  const SheetBack({super.key, required this.label, required this.onBack, this.actions = const [], this.shown = true});
+
+  /// False leaves the actions alone in the row: there is nothing to go back to.
+  final bool shown;
 
   final String label;
   final VoidCallback onBack;
@@ -349,7 +352,7 @@ class SheetBack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopScope(
     // Beside the conversation the panel is no page: there is nothing to leave.
-    canPop: ModalRoute.of(context)?.isFirst ?? true,
+    canPop: !shown || (ModalRoute.of(context)?.isFirst ?? true),
     onPopInvokedWithResult: (left, _) {
       if (!left) onBack();
     },
@@ -358,17 +361,19 @@ class SheetBack extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              key: const ValueKey('sheet-back'),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.only(right: 12),
-                foregroundColor: context.colors.textSecondary,
-              ),
-              onPressed: onBack,
-              icon: RotatedBox(quarterTurns: 2, child: Icon(AppIcons.chevron.of(context), size: 15)),
-              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+            child: !shown
+                ? null
+                : TextButton.icon(
+                    key: const ValueKey('sheet-back'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      padding: const EdgeInsets.only(right: 12),
+                      foregroundColor: context.colors.textSecondary,
+                    ),
+                    onPressed: onBack,
+                    icon: RotatedBox(quarterTurns: 2, child: Icon(AppIcons.chevron.of(context), size: 15)),
+                    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
           ),
         ),
         ...actions,

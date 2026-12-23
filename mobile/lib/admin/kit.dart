@@ -70,7 +70,7 @@ class AdminPage extends StatelessWidget {
         top: false,
         bottom: false,
         child: Align(
-          alignment: Alignment.topCenter,
+          alignment: AlignmentDirectional.topStart,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: width),
             child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list),

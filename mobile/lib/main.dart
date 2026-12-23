@@ -404,7 +404,12 @@ class _CoveyAppState extends State<CoveyApp> {
       // On the Mac the whole window, dialogs and menus included, is drawn
       // at the desktop's size (#375).
       builder: (context, child) => WindowZoom(
-        child: strings == null ? child! : StringsScope(strings: strings, child: child!),
+        child: Builder(
+          builder: (context) => Theme(
+            data: coveyThemeFor(Theme.of(context).brightness, MediaQuery.sizeOf(context).width),
+            child: strings == null ? child! : StringsScope(strings: strings, child: child!),
+          ),
+        ),
       ),
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 450),

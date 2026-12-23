@@ -1,5 +1,5 @@
-// THESIS: A few spaces — Inbox, Team, Notes — and a floating glass capsule
-// between them; capture is always one thumb away. Refuses the stock Material
+// THESIS: Five places — Team, Conversations, Tasks, Knowledge,
+// Administration — and a floating glass capsule between them; capture is always one thumb away. Refuses the stock Material
 // app — centred bars, grey list tiles, a bottom navigation strip.
 // OWN-WORLD: the 2027 design (#864). A white page (dark #1c1c1b) carrying
 // softly filled cards (#f6f5f3, dark #2a2a28): fills instead of strokes,
@@ -137,6 +137,35 @@ class CoveyColors extends ThemeExtension<CoveyColors> {
     shadow: Color(0x66000000),
   );
 
+  /// The light colours where one column fills the screen: white cards on the
+  /// warm grey, as the platform's own grouped lists have it. In the dark the
+  /// page and its cards stand that way already.
+  static final lightGrouped = CoveyColors(
+    surface0: light.surface2,
+    surface1: light.surface1,
+    surface2: light.surface0,
+    textPrimary: light.textPrimary,
+    textSecondary: light.textSecondary,
+    textMuted: light.textMuted,
+    hairline: light.hairline,
+    borderStrong: light.borderStrong,
+    fill: light.fill,
+    fill2: light.fill2,
+    textAccent: light.textAccent,
+    bgAccent: light.bgAccent,
+    accentSolid: light.accentSolid,
+    onAccent: light.onAccent,
+    textWait: light.textWait,
+    bgWait: light.bgWait,
+    fillWait: light.fillWait,
+    onWait: light.onWait,
+    signal: light.signal,
+    textDanger: light.textDanger,
+    textSuccess: light.textSuccess,
+    glass: const Color(0xD9FFFFFF),
+    shadow: light.shadow,
+  );
+
   @override
   CoveyColors copyWith() => this;
 
@@ -171,8 +200,21 @@ TextTheme _type(CoveyColors c) {
   );
 }
 
-ThemeData coveyTheme(Brightness b) {
-  final c = b == Brightness.light ? CoveyColors.light : CoveyColors.dark;
+/// The appearance for a window [width] points wide: grouped where there is
+/// one column, the white page beside a sidebar.
+ThemeData coveyThemeFor(Brightness b, double width) =>
+    b == Brightness.light && width < 920 ? _grouped : (b == Brightness.light ? _light : _dark);
+
+final _light = coveyTheme(Brightness.light);
+final _dark = coveyTheme(Brightness.dark);
+final _grouped = coveyTheme(Brightness.light, grouped: true);
+
+ThemeData coveyTheme(Brightness b, {bool grouped = false}) {
+  final c = b == Brightness.dark
+      ? CoveyColors.dark
+      : grouped
+      ? CoveyColors.lightGrouped
+      : CoveyColors.light;
   // The platform's typography under the scale, so a style handed to a button
   // or a field on its own (not through the text theme) still names the
   // system's family instead of none.

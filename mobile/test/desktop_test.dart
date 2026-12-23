@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/theme.dart';
@@ -10,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'places.dart';
 
 Future<Widget> _app(Widget home) async {
   final strings = await Strings.load(const Locale('de'));
@@ -91,7 +94,8 @@ void main() {
     // A sidebar instead of the floating capsule.
     expect(find.byType(SpaceCapsule), findsNothing);
     // The places by name (#878).
-    expect(find.text('Notizen'), findsOneWidget);
+    expect(find.text('Aufgaben'), findsOneWidget);
+    await goTo(tester, AppIcons.chat);
     expect(find.textContaining('Wählen Sie links'), findsOneWidget);
 
     await tester.tap(find.text('Bea'));
@@ -104,13 +108,12 @@ void main() {
 
     // Notes has its own pane (#403): the conversation stays with Team and
     // does not stand beside the notes.
-    await tester.tap(find.text('Notizen'));
-    await _settle(tester);
+    await goTo(tester, AppIcons.book);
+    await look(tester, 'notes');
     expect(find.text('Die Rechnung ist geprüft.'), findsNothing);
     expect(find.textContaining('Wählen Sie links'), findsOneWidget);
-    // Back in Team it is still open.
-    await tester.tap(find.text('Team'));
-    await _settle(tester);
+    // Back in the conversations it is still open.
+    await goTo(tester, AppIcons.chat);
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

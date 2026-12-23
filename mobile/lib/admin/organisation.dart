@@ -13,7 +13,11 @@ enum OrganisationTab { profile, members, signIn, usage, diagnostics }
 
 /// The administration of the organisation one is working in.
 class OrganisationPage extends StatefulWidget {
-  const OrganisationPage(this.admin, {super.key});
+  const OrganisationPage(this.admin, {super.key, this.only});
+
+  /// One of its parts as a page of its own (#886): the sign-in and the
+  /// diagnostics are places among the technical ones.
+  final OrganisationTab? only;
 
   final Admin admin;
 
@@ -22,7 +26,7 @@ class OrganisationPage extends StatefulWidget {
 }
 
 class _OrganisationPageState extends State<OrganisationPage> {
-  OrganisationTab _tab = OrganisationTab.profile;
+  late OrganisationTab _tab = widget.only ?? OrganisationTab.profile;
   int _generation = 0;
   String _name = '';
 
@@ -41,7 +45,11 @@ class _OrganisationPageState extends State<OrganisationPage> {
   Widget build(BuildContext context) {
     final admin = widget.admin;
     return AdminPage(
-      title: context.t('administration.title'),
+      title: context.t(switch (widget.only) {
+        OrganisationTab.signIn => 'place.signIn',
+        OrganisationTab.diagnostics => 'place.diagnostics',
+        _ => 'place.settings',
+      }),
       intro: _name.isEmpty ? context.t('administration.subtitle') : _name,
       onRefresh: () async {
         setState(() => _generation++);
@@ -53,18 +61,16 @@ class _OrganisationPageState extends State<OrganisationPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 6),
-            CapsuleTabs<OrganisationTab>(
-              name: 'organisation',
-              tabs: [
-                (OrganisationTab.profile, context.t('administration.tabProfile')),
-                (OrganisationTab.members, context.t('administration.tabMembers')),
-                (OrganisationTab.signIn, context.t('administration.tabSignIn')),
-                (OrganisationTab.usage, context.t('administration.tabUsage')),
-                (OrganisationTab.diagnostics, context.t('administration.tabDiagnostics')),
-              ],
-              selected: _tab,
-              onSelect: (t) => setState(() => _tab = t),
-            ),
+            if (widget.only == null)
+              CapsuleTabs<OrganisationTab>(
+                name: 'organisation',
+                tabs: [
+                  (OrganisationTab.profile, context.t('administration.tabProfile')),
+                  (OrganisationTab.usage, context.t('administration.tabUsage')),
+                ],
+                selected: _tab,
+                onSelect: (t) => setState(() => _tab = t),
+              ),
             KeyedSubtree(
               key: ValueKey((_tab, _generation)),
               child: switch (_tab) {

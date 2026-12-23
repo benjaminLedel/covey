@@ -43,6 +43,10 @@ type Client struct {
 	// which the timeline recognizes its lines (see subagent.go).
 	subRuns atomic.Uint64
 
+	// browser keeps the agent's browser actions back while a person has the
+	// browser (livebrowser.go).
+	browser browserHold
+
 	mu           sync.Mutex
 	cfg          InjectConfig
 	creds        map[string]InjectCredentials // system → brokered credential (RAM cache, bounded by its own TTLSecs)
@@ -160,6 +164,18 @@ func (c *Client) Run(ctx context.Context) error {
 		}
 	}()
 
+	inputs := make(chan RequestBrowser, 64)
+	go func() {
+		for {
+			select {
+			case <-hbCtx.Done():
+				return
+			case req := <-inputs:
+				c.liveBrowser(hbCtx, req)
+			}
+		}
+	}()
+
 	for {
 		_, raw, err := conn.Read(ctx)
 		if err != nil {
@@ -218,6 +234,21 @@ func (c *Client) Run(ctx context.Context) error {
 				return err
 			}
 			go c.reportUsage(ctx, req)
+		case TypeRequestBrowser:
+			req, err := DecodePayload[RequestBrowser](msg)
+			if err != nil {
+				continue
+			}
+			// Input keeps its order: letters arrive as they were typed. A
+			// picture may take its time and must not hold the loop up.
+			if req.Op == BrowserOpFrame {
+				go c.liveBrowser(ctx, req)
+				continue
+			}
+			select {
+			case inputs <- req:
+			default: // a page that takes no input any more: drop, do not queue up
+			}
 		case TypeSleep:
 			return nil
 		}

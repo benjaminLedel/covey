@@ -127,7 +127,7 @@ void main() {
     await _thread(tester, inst, 'agent_owner');
     expect(find.text('Wartet auf Sie'), findsOneWidget);
     expect(find.text('zammad.reply'), findsOneWidget);
-    expect(find.textContaining('"ticket": 7'), findsOneWidget, reason: 'exactly what gets approved');
+    expect(find.textContaining('ticket: 7', findRichText: true), findsOneWidget, reason: 'exactly what gets approved');
     await tester.tap(find.text('Freigeben'));
     await _settle(tester);
     expect(inst.posts.single.$1, endsWith('/approvals/ap-1/decide'));

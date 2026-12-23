@@ -17,12 +17,14 @@ spec/27 names as an interim and not as the design — the device badge
   app in the web interface (#330): the app exchanges its one-time code for an
   API key named after the device, kept in the Keychain / Keystore. The
   fallback is typing the address — `app.covey.work` by default — and a key.
-- **Inbox** (#794) — everything that waits for the person, the first space:
-  the agents' approvals, workflow approvals, applications (new colleagues)
-  and open points of reviews, grouped by kind, oldest first, decided in
-  place. The app opens on it when something waits, otherwise on Team.
-- **Colleagues** — the agents, grouped by department, without applicants,
-  and the conversations with them.
+- **Team** — live: what waits for the person, decided in place, then who is at
+  work and who rests; the same people as a list by department and as the org
+  chart.
+- **Conversations** — every agent, the groups and the colleagues in one list,
+  whoever waits on top.
+- **Tasks** — the tasks of all agents this seat sees, and the workflows.
+- **Knowledge** — the agents' wiki pages, the person's notes, the skills.
+- **Administration** — rules, tools, company, technology, installation.
 - **The thread** — a message hands work over; an answer is chosen at the
   question it answers. `woken: false` is said in one line, not retried.
 
@@ -31,8 +33,8 @@ Organization → Team surface, #328). Off, the app reads along and says why it
 cannot write.
 
 On a desktop the app has no scanner: it pairs through “Open in the app” on the
-web's pairing card (a `covey://` link), and a wide window shows the list and
-the thread side by side. macOS and Windows are built with every release;
+web's pairing card (a `covey://` link), and a wide window shows the
+places and the conversations in a sidebar. macOS and Windows are built with every release;
 Linux is scaffolded and needs its `covey://` registration (a `.desktop` file)
 once there is a package.
 

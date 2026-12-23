@@ -3,7 +3,7 @@
  * activity tab. Apart from the panel itself, which is loaded only once it is
  * opened. */
 
-const PANELS = ["profil", "aufgaben", "dateien", "gedaechtnis", "werkzeuge", "aktivitaet", "akte"] as const;
+const PANELS = ["profil", "aufgaben", "browser", "dateien", "gedaechtnis", "werkzeuge", "aktivitaet", "akte"] as const;
 export type PanelKey = (typeof PANELS)[number];
 
 export const panelFrom = (wert: string | null): PanelKey | null =>

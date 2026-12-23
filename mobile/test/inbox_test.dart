@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:covey_mobile/admin/areas.dart';
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/icons.dart';
@@ -16,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+import 'places.dart';
 
 // The inbox (#794): everything that waits for the person, grouped by kind
 // with a count each and oldest first within a group; decided in place; the
@@ -413,7 +416,7 @@ void main() {
     expect(find.text('Cem'), findsOneWidget);
     expect(find.text('Wartet auf Sie'), findsNothing, reason: 'the waiting items stand in the inbox');
     expect(find.text('zammad.reply'), findsNothing);
-    expect(find.textContaining('4 Punkte warten'), findsOneWidget, reason: 'the subtitle still says how many');
+    expect(find.bySemanticsLabel(RegExp('Warten auf Sie')), findsWidgets, reason: 'the row says who waits');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -425,38 +428,40 @@ void main() {
       await _settle(tester);
     }
 
-    testWidgets('opens on the inbox when something waits; its item carries the count', (tester) async {
+    testWidgets('opens on the team: what waits, then who works; the entry carries the count', (tester) async {
       await home(tester, _full());
       final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
-      expect([for (final s in capsule.spaces) s.label], ['Eingang', 'Team', 'Notizen', 'Verwaltung']);
+      expect([for (final s in capsule.spaces) s.label], ['Team', 'Gespräche', 'Aufgaben', 'Wissen', 'Verwaltung']);
       expect(capsule.selected, 0);
-      expect(capsule.badges.first, same(inboxOpen));
+      expect(capsule.badges.take(2), [same(teamCount), same(talksCount)]);
+      expect((teamCount.value, talksCount.value, talksCount.waits), (3, 3, true));
       expect(inboxOpen.value, 6);
       expect(find.text('zammad.reply'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('opens on Team when nothing waits', (tester) async {
+    testWidgets('with nothing waiting the team is there at once', (tester) async {
       await home(tester, _Instance());
-      final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
-      expect(capsule.selected, 1);
+      expect(tester.widget<SpaceCapsule>(find.byType(SpaceCapsule)).selected, 0);
       expect(find.text('Bea'), findsOneWidget);
+      await look(tester, 'list');
+      expect(find.text('Bea'), findsOneWidget);
+      expect(find.text('Cem'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('on a wide window the inbox is the first entry of the sidebar', (tester) async {
+    testWidgets('on a wide window the places stand in a rail, in their order', (tester) async {
       tester.view.physicalSize = const Size(1000, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await home(tester, _full());
       expect(find.byType(SpaceCapsule), findsNothing);
-      final inbox = find.byTooltip('Eingang');
-      expect(inbox, findsOneWidget);
-      expect(_top(tester, inbox), lessThan(_top(tester, find.byTooltip('Team'))));
-      expect(_top(tester, find.byTooltip('Team')), lessThan(_top(tester, find.byTooltip('Notizen'))));
-      // The inbox is on screen, at full width, with the badge's count.
+      final tops = [
+        for (final n in ['Team', 'Gespräche', 'Aufgaben', 'Wissen', 'Verwaltung']) _top(tester, find.byTooltip(n)),
+      ];
+      expect(tops, [...tops]..sort());
       expect(find.text('zammad.reply'), findsOneWidget);
-      expect(find.text('6'), findsWidgets);
+      expect(find.text('3'), findsWidgets);
       await tester.pumpWidget(const SizedBox());
     });
   });
@@ -481,6 +486,7 @@ void main() {
       await _settle(tester);
 
       // Closed: one column, the conversation is a page over the list.
+      await goTo(tester, AppIcons.chat);
       await tester.tap(find.text('Bea'));
       await _settle(tester);
       expect(find.byType(ThreadScreen), findsOneWidget);
@@ -505,7 +511,7 @@ void main() {
       // Turned: wide enough for the sidebar.
       await size(tester, 951, 669);
       expect(find.byType(SpaceCapsule), findsNothing);
-      expect(find.byTooltip('Eingang'), findsOneWidget);
+      expect(find.byTooltip('Gespräche'), findsOneWidget);
       expect(tester.state(find.byType(ThreadScreen)), same(state));
       expect(find.text('halb geschrieben'), findsOneWidget);
 
@@ -533,13 +539,14 @@ void main() {
         await tester.runAsync(() => _app(HomeScreen(api: _Instance().api(), onDisconnect: () {}))) as Widget,
       );
       await _settle(tester);
+      await goTo(tester, AppIcons.chat);
       await tester.tap(find.text('Bea'));
       await _settle(tester);
       double right(Type t) => MediaQuery.paddingOf(tester.element(find.byType(t))).right;
       expect(right(TeamSpace), 0, reason: 'the list stands in the middle');
       expect(right(ThreadScreen), 84);
       // The open conversation is marked in the list, in its agent's plumage.
-      final marked = find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true && w.child is ColoredBox);
+      final marked = find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true && w.child is Material);
       expect(find.descendant(of: marked, matching: find.text('Bea')), findsOneWidget);
       expect(find.descendant(of: find.byType(TeamSpace), matching: marked), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -553,11 +560,10 @@ void main() {
         await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
       );
       await _settle(tester);
-      await tester.tap(find.byWidgetPredicate((w) => w is Icon && (w.icon == AppIcons.team.apple || w.icon == AppIcons.team.material)).first);
-      await _settle(tester);
+      await goTo(tester, AppIcons.chat);
       expect(find.textContaining('Kollegen, um das Gespräch'), findsOneWidget);
-      await tester.tap(find.byWidgetPredicate((w) => w is Icon && (w.icon == AppIcons.notes.apple || w.icon == AppIcons.notes.material)).first);
-      await _settle(tester);
+      await goTo(tester, AppIcons.book);
+      await look(tester, 'notes');
       expect(find.textContaining('Kollegen, um das Gespräch'), findsNothing);
       expect(find.textContaining('eine Notiz oder legen'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -572,18 +578,30 @@ void main() {
       );
       await _settle(tester);
       expect(find.text('covey'), findsOneWidget);
-      // The place by name, and the list under it in the same column.
-      await tester.tap(find.text('Team').first);
-      await _settle(tester);
-      expect(tester.getRect(find.byType(TeamSpace)).right, lessThan(305));
-      expect(tester.getRect(find.byType(TeamSpace)).top, greaterThan(150));
-      // The sidebar names the place, the list does not repeat it.
-      expect(find.text('Team'), findsOneWidget);
+      // The places by name, and the conversations under them whichever place
+      // is open (#886).
+      for (final place in [AppIcons.team, AppIcons.checked, AppIcons.book, AppIcons.chat]) {
+        await goTo(tester, place);
+        expect(tester.getRect(find.byType(TeamSpace)).right, lessThan(305));
+        expect(tester.getRect(find.byType(TeamSpace)).top, greaterThan(150));
+      }
+      // The administration unfolds there instead.
+      await goTo(tester, AppIcons.gear);
+      expect(find.byType(TeamSpace), findsNothing);
+      expect(find.byType(AdminNav), findsOneWidget);
+      await goTo(tester, AppIcons.chat);
       // Beside a conversation there is room for the agent's panel.
       await tester.tap(find.descendant(of: find.byType(TeamSpace), matching: find.text('Bea')).first);
       await _settle(tester);
       expect(tester.getSize(find.byType(ThreadScreen)).width, greaterThan(760));
       final thread = tester.state(find.byType(ThreadScreen));
+      // Folded by hand, and unfolded again.
+      for (final folded in [true, false]) {
+        await tester.tap(find.byKey(const ValueKey('sidebar-fold')));
+        await _settle(tester);
+        expect(find.text('covey'), folded ? findsNothing : findsOneWidget);
+        expect(tester.state(find.byType(ThreadScreen)), same(thread));
+      }
       // Narrower, and in a low window, the rail of icons; the conversation stays.
       for (final (w, h) in [(1000.0, 800.0), (1280.0, 560.0)]) {
         await size(tester, w, h);
@@ -609,8 +627,12 @@ void main() {
         (507.0, 1032.0), (694.0, 1032.0), (1376.0, 1032.0), (1440.0, 900.0), (1120.0, 600.0), (1180.0, 748.0), (640.0, 480.0),
       ]) {
         await size(tester, w, h);
-        final e = tester.takeException();
-        expect(e, isNull, reason: 'at $w x $h: ${e is FlutterError ? e.toStringDeep() : e}');
+        for (final place in [AppIcons.gear, AppIcons.team, AppIcons.chat, AppIcons.checked, AppIcons.book]) {
+          await goTo(tester, place);
+          final e = tester.takeException();
+          expect(e, isNull, reason: 'at $w x $h: ${e is FlutterError ? e.toStringDeep() : e}');
+          expect(find.byType(BackButton), findsNothing, reason: 'a place never opens a page by itself, at $w x $h');
+        }
       }
       await tester.pumpWidget(const SizedBox());
     });

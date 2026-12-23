@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/screens/home.dart';
+import 'package:covey_mobile/screens/team_space.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,31 +115,27 @@ void main() {
     await tester.pumpWidget(await tester.runAsync(() => _app(HomeScreen(api: api, onDisconnect: () {}))) as Widget);
     await _settle(tester);
 
+    final list = find.byType(TeamSpace);
     expect(find.text('2'), findsNWidgets(2), reason: 'the count in the row and on the rail (#393)');
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget, reason: 'the newest line as the subtitle');
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel(RegExp('^2 ungelesene Nachrichten')), findsOneWidget);
     semantics.dispose();
-    expect(find.text('Support'), findsOneWidget, reason: 'a colleague with nothing unread keeps the plain row');
-    // Above the departments, under "Recent" (#383, #747).
-    expect(
-      tester.getTopLeft(find.text('Zuletzt')).dy,
-      lessThan(tester.getTopLeft(find.text('Buchhaltung')).dy),
-      reason: 'unread stands above the departments',
-    );
-    expect(tester.getTopLeft(find.text('Bea')).dy, lessThan(tester.getTopLeft(find.text('Buchhaltung')).dy));
+    expect(find.descendant(of: list, matching: find.text('Support')), findsOneWidget, reason: 'a colleague with nothing unread keeps the plain row');
+    // Whoever one last wrote with stands above those one never wrote to
+    // (#383, #747).
+    double top(String name) => tester.getTopLeft(find.descendant(of: list, matching: find.text(name))).dy;
+    expect(top('Bea'), lessThan(top('Cid')));
 
-    await tester.tap(find.text('Bea'));
+    await tester.tap(find.descendant(of: list, matching: find.text('Bea')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await _settle(tester);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await _settle(tester);
     expect(readAt, '2026-09-26T10:15:00.000Z', reason: 'read up to the newest entry shown');
     expect(find.text('2'), findsNothing, reason: 'the badge is gone once the thread was read');
-    // Read, Bea stays under "Recent" with the time of the last exchange
-    // (#747) — when one last wrote with someone does not depend on unread.
-    expect(find.text('Zuletzt'), findsOneWidget, reason: 'a read thread stays among the recent ones');
-    expect(tester.getTopLeft(find.text('Bea').first).dy, lessThan(tester.getTopLeft(find.text('Buchhaltung')).dy));
+    // When one last wrote with someone does not depend on unread (#747).
+    expect(top('Bea'), lessThan(top('Cid')), reason: 'a read thread keeps its place');
     await tester.pumpWidget(const SizedBox());
   });
 }

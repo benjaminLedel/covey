@@ -466,12 +466,12 @@ void main() {
         if (find.byKey(ValueKey('panel-tab:${t.name}')).evaluate().isNotEmpty) t.name,
     ];
     await _pump(tester, _api(), AgentPanelTab.profile);
-    expect(tabs(), ['profile', 'tasks', 'files', 'memory', 'tools', 'activity']);
+    expect(tabs(), ['profile', 'tasks', 'browser', 'files', 'activity']);
     await tester.pumpWidget(const SizedBox());
 
     // A member may look at the work, not into the workplace.
     await _pump(tester, _api(access: 'view'), AgentPanelTab.files, role: 'member');
-    expect(tabs(), ['profile', 'tasks', 'memory', 'tools', 'activity']);
+    expect(tabs(), ['profile', 'tasks', 'browser', 'activity']);
     await tester.pumpWidget(const SizedBox());
 
     await _pump(tester, _api(access: 'meta'), AgentPanelTab.activity, role: 'member');
@@ -810,7 +810,12 @@ void main() {
         expect(tester.takeException(), isNull, reason: t.name);
         // The open capsule and the content keep clear of the edge the system
         // takes at the side.
-        final capsule = tester.getRect(find.byKey(ValueKey('panel-tab:${t.name}')));
+        // Memory and tools belong to the profile, the terminal to the
+        // technical level.
+        final own = find.byKey(ValueKey('panel-tab:${t.name}'));
+        final capsule = tester.getRect(
+          own.evaluate().isNotEmpty ? own : find.byKey(const ValueKey('panel-tab:profile')),
+        );
         expect(capsule.left, greaterThanOrEqualTo(0), reason: t.name);
         expect(capsule.right, lessThanOrEqualTo(size.width - edges.right), reason: t.name);
         final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;

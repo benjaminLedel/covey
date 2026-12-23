@@ -96,6 +96,7 @@ class Agent {
     required this.departmentId,
     required this.killed,
     this.hired = true,
+    this.access = '',
   });
 
   factory Agent.fromJson(Map<String, dynamic> j) => Agent(
@@ -108,6 +109,7 @@ class Agent {
     killed: j['killed'] as bool? ?? false,
     // Absent is a draft: the instance leaves hired_at out until the first day.
     hired: j['hired_at'] != null,
+    access: j['access'] as String? ?? '',
   );
 
   final String id;
@@ -117,6 +119,9 @@ class Agent {
   final String status;
   final String? departmentId;
   final bool killed;
+
+  /// How much of its work this seat sees and steers ([AgentAccess]).
+  final String access;
 
   /// A draft is not a colleague (spec/27): nobody writes to an applicant.
   bool get isApplicant => status == 'applicant';
@@ -1286,6 +1291,7 @@ class Guardrail {
 /// form the thread carries of the unfinished ones.
 class AgentTask {
   AgentTask({
+    this.agentId = '',
     required this.id,
     required this.title,
     required this.state,
@@ -1298,6 +1304,7 @@ class AgentTask {
   });
 
   factory AgentTask.fromJson(Map<String, dynamic> j) => AgentTask(
+    agentId: j['agent_id'] as String? ?? '',
     id: j['id'] as String? ?? '',
     title: j['title'] as String? ?? '',
     state: j['state'] as String? ?? '',
@@ -1309,6 +1316,8 @@ class AgentTask {
     error: j['error'] as String? ?? '',
   );
 
+  /// Whose task it is.
+  final String agentId;
   final String id;
   final String title;
   final String state;

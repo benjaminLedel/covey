@@ -44,7 +44,7 @@ What waits for a person's decision was spread over two places: the conversation 
 
 **Gone:** the inbox page, its counter in the navigation, `GET /api/v1/inbox`, and the app's "What waits" list. The decision endpoints stay; the conversation calls them.
 
-*Since then:* `GET /api/v1/inbox` came back as the read behind the app's Inbox space (#794) and carries the agents' open questions as well (#797, [`27-mobile-app.md`](27-mobile-app.md)). It is a second view on the same entries, not a second place to decide them: the decision and the answer stay on their endpoints, and the conversation still carries every entry.
+*Since then:* `GET /api/v1/inbox` came back as the read behind what waits in the app's team view (#794, #886) and carries the agents' open questions as well (#797, [`27-mobile-app.md`](27-mobile-app.md)). It is a second view on the same entries, not a second place to decide them: the decision and the answer stay on their endpoints, and the conversation still carries every entry.
 
 ## 3. Conversations: direct and group
 

@@ -1,6 +1,6 @@
 ---
 name: covey mobile
-description: The Flutter companion to the covey control plane — four spaces, Inbox, Team, Notes and Administration, under a floating glass capsule.
+description: The Flutter companion to the covey control plane — five places, Team, Conversations, Tasks, Knowledge and Administration, under a floating glass capsule.
 colors:
   surface-0: "#FFFFFF"
   surface-1: "#ECEAE7"
@@ -226,16 +226,16 @@ Scope: the Flutter app under `mobile/` only. The web interface at the repository
 
 **Creative North Star: "A Few Spaces and a Capsule"**
 
-The app is a few spaces — the Inbox (what waits for the person, first), Team, Notes and, for the seats that have something to do there, the Administration — each a single scroll under a large left-aligned title, with a frosted capsule floating over the content to switch between them and a round + beside it for capture. It deliberately reads as a native app rather than stock Material: iOS large-title metrics (44 pt bar, 34 pt title, collapse after ~40 pt of scroll), grouped lists, Cupertino icons on Apple platforms, bouncing scroll.
+The app is five places (#886) — Team, Conversations, Tasks, Knowledge, Administration — each a single scroll under a large left-aligned title, with a frosted capsule floating over the content to switch between them. A place with several views names them all in its title (Live, List, Org chart), the open one in ink and the others muted; a tap switches. The + and the person stand at the end of that line. It deliberately reads as a native app rather than stock Material: iOS large-title metrics (44 pt bar, 34 pt title, collapse after ~40 pt of scroll), grouped lists, Cupertino icons on Apple platforms, bouncing scroll.
 
-The page is white (`#1C1C1B` in dark) and what stands on it is a soft warm fill: a card, a group, a sheet is `surface-2`, a control or a field the translucent `fill`. Structure comes from these fills, not from strokes; a hairline remains only between the rows of one list. The accent is ink. Orange says one thing only — an agent is waiting for the person. Every other colour belongs to the birds, which are computed from each agent's slug, and a place that belongs to an agent may take its tint from the plumage.
+From 920 pt the page is white (`#1C1C1B` in dark) and what stands on it is a soft warm fill; below that the two change places in the light appearance (`CoveyColors.lightGrouped`): white cards on the warm grey, as the platform's grouped lists have it. A card, a group, a sheet is `surface-2`, a control or a field the translucent `fill`. Structure comes from these fills, not from strokes; a hairline remains only between the rows of one list. The accent is ink. Orange says one thing only — an agent is waiting for the person. Every other colour belongs to the birds, which are computed from each agent's slug, and a place that belongs to an agent may take its tint from the plumage.
 
 The window's width decides between four layouts (#869, #878):
 
 - **Below 600 pt — one column.** A phone, and a foldable phone's outer display (466 pt). The capsule floats over the space; a conversation or a note is a page pushed over it.
-- **600 pt to 919 pt — list and detail.** A foldable's inner display upright (669 pt), a tablet upright or sharing its screen, a narrow desktop window. The list is a column of 42% of the width, between 280 and 360 pt, with the capsule under it; the capsule has no room for a name there and shows icons only. The detail takes the rest. The notes' table and board take the window whole, and a note then opens as a page.
-- **920 pt to 1119 pt — rail, list and detail.** The capsule becomes a 72 pt rail, the list pane is 40% of what remains, between 280 and 400 pt, and the thread or note stands beside it. The inbox and the notes' table and board take the width, with an open detail 560 pt wide beside them.
-- **From 1120 pt, and at least 600 pt high — one sidebar, as in the web.** Between 264 and 304 pt wide on `surface-2`: the mark with its name and the + beside it, the places by name with their counts at the end of the row, under a hairline the list of the open place, and the person with the organisation at the foot. The sidebar names the place, so the list leaves its large title out, and its section titles become small muted labels. The conversation gets everything to the right, which leaves room for the agent's panel beside it. The inbox and the notes' table and board stand right of the sidebar, which then holds the places alone.
+- **600 pt to 919 pt — list and detail.** A foldable's inner display upright (669 pt), a tablet upright or sharing its screen, a narrow desktop window. The list is a column of 42% of the width, between 280 and 360 pt, with the capsule under it; the capsule has no room for names there and shows icons only. The detail takes the rest. Only conversations, notes and the administration have a detail; the other places take the width. The notes' table and board take the window whole, and a note then opens as a page.
+- **920 pt to 1119 pt — rail, list and detail.** The capsule becomes a 72 pt rail, the list pane is 40% of what remains, between 280 and 400 pt, and the thread or note stands beside it. Team, tasks and pages take the width, as do the notes' table and board, with an open note 560 pt wide beside them. In a low window the rail scrolls.
+- **From 1120 pt, and at least 600 pt high — one sidebar, as in the web.** Between 264 and 304 pt wide on `surface-2`: the mark with its name, the button that folds the sidebar to the rail (kept on the device) and the +, the places by name with their counts at the end of the row, under a hairline the conversations, whichever place is open, and at the foot how it stands with this computer's folders and agents and the person with the organisation. In the administration its pages unfold under its entry instead, indented, in their groups. Everything else has the space to the right.
 
 What is open stays open across a change of width: unfolding, turning or dragging a window moves the conversation between page and pane with its draft and its place. A pane wider than 760 pt keeps its content to a column of that width. The capsule drops its name wherever the name does not fit beside the plus (a small phone with large type).
 
@@ -289,7 +289,7 @@ A white page, warm neutral fills, ink for action, one orange for "waiting on you
 ### Hierarchy
 - **Display** (700, 34px, 1.12): the large title of a space.
 - **Headline** (700, 26px, 1.18): a detail screen's title and a note's heading field.
-- **Title Large** (600, 20px, 1.25): section titles in a space, dialog titles, the empty-thread title.
+- **Title Large** (600, 20px, 1.25): dialog titles, section titles on a page of its own; inside a place a section title is a small muted label (Label, 15px), the empty-thread title.
 - **Title** (600, 17px): a row's name, a card's lead line, the collapsed bar title, a summary heading.
 - **Body** (400, 17px, 1.42): chat text, card body, note text, space subtitles (in muted).
 - **Body Secondary** (400, 15px, 1.4, secondary colour): row subtitles, dialog content.
@@ -331,7 +331,7 @@ Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12
 
 ### Cards / Containers
 - **Group:** surface-2 body, 18 pt radius, inset 16 pt from the edges, hairline dividers between rows.
-- **Decision card:** surface-2, 18 pt radius, no stroke. Its kind chip is the waiting wash with the signal dot and the kind in text-wait; title in Title Small beside it, the buttons below.
+- **Decision card:** surface-2, 18 pt radius, no stroke. First line: the signal dot and, in text-wait, the kind — outside its conversation "Ada is waiting for you". Under it the title in Title, what would be done with plain values as rows, then the buttons and the way to the conversation. In the live view the bird stands beside its card from 440 pt, and two cards stand in a row from 860 pt.
 
 ### Inputs / Fields
 - **Style:** the `fill` tone, 12 pt radius, no stroke, 16/14 padding, muted hint.
@@ -340,7 +340,7 @@ Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12
 - **Note editor:** title and body sit bare on the page (no fill, no stroke), Headline and Body type, as on a page.
 
 ### Navigation
-- **Capsule:** glass pill with 5 pt padding; items 48 pt tall, icon 21 + label, the selected item on fill-2 with ink foreground, others muted; 260 ms ease-out-cubic between states. A count of what waits sits on its item in the waiting orange. A 58 pt glass circle with a 30 pt ink + sits 10 pt to its right. With one space only the + remains.
+- **Capsule:** glass pill with 5 pt padding; five items of equal width, 52 pt tall, the icon (21) over its name (10.5, fixed), the selected item on fill-2 with ink foreground, others muted; 260 ms ease-out-cubic between states. The agents that wait are counted in orange on Conversations, unread answers there in ink when nobody waits, and what only the team's page decides (applications, workflow steps, review points) in orange on Team. With one place only a 58 pt glass circle with a 30 pt ink + remains.
 - **Bar:** transparent until the large title scrolls away, then surface-0 with a hairline and the title fading in (180 ms).
 - **Rail (wide):** surface-2, the mark on top, 44 pt items with 12 pt radius, the selected one on fill-2.
 - **Icons:** each icon is a Material/Cupertino pair chosen by platform (`AppIcons`); no emoji or text glyph stands in for one.
@@ -355,9 +355,9 @@ Soft, continuous corners that grow with the element's size: 11 on kind tiles, 12
 
 ### Agent Panel
 - Opens from the conversation's head (the bird and the name, or the panel button): beside the conversation where the thread screen is at least 760 pt wide, otherwise a pushed page with the system's way back. Open or closed is kept on the device.
-- Six tabs as capsules, the open one on fill-2; the row scrolls and brings the open one to its middle. A second choice inside a tab is the same capsule, smaller. A seat sees only the tabs it has access to. Profile: the bird at 104 pt, the name in Headline, the state in words, the current task as a capsule; a data group (role, responsible, model, budget meter in ink); then the sections — brief, ways of working, access, regularly, what the agent may do — each a surface-2 card with at most one action written in ink beside its title. Tasks: a field for a new one, then Running / Open / Recently done as cards; a waiting task's dot is the signal orange; a row unfolds into the task's text, its result and what can be done with it.
+- Tabs as capsules (profile, tasks, browser, files, terminal on the technical level, activity), the open one on fill-2; the row scrolls and brings the open one to its middle. A second choice inside a tab is the same capsule, smaller. A seat sees only the tabs it has access to. Profile: the bird at 104 pt, the name in Headline, the state in words, the current task as a capsule; a data group (role, responsible, model, budget meter in ink); then the sections — brief, ways of working, access, regularly, what the agent may do — each a surface-2 card with at most one action written in ink beside its title. Tasks: a field for a new one, then Running / Open / Recently done as cards; a waiting task's dot is the signal orange; a row unfolds into the task's text, its result and what can be done with it.
 - **The light** (`lib/light.dart`): an agent's plumage falls into the top of what is the agent's, as on the web, and is gone after 300 pt. In a conversation 30 % at the top (12 % in dark), fading towards the list, and towards both sides where the sheet stands beside it; on the sheet 22 % (10 % in dark) over its whole width. The bar is clear, so the light runs behind it. No light in a group or between people. The settings carry the same light in a plumage picked by the person's address. In the list, the row of the conversation beside it is filled with 30 % of its agent's plumage.
-- Files, Memory, Tools & skills, Activity: the same surface-2 cards. A page inside a tab replaces the tab's content and has its way back in the first line. What cannot be taken back is asked first, naming the thing. A long description shows a few lines and opens at a touch. Lists run on under the home indicator.
+- Files, Activity, and Memory and Tools & skills, which open from the profile: the same surface-2 cards. A page inside a tab replaces the tab's content and has its way back in the first line. What cannot be taken back is asked first, naming the thing. A long description shows a few lines and opens at a touch. Lists run on under the home indicator.
 - A PDF's pages: white in both appearances, a hairline edge and 6 radius, 14 apart, the number (3 / 12) under each where there is more than one. Each holds its place in its own proportions before it is drawn. A tap opens the page on black, to be enlarged.
 - A form with more than a name: the label above its field, one short line of help below. Text that is code (a skill's files, its tools) in Menlo 12.5. Fields most people leave empty stand behind *Advanced*, open where one of them is filled.
 

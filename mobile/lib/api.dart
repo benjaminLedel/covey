@@ -651,6 +651,13 @@ class CoveyApi {
       if (t is Map<String, dynamic>) AgentTask.fromJson(t),
   ];
 
+  /// The tasks of every agent whose work this seat sees (#886): the open
+  /// ones, or the finished ones, newest first.
+  Future<List<AgentTask>> allTasks({bool finished = false}) async => [
+    for (final t in (await get(finished ? '/tasks?state=finished' : '/tasks') as List? ?? const []))
+      if (t is Map<String, dynamic>) AgentTask.fromJson(t),
+  ];
+
   /// Gives the agent a task by its title alone, as the web's tasks tab does.
   Future<void> createTask(String agentId, String title) => post('/agents/$agentId/tasks', {'title': title, 'body': ''});
 

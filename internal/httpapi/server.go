@@ -750,6 +750,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/agents/{id}/tools/{system}", s.agentAccess(anyRole, level(access.View), s.handleGetAgentTools))
 	mux.Handle("PUT /api/v1/agents/{id}/tools/{system}", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleSetAgentTools))
 	mux.Handle("GET /api/v1/agents/{id}/recording", s.agentAccess(anyRole, recordingRule(), s.handleRecording))
+	// The agent's open browser, live (browser.go, #887).
+	mux.Handle("GET /api/v1/agents/{id}/browser", s.agentAccess(anyRole, recordingRule(), s.handleBrowser))
+	mux.Handle("POST /api/v1/agents/{id}/browser/control", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserControl))
+	mux.Handle("POST /api/v1/agents/{id}/browser/input", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserInput))
 	mux.Handle("GET /api/v1/recordings/blobs/{id}", s.rbac(anyRole, s.handleRecordingBlob))
 	mux.Handle("GET /api/v1/agents/{id}/cost", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCost))
 	mux.Handle("GET /api/v1/agents/{id}/cost/series", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCostSeries))
@@ -763,6 +767,9 @@ func (s *Server) Handler() http.Handler {
 	// the same boundary. The org-wide price list beside it stays open: it
 	// groups by indicator key, not by person (spec/17).
 	mux.Handle("GET /api/v1/agents/{id}/cost/indicators", s.agentAccess(append(workRecordRoles(), identity.RoleMember), level(access.View), s.handleAgentIndicators))
+	// Tasks and wiki pages of every agent the seat sees the work of (#886).
+	mux.Handle("GET /api/v1/tasks", s.rbac(anyRole, s.handleAllTasks))
+	mux.Handle("GET /api/v1/wiki/pages", s.rbac(anyRole, s.handleAllPages))
 	mux.Handle("GET /api/v1/agents/{id}/memories", s.agentAccess(anyRole, level(access.View), s.handleMemories))
 	mux.Handle("POST /api/v1/agents/{id}/memories", s.agentAccess(anyRole, level(access.Own), s.handleCreateMemory))
 	mux.Handle("GET /api/v1/agents/{id}/wiki/log", s.agentAccess(anyRole, level(access.View), s.handleWikiLog))

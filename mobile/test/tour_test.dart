@@ -81,8 +81,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    // The step points at the team's capsule item, which is on screen.
-    expect(TourAnker.rahmen('team'), isNotNull);
+    // The step points at the conversations' capsule item, which is on screen.
+    expect(TourAnker.rahmen('talks'), isNotNull);
 
     // TOUR_PNG=<dir> keeps the picture, to look at while working on it.
     final out = Platform.environment['TOUR_PNG'];
@@ -95,13 +95,13 @@ void main() {
       });
     }
 
-    // What waits stands in the inbox (#794): that step points at its item.
+    // What waits stands with the team (#886): that step points at its item.
     await tester.tap(find.text('Weiter'));
     await _settle(tester);
     await tester.tap(find.text('Weiter'));
     await _settle(tester);
-    expect(find.textContaining('steht im Eingang'), findsOneWidget);
-    expect(TourAnker.rahmen('inbox'), isNotNull);
+    expect(find.textContaining('im Team ganz oben'), findsOneWidget);
+    expect(TourAnker.rahmen('team'), isNotNull);
 
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('Weiter'));

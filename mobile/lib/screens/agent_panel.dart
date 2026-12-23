@@ -9,19 +9,24 @@ import '../chrome.dart';
 import '../face.dart';
 import '../i18n.dart';
 import '../icons.dart';
+import '../level.dart';
 import '../light.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'agent_activity.dart';
+import 'agent_browser.dart';
 import 'agent_files.dart';
 import 'agent_memory.dart';
 import 'agent_parts.dart';
 import 'agent_profile.dart';
 import 'agent_tasks.dart';
+import 'agent_terminal.dart';
 import 'agent_tools.dart';
 
-enum AgentPanelTab { profile, tasks, files, memory, tools, activity }
+/// The tabs, in their order. [memory] and [tools] have none of their own: they
+/// are opened from the profile and lead back to it (#886).
+enum AgentPanelTab { profile, tasks, browser, files, memory, tools, terminal, activity }
 
 /// Everything about an agent, beside the conversation with it (#869, the
 /// web's AgentPanel): the profile as one sheet, its tasks, and since
@@ -84,6 +89,7 @@ class _AgentPanelState extends State<AgentPanel> {
   void initState() {
     super.initState();
     widget.tab.addListener(_changed);
+    LevelPref.level.addListener(_changed);
     _load();
     // A stop, a wake or a finished task changes what the sheet says.
     _live = LiveEvents.instance.of({'task'}, agentId: widget.agentId).listen((_) => _load());
@@ -92,6 +98,7 @@ class _AgentPanelState extends State<AgentPanel> {
   @override
   void dispose() {
     widget.tab.removeListener(_changed);
+    LevelPref.level.removeListener(_changed);
     _live?.cancel();
     _recording.dispose();
     super.dispose();
@@ -125,17 +132,18 @@ class _AgentPanelState extends State<AgentPanel> {
     final tabs = [
       (AgentPanelTab.profile, context.t('agent.settings.profile')),
       if (sees) (AgentPanelTab.tasks, context.t('team.panel.aufgaben')),
+      if (sees) (AgentPanelTab.browser, context.t('liveBrowser.tab')),
       if (sees && a != null && AgentAccess.canFiles(widget.me.role, a.access))
         (AgentPanelTab.files, context.t('agent.tabs.files')),
-      if (sees) (AgentPanelTab.memory, context.t('agent.tabs.memory')),
-      if (sees) (AgentPanelTab.tools, context.t('agent.tabs.toolsSkills')),
+      if (sees && LevelPref.level.value == Level.tech) (AgentPanelTab.terminal, context.t('place.terminal')),
       if (sees) (AgentPanelTab.activity, context.t('team.panel.aktivitaet')),
     ];
     final wanted = widget.tab.value;
-    final tab = tabs.any((t) => t.$1 == wanted) ? wanted : AgentPanelTab.profile;
+    final inside = sees && (wanted == AgentPanelTab.memory || wanted == AgentPanelTab.tools);
+    final tab = inside || tabs.any((t) => t.$1 == wanted) ? wanted : AgentPanelTab.profile;
     final row = CapsuleTabs(
       name: 'panel-tab',
-      selected: tab,
+      selected: inside ? AgentPanelTab.profile : tab,
       onSelect: (t) {
         // Chosen by hand, the activity is everything the agent did.
         if (t == AgentPanelTab.activity) _recording.value = null;
@@ -197,13 +205,37 @@ class _AgentPanelState extends State<AgentPanel> {
                 // value stand 700 points apart is not read as one.
                 : Align(
                     alignment: Alignment.topCenter,
-                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: _tab(tab, a)),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: inside ? _inside(context, tab, a) : _tab(tab, a),
+                    ),
                   ),
           ),
         ),
       ),
     );
   }
+
+  /// A part of the profile on its own, under the way back to it.
+  Widget _inside(BuildContext context, AgentPanelTab tab, AgentDetail a) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('panel-profile'),
+            style: TextButton.styleFrom(minimumSize: const Size(44, 40)),
+            onPressed: () => widget.tab.value = AgentPanelTab.profile,
+            icon: RotatedBox(quarterTurns: 2, child: Icon(AppIcons.chevron.of(context), size: 14)),
+            label: Text(context.t('agent.settings.profile')),
+          ),
+        ),
+      ),
+      Expanded(child: _tab(tab, a)),
+    ],
+  );
 
   Widget _tab(AgentPanelTab tab, AgentDetail a) {
     final key = ValueKey('${tab.name}:${a.id}');
@@ -217,6 +249,7 @@ class _AgentPanelState extends State<AgentPanel> {
         faceState: a.killed ? FaceState.killed : widget.faceState,
         currentTask: widget.currentTask,
         onTasks: () => widget.tab.value = AgentPanelTab.tasks,
+        onOpen: ({required memory}) => widget.tab.value = memory ? AgentPanelTab.memory : AgentPanelTab.tools,
         onChanged: _load,
       ),
       AgentPanelTab.tasks => AgentTasks(
@@ -242,6 +275,8 @@ class _AgentPanelState extends State<AgentPanel> {
             ? (system) => openAdminPage<void>(context, TargetSetupPage((api: widget.api, me: widget.me), system))
             : null,
       ),
+      AgentPanelTab.terminal => AgentTerminal(key: key, api: widget.api, agent: a),
+      AgentPanelTab.browser => AgentBrowser(key: key, api: widget.api, me: widget.me, agent: a, active: true),
       AgentPanelTab.activity => AgentActivity(key: key, api: widget.api, me: widget.me, agent: a, filter: _recording),
     };
   }

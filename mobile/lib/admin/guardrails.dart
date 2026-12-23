@@ -113,7 +113,7 @@ class _GuardrailsPageState extends State<GuardrailsPage> with AdminReads, AdminP
     final lang = Strings.of(context).language;
     final c = context.colors;
     return AdminPage(
-      title: context.t('guardrails.title'),
+      title: context.t('place.guardrails'),
       intro: context.t('guardrails.desc'),
       error: error,
       loading: loading,

@@ -63,7 +63,7 @@ What waits for a person's decision is decided in the app, with the same routes a
 
 - **In the conversation with an agent**, its open approvals (a guard rail stopped an action, spec/06) and the open points of its reviews (spec/21) stand as cards above the input. An approval shows the action with exactly the parameters that get approved, with **Approve** and **Deny**; where the parameters hold one passage of prose, **Correct the text** lets the person rewrite it and approve that version. An open point has **Accept** (or **Done**), **Reject** and an optional note.
 - **A configuration proposal** drafted from the chat (#491) is a card in the conversation it came from: what changes and why, a line when it widens access, and **Accept** and **Decline** for whoever may decide. Everybody else reads who decides. When the configuration changed since the draft, the card says it has to be rewritten or discarded. The diff itself stays in the web interface.
-- **A workflow's approval step** (#564) that names the person stands under **Waiting for you** in the team space, with one button per option.
+- **A workflow's approval step** (#564) that names the person stands under **Waiting for you** on **Team**, with one button per option.
 
 Which buttons a card offers follows the seat's role and the flags the instance sends — `org_admin`, `agent_owner` and `security` decide approvals and open points, only `org_admin` and `security` accept what touches `ACCESS.md` or `EGRESS.md`, `controlling` sees the approvals only. The instance checks again; when it refuses with 403, the card says so and offers nothing more.
 
@@ -88,7 +88,7 @@ A notification opens the thread with the agent it is about. The app offers covey
 
 ## The administration
 
-Whoever has something to do there sees a fourth space, **Administration**: the org chart, workflows, voices, templates and skills, connected systems and credentials, costs, guard rails, internet access, the audit log and the requests, members, the organisation, infrastructure and the platform. The same seats see the same pages as in the web interface.
+The app has five places: **Team** (live, as a list, as the org chart), **Conversations**, **Tasks** (with the workflows), **Knowledge** (the agents' pages, your notes, the skills) and **Administration** — rules, tools, company, technology and the installation. The same seats see the same pages as in the web interface; the rarer ones of the administration appear with the level of detail set to **Technical**.
 
 A few things begin in the browser, because the instance asks for a browser session there: changing one's own password, creating API keys, pairing another device, deleting the account, requiring single sign-on, and connecting GitHub or Teams for oneself. The app says so in that place.
 

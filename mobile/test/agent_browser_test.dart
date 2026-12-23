@@ -1,0 +1,178 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:covey_mobile/api.dart';
+import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/models.dart';
+import 'package:covey_mobile/screens/agent_browser.dart';
+import 'package:covey_mobile/theme.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+// The live browser of an agent (#887): watching, taking over, giving back,
+// and what stands there when there is nothing to see.
+
+const _pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+class _Instance {
+  _Instance({this.state = 'open', this.mayAct = true});
+
+  String state;
+  bool mayAct;
+  String mode = 'agent';
+  bool mine = false;
+  int looks = 0;
+  final sent = <Map<String, dynamic>>[];
+
+  String image = Platform.environment['LIVE_FRAME'] == null
+      ? _pixel
+      : base64Encode(File(Platform.environment['LIVE_FRAME']!).readAsBytesSync());
+
+  late final api = CoveyApi(
+    Uri.parse('https://c.example'),
+    'the-key',
+    client: MockClient((req) async {
+      http.Response json(Object? b, [int s = 200]) =>
+          http.Response.bytes(utf8.encode(jsonEncode(b)), s, headers: {'content-type': 'application/json'});
+      if (req.method == 'POST') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        sent.add(body);
+        if (req.url.path.endsWith('/control')) {
+          mode = body['mode'] as String;
+          mine = mode != 'agent';
+          return json({'mode': mode});
+        }
+        return http.Response('', 204);
+      }
+      looks++;
+      return json({
+        'state': state,
+        if (state == 'open')
+          'page': {
+            'url': 'https://shop.example.org/prices',
+            'title': 'Prices',
+            'width': 1000,
+            'height': 640,
+            'back': true,
+            'forward': false,
+            'x': 500,
+            'y': 200,
+          },
+        if (state == 'open' && req.url.queryParameters['have'] != 'r1') 'image': image,
+        'rev': 'r1',
+        'steps': [
+          {'action': 'navigate', 'state': 'ok', 'at': '2026-09-26T10:00:00Z'},
+          {'action': 'type', 'target': '#q', 'state': 'run', 'at': '2026-09-26T10:00:02Z'},
+        ],
+        'mode': mode,
+        'by': 'Kim',
+        'mine': mine,
+        'may_act': mayAct,
+      });
+    }),
+  );
+}
+
+Future<void> _show(WidgetTester tester, _Instance i, {bool active = true}) async {
+  final strings = await tester.runAsync(() => Strings.load(const Locale('de')));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: coveyTheme(Brightness.light),
+      builder: (context, child) => StringsScope(strings: strings!, child: child!),
+      home: Scaffold(
+        body: AgentBrowser(
+          api: i.api,
+          me: Me(email: 'kim@example.org', displayName: 'Kim', role: 'org_admin', teamSurface: true, id: 'h1'),
+          agent: AgentDetail(id: 'a1', slug: 'mira', displayName: 'Mira', status: 'working'),
+          active: active,
+        ),
+      ),
+    ),
+  );
+  await _settle(tester);
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+void main() {
+  setUp(
+    () => TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
+      ..physicalSize = const Size(420, 860)
+      ..devicePixelRatio = 1,
+  );
+
+  testWidgets('shows the page and what the agent does; watching is not acting', (tester) async {
+    final i = _Instance(mayAct: false);
+    await _show(tester, i);
+    expect(find.text('Prices'), findsOneWidget);
+    expect(find.text('Mira steuert'), findsOneWidget);
+    expect(find.text('füllt ein Feld aus'), findsOneWidget);
+    expect(find.text('Übernehmen'), findsNothing);
+    await tester.tap(find.byType(Image));
+    await _settle(tester);
+    expect(i.sent, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('taken over: taps, text and scrolling reach the page, leaving gives it back', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final i = _Instance();
+    await _show(tester, i);
+    await tester.tap(find.text('Übernehmen'));
+    await _settle(tester);
+    expect(find.text('Sie steuern'), findsOneWidget);
+    expect(find.text('Mira wartet, bis Sie zurückgeben'), findsOneWidget);
+
+    final pic = tester.getTopLeft(find.byType(Image));
+    final scale = tester.getSize(find.byType(Image)).width / 1000;
+    await tester.tapAt(pic + Offset(300 * scale, 100 * scale));
+    await _settle(tester);
+    expect(i.sent.last, {'type': 'click', 'x': 300, 'y': 100});
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(i.sent.last, {'type': 'key', 'key': 'Enter'});
+
+    await tester.enterText(find.byType(TextField).last, 'parcel');
+    await tester.tap(find.byTooltip('Einfügen'));
+    await _settle(tester);
+    expect(i.sent.last, {'type': 'text', 'text': 'parcel'});
+
+    await tester.dragFrom(pic + const Offset(200, 200), const Offset(0, -100));
+    await _settle(tester);
+    expect(i.sent.last['type'], 'scroll');
+    expect(i.sent.last['dy'] as int, greaterThan(0));
+
+    await tester.enterText(find.byType(TextField).first, 'example.org/find');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await _settle(tester);
+    expect(i.sent.last, {'type': 'navigate', 'url': 'https://example.org/find'});
+
+    await _show(tester, i, active: false);
+    expect(i.sent.last, {'mode': 'agent'});
+    final looks = i.looks;
+    await tester.pump(const Duration(seconds: 5));
+    expect(i.looks, looks, reason: 'nobody is looking, so nothing is asked');
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('says why there is nothing to see', (tester) async {
+    final i = _Instance(state: 'asleep');
+    await _show(tester, i);
+    expect(find.textContaining('Mira schläft'), findsOneWidget);
+    i.state = 'withheld';
+    await tester.pump(const Duration(seconds: 4));
+    await _settle(tester);
+    expect(find.textContaining('geringsten Tiefe'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

@@ -48,9 +48,9 @@ It writes to `store/screenshots/`, or to `STORE_SHOTS_DIR`. Times are relative t
 
 | Device folder | Pixels | App Store Connect size | Shots |
 |---|---|---|---|
-| `iphone-6.9` | 1320 × 2868 | iPhone 6.9" (required) | inbox, team, thread with an agent, the agent's profile, group, notes, dictation, pairing |
+| `iphone-6.9` | 1320 × 2868 | iPhone 6.9" (required) | team, conversations, thread with an agent, the agent's profile, group, notes, dictation, pairing |
 | `iphone-duo-outer` | 1398 × 2034 | iPhone Duo, outer display (optional until April 2027) | the same eight, in one column beside the status bar |
-| `iphone-duo-inner` | 2007 × 2853 | iPhone Duo, inner display | inbox, team beside a thread, the agent's profile, group, notes beside a meeting note, pairing |
+| `iphone-duo-inner` | 2007 × 2853 | iPhone Duo, inner display | team, a thread beside the conversations, the agent's profile, group, notes beside a meeting note, pairing |
 | `iphone-duo-inner-landscape` | 2853 × 2007 | iPhone Duo, inner display turned | the same six, with the sidebar |
 | `ipad-13` | 2752 × 2064, landscape | iPad 13" (required, the app runs on iPad) | the same six, the agent's profile beside the thread |
 | `ipad-11-portrait` | 1668 × 2420 | iPad 11", upright | the same six, list and detail without the sidebar |

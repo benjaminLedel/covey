@@ -86,6 +86,7 @@ class AgentProfile extends StatefulWidget {
     required this.agent,
     required this.faceState,
     required this.onTasks,
+    this.onOpen,
     required this.onChanged,
     this.currentTask,
   });
@@ -98,6 +99,9 @@ class AgentProfile extends StatefulWidget {
 
   /// To the tasks tab.
   final VoidCallback onTasks;
+
+  /// Opens what the agent knows (true: its memory) or can do (its tools).
+  final void Function({required bool memory})? onOpen;
 
   /// The agent was woken, stopped or resumed: read it again.
   final Future<void> Function() onChanged;
@@ -368,6 +372,24 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _ways(context, name),
             _access(context, level, name),
             _regular(context, name),
+            if (widget.onOpen case final open?)
+              SheetCard(
+                title: context.t('place.knows', args: {'name': name}),
+                children: [
+                  SheetRows([
+                    for (final (memory, label) in [
+                      (true, context.t('agent.tabs.memory')),
+                      (false, context.t('agent.tabs.toolsSkills')),
+                    ])
+                      SheetLine(
+                        key: ValueKey(memory ? 'profile-memory' : 'profile-tools'),
+                        title: label,
+                        onTap: () => open(memory: memory),
+                        trailing: Icon(AppIcons.chevron.of(context), size: 14, color: c.textMuted),
+                      ),
+                  ]),
+                ],
+              ),
             if (_saveError != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),

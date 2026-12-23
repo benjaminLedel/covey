@@ -8,9 +8,14 @@ import 'package:intl/intl.dart';
 
 import '../activity.dart';
 import '../admin/areas.dart';
+import '../admin/kit.dart' show Admin;
+import '../admin/org.dart';
+import '../admin/skills.dart';
+import '../admin/workflows.dart';
 import '../anywhere.dart';
 import '../api.dart';
 import '../audio_file.dart';
+import '../computer.dart';
 import '../live.dart';
 import '../chrome.dart';
 import '../face.dart';
@@ -18,8 +23,11 @@ import '../i18n.dart';
 import '../icons.dart';
 import '../level.dart';
 import '../photo.dart';
+import '../place.dart';
+import '../prefs.dart';
 import '../profile.dart';
 import '../push.dart';
+import '../roster.dart';
 import '../setup.dart';
 import '../mark.dart';
 import '../models.dart';
@@ -31,17 +39,20 @@ import 'review.dart';
 import 'suggestions.dart';
 import 'settings.dart';
 import 'inbox_space.dart';
+import 'live_place.dart';
+import 'pages_place.dart';
+import 'tasks_place.dart';
 import 'team_space.dart';
 import 'thread.dart';
 import '../tour.dart';
 
-/// The spaces — Inbox, Team and Notes — and a floating capsule between them,
-/// with the + for capturing beside it (the iOS 26 tab bar and its accessory).
-/// The inbox (#794) comes first: what waits for the person, and nothing
-/// else. Without the team surface only Notes remains: the app is a notetaker then,
-/// not a notice about a setting (#336). On a wide window the capsule becomes
-/// a sidebar, the way Arc keeps its spaces, and what is opened stands beside
-/// the list (#334).
+/// The places (#886), divided as in the design draft: the team, the
+/// conversations, the tasks, the knowledge and the administration — some of
+/// them with several views, switched in the title. On a phone a floating
+/// capsule goes between them; on a wide window it is a sidebar that holds the
+/// conversations under the places, or the administration unfolded, and what
+/// is opened stands beside it (#334). Without the team surface only the notes
+/// remain: the app is a notetaker then, not a notice about a setting (#336).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -67,6 +78,25 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+enum Place { team, talks, tasks, knowledge, admin }
+
+/// The views of the places, in the order their titles stand.
+enum PlaceView {
+  live(Place.team),
+  list(Place.team),
+  org(Place.team),
+  talks(Place.talks),
+  tasks(Place.tasks),
+  flows(Place.tasks),
+  pages(Place.knowledge),
+  notes(Place.knowledge),
+  skills(Place.knowledge),
+  admin(Place.admin);
+
+  const PlaceView(this.place);
+  final Place place;
+}
+
 /// What can stand open beside a list, one of each kind.
 enum _Kind { thread, note, area }
 
@@ -75,11 +105,30 @@ class _HomeScreenState extends State<HomeScreen> {
   /// board take the width.
   NotesView _notesView = NotesView.list;
 
-  int _space = 0;
+  Place _place = Place.team;
 
-  /// Whether the person picked a space, or something took them to one: the
-  /// first read of the inbox then no longer decides where the app opens.
-  bool _placed = false;
+  /// The view each place was left on.
+  final _views = <Place, PlaceView>{
+    Place.team: PlaceView.live,
+    Place.talks: PlaceView.talks,
+    Place.tasks: PlaceView.tasks,
+    Place.knowledge: PlaceView.pages,
+    Place.admin: PlaceView.admin,
+  };
+
+  /// The views built so far: each is built when it is first looked at and
+  /// kept from then on. The live view and the conversations are there from the
+  /// start, since they count what waits and what is unread.
+  final _seen = {PlaceView.live, PlaceView.talks};
+
+  PlaceView get _view => _views[_place]!;
+
+  late final Roster _roster = Roster(widget.api);
+
+  /// The sidebar folded to a rail of icons, as the person left it.
+  bool _folded = false;
+  static const _foldedKey = 'sidebar.folded';
+
   Me? _me;
 
   /// The first start's questions stand before the app; [_setup] is set where
@@ -96,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
   AppLifecycleListener? _lifecycle;
   Object? _meError;
   final _notes = GlobalKey<NotesScreenState>();
+  final _talks = GlobalKey<TeamSpaceState>();
 
   /// What is open, one per kind (#403): the conversation belongs to Team,
   /// the note to Notes. A single one for both kept the conversation beside
@@ -120,18 +170,18 @@ class _HomeScreenState extends State<HomeScreen> {
   final _areaSlot = GlobalKey(debugLabel: 'area');
   final _spacesSlot = GlobalKey(debugLabel: 'spaces');
 
-  /// Where Notes stands among the spaces: last, after the inbox (#794) and
-  /// Team. Without the team surface the app is the notetaker
-  /// (#336): notes alone.
-  int get _notesIndex => (_me?.teamSurface ?? false) ? 2 : 0;
+  bool get _team => _me?.teamSurface ?? false;
 
-  /// Where the administration stands: last, with the team surface only — a
-  /// notetaker has nothing to administer.
-  int get _adminIndex => (_me?.teamSurface ?? false) ? 3 : -1;
+  /// The kind of thing the open view opens beside itself; null: none.
+  _Kind? get _kind => switch (_view) {
+    PlaceView.talks => _Kind.thread,
+    PlaceView.notes => _Kind.note,
+    PlaceView.admin => _Kind.area,
+    _ => null,
+  };
 
-  _Kind get _kind => _space == _notesIndex ? _Kind.note : (_space == _adminIndex ? _Kind.area : _Kind.thread);
-
-  Widget? _opened(_Kind k) => switch (k) {
+  Widget? _opened(_Kind? k) => switch (k) {
+    null => null,
     _Kind.note => _note,
     _Kind.area => _areaPage,
     _Kind.thread => _thread,
@@ -143,27 +193,31 @@ class _HomeScreenState extends State<HomeScreen> {
     _Kind.thread => _threadSlot,
   };
 
-  void _openArea(AdminArea a) => setState(() {
+  /// The open area is the one the pane started on, not one the person chose:
+  /// it does not become a page where there is no pane.
+  bool _areaByItself = false;
+
+  void _openArea(AdminArea a, {bool byItself = false}) => setState(() {
     _area = a;
+    _areaByItself = byItself;
     _areaPage = KeyedSubtree(key: ValueKey('area:${a.name}'), child: a.page((api: widget.api, me: _me!)));
   });
 
-  /// Where Team stands: after the inbox.
-  static const _teamIndex = 1;
-
-  /// The first read of the inbox decides where the app opens (#794): on the
-  /// inbox when something waits, otherwise on Team — unless the person has
-  /// gone somewhere meanwhile.
-  void _inboxRead(int open) {
-    if (_placed || !mounted) return;
-    _placed = true;
-    if (open == 0 && _space == 0) setState(() => _space = _teamIndex);
-  }
-
-  void _select(int i) => setState(() {
-    _placed = true;
-    _space = i;
+  void _select(Place p) => setState(() {
+    _place = p;
+    _seen.add(_view);
   });
+
+  void _look(PlaceView v) => setState(() {
+    _views[v.place] = v;
+    _place = v.place;
+    _seen.add(v);
+  });
+
+  void _fold(bool folded) {
+    setState(() => _folded = folded);
+    unawaited(Prefs.instance.write(_foldedKey, folded ? '1' : ''));
+  }
 
   /// From this width the spaces become a sidebar and the detail stands beside
   /// the list: a desktop window, a tablet in landscape.
@@ -191,8 +245,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The open detail in its slot.
   Widget? get _placedDetail {
-    final d = _opened(_kind);
-    return d == null ? null : KeyedSubtree(key: _slot(_kind), child: d);
+    final kind = _kind;
+    final d = _opened(kind);
+    return d == null ? null : KeyedSubtree(key: _slot(kind!), child: d);
   }
 
   /// Brings the page in step with the window: none where the detail has a
@@ -204,6 +259,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final detail = _opened(kind);
     final pane = _hasPane(MediaQuery.sizeOf(context).width, note: kind == _Kind.note);
     final nav = Navigator.of(context);
+    // The administration beside its list opens on its first place.
+    if (pane && kind == _Kind.area && detail == null) {
+      final first = adminGroups(_me!, LevelPref.level.value).firstOrNull?.$2.first;
+      if (first != null) return _openArea(first, byItself: true);
+    }
+    if (!pane && kind == _Kind.area && detail != null && _areaByItself) {
+      return setState(() {
+        _area = null;
+        _areaPage = null;
+      });
+    }
     if (pane || detail == null) {
       final page = _page;
       if (page == null) return;
@@ -216,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (_page != null && identical(_paged, detail)) return;
     final old = _page;
-    final slot = _slot(kind);
+    final slot = _slot(kind!);
     final page = MaterialPageRoute<void>(
       builder: (_) => KeyedSubtree(key: slot, child: detail),
     );
@@ -244,6 +310,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    Prefs.instance.read(_foldedKey).then((v) {
+      if (mounted && v == '1') setState(() => _folded = true);
+    }, onError: (Object _) {});
     _loadMe();
     // The event stream runs while the app is in the foreground (#447).
     if (LiveEvents.closesInBackground) _lifecycle = LiveEvents.instance.followLifecycle();
@@ -298,6 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     if (DictateAnywhere.supported) unawaited(DictateAnywhere.instance.detach());
     if (ActivityRecorder.supported) unawaited(ActivityRecorder.instance.detach());
+    if (_team) _roster.dispose();
     _lifecycle?.dispose();
     LiveEvents.instance.stopFor(widget.api);
     super.dispose();
@@ -354,6 +424,11 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _me = me;
+        if (!me.teamSurface) {
+          _place = Place.knowledge;
+          _views[Place.knowledge] = PlaceView.notes;
+          _seen.add(PlaceView.notes);
+        }
         _first = asks;
         _setup = setup;
       });
@@ -377,12 +452,11 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       if (note) {
         _note = detail;
-        _placed = true;
-        _space = _notesIndex;
+        _views[Place.knowledge] = PlaceView.notes;
+        _place = Place.knowledge;
       } else {
         _thread = detail;
-        // A conversation opened from the notes belongs to Team.
-        if (_space >= _notesIndex && (_me?.teamSurface ?? false)) _space = _teamIndex;
+        _place = Place.talks;
       }
     });
   }
@@ -422,9 +496,18 @@ class _HomeScreenState extends State<HomeScreen> {
     note: true,
   );
 
-  /// The +: a sheet with the two ways to capture. What is captured lands in
-  /// Notes, and the app goes there to show it.
-  Future<void> _capture(int notesIndex) async {
+  bool get _mayCreate => _team && AdminArea.templates.openTo(_me!);
+
+  /// A new colleague comes from a template: the page that keeps them.
+  void _createAgent() => unawaited(
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => AdminArea.templates.page((api: widget.api, me: _me!)))),
+  );
+
+  /// The +: a conversation, or one of the ways to capture. What is captured
+  /// lands in the notes, and the app goes there to show it.
+  Future<void> _capture() async {
     final kind = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -432,6 +515,20 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.only(bottom: 16),
           child: InsetGroup(
             children: [
+              if (_team && (_me?.canChat ?? false))
+                GroupRow(
+                  key: const ValueKey('new-conversation'),
+                  leading: Icon(AppIcons.chat.of(context), color: context.colors.textAccent),
+                  title: context.t('conversation.new'),
+                  onTap: () => Navigator.pop(context, 'talk'),
+                ),
+              if (_mayCreate)
+                GroupRow(
+                  key: const ValueKey('new-agent'),
+                  leading: Icon(AppIcons.person.of(context), color: context.colors.textAccent),
+                  title: context.t('dashboard.createAgentBtn'),
+                  onTap: () => Navigator.pop(context, 'agent'),
+                ),
               GroupRow(
                 leading: const KindMark(kind: 'text'),
                 title: context.t('mobile.notizNeu'),
@@ -475,7 +572,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (kind == null || !mounted) return;
-    _select(notesIndex);
+    if (kind == 'agent') return _createAgent();
+    if (kind == 'talk') {
+      await _talks.currentState?.start();
+      return;
+    }
+    _look(PlaceView.notes);
     void reload() => _notes.currentState?.reload();
     if (kind == 'suggestions') {
       await Navigator.of(context).push<void>(
@@ -519,7 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
     ).push<Note>(MaterialPageRoute(builder: (_) => screen ?? MeetingScreen(api: widget.api)));
     if (saved == null || !mounted) return;
-    setState(() => _space = notesIndex);
+    _look(PlaceView.notes);
     await _notes.currentState?.reload();
     if (!mounted) return;
     _openNote(saved, _notes.currentState?.canSummarize ?? false, () => _notes.currentState?.reload());
@@ -550,222 +652,359 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_first) return LevelScreen(onChosen: () => _begin(null));
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= wide;
-    final isRoomy = width >= roomy && MediaQuery.sizeOf(context).height >= roomyHeight;
-    final isMedium = !isWide && width >= medium;
+    final mayUnfold = width >= roomy && MediaQuery.sizeOf(context).height >= roomyHeight;
+    final isRoomy = mayUnfold && !_folded && me.teamSurface;
     WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+    Widget person({required bool row}) => _AccountButton(
+      me: me,
+      api: widget.api,
+      onDisconnect: widget.onDisconnect,
+      onChanged: (m) => setState(() => _me = m),
+      onTour: _tour,
+      onSetup: _resumeSetup,
+      profiles: widget.profiles,
+      active: widget.active,
+      onSwitch: widget.onSwitch,
+      onAddOrganisation: widget.onAddOrganisation,
+      row: row,
+    );
     final account = TourAnker(
       id: 'person',
-      child: _AccountButton(
-        me: me,
-        api: widget.api,
-        onDisconnect: widget.onDisconnect,
-        onChanged: (m) => setState(() => _me = m),
-        onTour: _tour,
-        onSetup: _resumeSetup,
-        profiles: widget.profiles,
-        active: widget.active,
-        onSwitch: widget.onSwitch,
-        onAddOrganisation: widget.onAddOrganisation,
-        row: isRoomy,
+      child: person(row: isRoomy),
+    );
+    final clearance = isWide || !me.teamSurface ? 24.0 : capsuleClearance;
+    final hasPane = _kind != null && _hasPane(width, note: _kind == _Kind.note);
+
+    // The conversations: a view like the others, or the list under the places
+    // in the sidebar, whichever place is open.
+    final talks = TeamSpace(
+      key: _talks,
+      api: widget.api,
+      me: me,
+      onOpen: _openThread,
+      onOpenConversation: _openConversation,
+      // Beside the list, the open one is marked in it.
+      open: hasPane && _place == Place.talks ? _thread?.key : null,
+      bottomClearance: clearance,
+      compact: true,
+    );
+    // A page of the administration that stands as a view: clear of the
+    // floating capsule.
+    Widget page(Widget Function(Admin a) of) => Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          padding: MediaQuery.paddingOf(
+            context,
+          ).copyWith(top: 0, bottom: isWide ? MediaQuery.paddingOf(context).bottom : capsuleClearance),
+        ),
+        child: of((api: widget.api, me: me)),
       ),
     );
-    final actions = isWide ? const <Widget>[] : [account];
-    final spaces = <({IconData icon, String label, Widget body})>[
-      // Everything that waits for the person (#794): the agents' approvals
-      // and open points, the workflows' approvals (#748) and the
-      // applications (#792), first among the spaces.
-      if (me.teamSurface)
-        (
-          icon: AppIcons.inbox.of(context),
-          label: context.t('mobile.eingang'),
-          body: InboxSpace(
-            api: widget.api,
-            me: me,
-            onOpen: _openThread,
-            onRead: _inboxRead,
-            actions: actions,
-            bottomClearance: isWide ? 24 : capsuleClearance,
-            compact: isWide,
+    Widget view(PlaceView v) => switch (v) {
+      PlaceView.live => LivePlace(
+        api: widget.api,
+        me: me,
+        roster: _roster,
+        onOpen: _openThread,
+        bottomClearance: clearance,
+      ),
+      PlaceView.list => TeamList(me: me, roster: _roster, onOpen: _openThread, bottomClearance: clearance),
+      PlaceView.org => page(OrgPage.new),
+      PlaceView.talks => isRoomy ? const SizedBox.shrink() : talks,
+      PlaceView.tasks => TasksPlace(
+        api: widget.api,
+        me: me,
+        roster: _roster,
+        onOpen: _openThread,
+        bottomClearance: clearance,
+      ),
+      PlaceView.flows => page(WorkflowsPage.new),
+      PlaceView.pages => PagesPlace(api: widget.api, me: me, roster: _roster, bottomClearance: clearance),
+      PlaceView.notes => NotesScreen(
+        key: _notes,
+        api: widget.api,
+        onOpen: _openNote,
+        bottomClearance: me.teamSurface ? clearance : capsuleClearance,
+        compact: true,
+        onViewChanged: (v) => setState(() => _notesView = v),
+      ),
+      PlaceView.skills => page(SkillsPage.new),
+      PlaceView.admin => AdminSpace(
+        api: widget.api,
+        me: me,
+        onOpen: _openArea,
+        head: isWide ? null : person(row: true),
+        open: hasPane ? _area : null,
+        bottomClearance: clearance,
+        compact: true,
+      ),
+    };
+    final offered = me.teamSurface ? PlaceView.values : const [PlaceView.notes];
+    final body = PlaceHead(
+      key: _spacesSlot,
+      // Its own context: what a column took off the edges stays off.
+      child: Builder(
+        builder: (context) => MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: IndexedStack(
+            index: math.max(0, offered.indexOf(_view)),
+            sizing: StackFit.expand,
+            children: [
+              for (final v in offered)
+                KeyedSubtree(
+                  key: ValueKey(v),
+                  child: v == _view || _seen.contains(v) ? view(v) : const SizedBox.shrink(),
+                ),
+            ],
           ),
-        ),
-      if (me.teamSurface)
-        (
-          icon: AppIcons.team.of(context),
-          label: context.t('team.workspace'),
-          body: TeamSpace(
-            api: widget.api,
-            me: me,
-            onOpen: _openThread,
-            onOpenConversation: _openConversation,
-            // Beside the list, the open one is marked in it.
-            open: isWide || isMedium ? _thread?.key : null,
-            actions: actions,
-            bottomClearance: isWide ? 24 : capsuleClearance,
-            compact: isWide,
-          ),
-        ),
-      (
-        icon: AppIcons.notes.of(context),
-        label: context.t('mobile.notizen'),
-        body: NotesScreen(
-          key: _notes,
-          api: widget.api,
-          onOpen: _openNote,
-          actions: actions,
-          bottomClearance: isWide ? 24 : capsuleClearance,
-          compact: isWide,
-          onViewChanged: (v) => setState(() => _notesView = v),
         ),
       ),
-      // What the web calls the administration (#884), last.
-      if (me.teamSurface)
-        (
-          icon: AppIcons.sliders.of(context),
-          label: context.t('team.verwaltung'),
-          body: AdminSpace(
-            api: widget.api,
-            me: me,
-            onOpen: _openArea,
-            open: isWide || isMedium ? _area : null,
-            actions: actions,
-            bottomClearance: isWide ? 24 : capsuleClearance,
-            compact: isWide,
-          ),
-        ),
+    );
+
+    final siblings = [
+      for (final v in offered)
+        if (v.place == _place) v,
     ];
-    final space = _space.clamp(0, spaces.length - 1);
-    final notesIndex = _notesIndex;
-    final body = IndexedStack(key: _spacesSlot, index: space, children: [for (final s in spaces) s.body]);
+    String name(PlaceView v) => context.t(switch (v) {
+      PlaceView.live => 'place.live',
+      PlaceView.list => 'place.list',
+      PlaceView.org => 'place.org',
+      PlaceView.talks => 'conversation.title',
+      PlaceView.tasks => 'place.tasks',
+      PlaceView.flows => 'place.flows',
+      PlaceView.pages => 'place.pages',
+      PlaceView.notes => 'mobile.notizen',
+      PlaceView.skills => 'place.skills',
+      PlaceView.admin => 'team.verwaltung',
+    });
+    // The place's bar, over [below]; on the Mac it moves the window too.
+    Widget headed(Widget below, {bool compact = false}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            const Positioned.fill(child: WindowDrag()),
+            SafeArea(
+              bottom: false,
+              child: Builder(
+                builder: (context) => Padding(
+                  padding: EdgeInsets.only(left: LightsInset.of(context)),
+                  child: PlaceBar(
+                    compact: compact,
+                    titles: [for (final v in siblings) (v.name, name(v))],
+                    selected: siblings.indexOf(_view),
+                    onSelect: (i) => _look(siblings[i]),
+                    actions: isWide
+                        ? [
+                            if (_place == Place.team && _mayCreate)
+                              FilledButton(
+                                key: const ValueKey('create-agent'),
+                                style: FilledButton.styleFrom(minimumSize: const Size(44, 40)),
+                                onPressed: _createAgent,
+                                child: Text(context.t('dashboard.createAgentBtn')),
+                              ),
+                          ]
+                        : [
+                            if (me.teamSurface)
+                              TourAnker(
+                                id: 'plus',
+                                child: IconButton(
+                                  key: const ValueKey('plus'),
+                                  tooltip: context.t(_place == Place.talks ? 'conversation.new' : 'mobile.neu'),
+                                  icon: Icon(AppIcons.add.of(context), size: 26),
+                                  onPressed: () =>
+                                      _place == Place.talks ? unawaited(_talks.currentState?.start()) : _capture(),
+                                ),
+                              ),
+                            const SizedBox(width: 4),
+                            account,
+                          ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Expanded(child: below),
+      ],
+    );
+
     // While a page still shows the detail it is not also in a pane: one
     // place in the tree at a time.
     final detail = _page == null ? _placedDetail : null;
-    final capsule = [for (final s in spaces) (icon: s.icon, label: s.label)];
-    // What the tour points at (#402), in the order of `spaces`.
-    final anker = <String?>[
-      if (me.teamSurface) 'inbox',
-      if (me.teamSurface) 'team',
-      'notes',
-      if (me.teamSurface) 'admin',
-    ];
-    final inboxIndex = me.teamSurface ? 0 : -1;
-    final teamIndex = me.teamSurface ? _teamIndex : -1;
-    // The inbox counts what waits (#794), Team what is unread (#393).
-    ValueListenable<int>? badge(int i) => i == inboxIndex
-        ? inboxOpen
-        : i == teamIndex
-        ? unreadTotal
-        : null;
-
-    // The inbox takes the width, and so do the table and the board of the
-    // notes (#373); an open thread or note stands beside them.
-    final takesWidth = (space == notesIndex && _notesView != NotesView.list) || space == inboxIndex;
-    _Sidebar sidebar({double? width, Widget? list}) => _Sidebar(
-      spaces: [
-        for (var i = 0; i < spaces.length; i++)
-          (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i), waiting: i == inboxIndex),
+    final places = <({Place place, IconData icon, String label, ValueListenable<int>? badge, bool waiting})>[
+      if (me.teamSurface) ...[
+        (
+          place: Place.team,
+          icon: AppIcons.team.of(context),
+          label: context.t('team.workspace'),
+          badge: teamCount,
+          waiting: true,
+        ),
+        (
+          place: Place.talks,
+          icon: AppIcons.chat.of(context),
+          label: context.t('conversation.title'),
+          badge: talksCount,
+          waiting: false,
+        ),
+        (
+          place: Place.tasks,
+          icon: AppIcons.checked.of(context),
+          label: context.t('place.tasks'),
+          badge: null,
+          waiting: false,
+        ),
       ],
-      selected: space,
-      onSelect: _select,
-      onAdd: () => _capture(notesIndex),
-      account: account,
-      anker: anker,
-      width: width,
-      list: list,
-    );
-
-    if (isRoomy) {
-      // As wide as the web's.
-      final side = (width * 0.23).clamp(264.0, 304.0);
-      final beside = math.min(560.0, (width - side) * 0.55);
-      return Scaffold(
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            sidebar(width: side, list: takesWidth ? null : body),
-            const VerticalDivider(width: 0.6),
-            if (takesWidth) ...[
-              Expanded(child: _pane(body, last: detail == null)),
-              if (detail != null) ...[const VerticalDivider(width: 0.6), SizedBox(width: beside, child: _pane(detail))],
-            ] else
-              Expanded(child: _pane(detail ?? _Nothing(kind: _kind))),
-          ],
+      (
+        place: Place.knowledge,
+        icon: (me.teamSurface ? AppIcons.book : AppIcons.notes).of(context),
+        label: context.t(me.teamSurface ? 'place.knowledge' : 'mobile.notizen'),
+        badge: null,
+        waiting: false,
+      ),
+      if (me.teamSurface)
+        (
+          place: Place.admin,
+          icon: AppIcons.gear.of(context),
+          label: context.t('team.verwaltung'),
+          badge: null,
+          waiting: false,
         ),
+    ];
+    // What the tour points at (#402), in the order of `places`.
+    final anker = [
+      for (final p in places)
+        switch (p.place) {
+          Place.team => 'team',
+          Place.talks => 'talks',
+          Place.tasks => 'tasks',
+          Place.knowledge => 'notes',
+          Place.admin => 'admin',
+        },
+    ];
+    final selected = math.max(0, places.indexWhere((p) => p.place == _place));
+
+    // Beside a sidebar that holds the list, the detail has the rest. The views
+    // stay built behind it.
+    final Widget main;
+    if (isRoomy && (_place == Place.talks || _place == Place.admin)) {
+      main = Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(child: body),
+          _pane(detail ?? _Nothing(kind: _kind!)),
+        ],
+      );
+    } else if (hasPane) {
+      // The table and the board of the notes take the width (#373); an open
+      // note stands beside them.
+      final takesWidth = _kind == _Kind.note && _notesView != NotesView.list;
+      final list = Stack(children: [body, if (!isWide) _capsule(context, places, selected, anker, labels: false)]);
+      main = LayoutBuilder(
+        builder: (context, box) {
+          Widget row(Widget first) => Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: takesWidth
+                ? [
+                    Expanded(child: _pane(first, last: detail == null)),
+                    if (detail != null) ...[
+                      const VerticalDivider(width: 0.6),
+                      SizedBox(width: math.min(560, box.maxWidth * 0.55), child: _pane(detail)),
+                    ],
+                  ]
+                : [
+                    // The list gives way before the thread does (#376).
+                    SizedBox(
+                      width: (box.maxWidth * (isWide ? 0.36 : 0.42)).clamp(280, 380),
+                      child: isWide
+                          ? _pane(first, last: false)
+                          : MediaQuery.removePadding(context: context, removeRight: true, child: first),
+                    ),
+                    const VerticalDivider(width: 0.6),
+                    Expanded(child: _pane(detail ?? _Nothing(kind: _kind!))),
+                  ],
+          );
+          // The views of the knowledge are switched over list and note alike.
+          return _kind == _Kind.note
+              ? headed(MediaQuery.removePadding(context: context, removeTop: true, child: row(list)))
+              : row(headed(list, compact: true));
+        },
+      );
+    } else {
+      main = Stack(
+        children: [
+          Positioned.fill(child: headed(body)),
+          // The detail between two layouts: held, unseen, for the frame until
+          // [_settle] has moved it to its page.
+          if (detail != null) Offstage(child: detail),
+          if (!isWide) _capsule(context, places, selected, anker, labels: true),
+        ],
       );
     }
+    if (!isWide) return Scaffold(body: main);
 
-    if (isWide) {
-      return Scaffold(
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            sidebar(),
-            const VerticalDivider(width: 0.6),
-            // The panes right of the sidebar are clear of the traffic lights.
-            if (takesWidth) ...[
-              Expanded(child: _pane(body, last: detail == null)),
-              if (detail != null) ...[const VerticalDivider(width: 0.6), SizedBox(width: 560, child: _pane(detail))],
-            ] else ...[
-              // The list gives way before the thread does (#376).
-              SizedBox(
-                width: ((MediaQuery.sizeOf(context).width - 232) * 0.4).clamp(280, 400),
-                child: _pane(body, last: false),
-              ),
-              const VerticalDivider(width: 0.6),
-              Expanded(child: _pane(detail ?? _Nothing(kind: _kind))),
-            ],
-          ],
-        ),
-      );
-    }
-
-    Widget capsuleAt({required bool labels}) => Positioned(
-      left: 16,
-      right: 16,
-      bottom: 0,
-      child: SafeArea(
-        minimum: const EdgeInsets.only(bottom: 12),
-        child: SpaceCapsule(
-          spaces: capsule,
-          selected: space,
-          onSelect: _select,
-          onAdd: () => _capture(notesIndex),
-          addLabel: context.t('mobile.neu'),
-          anker: anker,
-          badges: [for (var i = 0; i < spaces.length; i++) badge(i)],
-          waiting: inboxIndex,
-          labels: labels,
-        ),
+    return Scaffold(
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Sidebar(
+            spaces: [for (final p in places) (icon: p.icon, label: p.label, badge: p.badge, waiting: p.waiting)],
+            selected: selected,
+            onSelect: (i) => _select(places[i].place),
+            onAdd: _capture,
+            account: account,
+            anker: anker,
+            // As wide as the web's.
+            width: isRoomy ? (width * 0.23).clamp(264.0, 304.0) : null,
+            onFold: mayUnfold && me.teamSurface ? () => _fold(!_folded) : null,
+            nested: _place == Place.admin ? AdminNav(me: me, open: _area, onOpen: _openArea) : null,
+            list: isRoomy ? talks : null,
+          ),
+          const VerticalDivider(width: 0.6),
+          // The panes right of the sidebar are clear of the traffic lights.
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: true,
+              child: LightsInset(left: 0, child: main),
+            ),
+          ),
+        ],
       ),
     );
-    // The detail between two layouts: held, unseen, for the frame until
-    // [_settle] has moved it to its page.
-    final held = detail == null ? null : Offstage(child: detail);
-
-    if (isMedium && _hasPane(width, note: space == notesIndex)) {
-      // The list as wide as a phone's, the detail in the rest: on a 669 pt
-      // display 281 and 388.
-      final list = (width * 0.42).clamp(280.0, 360.0);
-      return Scaffold(
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: list,
-              child: MediaQuery.removePadding(
-                context: context,
-                removeRight: true,
-                child: Stack(children: [body, capsuleAt(labels: false)]),
-              ),
-            ),
-            const VerticalDivider(width: 0.6),
-            Expanded(child: _pane(detail ?? _Nothing(kind: _kind))),
-          ],
-        ),
-      );
-    }
-
-    return Scaffold(body: Stack(children: [body, ?held, capsuleAt(labels: true)]));
   }
+
+  Widget _capsule(
+    BuildContext context,
+    List<({Place place, IconData icon, String label, ValueListenable<int>? badge, bool waiting})> places,
+    int selected,
+    List<String> anker, {
+    required bool labels,
+  }) => Positioned(
+    left: labels ? 12 : 8,
+    right: labels ? 12 : 8,
+    bottom: 0,
+    child: SafeArea(
+      minimum: const EdgeInsets.only(bottom: 12),
+      child: SpaceCapsule(
+        spaces: [for (final p in places) (icon: p.icon, label: p.label)],
+        selected: selected,
+        onSelect: (i) => _select(places[i].place),
+        // Among five places the plus stands in the bar above.
+        onAdd: places.length > 1 ? null : _capture,
+        addLabel: context.t('mobile.neu'),
+        anker: anker,
+        badges: [for (final p in places) p.badge],
+        waiting: {
+          for (final (i, p) in places.indexed)
+            if (p.waiting) i,
+        },
+        labels: labels,
+      ),
+    ),
+  );
 
   /// A pane right of the first one: clear of the traffic lights, and of the
   /// screen's left edge, which is not its own. Nor is the right edge, unless
@@ -937,10 +1176,21 @@ class _Sidebar extends StatelessWidget {
     this.anker = const [],
     this.width,
     this.list,
+    this.nested,
+    this.onFold,
   });
 
   final double? width;
+
+  /// The conversations, under the places.
   final Widget? list;
+
+  /// The administration unfolded under its entry; the conversations rest
+  /// meanwhile.
+  final Widget? nested;
+
+  /// Folds the sidebar to a rail and back; null where the window decides.
+  final VoidCallback? onFold;
 
   final List<({IconData icon, String label, ValueListenable<int>? badge, bool waiting})> spaces;
 
@@ -988,6 +1238,7 @@ class _Sidebar extends StatelessWidget {
                       style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
                     ),
                   ),
+                  if (onFold != null) _foldButton(context, folded: false),
                   TourAnker(
                     id: 'plus',
                     child: _RailItem(
@@ -1003,27 +1254,42 @@ class _Sidebar extends StatelessWidget {
             ),
             for (var i = 0; i < spaces.length; i++)
               Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _item(i, named: true)),
-            const SizedBox(height: 8),
-            if (l != null) const Divider(height: 0.6),
+            SizedBox(height: nested == null ? 8 : 0),
+            if (nested == null) const Divider(height: 0.6),
             Expanded(
-              child: l == null
-                  ? const SizedBox()
-                  : MediaQuery.removePadding(
-                      context: context,
-                      removeLeft: true,
-                      removeTop: true,
-                      removeRight: true,
-                      removeBottom: true,
-                      child: InSidebar(child: l),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: true,
+                removeTop: true,
+                removeRight: true,
+                removeBottom: true,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Offstage(
+                      offstage: nested != null,
+                      child: InSidebar(child: l ?? const SizedBox()),
                     ),
+                    ?nested,
+                  ],
+                ),
+              ),
             ),
             const Divider(height: 0.6),
+            const _ComputerRow(),
             Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 10), child: account),
           ],
         ),
       ),
     );
   }
+
+  Widget _foldButton(BuildContext context, {required bool folded}) => IconButton(
+    key: const ValueKey('sidebar-fold'),
+    tooltip: context.t(folded ? 'place.showSidebar' : 'place.hideSidebar'),
+    icon: Icon(AppIcons.sidebar.of(context), size: 20, color: context.colors.textMuted),
+    onPressed: onFold,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1049,25 +1315,84 @@ class _Sidebar extends StatelessWidget {
                   child: SizedBox(height: MacChrome.height, width: width),
                 ),
               const Padding(padding: EdgeInsets.only(bottom: 18), child: CoveyMark(size: 30)),
-              for (var i = 0; i < spaces.length; i++)
-                Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
-              const SizedBox(height: 6),
-              TourAnker(
-                id: 'plus',
-                child: _RailItem(
-                  icon: AppIcons.add.of(context),
-                  label: context.t('mobile.neu'),
-                  selected: false,
-                  accent: true,
-                  onTap: onAdd,
+              // In a low window (a phone on its side) the places scroll; the
+              // person's own picture stays in sight.
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < spaces.length; i++)
+                        Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
+                      const SizedBox(height: 6),
+                      TourAnker(
+                        id: 'plus',
+                        child: _RailItem(
+                          icon: AppIcons.add.of(context),
+                          label: context.t('mobile.neu'),
+                          selected: false,
+                          accent: true,
+                          onTap: onAdd,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
+              if (onFold != null) _foldButton(context, folded: true),
               account,
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// How it stands with what this computer does for covey (#885): its folders in
+/// step, or on the technical level how many agents work here. Nothing where
+/// nothing is shared.
+class _ComputerRow extends StatelessWidget {
+  const _ComputerRow();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ThisComputer.able) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: Listenable.merge([ThisComputer.instance, LevelPref.level]),
+      builder: (context, _) {
+        final pc = ThisComputer.instance;
+        final folders = pc.folders;
+        if (folders.isEmpty && pc.agentCount == 0) return const SizedBox.shrink();
+        final c = context.colors;
+        final agents = pc.agentCount > 0 && (LevelPref.level.value == Level.tech || folders.every((f) => f.onComputer));
+        final good = agents
+            ? pc.computer.state == 'on'
+            : folders.where((f) => !f.onComputer).every((f) => pc.report(f.id)?.state == 'ok');
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(21, 12, 21, 0),
+          child: Row(
+            children: [
+              Icon(AppIcons.laptop.of(context), size: 20, color: c.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  agents
+                      ? context.t('place.agentsHere', args: {'n': pc.agentCount})
+                      : context.t(good ? 'place.foldersSynced' : 'place.foldersSyncing'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.bodyMedium,
+                ),
+              ),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: good ? c.textSuccess : c.textMuted, shape: BoxShape.circle),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -1098,6 +1423,10 @@ class _RailItem extends StatelessWidget {
 
   /// The count is of things waiting for the person: the one orange.
   final bool waiting;
+  bool get _waits => switch (badge) {
+    final DerivedCount d => d.waits,
+    _ => waiting,
+  };
 
   Widget _row(BuildContext context) {
     final c = context.colors;
@@ -1137,12 +1466,12 @@ class _RailItem extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 7),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: waiting ? c.fillWait : c.accentSolid,
+                        color: _waits ? c.fillWait : c.accentSolid,
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: Text(
                         n > 99 ? '99+' : '$n',
-                        style: context.type.labelSmall?.copyWith(color: waiting ? c.onWait : c.onAccent, height: 1),
+                        style: context.type.labelSmall?.copyWith(color: _waits ? c.onWait : c.onAccent, height: 1),
                       ),
                     ),
                 ],
@@ -1199,14 +1528,14 @@ class _RailItem extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: waiting ? c.fillWait : c.accentSolid,
+                            color: _waits ? c.fillWait : c.accentSolid,
                             borderRadius: BorderRadius.circular(9),
                             border: Border.all(color: c.surface2, width: 2),
                           ),
                           child: Text(
                             n > 99 ? '99+' : '$n',
                             style: context.type.labelSmall?.copyWith(
-                              color: waiting ? c.onWait : c.onAccent,
+                              color: _waits ? c.onWait : c.onAccent,
                               fontSize: 10,
                               height: 1,
                             ),

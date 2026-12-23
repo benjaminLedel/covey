@@ -175,53 +175,131 @@ class _DecisionPanelState extends State<DecisionPanel> {
   }
 }
 
-/// The frame every decision card shares: the waiting tone, a kind chip and
-/// a title.
+/// Around a card that stands outside its conversation (#886): it names the
+/// agent that waits, and offers the way to the conversation.
+class WaitingOn extends InheritedWidget {
+  const WaitingOn({super.key, required this.name, this.onOpen, required super.child});
+
+  final String name;
+  final VoidCallback? onOpen;
+
+  static WaitingOn? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<WaitingOn>();
+
+  @override
+  bool updateShouldNotify(WaitingOn old) => name != old.name || onOpen != old.onOpen;
+}
+
+/// The frame every decision card shares: the orange line that says what waits
+/// or who, and a title under it.
 class _Frame extends StatelessWidget {
-  const _Frame({required this.kind, required this.title, required this.children});
+  const _Frame({required this.kind, required this.title, required this.children, this.buttons = const []});
 
   final String kind;
   final String title;
   final List<Widget> children;
 
+  /// One primary, one secondary, spaced and big enough for a thumb; the way
+  /// to the conversation joins them.
+  final List<Widget> buttons;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final on = WaitingOn.of(context);
+    final row = [
+      ...buttons,
+      if (on?.onOpen case final open?)
+        TextButton(
+          onPressed: open,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            foregroundColor: c.textPrimary,
+          ),
+          child: Text(context.t('place.toConversation')),
+        ),
+    ];
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
       decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // The dot is the signal: this one waits for the person.
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                decoration: BoxDecoration(color: c.bgWait, borderRadius: BorderRadius.circular(99)),
-                // The dot is the signal: this one waits for the person.
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      kind,
-                      style: context.type.labelSmall?.copyWith(color: c.textWait, fontWeight: FontWeight.w600),
-                    ),
-                  ],
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  on == null ? kind : context.t('place.waitsFor', args: {'name': on.name}),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.labelMedium?.copyWith(color: c.textWait),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(title, style: context.type.titleSmall)),
             ],
           ),
+          const SizedBox(height: 4),
+          Text(title, style: context.type.titleMedium),
           ...children,
+          if (row.isNotEmpty) _buttons(context, row),
         ],
+      ),
+    );
+  }
+}
+
+/// What an action would be called with. Plain values stand as rows; anything
+/// nested keeps the exact form it is sent in.
+class _Params extends StatelessWidget {
+  const _Params(this.params);
+
+  final Object? params;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final p = params;
+    final flat = p is Map && p.values.every((v) => v is String || v is num || v is bool);
+    if (flat && p.isEmpty) return const SizedBox.shrink();
+    if (flat) {
+      return SelectionArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final MapEntry(:key, :value) in p.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$key: ',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      TextSpan(text: '$value'),
+                    ],
+                  ),
+                  style: context.type.bodyMedium?.copyWith(color: c.textPrimary),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(10)),
+      child: SelectableText(
+        const JsonEncoder.withIndent('  ').convert(p),
+        style: context.type.bodySmall?.copyWith(fontFamily: 'monospace'),
       ),
     );
   }
@@ -360,8 +438,6 @@ class PlainEntryCard extends StatelessWidget {
       _Frame(kind: context.t('inbox.type.${entry.type}'), title: entry.title, children: const []);
 }
 
-/// The buttons of a card: one primary, one secondary, spaced and big enough
-/// for a thumb.
 Widget _buttons(BuildContext context, List<Widget> buttons) => Padding(
   padding: const EdgeInsets.only(top: 10),
   child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
@@ -369,13 +445,13 @@ Widget _buttons(BuildContext context, List<Widget> buttons) => Padding(
 
 ButtonStyle _primary(BuildContext context) => FilledButton.styleFrom(
   minimumSize: const Size(44, 40),
-  padding: const EdgeInsets.symmetric(horizontal: 18),
+  padding: const EdgeInsets.symmetric(horizontal: 16),
   shape: const StadiumBorder(),
 );
 
 ButtonStyle _secondary(BuildContext context) => OutlinedButton.styleFrom(
   minimumSize: const Size(44, 40),
-  padding: const EdgeInsets.symmetric(horizontal: 18),
+  padding: const EdgeInsets.symmetric(horizontal: 16),
   shape: const StadiumBorder(),
 );
 
@@ -449,12 +525,30 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final a = widget.entry.approval!;
     final may = mayDecideEntry(widget.me, widget.entry) && !refused;
     final editing = _edit != null;
     return _Frame(
       kind: context.t('inbox.type.approval'),
+      buttons: !may
+          ? const []
+          : [
+              FilledButton(
+                style: _primary(context),
+                onPressed: busy ? null : () => _decide(true),
+                child: Text(context.t(_changed ? 'approvals.approveCorrected' : 'approvals.approve')),
+              ),
+              OutlinedButton(
+                style: _secondary(context),
+                onPressed: busy ? null : () => _decide(false),
+                child: Text(context.t('approvals.deny')),
+              ),
+              if (_prose.isNotEmpty && !editing)
+                TextButton(
+                  onPressed: busy ? null : () => setState(() => _edit = TextEditingController(text: _prose)),
+                  child: Text(context.t('mobile.textKorrigieren')),
+                ),
+            ],
       title: widget.entry.title.isNotEmpty ? widget.entry.title : a.action,
       children: [
         _Note(context.t('inbox.agentWaiting')),
@@ -470,38 +564,8 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
           ),
           _Note(context.t('approvals.editHint')),
         ] else
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: c.textPrimary.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: SelectableText(
-              const JsonEncoder.withIndent('  ').convert(a.params),
-              style: context.type.bodySmall?.copyWith(fontFamily: 'monospace'),
-            ),
-          ),
-        if (may)
-          _buttons(context, [
-            FilledButton(
-              style: _primary(context),
-              onPressed: busy ? null : () => _decide(true),
-              child: Text(context.t(_changed ? 'approvals.approveCorrected' : 'approvals.approve')),
-            ),
-            OutlinedButton(
-              style: _secondary(context),
-              onPressed: busy ? null : () => _decide(false),
-              child: Text(context.t('approvals.deny')),
-            ),
-            if (_prose.isNotEmpty && !editing)
-              TextButton(
-                onPressed: busy ? null : () => setState(() => _edit = TextEditingController(text: _prose)),
-                child: Text(context.t('mobile.textKorrigieren')),
-              ),
-          ])
-        else if (error == null)
-          _Note(context.t('mobile.darfNichtEntscheiden')),
+          _Params(a.params),
+        if (!may && error == null) _Note(context.t('mobile.darfNichtEntscheiden')),
         if (error != null) _Note(error!, danger: true),
       ],
     );
@@ -758,11 +822,15 @@ class _WorkflowDecisionCardState extends State<WorkflowDecisionCard> with _Decid
                       ),
                     ),
                     if (since != null)
-                      Text(
-                        context.t('mobile.freigabeSeit', args: {'when': _since(context, since)}),
-                        style: context.type.labelSmall?.copyWith(
-                          color: c.textMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      Flexible(
+                        child: Text(
+                          context.t('mobile.freigabeSeit', args: {'when': _since(context, since)}),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.type.labelSmall?.copyWith(
+                            color: c.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                   ],

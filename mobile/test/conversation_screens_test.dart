@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/live.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/home.dart';
@@ -13,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+import 'places.dart';
 
 Future<Widget> _app(Widget home) async {
   final strings = await Strings.load(const Locale('de'));
@@ -117,8 +120,7 @@ void main() {
     await _settle(tester);
 
     expect(asked, contains('/api/v1/conversations'), reason: 'it asks');
-    expect(find.text('Gespräche'), findsNothing, reason: 'no section for what the instance does not have');
-    expect(find.text('Neues Gespräch'), findsNothing);
+    await goTo(tester, AppIcons.chat);
     await tester.tap(find.text('Bea'));
     await _settle(tester);
     final thread = tester.widget<ThreadScreen>(find.byType(ThreadScreen));
@@ -207,8 +209,8 @@ void main() {
     await tester.pumpWidget(await tester.runAsync(() => _app(HomeScreen(api: api, onDisconnect: () {}))) as Widget);
     await _settle(tester);
 
-    expect(find.text('Gespräche'), findsOneWidget);
-    expect(find.text('Neues Gespräch'), findsOneWidget, reason: 'the way to start one stands at the section');
+    await goTo(tester, AppIcons.chat);
+    expect(find.byTooltip('Neues Gespräch'), findsOneWidget, reason: 'the way to start one stands in the head');
     expect(find.text('Mittag'), findsOneWidget);
     expect(find.text('Bea: Die Rechnung ist geprüft.'), findsOneWidget, reason: 'in a group, who said it');
     expect(find.text('3'), findsWidgets, reason: 'what is unread');

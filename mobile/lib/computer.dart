@@ -213,6 +213,9 @@ class ThisComputer extends ChangeNotifier {
   bool carries(String agentId) => _agents.contains(agentId);
   bool moves(String agentId) => _moving.contains(agentId);
 
+  /// Every folder shared from this computer.
+  List<SharedFolder> get folders => List.unmodifiable(_folders);
+
   List<SharedFolder> of(String agentId) => [
     for (final f in _folders)
       if (f.agentId == agentId) f,

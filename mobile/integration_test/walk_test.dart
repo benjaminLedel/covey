@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:covey_mobile/admin/areas.dart';
 import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/icons.dart';
+import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/main.dart' as app;
 import 'package:covey_mobile/pdf.dart';
 import 'package:covey_mobile/photo.dart';
@@ -150,7 +152,7 @@ void main() {
     await shot(tester, '4-agent-skill-import');
   }
 
-  testWidgets('inbox, team, a conversation, the agent beside it, notes', (tester) async {
+  testWidgets('the team, a conversation, the agent beside it, tasks, knowledge, administration', (tester) async {
     // Its own store for the connection: on a Mac the app would find the one
     // the person uses in their keychain, and walk through that instance.
     runApp(app.CoveyApp(profiles: MemoryProfileStore()));
@@ -166,10 +168,12 @@ void main() {
     }
     if (find.byType(LevelScreen).evaluate().isNotEmpty) {
       await shot(tester, '0-level');
-      await tester.tap(find.byKey(const ValueKey('first-level:standard')));
+      await tester.tap(find.byKey(const ValueKey('first-level:tech')));
       await settle(tester);
     }
     await skipTour(tester);
+    // Every place and tab shows on the technical level.
+    LevelPref.level.value = Level.tech;
     // What the device gives the app: its size in points and the edges the
     // system keeps for itself. On a foldable's outer display the status bar
     // stands at the side, which no table of device sizes says.
@@ -184,15 +188,23 @@ void main() {
     await shot(tester, '1-first');
 
     IconData icon(AppIcon i) => i.of(tester.element(find.byType(Scaffold).first));
+    // A place, by its entry in the capsule, the rail or the sidebar.
+    Future<void> place(AppIcon i) async {
+      await tester.tap(find.byIcon(icon(i)).first);
+      await settle(tester, 3);
+      expect(tester.takeException(), isNull);
+    }
 
-    await tester.tap(find.byIcon(icon(AppIcons.team)).first);
-    await settle(tester, 3);
-    await shot(tester, '2-team');
+    // The team's other views, switched in the title (#886).
+    for (final v in ['list', 'org']) {
+      await tapKey(tester, 'view:$v');
+      await shot(tester, '2-team-$v');
+    }
 
-    // The first agent in the list: a row with a face.
-    final face = find.byType(Face);
-    expect(face, findsWidgets, reason: 'the instance has agents');
-    await tester.tap(face.first);
+    await place(AppIcons.chat);
+    await shot(tester, '3-conversations');
+    // The first conversation with an agent.
+    await tester.tap(find.descendant(of: keyed((k) => k.startsWith('talk:')), matching: find.byType(Face)).first);
     await settle(tester, 4);
     expect(find.byType(ThreadScreen), findsOneWidget);
     await shot(tester, '3-conversation');
@@ -201,14 +213,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('panel-toggle')));
     await settle(tester, 4);
     await shot(tester, '4-agent');
-    for (final tab in ['tasks', 'files', 'memory', 'tools', 'activity']) {
+    for (final tab in ['tasks', 'browser', 'files', 'terminal', 'activity']) {
       final at = find.byKey(ValueKey('panel-tab:$tab'));
+      // The terminal stands on the technical level only.
+      if (at.evaluate().isEmpty) continue;
       await tester.ensureVisible(at);
       await tester.tap(at);
       await settle(tester, 3);
       await shot(tester, '4-agent-$tab');
       if (tab == 'files') await aPdf(tester);
-      if (tab == 'tools') await skills(tester);
+    }
+    // What it knows and can do, from its profile.
+    await tapKey(tester, 'panel-tab:profile');
+    for (final part in ['memory', 'tools']) {
+      await tapKey(tester, 'profile-$part');
+      await shot(tester, '4-agent-$part');
+      if (part == 'tools') await skills(tester);
+      await tapKey(tester, 'panel-profile');
     }
 
     // Back to the list where the conversation and the agent were pages.
@@ -219,15 +240,54 @@ void main() {
       await settle(tester);
     }
 
-    await tester.tap(find.byIcon(icon(AppIcons.notes)).first);
-    await settle(tester, 3);
-    await shot(tester, '5-notes');
+    await place(AppIcons.checked);
+    await shot(tester, '5-tasks');
+    await tapKey(tester, 'view:flows');
+    await shot(tester, '5-workflows');
+
+    await place(AppIcons.book);
+    await shot(tester, '6-pages');
+    final wiki = keyed((k) => k.startsWith('wiki:'));
+    if (wiki.evaluate().isNotEmpty) {
+      await tester.tap(wiki.first);
+      await settle(tester, 3);
+      await shot(tester, '6-page');
+      final back = find.byType(BackButton);
+      if (back.evaluate().isNotEmpty) {
+        await tester.tap(back.last);
+        await settle(tester);
+      }
+    }
+    for (final v in ['notes', 'skills']) {
+      await tapKey(tester, 'view:$v');
+      await shot(tester, '6-$v');
+    }
+
+    // The administration (#884): every place this seat sees, opened in turn.
+    // On a wide window it stands beside the list, else it is a page.
+    await place(AppIcons.gear);
+    await shot(tester, '7-admin');
+    for (final area in AdminArea.values) {
+      final row = find.byWidgetPredicate((w) => w is InkWell && w.key == ValueKey('area:${area.name}'));
+      if (row.evaluate().isEmpty) continue;
+      await tester.ensureVisible(row);
+      await settle(tester, 1);
+      await tester.tap(row);
+      await settle(tester, 2);
+      expect(tester.takeException(), isNull, reason: area.name);
+      await shot(tester, '7-admin-${area.name}');
+      final back = find.byType(BackButton);
+      if (back.evaluate().isNotEmpty) {
+        await tester.tap(back.last);
+        await settle(tester, 1);
+      }
+    }
 
     // The settings, behind the person's own picture.
     await tester.tap(find.byType(PersonPhoto).first);
     await settle(tester, 3);
     expect(find.byType(SettingsScreen), findsOneWidget);
-    await shot(tester, '6-settings');
+    await shot(tester, '8-settings');
     expect(tester.takeException(), isNull);
   });
 }
