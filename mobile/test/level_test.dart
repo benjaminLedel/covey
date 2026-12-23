@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
@@ -9,9 +11,13 @@ import 'package:covey_mobile/screens/settings.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:covey_mobile/ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'system_font.dart';
 
 // The three levels of detail (#869): a preference of the device, chosen in
 // the settings.
@@ -40,6 +46,10 @@ Future<void> _settle(WidgetTester tester) async {
 final _me = Me(email: 'a@b.c', displayName: 'Ada', role: 'org_admin', teamSurface: true);
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    if (Platform.environment['SHOTS_DIR'] != null) await loadFontsForPictures();
+  });
   setUp(() => LevelPref.level.value = Level.standard);
   tearDown(() {
     LevelPref.level.value = Level.standard;
@@ -91,6 +101,49 @@ void main() {
       final group = tester.getRect(find.byType(InsetGroup).first);
       expect(group.right, lessThanOrEqualTo(size.width - right), reason: '$size');
       expect(group.width, lessThanOrEqualTo(640), reason: '$size');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('on a wide window the areas stand beside the chosen one (#899)', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    // The size of the log is read from a folder.
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(paths, (_) async => Directory.systemTemp.path);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(paths, null));
+    final api = CoveyApi(Uri.parse('https://c.example'), 'k', client: MockClient((_) async => _json({})));
+    for (final size in const [Size(1440, 900), Size(1024, 768)]) {
+      tester.view.physicalSize = size;
+      final shot = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: shot,
+          child:
+              await tester.runAsync(() => _app(SettingsScreen(api: api, me: _me, onDisconnect: () {}, onTour: () {})))
+                  as Widget,
+        ),
+      );
+      await _settle(tester);
+      Future<void> picture(String name) async {
+        final dir = Platform.environment['SHOTS_DIR'];
+        if (dir == null) return;
+        await tester.runAsync(() async {
+          final box = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final data = await (await box.toImage()).toByteData(format: ui.ImageByteFormat.png);
+          File('$dir/set-$name-${size.width.round()}.png').writeAsBytesSync(data!.buffer.asUint8List());
+        });
+      }
+
+      expect(find.byKey(const ValueKey('level:tech')), findsNothing, reason: 'another area');
+      await picture('account');
+      for (final area in ['speech', 'diagnostics', 'view']) {
+        await tester.tap(find.byKey(ValueKey('settings:$area')));
+        await _settle(tester);
+        expect(tester.takeException(), isNull, reason: '$area at $size');
+        await picture(area);
+      }
+      expect(find.byKey(const ValueKey('level:tech')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }
   });

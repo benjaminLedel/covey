@@ -79,6 +79,11 @@ abstract final class AppIcons {
   static const traffic = AppIcon(Icons.swap_horiz_rounded, CupertinoIcons.arrow_right_arrow_left);
   static const person = AppIcon(Icons.person_outline_rounded, CupertinoIcons.person);
   static const organisation = AppIcon(Icons.apartment_rounded, CupertinoIcons.building_2_fill);
+
+  /// The areas of the settings (#899).
+  static const eye = AppIcon(Icons.visibility_outlined, CupertinoIcons.eye);
+  static const bell = AppIcon(Icons.notifications_none_rounded, CupertinoIcons.bell);
+  static const wrench = AppIcon(Icons.build_outlined, CupertinoIcons.wrench);
   static const gear = AppIcon(Icons.settings_outlined, CupertinoIcons.gear);
   static const server = AppIcon(Icons.dns_outlined, CupertinoIcons.rectangle_stack);
   static const sliders = AppIcon(Icons.tune_rounded, CupertinoIcons.slider_horizontal_3);

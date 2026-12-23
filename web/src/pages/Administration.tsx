@@ -86,26 +86,36 @@ function Profile({ me }: { me: Principal }) {
         {t("administration.profileDesc")}
       </p>
       <h2 className="settings-group">{t("administration.groupCompany")}</h2>
-      <CompanyDescription />
-      <ProfileFieldsSettings />
+      <div className="settings-grid">
+        <CompanyDescription />
+        <div>
+          <ProfileFieldsSettings />
+        </div>
+      </div>
       <h2 className="settings-group">{t("administration.groupWork")}</h2>
+      <div className="settings-grid">
       <TeamSurfaceSettings />
       <TriageSettings />
       <ReachSettings me={me} />
       <PushSettings />
       <AccessProvisioningSettings />
       <OrgAccessSettings isAdmin={me?.Role === "org_admin"} />
+      </div>
       <h2 className="settings-group">{t("administration.groupVoice")}</h2>
+      <div className="settings-grid">
       <ChatToneSettings me={me} />
       <VoiceProviderSettings me={me} />
       <OrgVoiceDefaults me={me} />
+      </div>
       <details className="settings-advanced">
         <summary>{t("administration.advanced")}</summary>
         <p className="muted text-xs mb-3" style={{ maxWidth: 640 }}>
           {t("administration.advancedDesc")}
         </p>
-        <RecordingSettings />
-        <PlatformRepo />
+        <div className="settings-grid">
+          <RecordingSettings />
+          <PlatformRepo />
+        </div>
       </details>
     </div>
   );

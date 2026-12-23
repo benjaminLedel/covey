@@ -22,7 +22,7 @@ const NOTIFY_CLASSES = ["decision", "task", "cost", "ops"] as const;
    here greyed out, instead of offering a switch that does nothing. */
 type NotifyPrefs = { prefs: Record<string, boolean>; disabled: string[] };
 
-export default function AccountSettings({ me }: { me: Principal }) {
+export default function AccountSettings({ me, part }: { me: Principal; part: "account" | "reach" }) {
   const { t, i18n } = useTranslation();
   const level = useLevel();
   const qc = useQueryClient();
@@ -35,7 +35,13 @@ export default function AccountSettings({ me }: { me: Principal }) {
   const sessions = useQuery({
     queryKey: ["sessions"],
     queryFn: () => api<Session[]>("/auth/sessions"),
+    enabled: part === "account",
   });
+
+  /* This session first, and a handful of the others: signed in often, the list
+     would push the rest of the page away. */
+  const [allSessions, setAllSessions] = useState(false);
+  const sessionList = [...(sessions.data ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
 
   /* Which mails this person receives (#169). The server answers with the
      EFFECTIVE values, defaults factored in — so the interface carries no
@@ -43,6 +49,7 @@ export default function AccountSettings({ me }: { me: Principal }) {
   const notify = useQuery({
     queryKey: ["notifications"],
     queryFn: () => api<NotifyPrefs>("/auth/notifications"),
+    enabled: part === "reach",
   });
   const setNotify = useMutation({
     /* Only the one switch that changed goes over: two open browsers would
@@ -78,6 +85,40 @@ export default function AccountSettings({ me }: { me: Principal }) {
   });
 
   const others = (sessions.data ?? []).filter((s) => !s.current).length;
+
+  /* What reaches the person, beside the account itself: the page has two
+     columns (#899). */
+  if (part === "reach") {
+    return (
+      <>
+      <Section title={t("account.notify.title")} desc={t("account.notify.desc")}>
+        <div className="ps-rows">
+          {NOTIFY_CLASSES.map((c) => {
+            const instanceOff = notify.data?.disabled?.includes(c) ?? false;
+            return (
+              <label key={c} className={`ps-check${instanceOff ? " off" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={!instanceOff && (notify.data?.prefs?.[c] ?? false)}
+                  disabled={instanceOff || notify.isLoading || setNotify.isPending}
+                  onChange={(e) => setNotify.mutate({ [c]: e.target.checked })}
+                />
+                <span className="ps-value">
+                  <span>{t(`account.notify.${c}`)}</span>
+                  <span className="ps-hint">
+                    {instanceOff ? t("account.notify.instanceOff") : t(`account.notify.${c}Hint`)}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </Section>
+
+      <MobilePairing />
+      </>
+    );
+  }
 
   return (
     <>
@@ -176,7 +217,7 @@ export default function AccountSettings({ me }: { me: Principal }) {
         }
       >
         <div className="ps-rows">
-          {(sessions.data ?? []).map((s, i) => (
+          {(allSessions ? sessionList : sessionList.slice(0, 4)).map((s, i) => (
             <div key={i} className="ps-row wide">
               <span className="ps-value">
                 <span>{t("account.loggedIn", { date: new Date(s.created_at).toLocaleString(locale) })}</span>
@@ -186,34 +227,13 @@ export default function AccountSettings({ me }: { me: Principal }) {
             </div>
           ))}
         </div>
+        {sessionList.length > 4 && (
+          <button className="tm-prof-link leise" aria-expanded={allSessions} onClick={() => setAllSessions((v) => !v)}>
+            {t(allSessions ? "team.profil.weniger" : "team.profil.mehr")}
+          </button>
+        )}
         {sessions.data?.length === 0 && <p className="ps-hint m-0">{t("account.noSessions")}</p>}
       </Section>
-
-      <Section title={t("account.notify.title")} desc={t("account.notify.desc")}>
-        <div className="ps-rows">
-          {NOTIFY_CLASSES.map((c) => {
-            const instanceOff = notify.data?.disabled?.includes(c) ?? false;
-            return (
-              <label key={c} className={`ps-check${instanceOff ? " off" : ""}`}>
-                <input
-                  type="checkbox"
-                  checked={!instanceOff && (notify.data?.prefs?.[c] ?? false)}
-                  disabled={instanceOff || notify.isLoading || setNotify.isPending}
-                  onChange={(e) => setNotify.mutate({ [c]: e.target.checked })}
-                />
-                <span className="ps-value">
-                  <span>{t(`account.notify.${c}`)}</span>
-                  <span className="ps-hint">
-                    {instanceOff ? t("account.notify.instanceOff") : t(`account.notify.${c}Hint`)}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </Section>
-
-      <MobilePairing />
 
       {/* API keys and the Claude Code skill are for people who script
           against covey — folded away so the page reads as an account page,

@@ -510,285 +510,468 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final c = context.colors;
     final me = _me ?? widget.me;
     final small = context.type.bodySmall?.copyWith(color: c.textMuted);
+    final areas = <_Area>[
+      (
+        id: 'account',
+        icon: AppIcons.person,
+        title: context.t('mobile.konto'),
+        blocks: [
+          [
+            SectionTitle(context.t('mobile.konto')),
+            InsetGroup(
+              children: [
+                GroupRow(
+                  leading: PersonPhoto(api: widget.api, humanId: me.id, photoId: me.photoId, name: me.displayName),
+                  title: me.displayName,
+                  subtitle: me.email,
+                ),
+                // The profile photo (#377): taken here, or chosen, and cropped.
+                GroupRow(
+                  title: me.photoId == null ? context.t('mobile.fotoHinzufuegen') : context.t('mobile.fotoAendern'),
+                  trailing: Icon(AppIcons.camera.of(context), color: c.textMuted, size: 20),
+                  onTap: () async {
+                    final changed = await changePhoto(context, widget.api, me);
+                    if (changed == null || !mounted) return;
+                    setState(() => _me = changed);
+                    widget.onChanged?.call(changed);
+                  },
+                ),
+                GroupRow(
+                  title: context.t('mobile.instanz'),
+                  trailing: Text(widget.api.base.host, style: context.type.bodyMedium),
+                ),
+                GroupRow(
+                  title: context.t('mobile.rolle'),
+                  trailing: Text(_roleName(context, me.role), style: context.type.bodyMedium),
+                ),
+              ],
+            ),
+            if (!me.teamSurface)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(context.t('mobile.nurNotizen'), style: small),
+              ),
+          ],
+          [
+            if (widget.onSwitch != null)
+              _Organisations(
+                api: widget.api,
+                profiles: widget.profiles,
+                active: widget.active,
+                onSwitch: widget.onSwitch!,
+                onAdd: widget.onAddOrganisation,
+                onConnectAll: widget.onConnectAll,
+              ),
+            if (me.teamSurface && widget.onTour != null) ...[
+              const SizedBox(height: 26),
+              InsetGroup(
+                dividerIndent: 14,
+                children: [
+                  if (_setup case final setup?)
+                    GroupRow(
+                      key: const ValueKey('settings-setup'),
+                      title: context.t('nav.setupPage'),
+                      subtitle: context.t('setup.progress', args: {'done': setup.done, 'total': 3}),
+                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        widget.onSetup!(setup);
+                      },
+                    ),
+                  GroupRow(
+                    title: context.t('tour.titel'),
+                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      widget.onTour!();
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+      (
+        id: 'view',
+        icon: AppIcons.eye,
+        title: context.t('level.label'),
+        blocks: [
+          [
+            // How much of an agent's work the conversations show (#869): the
+            // web's three levels, kept on this device.
+            if (me.teamSurface) ...[
+              SectionTitle(context.t('level.label')),
+              ValueListenableBuilder<Level>(
+                valueListenable: LevelPref.level,
+                builder: (context, level, _) => InsetGroup(
+                  dividerIndent: 14,
+                  children: [
+                    for (final (l, title, text) in [
+                      (Level.simple, context.t('level.simple'), context.t('level.simpleText')),
+                      (Level.standard, context.t('level.standard'), context.t('level.standardText')),
+                      (Level.tech, context.t('level.tech'), context.t('level.techText')),
+                    ])
+                      _LevelRow(
+                        key: ValueKey('level:${l.name}'),
+                        title: title,
+                        text: text,
+                        selected: l == level,
+                        onTap: () => LevelPref.set(l),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(context.t('level.hint'), style: small),
+              ),
+            ],
+            // This computer as a place for agents (#885), named and bounded
+            // on the technical level.
+            if (ThisComputer.able && me.teamSurface)
+              ListenableBuilder(
+                listenable: Listenable.merge([ThisComputer.instance, LevelPref.level]),
+                builder: (context, _) =>
+                    LevelPref.level.value == Level.tech ? const _ComputerCard() : const SizedBox.shrink(),
+              ),
+          ],
+        ],
+      ),
+      (
+        id: 'notices',
+        icon: AppIcons.bell,
+        title: context.t('mobile.mitteilungen'),
+        blocks: [
+          [
+            // Notifications (#379): questions, answers, results.
+            if (PushNotices.supported && me.teamSurface) ...[
+              SectionTitle(context.t('mobile.mitteilungen')),
+              InsetGroup(
+                children: [
+                  GroupRow(
+                    title: context.t('mobile.mitteilungenAn'),
+                    trailing: Switch.adaptive(
+                      value: _push ?? true,
+                      onChanged: (on) async {
+                        setState(() => _push = on);
+                        await PushNotices.instance.setEnabled(on);
+                      },
+                    ),
+                  ),
+                  // The sound (#381): covey's own, one per kind of news.
+                  GroupRow(
+                    title: context.t('mobile.ton'),
+                    trailing: Text(_soundLabel(context, _sound), style: context.type.bodyMedium),
+                    onTap: _pickSound,
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(context.t('mobile.mitteilungenHinweis'), style: small),
+              ),
+            ],
+          ],
+        ],
+      ),
+      (
+        id: 'speech',
+        icon: AppIcons.mic,
+        title: context.t('mobile.spracherkennung'),
+        blocks: [
+          [
+            SectionTitle(context.t('mobile.spracherkennung')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('mobile.sprachmodell'),
+                  subtitle: _modelLine(context),
+                  onTap: (_model.info?.models.where((m) => m.engine != 'speaker' && m.engine != 'vad').length ?? 0) > 1
+                      ? _pickModel
+                      : null,
+                  tabularSubtitle: true,
+                  trailing: _model.problem == SpeechModelProblem.off || _model.info == null || _model.downloading
+                      ? null
+                      : _model.onDevice
+                      ? TextButton(onPressed: _model.remove, child: Text(context.t('mobile.modellEntfernen')))
+                      : TextButton(
+                          onPressed: () => _model.ensure(widget.api),
+                          child: Text(context.t('mobile.modellLaden')),
+                        ),
+                ),
+                GroupRow(
+                  title: context.t('mobile.diktatTesten'),
+                  trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute<void>(builder: (_) => DictationTestScreen(api: widget.api))),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(
+                // The model's licence asks to be named with it (#353).
+                [context.t('mobile.sprachHinweis'), ?_model.info?.credit].join('\n'),
+                style: small,
+              ),
+            ),
+          ],
+          [
+            // Calls (#494): a trial on the Mac, switched here, on this device.
+            if (CallSettings.supported && me.teamSurface) ...[
+              SectionTitle(context.t('call.setting')),
+              InsetGroup(
+                children: [
+                  GroupRow(
+                    title: context.t('call.settingSwitch'),
+                    trailing: ValueListenableBuilder<bool>(
+                      valueListenable: CallSettings.enabled,
+                      builder: (context, on, _) => Switch.adaptive(value: on, onChanged: CallSettings.setEnabled),
+                    ),
+                  ),
+                  // The call's tuning and its diagnostics (#498).
+                  GroupRow(
+                    title: context.t('call.settingsTitle'),
+                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
+                    onTap: () =>
+                        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CallSettingsScreen())),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(context.t('call.settingHint'), style: small),
+              ),
+            ],
+          ],
+          [if (DictateAnywhere.supported) ..._anywhere(context, small)],
+        ],
+      ),
+      (
+        id: 'activity',
+        icon: AppIcons.clock,
+        title: context.t('mobile.aktivitaeten'),
+        blocks: [
+          [if (ActivityRecorder.supported) ..._activity(context, small)],
+        ],
+      ),
+      (
+        id: 'diagnostics',
+        icon: AppIcons.wrench,
+        title: context.t('mobile.diagnose'),
+        blocks: [
+          [
+            SectionTitle(context.t('mobile.diagnose')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('mobile.protokollAufzeichnen'),
+                  trailing: Switch.adaptive(
+                    value: Diagnostics.instance.enabled,
+                    onChanged: (on) async {
+                      await Diagnostics.instance.setEnabled(on);
+                      await _measureLog();
+                    },
+                  ),
+                ),
+                GroupRow(
+                  title: context.t('mobile.protokollKopieren'),
+                  subtitle: _logBytes == null ? null : '${(_logBytes! / 1000).ceil()} KB',
+                  tabularSubtitle: true,
+                  onTap: (_logBytes ?? 0) > 0 ? _copyLog : null,
+                ),
+                GroupRow(title: context.t('mobile.protokollLoeschen'), onTap: (_logBytes ?? 0) > 0 ? _clearLog : null),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('mobile.diagnoseHinweis'), style: small),
+            ),
+          ],
+          [
+            // A new version of the Mac app (#421); only where there is a feed.
+            if (Updater.supported) ...[
+              const SizedBox(height: 8),
+              InsetGroup(
+                children: [
+                  GroupRow(
+                    title: context.t('mobile.updatesSuchen'),
+                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                    onTap: Updater.check,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    ];
+    final leave = <Widget>[
+      const SizedBox(height: 28),
+      InsetGroup(
+        children: [
+          InkWell(
+            onTap: _disconnect,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: Text(
+                  context.t('mobile.trennen'),
+                  style: context.type.titleMedium?.copyWith(color: c.textDanger),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
     // The person's place, lit as an agent's is: their address picks one of the
     // eight plumages, the same one every time.
     return PlumageLight(
       tint: faceTone(me.email),
       child: Scaffold(
         appBar: ChromeAppBar(title: Text(context.t('mobile.einstellungen'))),
-        body: PageColumn(
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 840
+                ? _wide(context, areas, leave)
+                : PageColumn(
+                    child: ListView(
+                      padding: const EdgeInsets.only(bottom: 40),
+                      children: [
+                        for (final a in areas)
+                          for (final b in a.blocks) ...b,
+                        ...leave,
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The area on screen where they stand beside each other.
+  String _area = 'account';
+
+  /// The areas at the left and the chosen one beside them (#899), its groups in
+  /// two columns where the window has the room.
+  Widget _wide(BuildContext context, List<_Area> all, List<Widget> leave) {
+    final areas = [
+      for (final a in all)
+        if (a.blocks.any((b) => b.isNotEmpty)) a,
+    ];
+    final here = areas.firstWhere((a) => a.id == _area, orElse: () => areas.first);
+    final blocks = [
+      for (final b in here.blocks)
+        if (b.isNotEmpty) b,
+      if (here.id == 'account') leave,
+    ];
+    Widget column(Iterable<List<Widget>> of) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final b in of) ...b]);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 248,
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 40),
+            padding: const EdgeInsets.fromLTRB(12, 22, 4, 24),
             children: [
-              SectionTitle(context.t('mobile.konto')),
-              InsetGroup(
-                children: [
-                  GroupRow(
-                    leading: PersonPhoto(api: widget.api, humanId: me.id, photoId: me.photoId, name: me.displayName),
-                    title: me.displayName,
-                    subtitle: me.email,
-                  ),
-                  // The profile photo (#377): taken here, or chosen, and cropped.
-                  GroupRow(
-                    title: me.photoId == null ? context.t('mobile.fotoHinzufuegen') : context.t('mobile.fotoAendern'),
-                    trailing: Icon(AppIcons.camera.of(context), color: c.textMuted, size: 20),
-                    onTap: () async {
-                      final changed = await changePhoto(context, widget.api, me);
-                      if (changed == null || !mounted) return;
-                      setState(() => _me = changed);
-                      widget.onChanged?.call(changed);
-                    },
-                  ),
-                  GroupRow(
-                    title: context.t('mobile.instanz'),
-                    trailing: Text(widget.api.base.host, style: context.type.bodyMedium),
-                  ),
-                  GroupRow(
-                    title: context.t('mobile.rolle'),
-                    trailing: Text(_roleName(context, me.role), style: context.type.bodyMedium),
-                  ),
-                ],
-              ),
-              if (!me.teamSurface)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                  child: Text(context.t('mobile.nurNotizen'), style: small),
-                ),
-              if (widget.onSwitch != null)
-                _Organisations(
-                  api: widget.api,
-                  profiles: widget.profiles,
-                  active: widget.active,
-                  onSwitch: widget.onSwitch!,
-                  onAdd: widget.onAddOrganisation,
-                  onConnectAll: widget.onConnectAll,
-                ),
-              if (me.teamSurface && widget.onTour != null)
-                InsetGroup(
-                  dividerIndent: 14,
-                  children: [
-                    if (_setup case final setup?)
-                      GroupRow(
-                        key: const ValueKey('settings-setup'),
-                        title: context.t('nav.setupPage'),
-                        subtitle: context.t('setup.progress', args: {'done': setup.done, 'total': 3}),
-                        trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          widget.onSetup!(setup);
-                        },
-                      ),
-                    GroupRow(
-                      title: context.t('tour.titel'),
-                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        widget.onTour!();
-                      },
-                    ),
-                  ],
-                ),
-
-              // How much of an agent's work the conversations show (#869): the
-              // web's three levels, kept on this device.
-              if (me.teamSurface) ...[
-                SectionTitle(context.t('level.label')),
-                ValueListenableBuilder<Level>(
-                  valueListenable: LevelPref.level,
-                  builder: (context, level, _) => InsetGroup(
-                    dividerIndent: 14,
-                    children: [
-                      for (final (l, title, text) in [
-                        (Level.simple, context.t('level.simple'), context.t('level.simpleText')),
-                        (Level.standard, context.t('level.standard'), context.t('level.standardText')),
-                        (Level.tech, context.t('level.tech'), context.t('level.techText')),
-                      ])
-                        _LevelRow(
-                          key: ValueKey('level:${l.name}'),
-                          title: title,
-                          text: text,
-                          selected: l == level,
-                          onTap: () => LevelPref.set(l),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                  child: Text(context.t('level.hint'), style: small),
-                ),
-              ],
-
-              // This computer as a place for agents (#885), named and bounded
-              // on the technical level.
-              if (ThisComputer.able && me.teamSurface)
-                ListenableBuilder(
-                  listenable: Listenable.merge([ThisComputer.instance, LevelPref.level]),
-                  builder: (context, _) =>
-                      LevelPref.level.value == Level.tech ? const _ComputerCard() : const SizedBox.shrink(),
-                ),
-
-              // Notifications (#379): questions, answers, results.
-              if (PushNotices.supported && me.teamSurface) ...[
-                SectionTitle(context.t('mobile.mitteilungen')),
-                InsetGroup(
-                  children: [
-                    GroupRow(
-                      title: context.t('mobile.mitteilungenAn'),
-                      trailing: Switch.adaptive(
-                        value: _push ?? true,
-                        onChanged: (on) async {
-                          setState(() => _push = on);
-                          await PushNotices.instance.setEnabled(on);
-                        },
-                      ),
-                    ),
-                    // The sound (#381): covey's own, one per kind of news.
-                    GroupRow(
-                      title: context.t('mobile.ton'),
-                      trailing: Text(_soundLabel(context, _sound), style: context.type.bodyMedium),
-                      onTap: _pickSound,
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                  child: Text(context.t('mobile.mitteilungenHinweis'), style: small),
-                ),
-              ],
-
-              SectionTitle(context.t('mobile.spracherkennung')),
-              InsetGroup(
-                dividerIndent: 14,
-                children: [
-                  GroupRow(
-                    title: context.t('mobile.sprachmodell'),
-                    subtitle: _modelLine(context),
-                    onTap:
-                        (_model.info?.models.where((m) => m.engine != 'speaker' && m.engine != 'vad').length ?? 0) > 1
-                        ? _pickModel
-                        : null,
-                    tabularSubtitle: true,
-                    trailing: _model.problem == SpeechModelProblem.off || _model.info == null || _model.downloading
-                        ? null
-                        : _model.onDevice
-                        ? TextButton(onPressed: _model.remove, child: Text(context.t('mobile.modellEntfernen')))
-                        : TextButton(
-                            onPressed: () => _model.ensure(widget.api),
-                            child: Text(context.t('mobile.modellLaden')),
-                          ),
-                  ),
-                  GroupRow(
-                    title: context.t('mobile.diktatTesten'),
-                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute<void>(builder: (_) => DictationTestScreen(api: widget.api))),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                child: Text(
-                  // The model's licence asks to be named with it (#353).
-                  [context.t('mobile.sprachHinweis'), ?_model.info?.credit].join('\n'),
-                  style: small,
-                ),
-              ),
-
-              // Calls (#494): a trial on the Mac, switched here, on this device.
-              if (CallSettings.supported && me.teamSurface) ...[
-                SectionTitle(context.t('call.setting')),
-                InsetGroup(
-                  children: [
-                    GroupRow(
-                      title: context.t('call.settingSwitch'),
-                      trailing: ValueListenableBuilder<bool>(
-                        valueListenable: CallSettings.enabled,
-                        builder: (context, on, _) => Switch.adaptive(value: on, onChanged: CallSettings.setEnabled),
-                      ),
-                    ),
-                    // The call's tuning and its diagnostics (#498).
-                    GroupRow(
-                      title: context.t('call.settingsTitle'),
-                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
-                      onTap: () => Navigator.of(
-                        context,
-                      ).push(MaterialPageRoute<void>(builder: (_) => const CallSettingsScreen())),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                  child: Text(context.t('call.settingHint'), style: small),
-                ),
-              ],
-
-              if (DictateAnywhere.supported) ..._anywhere(context, small),
-              if (ActivityRecorder.supported) ..._activity(context, small),
-
-              // A new version of the Mac app (#421); only where there is a feed.
-              if (Updater.supported) ...[
-                const SizedBox(height: 8),
-                InsetGroup(
-                  children: [
-                    GroupRow(
-                      title: context.t('mobile.updatesSuchen'),
-                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
-                      onTap: Updater.check,
-                    ),
-                  ],
-                ),
-              ],
-              SectionTitle(context.t('mobile.diagnose')),
-              InsetGroup(
-                dividerIndent: 14,
-                children: [
-                  GroupRow(
-                    title: context.t('mobile.protokollAufzeichnen'),
-                    trailing: Switch.adaptive(
-                      value: Diagnostics.instance.enabled,
-                      onChanged: (on) async {
-                        await Diagnostics.instance.setEnabled(on);
-                        await _measureLog();
-                      },
-                    ),
-                  ),
-                  GroupRow(
-                    title: context.t('mobile.protokollKopieren'),
-                    subtitle: _logBytes == null ? null : '${(_logBytes! / 1000).ceil()} KB',
-                    tabularSubtitle: true,
-                    onTap: (_logBytes ?? 0) > 0 ? _copyLog : null,
-                  ),
-                  GroupRow(
-                    title: context.t('mobile.protokollLoeschen'),
-                    onTap: (_logBytes ?? 0) > 0 ? _clearLog : null,
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                child: Text(context.t('mobile.diagnoseHinweis'), style: small),
-              ),
-
-              const SizedBox(height: 28),
-              InsetGroup(
-                children: [
-                  InkWell(
-                    onTap: _disconnect,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      child: Center(
-                        child: Text(
-                          context.t('mobile.trennen'),
-                          style: context.type.titleMedium?.copyWith(color: c.textDanger),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              for (final a in areas)
+                _AreaRow(area: a, selected: a.id == here.id, onTap: () => setState(() => _area = a.id)),
             ],
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final two = box.maxWidth >= 860 && blocks.length > 1;
+              return SingleChildScrollView(
+                key: ValueKey('settings-area:${here.id}'),
+                padding: const EdgeInsets.fromLTRB(4, 0, 8, 40),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: two ? 1480 : 760),
+                    child: two
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final side in [0, 1])
+                                Expanded(
+                                  child: column([
+                                    for (final (i, b) in blocks.indexed)
+                                      if (i % 2 == side) b,
+                                  ]),
+                                ),
+                            ],
+                          )
+                        : column(blocks),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One area of the settings: its groups, each with its title and its hint.
+typedef _Area = ({String id, AppIcon icon, String title, List<List<Widget>> blocks});
+
+/// An area in the list at the left, marked as a place in the sidebar is.
+class _AreaRow extends StatelessWidget {
+  const _AreaRow({required this.area, required this.selected, required this.onTap});
+
+  final _Area area;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final ink = selected ? c.textPrimary : c.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? c.surface1 : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('settings:${area.id}'),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(area.icon.of(context), size: 20, color: ink),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        area.title,
+                        style: context.type.titleSmall?.copyWith(
+                          color: ink,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

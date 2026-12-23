@@ -4277,6 +4277,11 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   font-weight: 600;
   color: var(--text-secondary);
 }
+/* The cards side by side where the window has the room (#899), one below the
+   other where it has not. */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 12px; }
+.settings-grid > .card { margin: 0; }
+.settings-grid :is(select, input:not([type="number"]):not([type="checkbox"]), textarea) { max-width: 100%; }
 .settings-group:first-of-type { margin-top: 8px; }
 .settings-advanced { margin-top: 26px; }
 .settings-advanced > summary {
@@ -4385,9 +4390,14 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .account-section { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }
 @media (max-width: 720px) { .account-chips { max-width: 100%; justify-content: flex-start; } .account-last { text-align: left; } }
 
-/* A person's page and one's own account (#743): one column of sections,
-   divided by hairlines — no cards, nothing nested deeper than a row. */
-.person-page { max-width: 760px; }
+/* A person's page and one's own account (#743): sections divided by
+   hairlines, in two columns where the window has the room (#899) — no cards, nothing nested deeper than a row. */
+.person-page { max-width: 1480px; container: person / inline-size; }
+.ps-columns > div { min-width: 0; max-width: 760px; }
+@container person (min-width: 1000px) {
+  .ps-columns:has(> div + div) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .ps-columns:has(> div + div) > div { max-width: none; }
+}
 .ps-back { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); text-decoration: none; margin-bottom: 18px; }
 .ps-back:hover { color: var(--text-primary); }
 .ps-header { display: flex; align-items: center; gap: 16px; padding-bottom: 28px; }
