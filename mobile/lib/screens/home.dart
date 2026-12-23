@@ -137,6 +137,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// the list: a desktop window, a tablet in landscape.
   static const wide = 920.0;
 
+  /// From this width the sidebar names the places and holds the list under
+  /// them, as in the web (#878) — where the window is high enough for both.
+  /// Narrower, it is a rail of icons beside the list.
+  static const roomy = 1120.0;
+  static const roomyHeight = 600.0;
+
   /// From this width the list and the detail stand side by side, without the
   /// sidebar (#869): a foldable phone's inner display in portrait (669 pt), a
   /// tablet sharing its screen, a narrow window. Below it there is one
@@ -509,6 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_first) return LevelScreen(onChosen: () => _begin(null));
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= wide;
+    final isRoomy = width >= roomy && MediaQuery.sizeOf(context).height >= roomyHeight;
     final isMedium = !isWide && width >= medium;
     WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
     final account = TourAnker(
@@ -524,6 +531,7 @@ class _HomeScreenState extends State<HomeScreen> {
         active: widget.active,
         onSwitch: widget.onSwitch,
         onAddOrganisation: widget.onAddOrganisation,
+        row: isRoomy,
       ),
     );
     final actions = isWide ? const <Widget>[] : [account];
@@ -593,29 +601,52 @@ class _HomeScreenState extends State<HomeScreen> {
         ? unreadTotal
         : null;
 
+    // The inbox takes the width, and so do the table and the board of the
+    // notes (#373); an open thread or note stands beside them.
+    final takesWidth = (space == notesIndex && _notesView != NotesView.list) || space == inboxIndex;
+    _Sidebar sidebar({double? width, Widget? list}) => _Sidebar(
+      spaces: [
+        for (var i = 0; i < spaces.length; i++)
+          (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i), waiting: i == inboxIndex),
+      ],
+      selected: space,
+      onSelect: _select,
+      onAdd: () => _capture(notesIndex),
+      account: account,
+      anker: anker,
+      width: width,
+      list: list,
+    );
+
+    if (isRoomy) {
+      // As wide as the web's.
+      final side = (width * 0.23).clamp(264.0, 304.0);
+      final beside = math.min(560.0, (width - side) * 0.55);
+      return Scaffold(
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            sidebar(width: side, list: takesWidth ? null : body),
+            const VerticalDivider(width: 0.6),
+            if (takesWidth) ...[
+              Expanded(child: _pane(body, last: detail == null)),
+              if (detail != null) ...[const VerticalDivider(width: 0.6), SizedBox(width: beside, child: _pane(detail))],
+            ] else
+              Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
+          ],
+        ),
+      );
+    }
+
     if (isWide) {
       return Scaffold(
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Sidebar(
-              spaces: [
-                for (var i = 0; i < spaces.length; i++)
-                  (icon: spaces[i].icon, label: spaces[i].label, badge: badge(i), waiting: i == inboxIndex),
-              ],
-              selected: space,
-              onSelect: _select,
-              onAdd: () => _capture(notesIndex),
-              account: account,
-              anker: anker,
-            ),
+            sidebar(),
             const VerticalDivider(width: 0.6),
             // The panes right of the sidebar are clear of the traffic lights.
-            // The table and the board of the notes take the width (#373); an
-            // open note stands beside them.
-            // The inbox takes the width; a thread opened from it stands
-            // beside it.
-            if ((space == notesIndex && _notesView != NotesView.list) || space == inboxIndex) ...[
+            if (takesWidth) ...[
               Expanded(child: _pane(body, last: detail == null)),
               if (detail != null) ...[const VerticalDivider(width: 0.6), SizedBox(width: 560, child: _pane(detail))],
             ] else ...[
@@ -732,7 +763,11 @@ class _AccountButton extends StatelessWidget {
     this.active,
     this.onSwitch,
     this.onAddOrganisation,
+    this.row = false,
   });
+
+  /// With name and organisation beside the photo: the wide sidebar.
+  final bool row;
 
   final Me me;
   final CoveyApi api;
@@ -766,6 +801,51 @@ class _AccountButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (row) {
+      final organisation = active?.label ?? '';
+      return Semantics(
+        button: true,
+        label: '${me.displayName}, ${context.t('nav.userMenu')}',
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _open(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  PersonPhoto(api: api, humanId: me.id, photoId: me.photoId, name: me.displayName),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          me.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.type.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        if (organisation.isNotEmpty)
+                          Text(
+                            organisation,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.type.bodySmall?.copyWith(color: context.colors.textMuted),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     // A 36 pt circle in a 44 pt target (ios.md): the photo, or the monogram.
     return Semantics(
       button: true,
@@ -784,8 +864,10 @@ class _AccountButton extends StatelessWidget {
   }
 }
 
-/// The spaces on a wide window: the mark, the spaces as rows, the + as a
-/// full-width action, the person at the foot.
+/// The spaces on a wide window, in two forms: a rail of icons, with the person
+/// at its foot; and given a [width], one sidebar as in the web (#878) — the
+/// mark with its name and the +, the spaces by name, the [list] of the open
+/// one, the person.
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.spaces,
@@ -794,7 +876,12 @@ class _Sidebar extends StatelessWidget {
     required this.onAdd,
     required this.account,
     this.anker = const [],
+    this.width,
+    this.list,
   });
+
+  final double? width;
+  final Widget? list;
 
   final List<({IconData icon, String label, ValueListenable<int>? badge, bool waiting})> spaces;
 
@@ -805,8 +892,84 @@ class _Sidebar extends StatelessWidget {
   final VoidCallback onAdd;
   final Widget account;
 
+  TourAnker _item(int i, {required bool named}) => TourAnker(
+    id: (i < anker.length ? anker[i] : null) ?? 'space-$i',
+    child: _RailItem(
+      icon: spaces[i].icon,
+      label: spaces[i].label,
+      selected: i == selected,
+      badge: spaces[i].badge,
+      waiting: spaces[i].waiting,
+      named: named,
+      onTap: () => onSelect(i),
+    ),
+  );
+
+  Widget _open(BuildContext context, double width) {
+    final c = context.colors;
+    final l = list;
+    return Container(
+      width: width,
+      color: c.surface2,
+      child: SafeArea(
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (MacChrome.active) WindowDrag(child: SizedBox(height: MacChrome.height)) else const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 10, 10),
+              child: Row(
+                children: [
+                  const CoveyMark(size: 28),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'covey',
+                      style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
+                    ),
+                  ),
+                  TourAnker(
+                    id: 'plus',
+                    child: _RailItem(
+                      icon: AppIcons.add.of(context),
+                      label: context.t('mobile.neu'),
+                      selected: false,
+                      accent: true,
+                      onTap: onAdd,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (var i = 0; i < spaces.length; i++)
+              Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _item(i, named: true)),
+            const SizedBox(height: 8),
+            if (l != null) const Divider(height: 0.6),
+            Expanded(
+              child: l == null
+                  ? const SizedBox()
+                  : MediaQuery.removePadding(
+                      context: context,
+                      removeLeft: true,
+                      removeTop: true,
+                      removeRight: true,
+                      removeBottom: true,
+                      child: InSidebar(child: l),
+                    ),
+            ),
+            const Divider(height: 0.6),
+            Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 10), child: account),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final open = this.width;
+    if (open != null) return _open(context, open);
     final c = context.colors;
     // As narrow as the window allows (#393): on macOS the traffic lights sit
     // in the rail's top band, so it is at least as wide as they are.
@@ -828,20 +991,7 @@ class _Sidebar extends StatelessWidget {
                 ),
               const Padding(padding: EdgeInsets.only(bottom: 18), child: CoveyMark(size: 30)),
               for (var i = 0; i < spaces.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: TourAnker(
-                    id: (i < anker.length ? anker[i] : null) ?? 'space-$i',
-                    child: _RailItem(
-                      icon: spaces[i].icon,
-                      label: spaces[i].label,
-                      selected: i == selected,
-                      badge: spaces[i].badge,
-                      waiting: spaces[i].waiting,
-                      onTap: () => onSelect(i),
-                    ),
-                  ),
-                ),
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
               const SizedBox(height: 6),
               TourAnker(
                 id: 'plus',
@@ -874,7 +1024,11 @@ class _RailItem extends StatelessWidget {
     this.badge,
     this.accent = false,
     this.waiting = false,
+    this.named = false,
   });
+
+  /// The name beside the icon and the count at the end of the row.
+  final bool named;
 
   final IconData icon;
   final String label;
@@ -886,9 +1040,67 @@ class _RailItem extends StatelessWidget {
   /// The count is of things waiting for the person: the one orange.
   final bool waiting;
 
+  Widget _row(BuildContext context) {
+    final c = context.colors;
+    Widget row(int n) => Semantics(
+      button: true,
+      selected: selected,
+      label: n > 0 ? '$label, $n' : label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? c.fill2 : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11),
+              child: Row(
+                children: [
+                  Icon(icon, size: 21, color: selected ? c.textPrimary : c.textMuted),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.bodyLarge?.copyWith(
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                        color: selected ? c.textPrimary : c.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (n > 0)
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: waiting ? c.fillWait : c.accentSolid,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Text(
+                        n > 99 ? '99+' : '$n',
+                        style: context.type.labelSmall?.copyWith(color: waiting ? c.onWait : c.onAccent, height: 1),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final b = badge;
+    return b == null ? row(0) : ValueListenableBuilder<int>(valueListenable: b, builder: (_, n, _) => row(n));
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    if (named) return _row(context);
     final square = Material(
       color: selected ? c.fill2 : (accent ? c.fill : Colors.transparent),
       borderRadius: BorderRadius.circular(12),

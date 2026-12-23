@@ -90,8 +90,8 @@ void main() {
 
     // A sidebar instead of the floating capsule.
     expect(find.byType(SpaceCapsule), findsNothing);
-    // A rail of icons with their names as tooltips (#393).
-    expect(find.byTooltip('Notizen'), findsOneWidget);
+    // The places by name (#878).
+    expect(find.text('Notizen'), findsOneWidget);
     expect(find.textContaining('Wählen Sie links'), findsOneWidget);
 
     await tester.tap(find.text('Bea'));
@@ -104,12 +104,12 @@ void main() {
 
     // Notes has its own pane (#403): the conversation stays with Team and
     // does not stand beside the notes.
-    await tester.tap(find.byTooltip('Notizen'));
+    await tester.tap(find.text('Notizen'));
     await _settle(tester);
     expect(find.text('Die Rechnung ist geprüft.'), findsNothing);
     expect(find.textContaining('Wählen Sie links'), findsOneWidget);
     // Back in Team it is still open.
-    await tester.tap(find.byTooltip('Team'));
+    await tester.tap(find.text('Team'));
     await _settle(tester);
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

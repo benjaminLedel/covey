@@ -95,6 +95,7 @@ class _SpaceScrollState extends State<SpaceScroll> {
             padding: EdgeInsets.only(left: left, right: right),
             sliver: sliver,
           );
+    final named = InSidebar.of(context);
     final scroll = CustomScrollView(
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -132,15 +133,16 @@ class _SpaceScrollState extends State<SpaceScroll> {
               ),
             ),
           ),
-        inColumn(
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, widget.compact ? top + 18 : 2, 16, 0),
-              child: Text(widget.title, style: context.type.headlineMedium),
+        if (!named)
+          inColumn(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, widget.compact ? top + 18 : 2, 16, 0),
+                child: Text(widget.title, style: context.type.headlineMedium),
+              ),
             ),
           ),
-        ),
-        if (widget.subtitle != null)
+        if (widget.subtitle != null && !named)
           inColumn(
             SliverToBoxAdapter(
               child: Padding(
@@ -184,6 +186,18 @@ class PageColumn extends StatelessWidget {
   );
 }
 
+/// Around a space that stands in the sidebar, under the places: the sidebar
+/// names the place already, so the space leaves its title out, and its groups
+/// reach nearer to the sidebar's edge.
+class InSidebar extends InheritedWidget {
+  const InSidebar({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<InSidebar>() != null;
+
+  @override
+  bool updateShouldNotify(InSidebar oldWidget) => false;
+}
+
 /// A section title inside a space: more room above than below, so it
 /// belongs to what follows.
 class SectionTitle extends StatelessWidget {
@@ -198,23 +212,30 @@ class SectionTitle extends StatelessWidget {
   final bool oneLine;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),
-    child: Row(
-      children: [
-        Expanded(
-          child: oneLine
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(text, style: context.type.titleLarge, maxLines: 1, softWrap: false),
-                )
-              : Text(text, style: context.type.titleLarge),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    // Under the places in the sidebar a title is a label, not a heading.
+    final small = InSidebar.of(context);
+    final style = small
+        ? context.type.labelLarge?.copyWith(color: context.colors.textMuted, fontWeight: FontWeight.w600)
+        : context.type.titleLarge;
+    return Padding(
+      padding: small ? const EdgeInsets.fromLTRB(18, 18, 16, 6) : const EdgeInsets.fromLTRB(16, 26, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: oneLine
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(text, style: style, maxLines: 1, softWrap: false),
+                  )
+                : Text(text, style: style),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
 }
 
 /// An inset group: softly filled rows on the white page, one rounded body,
@@ -229,7 +250,7 @@ class InsetGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: InSidebar.of(context) ? 8 : 16),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: ColoredBox(

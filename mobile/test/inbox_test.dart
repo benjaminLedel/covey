@@ -445,7 +445,7 @@ void main() {
     });
 
     testWidgets('on a wide window the inbox is the first entry of the sidebar', (tester) async {
-      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.physicalSize = const Size(1000, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await home(tester, _full());
@@ -563,6 +563,36 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a wide window names the places and holds the list under them', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      expect(find.text('covey'), findsOneWidget);
+      // The place by name, and the list under it in the same column.
+      await tester.tap(find.text('Team').first);
+      await _settle(tester);
+      expect(tester.getRect(find.byType(TeamSpace)).right, lessThan(305));
+      expect(tester.getRect(find.byType(TeamSpace)).top, greaterThan(150));
+      // The sidebar names the place, the list does not repeat it.
+      expect(find.text('Team'), findsOneWidget);
+      // Beside a conversation there is room for the agent's panel.
+      await tester.tap(find.descendant(of: find.byType(TeamSpace), matching: find.text('Bea')).first);
+      await _settle(tester);
+      expect(tester.getSize(find.byType(ThreadScreen)).width, greaterThan(760));
+      final thread = tester.state(find.byType(ThreadScreen));
+      // Narrower, and in a low window, the rail of icons; the conversation stays.
+      for (final (w, h) in [(1000.0, 800.0), (1280.0, 560.0)]) {
+        await size(tester, w, h);
+        expect(find.text('covey'), findsNothing);
+        expect(tester.state(find.byType(ThreadScreen)), same(thread));
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('no layout overflows at the sizes of the devices it is for', (tester) async {
       addTearDown(tester.view.reset);
       tester.view.physicalSize = const Size(466, 678);
@@ -576,7 +606,7 @@ void main() {
       for (final (w, h) in [
         (466.0, 678.0), (678.0, 466.0), (669.0, 951.0), (951.0, 669.0),
         (375.0, 667.0), (956.0, 440.0), (834.0, 1210.0), (1210.0, 834.0),
-        (507.0, 1032.0), (694.0, 1032.0), (1376.0, 1032.0), (1440.0, 900.0), (640.0, 480.0),
+        (507.0, 1032.0), (694.0, 1032.0), (1376.0, 1032.0), (1440.0, 900.0), (1120.0, 600.0), (1180.0, 748.0), (640.0, 480.0),
       ]) {
         await size(tester, w, h);
         final e = tester.takeException();
