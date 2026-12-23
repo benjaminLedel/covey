@@ -144,7 +144,7 @@ void main() {
   setUp(() => LevelPref.level.value = Level.standard);
   tearDown(() {
     LevelPref.level.value = Level.standard;
-    Prefs.instance.inMemory({'tour.team': '1'});
+    Prefs.instance.inMemory({'tour.team': '1', 'level': 'standard'});
   });
 
   test('the steps of a run are its tool calls, each joined with its result', () {

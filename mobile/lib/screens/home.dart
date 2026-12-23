@@ -15,14 +15,17 @@ import '../chrome.dart';
 import '../face.dart';
 import '../i18n.dart';
 import '../icons.dart';
+import '../level.dart';
 import '../photo.dart';
 import '../profile.dart';
 import '../push.dart';
+import '../setup.dart';
 import '../mark.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'notes.dart';
+import 'onboarding.dart';
 import 'review.dart';
 import 'suggestions.dart';
 import 'settings.dart';
@@ -74,6 +77,18 @@ class _HomeScreenState extends State<HomeScreen> {
   /// first read of the inbox then no longer decides where the app opens.
   bool _placed = false;
   Me? _me;
+
+  /// The first start's questions stand before the app; [_setup] is set where
+  /// the organisation still lacks something this seat may provide.
+  bool _first = false;
+  SetupState? _setup;
+
+  /// The setup again, asked for in the settings: at what is still open.
+  void _resumeSetup(SetupState state) => setState(() {
+    _setup = state;
+    _resumed = true;
+  });
+  bool _resumed = false;
   AppLifecycleListener? _lifecycle;
   Object? _meError;
   final _notes = GlobalKey<NotesScreenState>();
@@ -165,7 +180,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_page != null && identical(_paged, detail)) return;
     final old = _page;
     final slot = note ? _noteSlot : _threadSlot;
-    final page = MaterialPageRoute<void>(builder: (_) => KeyedSubtree(key: slot, child: detail));
+    final page = MaterialPageRoute<void>(
+      builder: (_) => KeyedSubtree(key: slot, child: detail),
+    );
     _page = page;
     _paged = detail;
     nav.push(page).then((_) {
@@ -250,23 +267,63 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) unawaited(zeigeTour(context));
   }
 
-  Future<void> _loadMe() async {
+  /// The tour, the first time this device sees the team (#402).
+  Future<void> _tourOnce() async {
+    if (!(_me?.teamSurface ?? false) || await tourGesehen()) return;
+    // A callback after the next frame, and that frame asked for: an idle
+    // screen draws none of its own, and the tour would wait for a touch.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tour());
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// The first start is over: the app, and in it the conversation with the
+  /// colleague somebody just gave a task. The tour then waits for the next
+  /// start; it would stand over the answer.
+  Future<void> _begin(SetupEnd? end) async {
+    setState(() {
+      _first = false;
+      _setup = null;
+      _resumed = false;
+    });
+    if (_me case final me?) _notices(me);
+    if (end == null) return _tourOnce();
     try {
       final me = await widget.api.me();
       if (mounted) setState(() => _me = me);
-      // The tour, the first time this device sees the team (#402).
-      if (me.teamSurface && !await tourGesehen()) {
-        // A callback after the next frame, and that frame asked for: an idle
-        // screen draws none of its own, and the tour would wait for a touch.
-        WidgetsBinding.instance.addPostFrameCallback((_) => _tour());
-        WidgetsBinding.instance.ensureVisualUpdate();
-      }
-      // Notifications need a conversation to be about (#379).
+    } on ApiException {
+      // The name it knew stands until the next start.
+    }
+    final agent = end.agent;
+    if (agent == null) return _tourOnce();
+    if (mounted) _openThread(agent.id, agent.displayName, agent.slug, FaceState.working);
+  }
+
+  /// Notifications need a conversation to be about (#379).
+  void _notices(Me me) {
+    if (mounted && me.teamSurface) unawaited(PushNotices.instance.start(widget.api, Strings.of(context)));
+  }
+
+  Future<void> _loadMe() async {
+    try {
+      final me = await widget.api.me();
+      // The first start on this device (#873): how much somebody wants to see,
+      // and for whoever may, the steps an organisation still lacks.
+      final asks = me.teamSurface && !await LevelPref.chosen();
+      final setup = asks && maySetUp(me.role) ? await openSetup(widget.api) : null;
+      if (!mounted) return;
+      setState(() {
+        _me = me;
+        _first = asks;
+        _setup = setup;
+      });
+      if (!asks) await _tourOnce();
       if (mounted && me.teamSurface) {
         // The instance's events, for every screen that shows what changes
         // (#419).
         LiveEvents.instance.start(widget.api);
-        unawaited(PushNotices.instance.start(widget.api, Strings.of(context)));
+        // The system's question about notifications waits until the first
+        // start's own are answered; it would stand over them.
+        if (!asks) _notices(me);
       }
     } catch (e) {
       if (mounted) setState(() => _meError = e);
@@ -446,6 +503,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+    if (_setup case final setup?) {
+      return SetupScreen(api: widget.api, me: me, state: setup, first: !_resumed, onEnd: _begin);
+    }
+    if (_first) return LevelScreen(onChosen: () => _begin(null));
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= wide;
     final isMedium = !isWide && width >= medium;
@@ -458,6 +519,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onDisconnect: widget.onDisconnect,
         onChanged: (m) => setState(() => _me = m),
         onTour: _tour,
+        onSetup: _resumeSetup,
         profiles: widget.profiles,
         active: widget.active,
         onSwitch: widget.onSwitch,
@@ -553,10 +615,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // beside it.
             if ((space == notesIndex && _notesView != NotesView.list) || space == inboxIndex) ...[
               Expanded(child: _pane(body, last: detail == null)),
-              if (detail != null) ...[
-                const VerticalDivider(width: 0.6),
-                SizedBox(width: 560, child: _pane(detail)),
-              ],
+              if (detail != null) ...[const VerticalDivider(width: 0.6), SizedBox(width: 560, child: _pane(detail))],
             ] else ...[
               // The list gives way before the thread does (#376).
               SizedBox(
@@ -617,9 +676,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    return Scaffold(
-      body: Stack(children: [body, ?held, capsuleAt(labels: true)]),
-    );
+    return Scaffold(body: Stack(children: [body, ?held, capsuleAt(labels: true)]));
   }
 
   /// A pane right of the first one: clear of the traffic lights, and of the
@@ -668,6 +725,7 @@ class _AccountButton extends StatelessWidget {
     required this.onDisconnect,
     required this.onChanged,
     required this.onTour,
+    required this.onSetup,
     this.profiles = const [],
     this.active,
     this.onSwitch,
@@ -681,6 +739,7 @@ class _AccountButton extends StatelessWidget {
   /// The seat after a change made in the settings — a new photo (#377).
   final ValueChanged<Me> onChanged;
   final VoidCallback onTour;
+  final ValueChanged<SetupState> onSetup;
   final List<Profile> profiles;
   final Profile? active;
   final ValueChanged<Profile>? onSwitch;
@@ -694,6 +753,7 @@ class _AccountButton extends StatelessWidget {
         onDisconnect: onDisconnect,
         onChanged: onChanged,
         onTour: onTour,
+        onSetup: onSetup,
         profiles: profiles,
         active: active,
         onSwitch: onSwitch,

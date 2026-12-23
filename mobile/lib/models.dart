@@ -1068,6 +1068,21 @@ abstract final class AgentAccess {
   /// Give it work: tasks, wake, answers.
   static bool canWork(String role, String access) => access.isNotEmpty ? atLeast(access, 'work') : _manages(role);
 
+  /// Look into its workplace: whoever may change the agent, and the security
+  /// role with a look at it.
+  static bool canFiles(String role, String access) =>
+      canManage(role, access) || (role == 'security' && atLeast(access, 'view'));
+
+  /// Read the platform's own record of its work.
+  static bool canRecord(String role, String access) =>
+      canManage(role, access) ||
+      (const ['security', 'auditor', 'member'].contains(role) && atLeast(access, 'view'));
+
+  /// Decide which tools reach it. Its own private colleague is the person's
+  /// to equip; everybody else's is the administration's.
+  static bool canSecrets(String role, String access, String visibility) =>
+      role == 'org_admin' || role == 'security' || (access == 'own' && visibility == 'private');
+
   static bool canKill(String role, String access) =>
       canManage(role, access) || role == 'org_admin' || role == 'security';
 }
@@ -1090,6 +1105,7 @@ class AgentDetail {
     this.budgetUsd = 0,
     this.budgetPeriod = 'lifetime',
     this.budgetSpentUsd,
+    this.visibility = '',
     this.wakeTrouble = false,
   });
 
@@ -1109,6 +1125,7 @@ class AgentDetail {
     budgetUsd: (j['budget_usd'] as num?)?.toDouble() ?? 0,
     budgetPeriod: j['budget_period'] as String? ?? 'lifetime',
     budgetSpentUsd: (j['budget_spent_usd'] as num?)?.toDouble(),
+    visibility: j['visibility'] as String? ?? '',
     wakeTrouble: j['wake_trouble'] is Map,
   );
 
@@ -1139,6 +1156,9 @@ class AgentDetail {
   final String budgetPeriod;
   final double? budgetSpentUsd;
 
+  /// `private` for a colleague only its owner has.
+  final String visibility;
+
   /// The agent tries to wake and cannot.
   final bool wakeTrouble;
 }
@@ -1164,7 +1184,16 @@ class AgentConfig {
 
 /// One target system as GET /agents/{id}/systems lists it.
 class AgentSystem {
-  AgentSystem({required this.name, required this.label, required this.access, this.scopes = const []});
+  AgentSystem({
+    required this.name,
+    required this.label,
+    required this.access,
+    this.scopes = const [],
+    this.description = '',
+    this.enabled = true,
+    this.tools = const [],
+    this.doc = '',
+  });
 
   factory AgentSystem.fromJson(Map<String, dynamic> j) => AgentSystem(
     name: j['name'] as String? ?? '',
@@ -1174,6 +1203,13 @@ class AgentSystem {
       for (final s in (j['scopes'] as List? ?? const []))
         if (s is String) s,
     ],
+    description: j['description'] as String? ?? '',
+    enabled: j['enabled'] as bool? ?? true,
+    tools: [
+      for (final s in (j['tools'] as List? ?? const []))
+        if (s is String) s,
+    ],
+    doc: j['doc'] as String? ?? '',
   );
 
   final String name;
@@ -1182,6 +1218,16 @@ class AgentSystem {
   /// Whether this agent reaches the system.
   final bool access;
   final List<String> scopes;
+  final String description;
+
+  /// Whether the organisation has the system switched on.
+  final bool enabled;
+
+  /// The tools the access is narrowed to; empty is all of them.
+  final List<String> tools;
+
+  /// The system's part of the agent's prompt, as the agent reads it.
+  final String doc;
 }
 
 /// One entry of HEARTBEAT.md as GET /agents/{id}/heartbeats reports it.
@@ -1237,6 +1283,9 @@ class AgentTask {
     this.origin = '',
     this.updatedAt,
     this.redacted = false,
+    this.body = '',
+    this.result = '',
+    this.error = '',
   });
 
   factory AgentTask.fromJson(Map<String, dynamic> j) => AgentTask(
@@ -1246,11 +1295,19 @@ class AgentTask {
     origin: j['origin'] as String? ?? '',
     updatedAt: _time(j['updated_at']),
     redacted: j['redacted'] as bool? ?? false,
+    body: j['body'] as String? ?? '',
+    result: j['result'] as String? ?? '',
+    error: j['error'] as String? ?? '',
   );
 
   final String id;
   final String title;
   final String state;
+
+  /// What was asked for, what came of it, and why it failed.
+  final String body;
+  final String result;
+  final String error;
 
   /// Where the work came from (`chat:…`, `webhook:…`, `heartbeat:…`).
   final String origin;
@@ -1275,18 +1332,20 @@ class RunningTask {
   final String step;
 }
 
-/// One event of an agent's recording (GET /agents/{id}/recording). Only what
-/// the steps of a conversation are read from.
+/// One event of an agent's recording (GET /agents/{id}/recording): what the
+/// steps of a conversation and the activity are read from.
 class RecordingEvent {
-  RecordingEvent({required this.id, required this.kind, this.taskId, this.payload = const {}});
+  RecordingEvent({required this.id, required this.kind, this.taskId, this.payload = const {}, this.at});
 
   factory RecordingEvent.fromJson(Map<String, dynamic> j) => RecordingEvent(
     id: (j['id'] as num?)?.toInt() ?? 0,
     kind: j['kind'] as String? ?? '',
     taskId: j['task_id'] as String?,
     payload: j['payload'] is Map<String, dynamic> ? j['payload'] as Map<String, dynamic> : const {},
+    at: _time(j['created_at']),
   );
 
+  final DateTime? at;
   final int id;
   final String kind;
   final String? taskId;

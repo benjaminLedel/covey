@@ -9,7 +9,7 @@ import 'theme.dart';
 /// `code` and [links](…) inline. Anything else stays text — nothing is
 /// guessed at, and no HTML is read.
 class ChatText extends StatelessWidget {
-  const ChatText(this.markdown, {super.key, required this.color, this.style});
+  const ChatText(this.markdown, {super.key, required this.color, this.style, this.wiki});
 
   final String markdown;
   final Color color;
@@ -18,13 +18,17 @@ class ChatText extends StatelessWidget {
   /// it reads a step smaller); the colour stays [color].
   final TextStyle? style;
 
+  /// In a page of an agent's memory (#873): what a [[slug]] opens, null for a
+  /// page that does not exist. Without it such a link is plain text.
+  final VoidCallback? Function(String slug)? wiki;
+
   static final _heading = RegExp(r'^(#{1,6})\s+(.*)$');
   static final _check = RegExp(r'^\s*[-*]\s+\[( |x|X)\]\s+(.*)$');
   static final _bullet = RegExp(r'^\s*[-*•]\s+(.*)$');
   static final _numbered = RegExp(r'^\s*(\d+)[.)]\s+(.*)$');
   static final _quote = RegExp(r'^>\s?(.*)$');
   static final _inline = RegExp(
-    r'(\*\*[^*\n]+\*\*|__[^_\n]+__)|(`[^`\n]+`)|(\[[^\]\n]+\]\([^)\s]+\))|((?<!\w)\*[^*\s][^*\n]*\*|(?<!\w)_[^_\n]+_(?!\w))',
+    r'(\*\*[^*\n]+\*\*|__[^_\n]+__)|(`[^`\n]+`)|(\[[^\]\n]+\]\([^)\s]+\))|((?<!\w)\*[^*\s][^*\n]*\*|(?<!\w)_[^_\n]+_(?!\w))|\[\[([^\]\n]+)\]\]',
   );
 
   @override
@@ -147,6 +151,32 @@ class ChatText extends StatelessWidget {
             text: label,
             style: const TextStyle(decoration: TextDecoration.underline),
           ),
+        );
+      } else if (m[5] != null) {
+        final slug = m[5]!.trim();
+        final open = wiki?.call(slug);
+        spans.add(
+          wiki == null
+              ? TextSpan(text: s)
+              : WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: Semantics(
+                    link: open != null,
+                    child: GestureDetector(
+                      onTap: open,
+                      child: Text(
+                        slug,
+                        style: base.copyWith(
+                          color: open == null ? c.textMuted : color,
+                          fontWeight: FontWeight.w600,
+                          decoration: open == null ? null : TextDecoration.underline,
+                          decorationColor: c.borderStrong,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
         );
       } else {
         spans.add(

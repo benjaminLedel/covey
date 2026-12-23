@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/main.dart' as app;
+import 'package:covey_mobile/profile.dart';
+import 'package:covey_mobile/screens/onboarding.dart';
 import 'package:covey_mobile/screens/thread.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -56,17 +58,36 @@ void main() {
     print('FILE ${file.path}');
   }
 
-  testWidgets('inbox, team, a conversation, the agent beside it, notes', (tester) async {
-    app.main();
-    await settle(tester, 8);
-
-    // The tour, on a first start: left at its first card.
+  /// The tour, on a first start: left at its first card.
+  Future<void> skipTour(WidgetTester tester) async {
     for (final skip in ['Überspringen', 'Skip']) {
       if (find.text(skip).evaluate().isNotEmpty) {
         await tester.tap(find.text(skip));
         await settle(tester);
       }
     }
+  }
+
+  testWidgets('inbox, team, a conversation, the agent beside it, notes', (tester) async {
+    // Its own store for the connection: on a Mac the app would find the one
+    // the person uses in their keychain, and walk through that instance.
+    runApp(app.CoveyApp(profiles: MemoryProfileStore()));
+    await settle(tester, 8);
+
+    // The first start (#873): the setup's pages one by one for whoever may set
+    // the organisation up, the one question for everybody else.
+    for (var page = 1; find.byType(SetupScreen).evaluate().isNotEmpty && page <= 5; page++) {
+      await shot(tester, '0-setup-$page');
+      final skip = find.byKey(const ValueKey('setup-skip'));
+      await tester.tap(skip.evaluate().isEmpty ? find.byKey(const ValueKey('setup-next')) : skip);
+      await settle(tester);
+    }
+    if (find.byType(LevelScreen).evaluate().isNotEmpty) {
+      await shot(tester, '0-level');
+      await tester.tap(find.byKey(const ValueKey('first-level:standard')));
+      await settle(tester);
+    }
+    await skipTour(tester);
     // What the device gives the app: its size in points and the edges the
     // system keeps for itself. On a foldable's outer display the status bar
     // stands at the side, which no table of device sizes says.
@@ -98,6 +119,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('panel-toggle')));
     await settle(tester, 4);
     await shot(tester, '4-agent');
+    for (final tab in ['tasks', 'files', 'memory', 'tools', 'activity']) {
+      final at = find.byKey(ValueKey('panel-tab:$tab'));
+      await tester.ensureVisible(at);
+      await tester.tap(at);
+      await settle(tester, 3);
+      await shot(tester, '4-agent-$tab');
+    }
 
     // Back to the list where the conversation and the agent were pages.
     for (var i = 0; i < 2; i++) {

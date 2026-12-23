@@ -5,6 +5,7 @@ import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/agent_panel.dart';
+import 'package:covey_mobile/screens/agent_parts.dart';
 import 'package:covey_mobile/screens/agent_profile.dart';
 import 'package:covey_mobile/screens/thread.dart';
 import 'package:covey_mobile/theme.dart';

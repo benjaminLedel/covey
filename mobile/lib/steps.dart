@@ -22,10 +22,10 @@ class WorkStep {
 }
 
 /// "mcp__zammad__ticket_search" reads as "zammad · ticket_search".
-String _toolName(String name) => name.startsWith('mcp__') ? name.split('__').skip(1).join(' · ') : name;
+String toolName(String name) => name.startsWith('mcp__') ? name.split('__').skip(1).join(' · ') : name;
 
 /// The one line of argument preview: the command, the file, the pattern.
-String _toolDetail(String name, Object? input) {
+String toolDetail(String name, Object? input) {
   if (input is! Map) return '';
   if (name == 'Bash' && input['command'] is String) return input['command'] as String;
   for (final k in const ['file_path', 'pattern', 'url']) {
@@ -53,8 +53,8 @@ List<WorkStep> stepsOf(Iterable<RecordingEvent> events) {
           final name = b['name'] is String ? b['name'] as String : 'Tool';
           final step = WorkStep(
             key: id.isNotEmpty ? id : '${e.id}-${n++}',
-            name: _toolName(name),
-            detail: _toolDetail(name, b['input']),
+            name: toolName(name),
+            detail: toolDetail(name, b['input']),
           );
           out.add(step);
           if (id.isNotEmpty) byId[id] = step;

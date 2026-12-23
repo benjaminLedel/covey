@@ -439,15 +439,12 @@ class CoveyApi {
     return _send(() async => http.Response.fromStream(await _http.send(req)), timeout: _uploadTimeout);
   }
 
-  /// A file a chat message carries (#586), as bytes — fetched with the key,
-  /// which is why a picture cannot simply hand the image widget a URL.
-  /// [download] asks for it as an attachment whatever its type.
-  Future<Uint8List> chatAttachment(String id, {bool download = false}) async {
+  /// What [path] answers with, as bytes — fetched with the key, which is why
+  /// a picture cannot simply hand the image widget a URL.
+  Future<Uint8List> bytes(String path, {Duration timeout = _timeout}) async {
     final http.Response res;
     try {
-      res = await _http
-          .get(_url(download ? '/chat/attachments/$id?download=1' : '/chat/attachments/$id'), headers: _headers)
-          .timeout(_uploadTimeout);
+      res = await _http.get(_url(path), headers: _headers).timeout(timeout);
     } catch (e) {
       throw ApiException(0, e.toString());
     }
@@ -455,6 +452,18 @@ class CoveyApi {
     if (res.statusCode != 200) throw ApiException(res.statusCode, 'HTTP ${res.statusCode}');
     return res.bodyBytes;
   }
+
+  /// Files a transfer may take its time for: an attachment, a file of an
+  /// agent's workplace.
+  Future<Uint8List> largeBytes(String path) => bytes(path, timeout: _uploadTimeout);
+
+  /// Uploads [files] as the parts `file` of one multipart request.
+  Future<dynamic> upload(String path, List<Attachment> files) => _postForm(path, '', files);
+
+  /// A file a chat message carries (#586). [download] asks for it as an
+  /// attachment whatever its type.
+  Future<Uint8List> chatAttachment(String id, {bool download = false}) =>
+      largeBytes(download ? '/chat/attachments/$id?download=1' : '/chat/attachments/$id');
 
   /// The conversation has been read up to [at], the newest message shown.
   Future<void> markConversationRead(String id, DateTime at) =>
@@ -660,16 +669,7 @@ class CoveyApi {
 
   /// A picture of the seat's notes, as bytes — fetched with the key, which is
   /// why the note cannot simply hand the image widget a URL.
-  Future<Uint8List> noteMedia(String id) async {
-    final http.Response res;
-    try {
-      res = await _http.get(_url('/me/notes/media/$id'), headers: _headers).timeout(_timeout);
-    } catch (e) {
-      throw ApiException(0, e.toString());
-    }
-    if (res.statusCode != 200) throw ApiException(res.statusCode, 'HTTP ${res.statusCode}');
-    return res.bodyBytes;
-  }
+  Future<Uint8List> noteMedia(String id) => bytes('/me/notes/media/$id');
 
   /// Sets the seat's profile photo (#377) and returns its id. The server
   /// makes a square JPEG of it and keeps nothing else of the file.
@@ -684,16 +684,7 @@ class CoveyApi {
   Future<void> deletePhoto() => delete('/me/photo');
 
   /// A person's profile photo, as bytes — fetched with the key.
-  Future<Uint8List> humanPhoto(String humanId, String photoId) async {
-    final http.Response res;
-    try {
-      res = await _http.get(_url('/humans/$humanId/photo?v=$photoId'), headers: _headers).timeout(_timeout);
-    } catch (e) {
-      throw ApiException(0, e.toString());
-    }
-    if (res.statusCode != 200) throw ApiException(res.statusCode, 'HTTP ${res.statusCode}');
-    return res.bodyBytes;
-  }
+  Future<Uint8List> humanPhoto(String humanId, String photoId) => bytes('/humans/$humanId/photo?v=$photoId');
 
   /// The speech model this instance offers (#348): name, digest, size, and
   /// whether it can be fetched yet. `enabled: false` means speech is off here.

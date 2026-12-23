@@ -42,7 +42,7 @@ void main() {
   setUp(() => LevelPref.level.value = Level.standard);
   tearDown(() {
     LevelPref.level.value = Level.standard;
-    Prefs.instance.inMemory({'tour.team': '1'});
+    Prefs.instance.inMemory({'tour.team': '1', 'level': 'standard'});
   });
 
   test('the level is standard until chosen, is kept on the device and tells its listeners', () async {

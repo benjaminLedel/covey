@@ -10,13 +10,19 @@ import '../icons.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'agent_activity.dart';
+import 'agent_files.dart';
+import 'agent_memory.dart';
+import 'agent_parts.dart';
 import 'agent_profile.dart';
 import 'agent_tasks.dart';
+import 'agent_tools.dart';
 
-enum AgentPanelTab { profile, tasks }
+enum AgentPanelTab { profile, tasks, files, memory, tools, activity }
 
 /// Everything about an agent, beside the conversation with it (#869, the
-/// web's AgentPanel): the profile as one sheet, and its tasks.
+/// web's AgentPanel): the profile as one sheet, its tasks, and since
+/// #873 its workplace, memory, tools and activity.
 ///
 /// The conversation decides where it stands. With room, it is a column to
 /// the right of the messages ([onClose] set: a close control, no way back);
@@ -68,6 +74,9 @@ class _AgentPanelState extends State<AgentPanel> {
   Object? _error;
   StreamSubscription<void>? _live;
 
+  /// The task the activity is narrowed to, set from the tasks tab.
+  final _recording = ValueNotifier<TaskFilter?>(null);
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +90,7 @@ class _AgentPanelState extends State<AgentPanel> {
   void dispose() {
     widget.tab.removeListener(_changed);
     _live?.cancel();
+    _recording.dispose();
     super.dispose();
   }
 
@@ -106,16 +116,29 @@ class _AgentPanelState extends State<AgentPanel> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final a = _agent;
-    // A seat with metadata only sees the profile, not the agent's work.
+    // The web's conditions (web/src/team/AgentPanel.tsx): a seat with metadata
+    // only sees the profile, not the agent's work.
     final sees = a == null || AgentAccess.atLeast(a.access, 'view');
-    final tab = sees ? widget.tab.value : AgentPanelTab.profile;
-    final tabs = _Tabs(
+    final tabs = [
+      (AgentPanelTab.profile, context.t('agent.settings.profile')),
+      if (sees) (AgentPanelTab.tasks, context.t('team.panel.aufgaben')),
+      if (sees && a != null && AgentAccess.canFiles(widget.me.role, a.access))
+        (AgentPanelTab.files, context.t('agent.tabs.files')),
+      if (sees) (AgentPanelTab.memory, context.t('agent.tabs.memory')),
+      if (sees) (AgentPanelTab.tools, context.t('agent.tabs.toolsSkills')),
+      if (sees) (AgentPanelTab.activity, context.t('team.panel.aktivitaet')),
+    ];
+    final wanted = widget.tab.value;
+    final tab = tabs.any((t) => t.$1 == wanted) ? wanted : AgentPanelTab.profile;
+    final row = CapsuleTabs(
+      name: 'panel-tab',
       selected: tab,
-      onSelect: (t) => widget.tab.value = t,
-      tabs: [
-        (AgentPanelTab.profile, context.t('agent.settings.profile')),
-        if (sees) (AgentPanelTab.tasks, context.t('team.panel.aufgaben')),
-      ],
+      onSelect: (t) {
+        // Chosen by hand, the activity is everything the agent did.
+        if (t == AgentPanelTab.activity) _recording.value = null;
+        widget.tab.value = t;
+      },
+      tabs: tabs,
     );
     final embedded = widget.onClose != null;
     final close = embedded
@@ -139,15 +162,18 @@ class _AgentPanelState extends State<AgentPanel> {
                 toolbarHeight: MacChrome.active ? MacChrome.height : kToolbarHeight,
                 automaticallyImplyLeading: false,
                 titleSpacing: 12,
-                title: tabs,
+                title: row,
                 actions: close,
                 flexibleSpace: const WindowDrag(),
               )
-            : ChromeAppBar(title: tabs, titleSpacing: 0),
+            : ChromeAppBar(title: row, titleSpacing: 0),
         body: SafeArea(
           // Beside the conversation the window's left edge is not this
           // column's.
           left: !embedded,
+          // The lists end above the home indicator themselves
+          // ([sheetPadding]), so that they pass under it while scrolling.
+          bottom: false,
           child: a == null
               ? Center(
                   child: Padding(
@@ -166,80 +192,47 @@ class _AgentPanelState extends State<AgentPanel> {
               // value stand 700 points apart is not read as one.
               : Align(
                   alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: tab == AgentPanelTab.tasks
-                        ? AgentTasks(key: ValueKey('tasks:${a.id}'), api: widget.api, me: widget.me, agent: a)
-                        : AgentProfile(
-                            key: ValueKey('profile:${a.id}'),
-                            api: widget.api,
-                            me: widget.me,
-                            agent: a,
-                            faceState: a.killed ? FaceState.killed : widget.faceState,
-                            currentTask: widget.currentTask,
-                            onTasks: () => widget.tab.value = AgentPanelTab.tasks,
-                            onChanged: _load,
-                          ),
-                  ),
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: _tab(tab, a)),
                 ),
         ),
       ),
     );
   }
-}
 
-/// The panel's tabs: capsules in a row, the open one on the stronger fill.
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.tabs, required this.selected, required this.onSelect});
-
-  final List<(AgentPanelTab, String)> tabs;
-  final AgentPanelTab selected;
-  final ValueChanged<AgentPanelTab> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (tab, label) in tabs)
-            Semantics(
-              button: true,
-              selected: tab == selected,
-              child: InkWell(
-                key: ValueKey('panel-tab:${tab.name}'),
-                onTap: () => onSelect(tab),
-                customBorder: const StadiumBorder(),
-                // 44 pt to tap, a 34 pt capsule to look at.
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 1),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    constraints: const BoxConstraints(minHeight: 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: tab == selected ? c.fill2 : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Text(
-                        label,
-                        style: context.type.labelLarge?.copyWith(
-                          color: tab == selected ? c.textPrimary : c.textSecondary,
-                          fontWeight: tab == selected ? FontWeight.w600 : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+  Widget _tab(AgentPanelTab tab, AgentDetail a) {
+    final key = ValueKey('${tab.name}:${a.id}');
+    final manage = AgentAccess.canManage(widget.me.role, a.access);
+    return switch (tab) {
+      AgentPanelTab.profile => AgentProfile(
+        key: key,
+        api: widget.api,
+        me: widget.me,
+        agent: a,
+        faceState: a.killed ? FaceState.killed : widget.faceState,
+        currentTask: widget.currentTask,
+        onTasks: () => widget.tab.value = AgentPanelTab.tasks,
+        onChanged: _load,
       ),
-    );
+      AgentPanelTab.tasks => AgentTasks(
+        key: key,
+        api: widget.api,
+        me: widget.me,
+        agent: a,
+        onRecording: (task, title) {
+          _recording.value = (id: task.id, title: title);
+          widget.tab.value = AgentPanelTab.activity;
+        },
+      ),
+      AgentPanelTab.files => AgentFiles(key: key, api: widget.api, agent: a, mayWrite: manage),
+      AgentPanelTab.memory => AgentMemory(key: key, api: widget.api, agentId: a.id, mayWrite: manage),
+      AgentPanelTab.tools => AgentTools(
+        key: key,
+        api: widget.api,
+        agentId: a.id,
+        mayManage: manage,
+        mayAssign: AgentAccess.canSecrets(widget.me.role, a.access, a.visibility),
+      ),
+      AgentPanelTab.activity => AgentActivity(key: key, api: widget.api, me: widget.me, agent: a, filter: _recording),
+    };
   }
 }

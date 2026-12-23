@@ -22,9 +22,12 @@ Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surf
 
 ## What the app is not
 
-It is **not the console**. Nobody configures an agent from a phone, nobody reads a secret there, nobody changes a guard rail, nobody hires. That is not a scope cut to save work; it is the point of the app. The console is the view of somebody who runs a workforce, the app is the view of somebody who works with one, and the two must not blur — a surface that can do everything gets the permissions of everything.
+It is **not the console**. Nobody reads a secret there, nobody changes a guard rail, nobody administers the organisation. The console is the view of somebody who runs a workforce, the app is the view of somebody who works with one. What belongs to working with one agent is in the app as it is in the web's team surface (#869, #873):
 
-Concretely out of scope: agent config and its versions, secrets, guard rails and egress, runners, workplaces, the marketplace, hiring, org-chart editing, user administration, the platform level. Costs are open — see the decisions.
+- **The agent beside its conversation**, in six tabs: profile, tasks, files, memory, tools and skills, activity. Which of them a seat sees and what it may change there follows the same access the web asks for (`access` on the agent, the seat role) — a seat that sees metadata only gets the profile. A task can be discarded (after a question), put back, archived, and followed into its recording.
+- **The first start.** Everybody is asked once per device how much they want to see (simple, standard, technical). Whoever may set the organisation up is led through the steps still open — name, model credential, organisation, first agent, first task (`/setup/…`) — and finds the way back to them in the settings. A credential typed there goes to the instance and is neither kept nor shown again. The system's question about notifications comes after these, not over them.
+
+Out of scope: secrets beyond that one, guard rails and egress, runners, workplaces, the marketplace, org-chart editing, user administration, the platform level. Three things of the agent's tabs stay on the web as well: a PDF is saved, not previewed; a skill's additional files are kept but not edited; a skill is imported by link, not from an archive. Costs are open — see the decisions.
 
 ## The server: there is none
 
@@ -168,7 +171,7 @@ One thing the app adds that the web does not need: **the thumb**. The compose bo
 ## What the app must never do
 
 - Never store a long-lived organisation secret. The badge is device-bound and revocable, or there is no badge.
-- Never show or cache a secret, a credential or an agent's config.
+- Never show a secret or a credential, and never cache one or an agent's config on the device.
 - Never send content to anything but the instance. No crash reporter that ships a screen, no analytics on what was typed.
 - Never put content in a notification.
 - Never decide on the client what a role may do. The instance answers 403; the app hides what it knows is hidden and believes the server on everything else.

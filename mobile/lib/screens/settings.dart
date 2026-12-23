@@ -22,6 +22,7 @@ import '../level.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../push.dart';
+import '../setup.dart';
 import '../speech_model.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -40,6 +41,7 @@ class SettingsScreen extends StatefulWidget {
     required this.onDisconnect,
     this.onChanged,
     this.onTour,
+    this.onSetup,
     this.profiles = const [],
     this.active,
     this.onSwitch,
@@ -57,6 +59,10 @@ class SettingsScreen extends StatefulWidget {
   /// the home screen it explains.
   final VoidCallback? onTour;
 
+  /// Goes on with the organisation's setup (#873), offered while something in
+  /// it is open and the seat may do it.
+  final ValueChanged<SetupState>? onSetup;
+
   /// The connections on this device and the ways to switch and to pair
   /// another organisation (#417). Without [onSwitch] the section is left out.
   final List<Profile> profiles;
@@ -73,6 +79,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// The seat after a change made here; null while it is as it came.
   Me? _me;
+
+  /// The setup as far as it is still open; null where there is none.
+  SetupState? _setup;
 
   /// Whether notifications are on (#379); null until read.
   bool? _push;
@@ -122,6 +131,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.onSetup != null && widget.me.teamSurface && maySetUp(widget.me.role)) {
+      openSetup(widget.api).then((s) {
+        if (mounted) setState(() => _setup = s);
+      });
+    }
     PushNotices.instance.enabled.then((on) {
       if (mounted) setState(() => _push = on);
     });
@@ -538,7 +552,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           if (me.teamSurface && widget.onTour != null)
             InsetGroup(
+              dividerIndent: 14,
               children: [
+                if (_setup case final setup?)
+                  GroupRow(
+                    key: const ValueKey('settings-setup'),
+                    title: context.t('nav.setupPage'),
+                    subtitle: context.t('setup.progress', args: {'done': setup.done, 'total': 3}),
+                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      widget.onSetup!(setup);
+                    },
+                  ),
                 GroupRow(
                   title: context.t('tour.titel'),
                   trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),

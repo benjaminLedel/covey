@@ -10,6 +10,7 @@ import '../icons.dart';
 import '../level.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'agent_parts.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
 // A way of working is a section under a second-level heading. Fenced code is
@@ -275,7 +276,7 @@ class _AgentProfileState extends State<AgentProfile> {
     // A column, not a lazy list: the sheet is short, and a section that
     // grows or shrinks while it is edited must not move what is on screen.
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: sheetPadding(context, top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -329,7 +330,7 @@ class _AgentProfileState extends State<AgentProfile> {
           const SizedBox(height: 16),
           _data(context, level),
           if (!_sees)
-            _Card(
+            SheetCard(
               title: context.t('access.metaTitle'),
               children: [Text(context.t('access.metaLead'), style: context.type.bodyMedium)],
             )
@@ -515,7 +516,7 @@ class _AgentProfileState extends State<AgentProfile> {
 
   /// Removing asks once, in the row itself.
   Widget _remove(BuildContext context, String key, VoidCallback run) => _removing == key
-      ? _Link(
+      ? SheetLink(
           label: context.t('team.profil.wirklich'),
           danger: true,
           onTap: _saving
@@ -525,17 +526,17 @@ class _AgentProfileState extends State<AgentProfile> {
                   run();
                 },
         )
-      : _Link(label: context.t('conversation.remove'), onTap: () => setState(() => _removing = key));
+      : SheetLink(label: context.t('conversation.remove'), onTap: () => setState(() => _removing = key));
 
   Widget _brief(BuildContext context) {
     final c = context.colors;
     final soul = _config?.file('SOUL.md') ?? '';
     final editing = _editing == _Editing.brief;
     final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
-    return _Card(
+    return SheetCard(
       title: context.t('team.profil.auftrag'),
       action: _may && !editing
-          ? _Link(
+          ? SheetLink(
               key: const ValueKey('brief-change'),
               label: context.t('team.profil.aendern'),
               onTap: () => _edit(_Editing.brief, soul),
@@ -558,20 +559,20 @@ class _AgentProfileState extends State<AgentProfile> {
           ),
           _buttons(context, ready: _text.text != soul, onSave: () => _save({'SOUL.md': _text.text})),
         ] else if (soul.trim().isNotEmpty) ...[
-          _Clamp(
+          SheetClamp(
             clamp: !_whole && soul.length > 420,
             child: SelectionArea(
               child: ChatText(flowed(_withoutTitle(soul)), color: c.textPrimary, style: small),
             ),
           ),
           if (soul.length > 420)
-            _Link(
+            SheetLink(
               label: _whole ? context.t('team.profil.weniger') : context.t('team.profil.mehr'),
               quiet: true,
               onTap: () => setState(() => _whole = !_whole),
             ),
         ] else
-          _Hint(context.t('team.profil.auftragLeer')),
+          SheetHint(context.t('team.profil.auftragLeer')),
       ],
     );
   }
@@ -582,10 +583,10 @@ class _AgentProfileState extends State<AgentProfile> {
     final ways = waysOfWorking(playbooks);
     final editing = _editing == _Editing.way;
     final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
-    return _Card(
+    return SheetCard(
       title: context.t('team.profil.arbeitsweisen'),
       action: _may && !editing
-          ? _Link(
+          ? SheetLink(
               key: const ValueKey('way-add'),
               label: context.t('conversation.add'),
               onTap: () => _edit(_Editing.way),
@@ -593,9 +594,9 @@ class _AgentProfileState extends State<AgentProfile> {
           : null,
       children: [
         if (ways.isNotEmpty)
-          _Rows([
+          SheetRows([
             for (final w in ways)
-              _RowLine(
+              SheetLine(
                 title: w.title,
                 trailing: _may
                     ? _remove(context, 'way:${w.from}', () => _save({'PLAYBOOKS.md': withoutSection(playbooks, w)}))
@@ -604,12 +605,12 @@ class _AgentProfileState extends State<AgentProfile> {
           ])
         else if (playbooks.trim().isNotEmpty)
           // A file without sections is shown as it is written.
-          _Clamp(
+          SheetClamp(
             clamp: playbooks.length > 420,
             child: ChatText(flowed(_withoutTitle(playbooks)), color: c.textPrimary, style: small),
           )
         else if (!editing)
-          _Hint(context.t('team.profil.arbeitsweisenLeer')),
+          SheetHint(context.t('team.profil.arbeitsweisenLeer')),
         if (editing) ...[
           const SizedBox(height: 6),
           TextField(
@@ -658,13 +659,13 @@ class _AgentProfileState extends State<AgentProfile> {
             ).allMatches(_config?.file('ACCESS.md') ?? ''))
               AgentSystem(name: m[1]!, label: '', access: true),
           ];
-    return _Card(
+    return SheetCard(
       title: context.t('team.profil.zugaenge'),
       children: [
         if (named.isNotEmpty)
-          _Rows([
+          SheetRows([
             for (final s in named)
-              _RowLine(
+              SheetLine(
                 title: s.label.isNotEmpty ? s.label : s.name,
                 // The system's own name is a technical detail.
                 mono: level == Level.tech && s.label.isNotEmpty && s.label != s.name ? s.name : null,
@@ -686,9 +687,9 @@ class _AgentProfileState extends State<AgentProfile> {
               ),
           ])
         else
-          _Hint(context.t('team.profil.zugaengeLeer', args: {'name': name})),
+          SheetHint(context.t('team.profil.zugaengeLeer', args: {'name': name})),
         const SizedBox(height: 6),
-        _Hint(context.t('team.profil.zugaengeHinweis', args: {'name': name})),
+        SheetHint(context.t('team.profil.zugaengeHinweis', args: {'name': name})),
       ],
     );
   }
@@ -702,13 +703,13 @@ class _AgentProfileState extends State<AgentProfile> {
               if (l.trimLeft().startsWith('- ')) l.trimLeft().substring(2).trim(),
           ]
         : const <String>[];
-    return _Card(
+    return SheetCard(
       title: context.t('team.profil.regelmaessig'),
       children: [
         if (beats != null && beats.isNotEmpty)
-          _Rows([
+          SheetRows([
             for (final hb in beats)
-              _RowLine(
+              SheetLine(
                 title: hb.name,
                 small: [
                   _schedule(context, hb),
@@ -717,9 +718,9 @@ class _AgentProfileState extends State<AgentProfile> {
               ),
           ])
         else if (lines.isNotEmpty)
-          _Rows([for (final l in lines) _RowLine(title: l)])
+          SheetRows([for (final l in lines) SheetLine(title: l)])
         else
-          _Hint(context.t('team.profil.regelmaessigLeer', args: {'name': name})),
+          SheetHint(context.t('team.profil.regelmaessigLeer', args: {'name': name})),
       ],
     );
   }
@@ -754,7 +755,7 @@ class _AgentProfileState extends State<AgentProfile> {
         ],
       ),
     );
-    return _Card(
+    return SheetCard(
       title: context.t('team.profil.darf', args: {'name': name}),
       children: [
         row(context.t('team.profil.darfAllein'), c.textSuccess, context.t('team.profil.darfAlleinText')),
@@ -817,200 +818,4 @@ class _AgentProfileState extends State<AgentProfile> {
       ),
     );
   }
-}
-
-/// One section of the sheet: a softly filled card, its title, and at most one
-/// thing to do beside it.
-class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.children, this.action});
-
-  final String title;
-  final Widget? action;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      container: true,
-      label: title,
-      child: Container(
-        margin: const EdgeInsets.only(top: 10),
-        padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-        decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(18)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Row(
-                children: [
-                  Expanded(child: Text(title, style: context.type.titleSmall)),
-                  ?action,
-                ],
-              ),
-            ),
-            ...children,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A thing to do, written in ink: 44 pt to tap, no fill of its own.
-class _Link extends StatelessWidget {
-  const _Link({super.key, required this.label, required this.onTap, this.danger = false, this.quiet = false});
-
-  final String label;
-  final VoidCallback? onTap;
-  final bool danger;
-  final bool quiet;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        minimumSize: const Size(44, 44),
-        // Flush with the card's edge on the side it stands at.
-        padding: quiet ? EdgeInsets.zero : const EdgeInsets.only(left: 12),
-        alignment: quiet ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        foregroundColor: danger
-            ? c.textDanger
-            : quiet
-            ? c.textSecondary
-            : c.textPrimary,
-        textStyle: context.type.labelMedium?.copyWith(fontWeight: quiet ? FontWeight.w500 : FontWeight.w600),
-      ),
-      child: Text(label),
-    );
-  }
-}
-
-class _Hint extends StatelessWidget {
-  const _Hint(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Text(text, style: context.type.bodySmall?.copyWith(color: context.colors.textSecondary));
-}
-
-class _RowLine {
-  const _RowLine({required this.title, this.small, this.mono, this.trailing});
-
-  final String title;
-  final String? small;
-  final String? mono;
-  final Widget? trailing;
-}
-
-/// The lines of one section, a hairline between them.
-class _Rows extends StatelessWidget {
-  const _Rows(this.rows);
-
-  final List<_RowLine> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Column(
-      children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(height: 0.6, color: c.hairline),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(rows[i].title, style: context.type.bodyMedium?.copyWith(color: c.textPrimary)),
-                        if (rows[i].small != null)
-                          Text(rows[i].small!, style: context.type.bodySmall?.copyWith(color: c.textSecondary)),
-                        if (rows[i].mono != null)
-                          Text(
-                            rows[i].mono!,
-                            style: context.type.bodySmall?.copyWith(fontFamily: 'Menlo', fontSize: 12),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (rows[i].trailing != null) ...[const SizedBox(width: 8), rows[i].trailing!],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// A long text cut to a few lines, fading out at the cut.
-class _Clamp extends StatelessWidget {
-  const _Clamp({required this.clamp, required this.child});
-
-  final bool clamp;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!clamp) return child;
-    return ShaderMask(
-      shaderCallback: (rect) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Colors.black, Colors.black, Colors.transparent],
-        stops: [0, 0.7, 1],
-      ).createShader(rect),
-      blendMode: BlendMode.dstIn,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 150),
-        child: ClipRect(
-          child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: child),
-        ),
-      ),
-    );
-  }
-}
-
-/// A config file's text with its paragraphs flowing: a line break inside a
-/// paragraph is how the file was wrapped by whoever wrote it, not a break the
-/// reader should see at some other width. Headings, list items, quotes,
-/// tables and fenced code keep their lines.
-String flowed(String markdown) {
-  final out = <String>[];
-  var fenced = false;
-  var open = false;
-  final own = RegExp(r'^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\|)');
-  for (final line in markdown.replaceAll('\r\n', '\n').split('\n')) {
-    if (line.trimLeft().startsWith('```')) {
-      fenced = !fenced;
-      out.add(line);
-      open = false;
-      continue;
-    }
-    if (fenced || line.trim().isEmpty || own.hasMatch(line)) {
-      out.add(line);
-      // A list item may run on into the next line; a heading may not.
-      open = !fenced && RegExp(r'^\s*([-*+]|\d+[.)])\s').hasMatch(line);
-      continue;
-    }
-    if (open || (out.isNotEmpty && out.last.trim().isNotEmpty && !own.hasMatch(out.last) && !out.last.trimLeft().startsWith('```'))) {
-      out[out.length - 1] = '${out.last.trimRight()} ${line.trim()}';
-    } else {
-      out.add(line);
-    }
-    open = true;
-  }
-  return out.join('\n');
 }

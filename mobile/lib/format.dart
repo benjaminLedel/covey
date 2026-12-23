@@ -23,3 +23,17 @@ String fmtUsd(double v, String language) {
       : 4;
   return '${NumberFormat.decimalPatternDigits(locale: language, decimalDigits: digits).format(v)} \$';
 }
+
+/// A size to the coarsest unit that still describes it, as the web writes it:
+/// `812 B`, `14 kB`, `3.1 MB`.
+String fmtBytes(int n) {
+  if (n < 1024) return '$n B';
+  const units = ['kB', 'MB', 'GB', 'TB'];
+  var v = n / 1024;
+  var i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return '${v.toStringAsFixed(v < 10 ? 1 : 0)} ${units[i]}';
+}

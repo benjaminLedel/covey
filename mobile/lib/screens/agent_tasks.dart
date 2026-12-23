@@ -3,24 +3,33 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../agent_work.dart';
 import '../api.dart';
+import '../chat_text.dart';
+import '../feed.dart' show clip;
 import '../format.dart';
 import '../i18n.dart';
+import '../icons.dart';
 import '../level.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'agent_parts.dart';
 
 /// The agent's tasks, beside the conversation (#869, the web's
 /// AgentAufgaben): what runs, what is open, what is done — and the field
-/// that gives it a new one. The list is the short form; the board with its
+/// that gives it a new one. A task unfolds to what it says and what can be
+/// done with it (#873). The list is the short form; the board with its
 /// columns, the search and the archive stay on the web.
 class AgentTasks extends StatefulWidget {
-  const AgentTasks({super.key, required this.api, required this.me, required this.agent});
+  const AgentTasks({super.key, required this.api, required this.me, required this.agent, this.onRecording});
 
   final CoveyApi api;
   final Me me;
   final AgentDetail agent;
+
+  /// Opens the recording of one task.
+  final void Function(AgentTask task, String title)? onRecording;
 
   @override
   State<AgentTasks> createState() => _AgentTasksState();
@@ -34,6 +43,10 @@ class _AgentTasksState extends State<AgentTasks> {
   Map<String, RunningTask> _running = const {};
   String? _error;
   bool _creating = false;
+
+  /// The task that stands unfolded, and the one something is being done with.
+  String? _open;
+  String? _acting;
   StreamSubscription<void>? _live;
   Timer? _poll;
 
@@ -100,6 +113,92 @@ class _AgentTasksState extends State<AgentTasks> {
     }
   }
 
+  Future<void> _act(AgentTask t, Future<void> Function(String id) run) async {
+    setState(() {
+      _acting = t.id;
+      _error = null;
+    });
+    try {
+      await run(t.id);
+      if (mounted) setState(() => _open = null);
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _acting = null);
+    }
+  }
+
+  Future<void> _discard(AgentTask t, String name) async {
+    final yes = await confirmDanger(
+      context,
+      title: context.t('agent.backlog.discardConfirm', args: {'title': name}),
+      yes: context.t('agent.backlog.discard'),
+    );
+    if (yes && mounted) await _act(t, widget.api.cancelTask);
+  }
+
+  /// What the unfolded task says, and what may be done with it. The server
+  /// checks again; this leaves out what it would refuse.
+  Widget _detail(BuildContext context, AgentTask t, String name) {
+    final c = context.colors;
+    final may = AgentAccess.canWork(widget.me.role, widget.agent.access);
+    final idle = _acting == null;
+    final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
+    return Padding(
+      padding: const EdgeInsets.only(left: 18, bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (t.redacted) SheetHint(context.t('agent.backlog.redactedHint')),
+          for (final text in [t.body, t.result])
+            if (text.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SelectionArea(
+                  child: ChatText(clip(text, 1200), color: c.textPrimary, style: small),
+                ),
+              ),
+          if (t.error.isNotEmpty) SheetError(clip(t.error, 600)),
+          Wrap(
+            spacing: 16,
+            children: [
+              if (widget.onRecording != null)
+                SheetLink(
+                  key: ValueKey('task-recording:${t.id}'),
+                  label: context.t('agent.backlog.showRecording'),
+                  quiet: true,
+                  onTap: () => widget.onRecording!(t, name),
+                ),
+              if (may && (t.state == 'failed' || t.state == 'cancelled'))
+                SheetLink(
+                  key: ValueKey('task-retry:${t.id}'),
+                  label: context.t('agent.backlog.reschedule'),
+                  quiet: true,
+                  onTap: idle ? () => _act(t, widget.api.retryTask) : null,
+                ),
+              if (may && t.finished)
+                SheetLink(
+                  key: ValueKey('task-archive:${t.id}'),
+                  label: context.t('agent.backlog.archive'),
+                  quiet: true,
+                  onTap: idle ? () => _act(t, widget.api.archiveTask) : null,
+                ),
+              if (may && !t.finished)
+                SheetLink(
+                  key: ValueKey('task-discard:${t.id}'),
+                  label: context.t('agent.backlog.discard'),
+                  quiet: true,
+                  danger: true,
+                  onTap: idle ? () => _discard(t, name) : null,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   // Each key written out: tool/sync_locales.dart finds keys only that way.
   static String? _step(BuildContext context, String step) => switch (step) {
     'runtime' => context.t('team.schritt.runtime'),
@@ -135,7 +234,7 @@ class _AgentTasksState extends State<AgentTasks> {
     final hint = context.t('team.aufgaben.neu', args: {'name': a.displayName});
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: sheetPadding(context, top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -206,10 +305,9 @@ class _AgentTasksState extends State<AgentTasks> {
     return Semantics(
       container: true,
       label: title,
-      child: Container(
+      child: SheetBox(
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-        decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(18)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -244,7 +342,8 @@ class _AgentTasksState extends State<AgentTasks> {
       // Where the work came from is a technical detail.
       if (level == Level.tech && t.origin.isNotEmpty) t.origin,
     ].join(' · ');
-    return Padding(
+    final open = _open == t.id;
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,8 +389,32 @@ class _AgentTasksState extends State<AgentTasks> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, top: 5),
+            child: AnimatedRotation(
+              turns: open ? 0.25 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: Icon(AppIcons.chevron.of(context), size: 14, color: c.textMuted),
+            ),
+          ),
         ],
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            key: ValueKey('task:${t.id}'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _open = open ? null : t.id),
+            child: row,
+          ),
+        ),
+        if (open) _detail(context, t, name),
+      ],
     );
   }
 }

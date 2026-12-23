@@ -50,7 +50,7 @@ class _RefusingProfiles extends MemoryProfileStore {
 }
 
 void main() {
-  setUp(() => Prefs.instance.inMemory({'tour.team': '1'}));
+  setUp(() => Prefs.instance.inMemory({'tour.team': '1', 'level': 'standard'}));
 
   testWidgets('a refused delete does not keep anybody signed in', (tester) async {
     final profiles = _StubbornProfiles();

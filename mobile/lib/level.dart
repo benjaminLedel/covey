@@ -41,6 +41,17 @@ abstract final class LevelPref {
     }
   }
 
+  /// Whether somebody chose on this device. The first start asks (#873); what
+  /// cannot be read does not hold anybody up at the door.
+  static Future<bool> chosen() async {
+    try {
+      final v = await Prefs.instance.read(_key);
+      return Level.values.any((l) => l.name == v);
+    } catch (_) {
+      return true;
+    }
+  }
+
   static Future<void> set(Level value) async {
     level.value = value;
     await Prefs.instance.write(_key, value.name);

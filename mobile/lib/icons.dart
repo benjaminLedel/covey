@@ -55,4 +55,19 @@ abstract final class AppIcons {
   /// The agent's panel beside the conversation, and its tasks (#869).
   static const panel = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_right);
   static const tasks = AppIcon(Icons.checklist_rounded, CupertinoIcons.list_bullet);
+
+  /// The workplace, the memory and the activity in the panel (#873).
+  static const folder = AppIcon(Icons.folder_outlined, CupertinoIcons.folder);
+  static const more = AppIcon(Icons.more_horiz_rounded, CupertinoIcons.ellipsis);
+  static const link = AppIcon(Icons.link_rounded, CupertinoIcons.link);
+  static const bolt = AppIcon(Icons.bolt_outlined, CupertinoIcons.bolt);
+  static const moon = AppIcon(Icons.bedtime_outlined, CupertinoIcons.moon);
+  static const done = AppIcon(Icons.check_rounded, CupertinoIcons.checkmark);
+  static const shield = AppIcon(Icons.shield_outlined, CupertinoIcons.shield);
+  static const key = AppIcon(Icons.key_outlined, CupertinoIcons.lock_open);
+  static const clock = AppIcon(Icons.schedule_rounded, CupertinoIcons.clock);
+  static const flag = AppIcon(Icons.flag_outlined, CupertinoIcons.flag);
+  static const info = AppIcon(Icons.info_outline_rounded, CupertinoIcons.info);
+  static const layers = AppIcon(Icons.layers_outlined, CupertinoIcons.square_stack_3d_up);
+  static const box = AppIcon(Icons.inventory_2_outlined, CupertinoIcons.cube_box);
 }
