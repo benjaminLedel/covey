@@ -186,8 +186,9 @@ class CoveyApi {
 
   Future<dynamic> delete(String path) => _send(() => _http.delete(_url(path), headers: _headers));
 
-  Future<dynamic> put(String path, Map<String, Object?> body) => _send(
+  Future<dynamic> put(String path, Map<String, Object?> body, {Duration timeout = _timeout}) => _send(
     () => _http.put(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
+    timeout: timeout,
   );
 
   /// [bytes] as the body itself, as a route takes an archive.
@@ -642,7 +643,8 @@ class CoveyApi {
   Future<AgentHost?> agentHost(String id) async => _host(await get('/agents/$id/host'));
 
   Future<AgentHost?> setAgentHost(String id, String? computer) async =>
-      _host(await put('/agents/$id/host', {'computer_id': computer}));
+      // The answer comes once the agent's files are secured (#937).
+      _host(await put('/agents/$id/host', {'computer_id': computer}, timeout: _uploadTimeout));
 
   static AgentHost? _host(Object? out) {
     final c = out is Map<String, dynamic> ? out['computer'] : null;

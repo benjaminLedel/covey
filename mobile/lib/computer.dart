@@ -185,6 +185,9 @@ class ThisComputer extends ChangeNotifier {
   int _turn = 0;
   Timer? _again;
 
+  /// Another try at a move the server did not take.
+  Timer? _later;
+
   Helper? _helper;
   bool _starting = false;
 
@@ -254,6 +257,7 @@ class ThisComputer extends ChangeNotifier {
     if (!able) return;
     final turn = ++_turn;
     _again?.cancel();
+    _later?.cancel();
     _stop();
     _api = api;
     _store = store;
@@ -605,6 +609,8 @@ class ThisComputer extends ChangeNotifier {
         // Tried again with the next word from the helper, or the next start.
         diag('computer', 'the agent did not move: ${e.message}');
         _moving.add(a);
+        _later?.cancel();
+        _later = Timer(const Duration(seconds: 15), () => unawaited(_finishMoves()));
       }
     }
   }
@@ -626,6 +632,7 @@ class ThisComputer extends ChangeNotifier {
   void halt() {
     _turn++;
     _again?.cancel();
+    _later?.cancel();
     _stop();
   }
 }

@@ -662,6 +662,8 @@ A runner can belong to a **person** instead of to the organisation (#885, `runne
 - **An agent placed there starts nowhere else.** Not on the built-in runner either: what it works with lies on that computer. While it is off, the task stays put and says so. Tags are not asked — the placement is the more specific word.
 - **The host has a say of its own.** It starts only agents its owner put there, whatever the control plane asks for, and which folders are mounted is known on the host alone.
 
+An agent that leaves such a computer takes its latest state with it (#937): before it is placed elsewhere, its home is carried into the store from there, and if that fails while the computer is connected, it stays. A computer that is not connected holds nobody back.
+
 Such a computer comes and goes with its owner, so its disconnecting is no fault of the platform and is not reported as one (#935): the notification about a runner that has gone is for the organisation's own hosts. The list of runners names whose computer it is.
 
 All of this is checked at each start and not only when the agent is placed: if the organisation switches it off, or the owner loses the responsibility, the agent stops starting there. It does not move by itself — that is a decision, with the folders in mind.
