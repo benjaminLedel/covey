@@ -44,7 +44,7 @@ When an event with the same key arrives later, it wakes exactly that task again,
 
 ## Messages in the team chat
 
-A message to an agent in the team chat does not have to become a task. With **Organization → Answer or task** switched on, a cheap turn in the control plane — no sandbox, no target system, only the org chart, the agent's own backlog and the conversation — decides: answer on the spot ("did that go out yesterday?", a greeting, a thank-you), add a note to a task that is already running, or open a task for real work. In a group the agent only takes messages that mention it.
+A message to an agent in the team chat does not have to become a task. With **Organization → Answer or task** switched on, as it is in a new organisation, a cheap turn in the control plane — no sandbox, no target system, only the org chart, the agent's own backlog and the conversation — decides: answer on the spot ("did that go out yesterday?", a greeting, a thank-you), add a note to a task that is already running, or open a task for real work. In a group the agent only takes messages that mention it.
 
 A task opened from a conversation is told that its result is read out there, so the run writes the answer itself rather than a summary for the record; a second cheap turn retells it in a few sentences of chat, and the full result stays one tap away.
 

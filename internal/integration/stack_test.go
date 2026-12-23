@@ -511,7 +511,9 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 
 	// Organization + admin.
 	s.orgID = uuid.New()
-	if _, err := pool.Exec(ctx, "INSERT INTO organizations (id, name) VALUES ($1,'Test-Org')", s.orgID); err != nil {
+	// The switch is on in a new organisation (#908); a test that is about it
+	// turns it on, in all others a message is a task.
+	if _, err := pool.Exec(ctx, "INSERT INTO organizations (id, name, chat_triage) VALUES ($1,'Test-Org','off')", s.orgID); err != nil {
 		t.Fatal(err)
 	}
 	// Target-system activation is opt-in (fail-closed) — the test org enables its

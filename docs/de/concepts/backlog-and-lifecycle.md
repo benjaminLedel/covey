@@ -44,7 +44,7 @@ Trifft später ein Ereignis mit demselben Schlüssel ein, weckt es genau diese A
 
 ## Nachrichten im Team-Chat
 
-Eine Nachricht an einen Agenten im Team-Chat muss keine Aufgabe werden. Ist unter **Administration → Antworten oder Aufgabe** die Triage eingeschaltet, entscheidet ein billiger Zug in der Control Plane — ohne Sandbox, ohne Zielsystem, nur mit dem Organigramm, dem eigenen Backlog des Agenten und dem Gespräch: gleich antworten („ist das gestern rausgegangen?", ein Gruß, ein Dank), eine Notiz an eine Aufgabe schreiben, die schon läuft, oder für echte Arbeit eine Aufgabe eröffnen. In einer Gruppe nimmt der Agent nur Nachrichten an, die ihn erwähnen.
+Eine Nachricht an einen Agenten im Team-Chat muss keine Aufgabe werden. Ist unter **Administration → Antworten oder Aufgabe** die Triage eingeschaltet, wie in einer neuen Organisation, entscheidet ein billiger Zug in der Control Plane — ohne Sandbox, ohne Zielsystem, nur mit dem Organigramm, dem eigenen Backlog des Agenten und dem Gespräch: gleich antworten („ist das gestern rausgegangen?", ein Gruß, ein Dank), eine Notiz an eine Aufgabe schreiben, die schon läuft, oder für echte Arbeit eine Aufgabe eröffnen. In einer Gruppe nimmt der Agent nur Nachrichten an, die ihn erwähnen.
 
 Eine Aufgabe aus einem Gespräch erfährt, dass ihr Ergebnis dort vorgelesen wird; der Lauf schreibt also die Antwort selbst hinein und keine Zusammenfassung für die Akte. Ein zweiter billiger Zug erzählt sie in ein paar Sätzen Chat nach, das volle Ergebnis bleibt einen Tipp entfernt.
 
