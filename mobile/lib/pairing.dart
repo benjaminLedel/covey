@@ -96,6 +96,87 @@ Future<Paired> redeemPairing(PairingCode p, {http.Client? client, String? device
   );
 }
 
+/// Why a sign-in with a password did not work, where the status alone does not
+/// say it.
+enum SignInProblem { credentials, singleSignOn, tooMany, noOrganisation, notCovey, unreachable }
+
+class SignInException implements Exception {
+  const SignInException(this.problem);
+
+  final SignInProblem problem;
+
+  @override
+  String toString() => 'sign-in: ${problem.name}';
+}
+
+/// Signs in with e-mail and password (#912) and returns with what a scanned
+/// code brings: the password opens a session, the session makes a pairing
+/// code, the code is redeemed, and the session is ended again. So the app
+/// keeps a key that is listed and revocable, and neither the password nor a
+/// session — and it needs nothing an instance does not already have.
+Future<Paired> signInWithPassword(
+  Uri instance,
+  String email,
+  String password, {
+  http.Client? client,
+  String? device,
+}) async {
+  final c = client ?? http.Client();
+  Uri url(String path) => instance.replace(path: '${instance.path}/api/v1$path');
+  Future<http.Response> post(String path, {String? session, Object? body}) async {
+    try {
+      return await c
+          .post(
+            url(path),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              if (session != null) 'Cookie': 'covey_session=$session',
+            },
+            body: jsonEncode(body ?? const <String, Object?>{}),
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      // Without the cause: nothing of this request belongs into a log.
+      throw const SignInException(SignInProblem.unreachable);
+    }
+  }
+
+  try {
+    final login = await post('/auth/login', body: {'email': email.trim(), 'password': password});
+    final session = RegExp(r'(?:^|[,\s])covey_session=([^;,\s]+)').firstMatch(login.headers['set-cookie'] ?? '')?[1];
+    if (login.statusCode != 200 || session == null) {
+      throw SignInException(switch (login.statusCode) {
+        401 => SignInProblem.credentials,
+        409 => SignInProblem.singleSignOn,
+        429 => SignInProblem.tooMany,
+        _ => SignInProblem.notCovey,
+      });
+    }
+    try {
+      final made = await post('/auth/pairings', session: session);
+      if (made.statusCode == 409) throw const SignInException(SignInProblem.noOrganisation);
+      if (made.statusCode != 201) throw const SignInException(SignInProblem.notCovey);
+      final code = (jsonDecode(utf8.decode(made.bodyBytes)) as Map<String, dynamic>)['code'] as String;
+      return await redeemPairing(PairingCode(instance, code), client: c, device: device);
+    } finally {
+      // Best effort: a session left behind ends by itself, and must not turn
+      // a sign-in that worked into one that did not.
+      try {
+        await post('/auth/logout', session: session);
+      } on SignInException catch (_) {}
+    }
+  } on ApiException catch (e) {
+    throw SignInException(e.status == 0 ? SignInProblem.unreachable : SignInProblem.notCovey);
+  } on FormatException {
+    throw const SignInException(SignInProblem.notCovey);
+  } on TypeError {
+    throw const SignInException(SignInProblem.notCovey);
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
 /// The agent a thread link points at — `https://<instance>/team/<id>`, the
 /// address of the web's team surface, or `covey://team/<id>`. Null for any
 /// other link.

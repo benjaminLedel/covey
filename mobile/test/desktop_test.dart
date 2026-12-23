@@ -44,7 +44,7 @@ void main() {
     );
     expect(find.text('QR-Code scannen'), findsNothing);
     expect(find.textContaining('„In der App öffnen“'), findsOneWidget);
-    expect(find.text('app.covey.work'), findsOneWidget, reason: 'the address fields stand open on a desktop');
+    expect(find.byKey(const ValueKey('signin-password')), findsOneWidget);
   });
 
   testWidgets('a wide window shows the list and the thread side by side (#334)', (tester) async {

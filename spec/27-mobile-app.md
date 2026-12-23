@@ -92,6 +92,8 @@ That endpoint does not exist yet. It is decision 1, it is covey's side of the wo
 
 **Until it exists**, the key reaches the phone by **pairing** (#330): Profile & Settings shows a QR code carrying the instance address and a code that is good for one use and five minutes (`POST /auth/pairings`, session only); the app scans it and exchanges the code for an API key named after the device (`POST /auth/pair`, the one route without a badge — the code is the badge). The key is listed and revocable beside the others. That changes how the key gets to the phone, not what it is: it is still an API key, not the device badge.
 
+**E-mail and password** (#912) are the first thing the app asks for, at app.covey.work unless another address is given. They are a way to the same pairing, not a badge of their own: the app opens a session with them, makes a pairing code in it, redeems the code and ends the session. The device keeps the key, listed and revocable like that of a scanned code, and neither the password nor the session. An address that signs in through single sign-on is sent to the browser, whose pairing card leads back. The QR code and a pasted API key stay beside it.
+
 Before pairing, a prototype could only paste an API key into the Keychain / Keystore. That is an interim, it is written here so that it is not mistaken for the design, and an app shipped that way is an app that ships a long-lived org credential on a phone.
 
 ## The API the app builds against

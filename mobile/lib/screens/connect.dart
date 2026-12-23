@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../admin/targets_bits.dart' show openBrowser;
 import '../api.dart';
+import '../flock.dart';
 import '../i18n.dart';
 import '../icons.dart';
-import '../mark.dart';
 import '../pairing.dart';
 import '../profile.dart';
 import '../theme.dart';
 import 'scan.dart';
 import '../host.dart';
 
-/// Where is your covey?
+/// The first screen: signing in (#912).
 ///
-/// Two ways in. The first is the QR code the web shows under Profile &
-/// Settings (#330): the app scans it and exchanges the code for a key of its
-/// own, and nobody types anything. The second is the address and an API key,
-/// for when there is no second screen at hand. The address starts at
-/// app.covey.work, where most people's covey is (#331).
+/// E-mail and password, for app.covey.work, where most people's covey is
+/// (#331), or for an address of one's own. The app keeps neither: it signs in,
+/// takes the key a scanned code would have brought, and signs out again
+/// ([signInWithPassword]). Beside it stand the QR code the web shows under
+/// Profile & Settings (#330), and an API key for whoever has one at hand.
 class ConnectScreen extends StatefulWidget {
   // Not const: without an explicit [desktop] the platform is asked.
   ConnectScreen({
@@ -26,6 +28,7 @@ class ConnectScreen extends StatefulWidget {
     this.makeApi = CoveyApi.new,
     this.scan,
     this.redeem = redeemPairing,
+    this.signIn = signInWithPassword,
     bool? desktop,
   }) : desktop = desktop ?? isDesktop;
 
@@ -43,6 +46,7 @@ class ConnectScreen extends StatefulWidget {
   final CoveyApi Function(Uri base, String key) makeApi;
   final Future<PairingCode?> Function(BuildContext context)? scan;
   final Future<Paired> Function(PairingCode code) redeem;
+  final Future<Paired> Function(Uri instance, String email, String password) signIn;
 
   static const defaultInstance = 'app.covey.work';
 
@@ -56,17 +60,27 @@ class ConnectScreen extends StatefulWidget {
 
 class _ConnectScreenState extends State<ConnectScreen> {
   final _address = TextEditingController(text: ConnectScreen.defaultInstance);
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   final _key = TextEditingController();
   String? _error;
   // Which way in the error belongs to: it stands at the button that caused it,
   // or a person at the bottom of the form never sees it.
   bool _errorFromForm = false;
   bool _busy = false;
-  late bool _manual = widget.desktop;
+  // The address stands open once somebody has asked for it.
+  bool _ownAddress = false;
+  // An API key instead of a password.
+  bool _withKey = false;
+  // Where the browser helps on: single sign-on, or an account without an
+  // organisation.
+  Uri? _browser;
 
   @override
   void dispose() {
     _address.dispose();
+    _email.dispose();
+    _password.dispose();
     _key.dispose();
     super.dispose();
   }
@@ -81,6 +95,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _browser = null;
     });
     String? error;
     Paired? paired;
@@ -102,18 +117,62 @@ class _ConnectScreenState extends State<ConnectScreen> {
     await widget.onConnected(code.instance, paired!.key);
   }
 
-  Future<void> _connect() async {
-    final t = Strings.of(context).t;
-    final Uri base;
+  /// The address in the field, or null after saying what is wrong with it.
+  Uri? _instance() {
     try {
-      base = parseInstance(_address.text);
+      return parseInstance(_address.text);
     } on FormatException {
       setState(() {
-        _error = t('mobile.nurHttps');
+        _error = Strings.of(context).t('mobile.nurHttps');
         _errorFromForm = true;
+        _ownAddress = true;
+      });
+      return null;
+    }
+  }
+
+  Future<void> _signIn() async {
+    final t = Strings.of(context).t;
+    final base = _instance();
+    if (base == null || _email.text.trim().isEmpty || _password.text.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _browser = null;
+    });
+    final Paired paired;
+    try {
+      paired = await widget.signIn(base, _email.text, _password.text);
+    } on SignInException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _errorFromForm = true;
+        _error = switch (e.problem) {
+          SignInProblem.credentials => t('login.error'),
+          // On to the browser, where the company's sign-in is; its pairing
+          // card brings the person back here.
+          SignInProblem.singleSignOn => '${t('login.ssoRequired')} ${t('mobile.desktopHinweis')}',
+          SignInProblem.tooMany => t('mobile.zuVieleVersuche'),
+          SignInProblem.noOrganisation => t('mobile.ohneOrganisation'),
+          SignInProblem.notCovey => t('mobile.keinCovey'),
+          SignInProblem.unreachable => t('mobile.nichtErreichbar'),
+        };
+        if (e.problem == SignInProblem.singleSignOn || e.problem == SignInProblem.noOrganisation) _browser = base;
       });
       return;
     }
+    if (!mounted) return;
+    TextInput.finishAutofillContext();
+    _password.clear();
+    await widget.onOthers?.call(paired.others);
+    await widget.onConnected(base, paired.key);
+  }
+
+  Future<void> _connect() async {
+    final t = Strings.of(context).t;
+    final base = _instance();
+    if (base == null) return;
     final key = _key.text.trim();
     setState(() {
       _busy = true;
@@ -145,87 +204,180 @@ class _ConnectScreenState extends State<ConnectScreen> {
     await widget.onConnected(base, key);
   }
 
+  void _switchTo({required bool key}) => setState(() {
+    _withKey = key;
+    _error = null;
+    _browser = null;
+  });
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final error = _error == null
+        ? null
+        : Semantics(
+            liveRegion: true,
+            child: Text(_error!, style: context.type.bodyMedium?.copyWith(color: c.textDanger)),
+          );
+    final go = _withKey ? _connect : _signIn;
+    // On a low screen, a phone on its side, the birds would push the fields
+    // under the edge.
+    final low = MediaQuery.sizeOf(context).height < 560;
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
-              children: [
-                Row(
-                  children: [
-                    const CoveyMark(size: 44),
-                    const SizedBox(width: 12),
-                    Text('covey', style: context.type.titleLarge),
-                  ],
+        child: Stack(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!low) const Center(child: GreetingFlock()),
+                      const SizedBox(height: 14),
+                      Text(context.t('login.welcome'), textAlign: TextAlign.center, style: context.type.headlineMedium),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.t('login.lead'),
+                        textAlign: TextAlign.center,
+                        style: context.type.bodyLarge?.copyWith(color: c.textMuted),
+                      ),
+                      const SizedBox(height: 24),
+                      if (_ownAddress || _withKey) ...[
+                        TextField(
+                          key: const ValueKey('signin-address'),
+                          controller: _address,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(labelText: context.t('mobile.adresse')),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (_withKey) ...[
+                        TextField(
+                          key: const ValueKey('signin-key'),
+                          controller: _key,
+                          obscureText: true,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          decoration: InputDecoration(labelText: context.t('mobile.schluessel'), hintText: 'covey_…'),
+                          onSubmitted: (_) => _busy ? null : _connect(),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(context.t('mobile.schluesselHinweis'), style: context.type.bodySmall),
+                      ] else
+                        AutofillGroup(
+                          child: Column(
+                            children: [
+                              TextField(
+                                key: const ValueKey('signin-email'),
+                                controller: _email,
+                                keyboardType: TextInputType.emailAddress,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                autofillHints: const [AutofillHints.username, AutofillHints.email],
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(labelText: context.t('login.email')),
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                key: const ValueKey('signin-password'),
+                                controller: _password,
+                                obscureText: true,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                autofillHints: const [AutofillHints.password],
+                                textInputAction: TextInputAction.go,
+                                decoration: InputDecoration(labelText: context.t('login.password')),
+                                onSubmitted: (_) => _busy ? null : _signIn(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (error != null && _errorFromForm) ...[const SizedBox(height: 12), error],
+                      if (_browser case final base?) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                            onPressed: () => openBrowser(base),
+                            child: Text(context.t('mobile.targetsOpenBrowser')),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      FilledButton(
+                        onPressed: _busy ? null : go,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          _busy
+                              ? context.t('login.submitting')
+                              : context.t(_withKey ? 'mobile.verbinden' : 'login.submit'),
+                        ),
+                      ),
+                      if (!widget.desktop) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _pair,
+                          icon: Icon(AppIcons.scan.of(context)),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            shape: const StadiumBorder(),
+                          ),
+                          label: Text(context.t('mobile.scannen')),
+                        ),
+                      ],
+                      if (error != null && !_errorFromForm) ...[const SizedBox(height: 12), error],
+                      const SizedBox(height: 10),
+                      if (!_withKey) ...[
+                        TextButton(
+                          onPressed: () async {
+                            final base = _instance();
+                            if (base != null) await openBrowser(base.replace(path: '${base.path}/reset'));
+                          },
+                          child: Text(context.t('public.reset.forgot')),
+                        ),
+                        if (!_ownAddress)
+                          TextButton(
+                            onPressed: () => setState(() => _ownAddress = true),
+                            child: Text(context.t('mobile.eigeneAdresse')),
+                          ),
+                      ],
+                      TextButton(
+                        onPressed: _busy ? null : () => _switchTo(key: !_withKey),
+                        child: Text(context.t(_withKey ? 'mobile.mitPasswort' : 'mobile.mitSchluessel')),
+                      ),
+                      if (!_withKey) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          context.t('mobile.passwortHinweis'),
+                          textAlign: TextAlign.center,
+                          style: context.type.bodySmall?.copyWith(color: c.textMuted),
+                        ),
+                      ],
+                      if (widget.desktop) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          context.t('mobile.desktopHinweis'),
+                          textAlign: TextAlign.center,
+                          style: context.type.bodySmall?.copyWith(color: c.textMuted),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 36),
-                Text(context.t('mobile.verbindenTitel'), style: context.type.headlineMedium),
-                const SizedBox(height: 12),
-                Text(
-                  widget.desktop ? context.t('mobile.desktopHinweis') : context.t('mobile.scanHinweis'),
-                  style: context.type.bodyLarge?.copyWith(color: c.textMuted),
-                ),
-                if (!widget.desktop) ...[
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: _busy ? null : _pair,
-                    icon: Icon(AppIcons.scan.of(context)),
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-                    label: Text(_busy && !_manual ? context.t('common.loading') : context.t('mobile.scannen')),
-                  ),
-                ],
-                if (_error != null && !_errorFromForm) ...[
-                  const SizedBox(height: 16),
-                  Text(_error!, style: context.type.bodyMedium?.copyWith(color: c.textDanger)),
-                ],
-                const SizedBox(height: 20),
-                if (!_manual)
-                  TextButton(onPressed: () => setState(() => _manual = true), child: Text(context.t('mobile.manuell')))
-                else ...[
-                  Divider(color: c.borderStrong),
-                  const SizedBox(height: 16),
-                  Text(context.t('mobile.verbindenLead'), style: context.type.bodyMedium),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _address,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(labelText: context.t('mobile.adresse')),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _key,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(labelText: context.t('mobile.schluessel'), hintText: 'covey_…'),
-                    onSubmitted: (_) => _busy ? null : _connect(),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(context.t('mobile.schluesselHinweis'), style: context.type.bodySmall),
-                  if (_error != null && _errorFromForm) ...[
-                    const SizedBox(height: 16),
-                    Text(_error!, style: context.type.bodyMedium?.copyWith(color: c.textDanger)),
-                  ],
-                  const SizedBox(height: 20),
-                  OutlinedButton(
-                    onPressed: _busy ? null : _connect,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(_busy ? context.t('common.loading') : context.t('mobile.verbinden')),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
+            // Opened over the app to add an organisation: a way back.
+            if (Navigator.canPop(context))
+              PositionedDirectional(top: widget.desktop ? 36 : 4, start: 8, child: const BackButton()),
+          ],
         ),
       ),
     );

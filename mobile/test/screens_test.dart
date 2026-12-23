@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
+import 'package:covey_mobile/flock.dart';
 import 'package:covey_mobile/pairing.dart';
 import 'package:covey_mobile/profile.dart';
 import 'package:covey_mobile/screens/connect.dart';
@@ -84,14 +85,14 @@ void main() {
           as Widget,
     );
     // The address and key are the fallback, one tap away.
-    await tester.tap(find.text('Stattdessen mit Adresse und API-Schlüssel verbinden'));
+    await tester.ensureVisible(find.text('Mit API-Schlüssel verbinden'));
+    await tester.tap(find.text('Mit API-Schlüssel verbinden'));
     await tester.pump();
     expect(find.text('app.covey.work'), findsOneWidget, reason: 'the hosted instance is the default (#331)');
     await tester.enterText(find.byType(TextField).first, 'http://covey.example.org');
-    await tester.scrollUntilVisible(find.text('Verbinden'), 200, scrollable: find.byType(Scrollable).first);
     // Fully into view: a button half under the edge takes no tap.
     await tester.ensureVisible(find.text('Verbinden'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     await tester.tap(find.text('Verbinden'));
     await tester.pump();
     expect(find.text('Nur HTTPS-Adressen.'), findsOneWidget);
@@ -257,6 +258,7 @@ void main() {
           )
           as Widget,
     );
+    await tester.ensureVisible(find.text('QR-Code scannen'));
     await tester.tap(find.text('QR-Code scannen'));
     await _settle(tester);
     expect(instance.toString(), 'https://app.covey.work');
@@ -278,8 +280,53 @@ void main() {
           )
           as Widget,
     );
+    await tester.ensureVisible(find.text('QR-Code scannen'));
     await tester.tap(find.text('QR-Code scannen'));
     await _settle(tester);
     expect(find.textContaining('ungültig, schon benutzt oder abgelaufen'), findsOneWidget);
+  });
+
+  // Signing in with a password (#912).
+  Future<void> signIn(WidgetTester tester, Future<Paired> Function(Uri, String, String) how, List<String> got) async {
+    await tester.pumpWidget(
+      await tester.runAsync(
+            () => _app(
+              ConnectScreen(
+                desktop: false,
+                onOthers: (o) async => got.add('others ${o.length}'),
+                onConnected: (i, k) async => got.add('$i $k'),
+                signIn: how,
+              ),
+            ),
+          )
+          as Widget,
+    );
+    expect(find.byType(GreetingFlock), findsOneWidget);
+    expect(find.byKey(const ValueKey('signin-address')), findsNothing, reason: 'app.covey.work goes without saying');
+    await tester.enterText(find.byKey(const ValueKey('signin-email')), 'ada@example.org');
+    await tester.enterText(find.byKey(const ValueKey('signin-password')), 'geheim');
+    await tester.ensureVisible(find.text('Anmelden'));
+    await tester.tap(find.text('Anmelden'));
+    await _settle(tester);
+  }
+
+  testWidgets('e-mail and password connect the app, to app.covey.work by default', (tester) async {
+    final got = <String>[];
+    await signIn(tester, (i, e, p) async {
+      got.add('$i $e $p');
+      return (key: 'covey_new', others: const <Profile>[]);
+    }, got);
+    expect(got, ['https://app.covey.work ada@example.org geheim', 'others 0', 'https://app.covey.work covey_new']);
+  });
+
+  testWidgets('a wrong password says so, single sign-on leads to the browser', (tester) async {
+    final got = <String>[];
+    await signIn(tester, (_, _, _) async => throw const SignInException(SignInProblem.credentials), got);
+    expect(find.textContaining('Passwort falsch'), findsOneWidget);
+    expect(find.text('Im Browser öffnen'), findsNothing);
+    await signIn(tester, (_, _, _) async => throw const SignInException(SignInProblem.singleSignOn), got);
+    expect(find.textContaining('Single Sign-on'), findsOneWidget);
+    expect(find.text('Im Browser öffnen'), findsOneWidget);
+    expect(got, isEmpty);
   });
 }
