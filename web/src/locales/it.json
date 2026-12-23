@@ -3542,8 +3542,6 @@
     "notYet": "Non ancora nello store"
   },
   "conversation": {
-    "olderFind": "Risultato precedente",
-    "newerFind": "Risultato più recente",
     "title": "Conversazioni",
     "new": "Nuova conversazione",
     "newTitle": "Nuova conversazione",

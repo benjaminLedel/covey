@@ -86,7 +86,7 @@ describe("AgentPanel", () => {
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
-  it("führt vom Aufgabenknopf des Kopfes in den Reiter Aufgaben, nichts klebt über den Nachrichten (#864)", async () => {
+  it("hat die Aufgaben als Reiter der Seitenleiste, nicht als Knopf im Kopf (#939), nichts klebt über den Nachrichten (#864)", async () => {
     mockFetch(
       routes("own", {
         [`/api/v1/agents/${AGENT}/thread`]: {
@@ -105,8 +105,10 @@ describe("AgentPanel", () => {
       }),
     );
     const { container } = renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
-    const knopf = await screen.findByRole("button", { name: "Aufgaben" });
-    fireEvent.click(knopf);
+    const kopf = (await screen.findByRole("button", { name: "Im Verlauf suchen" })).closest("header")!;
+    expect(within(kopf).queryByRole("button", { name: "Aufgaben" })).toBeNull();
+    fireEvent.click(within(kopf).getByRole("button", { name: "Seitenleiste öffnen" }));
+    fireEvent.click(within(await screen.findByRole("complementary", { name: "Alles zu Ada" })).getByRole("button", { name: "Aufgaben" }));
     expect(container.querySelector(".tm-vorgaenge-flaeche")).toBeNull();
     const panel = await screen.findByRole("complementary", { name: "Alles zu Ada" });
     const laeuft = await within(panel).findByRole("region", { name: "Läuft gerade" });

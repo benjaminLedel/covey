@@ -479,18 +479,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
             )
           }
           aktionen={[
-            /* The tasks are a tab of the panel, not a list above the messages. */
-            ...(agent.data && atLeast(agent.data.access, "view")
-              ? [
-                  {
-                    icon: "checklist",
-                    label: t("team.panel.aufgaben"),
-                    an: panel === "aufgaben",
-                    zahl: vorgaenge.length,
-                    onClick: () => zeigePanel(panel === "aufgaben" ? null : "aufgaben"),
-                  },
-                ]
-              : []),
+            /* The tasks are a tab of the panel, not a button of their own (#939). */
             { icon: "search", label: t("team.imVerlaufSuchen"), onClick: () => agent.data && sucheOeffnen(agent.data) },
             {
               icon: "panel",

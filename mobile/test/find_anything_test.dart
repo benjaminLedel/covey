@@ -126,28 +126,32 @@ void main() {
   setUpAll(() => initializeDateFormatting());
 
   for (final (name, size) in [('wide', const Size(1400, 900)), ('a phone', const Size(390, 844))]) {
-    testWidgets('$name: the search in the conversation opens in its head and closes (#938)', (tester) async {
+    testWidgets('$name: the head of a conversation opens the search with its colleague marked (#939)', (tester) async {
       final s = _Server();
       await _show(tester, HomeScreen(api: s.api, onDisconnect: () {}), size);
       await tester.tap(find.byKey(const ValueKey('search')));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('found:bea')));
       await _settle(tester);
-      expect(find.byKey(const ValueKey('find-field')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('find-toggle')));
       await _settle(tester);
-      await tester.enterText(find.byKey(const ValueKey('find-field')), 'storno');
-      await _settle(tester, 30);
+      expect(find.byKey(const ValueKey('search-marked')), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('search-field')), 'storno');
+      await _settle(tester);
       expect(s.asked, ['storno']);
-      expect(find.text('1 / 2'), findsOneWidget);
-      expect(find.text('Storno Nummer 2').hitTestable(), findsOneWidget, reason: 'the newest one, in its place');
-      await tester.tap(find.byKey(const ValueKey('find-older')));
+      await tester.tap(find.byKey(const ValueKey('line:1')));
       await _settle(tester, 30);
-      expect(find.text('2 / 2'), findsOneWidget);
-      expect(find.text('Ein Storno aus alter Zeit').hitTestable(), findsOneWidget);
+      expect(find.byKey(const ValueKey('search-field')), findsNothing);
+      expect(find.text('Ein Storno aus alter Zeit').hitTestable(), findsOneWidget, reason: 'shown in its place');
+
+      // Without the mark it is the search over everybody, and leads there.
       await tester.tap(find.byKey(const ValueKey('find-toggle')));
       await _settle(tester);
-      expect(find.byKey(const ValueKey('find-field')), findsNothing);
+      await tester.tap(find.byTooltip('Abbrechen'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('found:cid')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('thread:cid')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
