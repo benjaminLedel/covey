@@ -12,7 +12,7 @@ const languages = ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ja', 'zh'];
 const dynamicPrefixes = [
   'activity.phase.',
   'agent.record.abort.',
-  'status.', 'inbox.type.', 'mobile.art_', 'mobile.modell_', 'mobile.block_', 'mobile.nstatus_'];
+  'role.', 'status.', 'inbox.type.', 'mobile.art_', 'mobile.modell_', 'mobile.block_', 'mobile.nstatus_'];
 
 /// Every key the app uses: the literals in `t('…')` under lib/, any other
 /// string literal that names a key of the catalogue — a key picked in a

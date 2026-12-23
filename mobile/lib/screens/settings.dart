@@ -540,7 +540,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   GroupRow(
                     title: context.t('mobile.rolle'),
-                    trailing: Text(me.role, style: context.type.bodyMedium),
+                    trailing: Text(_roleName(context, me.role), style: context.type.bodyMedium),
                   ),
                 ],
               ),
@@ -1012,4 +1012,12 @@ class _OrganisationsState extends State<_Organisations> {
       ],
     );
   }
+}
+
+/// The role by its name in the catalogue; one the app does not know yet as the
+/// server calls it.
+String _roleName(BuildContext context, String role) {
+  final key = 'role.$role';
+  final name = context.t(key);
+  return name == key ? role : name;
 }
