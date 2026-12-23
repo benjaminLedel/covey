@@ -73,6 +73,7 @@ sections:
       - kubernetes-runner
       - workplaces
       - api-keys
+      - agents-as-code
       - telemetry
 
   - id: companion

@@ -113,6 +113,19 @@ func main() {
 			os.Exit(1)
 		}
 		return
+	// config validate|plan|apply|export work on a directory and an instance's
+	// API; only config lint further down reads the database.
+	case "config":
+		if isOrgConfig(os.Args[2:]) {
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+			err := runOrgConfig(ctx, os.Args[2:], os.Stdin, os.Stdout)
+			stop()
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			return
+		}
 	case "version", "--version", "-v":
 		fmt.Println("covey " + buildinfo.String())
 		// covey is a network service under AGPL-3.0: whoever offers a modified
@@ -177,6 +190,8 @@ func usage() {
   covey serve             start API + orchestrator + admin UI
   covey egress-proxy      egress allowlist proxy (network isolation mode, in the container)
   covey config lint       check agent configs for known pitfalls (changes nothing)
+  covey config validate|plan|apply|export <dir>
+                          build the organisation from a directory, or write it into one
   covey plugin lint <f>   check a target-system plugin file (manifest or MCP config)
   covey style stats|check measure texts, or check one against a TONE.md profile
   covey skills validate   check skill directories or zips against the Agent Skills format

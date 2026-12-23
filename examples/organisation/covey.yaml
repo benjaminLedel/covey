@@ -1,0 +1,13 @@
+kind: covey.org-config
+version: 1
+departments:
+  - name: Research
+egress:
+  templates:
+    - name: reference-sites
+      description: Pages the research may open
+      hosts:
+        - pattern: "*.wikipedia.org"
+guardrails:
+  - rule_type: budget_limit
+    params: { usd: 200, period: month }
