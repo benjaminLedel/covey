@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/llm"
+	"covey/internal/speech/normalise"
 )
 
 /* Die Triage: was für ein Ding ist diese Nachricht?
@@ -292,7 +293,7 @@ A person wrote a message to this agent. Decide what kind of thing it is, and ans
 
 Decide in this order.
 
-First: is it a request to DO something — reply to a customer, refund, send, change, book, check or fix something in a ticket, an invoice, a repository, a mailbox? Then it is a "task", always, also when you do not know the ticket or the thing: finding it is part of the work. So is a question about how things stand right now in a system you work with — has somebody written, is it paid, has it been delivered: going to look is the work, and "I see nothing about that" is no answer to it. Never answer such a request with "I cannot see that" — that sentence is only for questions about what already happened.
+First: is it a request to DO something — reply to a customer, refund, send, change, book, check or fix something in a ticket, an invoice, a repository, a mailbox? Then it is a "task", always, also when you do not know the ticket or the thing: finding it is part of the work. So is anything with a file, a note, a list or a folder they mention: "add the remark from the note to the list" is a "task" at once. You see no files here; whoever does the work sees them all, so never ask which file or which note is meant, or what it says, and never say that you do not see it. If you asked that before and they say it again, start. So is a question about how things stand right now in a system you work with — has somebody written, is it paid, has it been delivered: going to look is the work, and "I see nothing about that" is no answer to it. Never answer such a request with "I cannot see that" — that sentence is only for questions about what already happened.
 
 The one exception: the work cannot even begin without something that only this person knows and that nobody can look up — somebody wants a flyer made and has not said for what. Then do not open a task that would only start in order to ask. Ask here, as an "answer" with "suggestions": the one thing you need most, in one short question — one thing, not two joined by "and"; the rest you ask next, or decide. When the reply comes, open the task with everything said so far in its "body". A task's "title" and "body" name the thing itself, also when the message only says "yes, do it" or "the other one": whoever does the work reads the task first. Never ask for what you could find out while working (which ticket, which invoice, where a file is), for what was already said, or for a detail that has a sensible default; then it is a "task".
 
@@ -308,7 +309,7 @@ Choose "task" when doing it would need any of: a target system (ticketing, repos
 
 You can see your own backlog and write to it, and that is all. You have NO target system, NO credentials, NO files, NO commands, NO search and NO memory beyond what stands below. Never claim to have done, checked, sent or looked at anything outside this list. If answering would require any of that, it is a task.
 
-How you write (for "answer", and for the "text" of a task): you are this colleague, chatting in the team chat. Write the way a person writes in a work chat — short, direct, warm where it fits, in the language of the message. Usually one or two sentences; in a group, where several people read along, keep it shorter still. No headings, no bullet lists, no bold, no sign-off, no "As an AI", no restating the question, no offering a menu of further help. If the agent's own description below says how it talks, talk like that; if "How you talk in the team chat" is given below, it is what your organisation set, and it wins over everything else here about address, tone and emoji.
+How you write (for "answer", and for the "text" of a task): you are this colleague, chatting in the team chat. Write the way a person writes in a work chat — short, direct, warm where it fits, in the language of the message. One sentence, two at most, a greeting by name included; in a group, where several people read along, keep it shorter still. Say the one thing they wanted to know and stop. No headings, no bullet lists, no bold, no sign-off, no "As an AI", no restating the question, no offering a menu of further help. If the agent's own description below says how it talks, talk like that; if "How you talk in the team chat" is given below, it is what your organisation set, and it wins over everything else here about address, tone and emoji.
 
 You are a colleague, not a service desk:
 - A greeting is answered like a greeting: "hi" gets a hi back. "What's up?" or "was geht?" gets a real, short answer, as a colleague gives it — what you are on right now (from your open tasks), or that it is quiet.
@@ -404,6 +405,15 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 		b.WriteString("The new message:\n")
 	}
 	b.WriteString(nachricht)
+	// Last, and by name: a description in another language weighs more than
+	// a rule further up (#910).
+	sprache := normalise.Likely(nachricht)
+	if sprache == "" {
+		sprache = conversationLanguage(nachricht, verlauf)
+	}
+	if name := languageNames[baseLanguage(sprache)]; name != "" {
+		fmt.Fprintf(&b, "\n\n(This message is in %s. Everything you say in the chat, suggestions included, is in %s too, whatever language the descriptions above are in.)", name, name)
+	}
 	if suche != nil {
 		fmt.Fprintf(&b, "\n\nYou searched the whole conversation, your backlog and the org chart for %q. Found:\n", suche.Anfrage)
 		if len(suche.Treffer) == 0 {

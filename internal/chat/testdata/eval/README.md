@@ -21,7 +21,7 @@ check that nothing can fail is not a check.
 turns, applies the same checks, and has a judge model on the fast tier grade
 "sounds like a colleague in a work chat" from 1 to 5 with a one-line reason.
 The report is printed and written to `last-report.md` here (ignored by git;
-`COVEY_EVAL_REPORT` sets another path). The credential, in this order:
+`COVEY_EVAL_REPORT` sets another path; `COVEY_EVAL_ONLY=<regexp>` runs only the scenarios it matches). The credential, in this order:
 `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, or `COVEY_EVAL_ORG` (an
 organisation id) with `COVEY_MASTER_KEY` and `COVEY_DATABASE_URL`, which goes
 through `llm.Resolve` like the control plane. Without one the test skips. A
@@ -58,7 +58,7 @@ One JSON file per scenario in `scenarios/`, named after its `name`:
 | `checks` | `first_name`, `max_sentences`, `max_chars`, `must_contain` (all), `must_contain_any`, `must_not_contain`; `task_must_contain` of a task's title and body; `suggestions` (whether short replies are offered); for a call, `spoken_must_not_contain` and `spoken_must_contain_any` of the spoken form |
 | `recorded` | a good answer as the model gives it: the raw triage output, or the chat line; for a note the `reply` is what is checked |
 
-The `de-schalter-*` and `en-switch-*` scenarios (#902) are about the switch
+The `de-schalter-*` and `en-switch-*` scenarios (#902, #909) are about the switch
 itself: what is answered at once, what becomes work, and what a message under
 an open question is.
 

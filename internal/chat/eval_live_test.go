@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -233,6 +235,11 @@ func TestEvalLive(t *testing.T) {
 	rep.WriteString("| scenario | action | checks | judge | said |\n|---|---|---|---|---|\n")
 	var ok, aktionOK, triagen, summe, gerichtet int
 	szenarien := ladeSzenarien(t)
+	// COVEY_EVAL_ONLY, a regular expression, runs the scenarios it matches.
+	if only := os.Getenv("COVEY_EVAL_ONLY"); only != "" {
+		re := regexp.MustCompile(only)
+		szenarien = slices.DeleteFunc(szenarien, func(sc evalScenario) bool { return !re.MatchString(sc.Name) })
+	}
 	for _, sc := range szenarien {
 		a := live(ctx, p, sc)
 		befunde := pruefen(sc, a)

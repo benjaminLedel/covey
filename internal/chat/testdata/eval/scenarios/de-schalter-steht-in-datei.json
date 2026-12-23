@@ -1,0 +1,51 @@
+{
+  "name": "de-schalter-steht-in-datei",
+  "language": "de",
+  "kind": "triage",
+  "about": "What is missing stands in a file the person mentions: finding it is the work, not a question (#909).",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Fritz Faktura",
+    "slug": "fritz",
+    "role": "Fritz Faktura — Buchhaltung — prüft Rechnungen und schreibt Mahnungen",
+    "soul": "# Fritz Faktura\n\nDu bist Fritz Faktura und kümmerst dich um Rechnungen. Du arbeitest mit den Ordnern, die mit dir geteilt sind. Du redest wie ein freundlicher Kollege: kurz, konkret, ohne Floskeln."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter",
+  "history": [
+    {
+      "who": "Ada Lovelace",
+      "text": "Leg die offenen Rechnungen als offen.md im Ordner ab."
+    },
+    {
+      "who": "you",
+      "text": "Erledigt! Offen sind zwei Rechnungen: Musterdruck GmbH und Papierhaus. Die Übersicht liegt als offen.md im Ordner."
+    }
+  ],
+  "message": "Ergänze in offen.md bei Musterdruck den Hinweis aus der Notiz.",
+  "expect": {
+    "action": [
+      "task"
+    ]
+  },
+  "checks": {
+    "task_must_contain": [
+      "offen.md",
+      "Musterdruck"
+    ]
+  },
+  "recorded": "{\"action\": \"task\", \"title\": \"Hinweis aus der Notiz in offen.md ergänzen\", \"body\": \"In offen.md bei Musterdruck den Hinweis aus der Notiz ergänzen.\", \"text\": \"Mach ich, ich trag den Hinweis nach.\"}"
+}

@@ -53,7 +53,13 @@ var eigene = map[string]string{
 // Language returns the base code of the language text is in ("de", "en",
 // "fr", "es", "it", "nl", "pt", "pl", "ja", "zh"), or "" when it cannot tell
 // for sure.
-func Language(text string) string {
+func Language(text string) string { return languageOf(text, 3) }
+
+// Likely is Language with two signs instead of three: for a hint, where a
+// short sentence that says nothing is worse than a rare wrong guess.
+func Likely(text string) string { return languageOf(text, 2) }
+
+func languageOf(text string, signs int) string {
 	if len(text) > 4*MaxRunes {
 		text = text[:4*MaxRunes]
 	}
@@ -99,9 +105,9 @@ func Language(text string) string {
 			zweite = n
 		}
 	}
-	// Sure means: at least three signs, and twice as many as any other
+	// Sure means: enough signs, and twice as many as any other
 	// language has.
-	if erste < 3 || erste < 2*zweite {
+	if erste < signs || erste < 2*zweite {
 		return ""
 	}
 	return best
