@@ -7,6 +7,7 @@ import '../models.dart';
 import '../roster.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'agent_computer.dart';
 import 'inbox_space.dart';
 
 typedef OpenThread = void Function(String agentId, String name, String slug, FaceState state);
@@ -97,7 +98,7 @@ class LivePlace extends StatelessWidget {
                         children: [
                           GroupRow(
                             key: ValueKey('bird:${a.id}'),
-                            leading: Face(slug: a.slug, state: _state(a), size: 46),
+                            leading: PlacedFace(agent: a, state: _state(a), size: 46),
                             title: a.displayName,
                             subtitle: line(a).isEmpty ? a.jobTitle : line(a),
                             onTap: open(a),
@@ -162,7 +163,7 @@ class _Perched extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: onTap != null,
-    label: agent.displayName,
+    label: [agent.displayName, PlacedFace.words(context, agent)].where((s) => s.isNotEmpty).join('. '),
     excludeSemantics: true,
     child: InkWell(
       key: ValueKey('bird:${agent.id}'),
@@ -174,7 +175,7 @@ class _Perched extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              Face(slug: agent.slug, state: _state(agent), size: 46),
+              PlacedFace(agent: agent, state: _state(agent), size: 46),
               const SizedBox(height: 2),
               Text(
                 agent.displayName.split(' ').first,
@@ -209,7 +210,7 @@ class _Bird extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Face(slug: agent.slug, state: _state(agent), size: 72),
+            PlacedFace(agent: agent, state: _state(agent), size: 72),
             const SizedBox(width: 12),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 230),
@@ -300,7 +301,7 @@ class _TeamListState extends State<TeamList> {
                   for (final a in who)
                     GroupRow(
                       key: ValueKey('listed:${a.id}'),
-                      leading: Face(slug: a.slug, state: _state(a), size: 36),
+                      leading: PlacedFace(agent: a, state: _state(a), size: 36),
                       title: a.displayName,
                       subtitle: r.workOf(a.id)?.title ?? (a.jobTitle.isEmpty ? a.slug : a.jobTitle),
                       trailing: Text(

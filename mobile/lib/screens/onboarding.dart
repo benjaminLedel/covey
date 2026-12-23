@@ -8,6 +8,7 @@ import '../level.dart';
 import '../models.dart';
 import '../setup.dart';
 import '../theme.dart';
+import 'agent_computer.dart';
 import 'agent_parts.dart';
 
 /// Where the setup ended: with [agent], somebody was just given a task.
@@ -693,6 +694,7 @@ class _SetupScreenState extends State<SetupScreen> {
         context.t('setup.task.question'),
       ]),
       const SizedBox(height: 12),
+      if (agent.slug != _people) WherePicker(api: widget.api, agent: agent),
       for (final idea in ideas)
         OptionCard(
           title: idea,

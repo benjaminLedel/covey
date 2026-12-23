@@ -51,7 +51,9 @@ Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surf
 
 ## This computer
 
-The agents live at covey, and the desktop app is a runner ([`16-runner.md`](16-runner.md), "A person's own computer"). It does nothing until somebody shares a folder, and then in one of two ways:
+The agents live at covey, and the desktop app is a runner ([`16-runner.md`](16-runner.md), "A person's own computer"). An agent works in the cloud unless somebody says otherwise. The desktop app asks where it is to work when it is created (#905), and "My computer" in the settings, on every level of detail, shows who works here and brings one's other agents. Where the organisation has not allowed it, the app says so there, and an administrator can allow it on the spot. Every list marks an agent that works on somebody's computer with a small laptop, in the app and on the web: that agent stops when the laptop is closed.
+
+A folder is shared in one of two ways:
 
 - **The folder stays on this computer.** The agent works here from then on, in a sandbox like any other, with the folder mounted under `~/shared/<name>`. Nothing is copied to covey — what the agent reads goes to its language model, as anything it reads does. The default for an agent one is responsible for; there is no size limit, and no agent while the computer is off or the app closed. Messages wait.
 - **A copy is kept in step with covey.** The agent stays where it is and works with the copy in its home, whether this computer is on or not. At most 20,000 files and 10 GB, 64 MB per file.

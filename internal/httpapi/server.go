@@ -476,7 +476,7 @@ func (s *Server) Handler() http.Handler {
 	// is configuration of the agent, not an audit action.
 	mux.Handle("GET /api/v1/agents/{id}/files", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleListFiles))
 	mux.Handle("GET /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Meta), s.handleAgentHost))
-	mux.Handle("PUT /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Own), s.handleSetAgentHost))
+	mux.Handle("PUT /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Own), s.roster(orchestrator.RosterUpdated, s.handleSetAgentHost)))
 	mux.Handle("GET /api/v1/agents/{id}/files/tree", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleFilesTree))
 	mux.Handle("GET /api/v1/agents/{id}/files/content", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleReadFile))
 	mux.Handle("GET /api/v1/agents/{id}/files/download", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleDownloadFile))

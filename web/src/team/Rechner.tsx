@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, put } from "../api";
+import { api, put, type Agent } from "../api";
 import { ConfirmDialog } from "../components/Modal";
 import { NavIcon } from "../components/navicons";
 
@@ -40,7 +40,7 @@ export function AufRechner({ agentId, name, host, darf }: { agentId: string; nam
   const rechner = host.computer;
   if (!rechner) return null;
   return (
-    <>
+    <span className="tm-rechner-wo">
       {t(host.mine ? "computer.mine" : "computer.someones", { computer: rechner.name })}
       {darf && (
         <button type="button" className="tm-prof-link leise tm-rechner-zurueck" onClick={() => setFragt(true)}>
@@ -60,7 +60,23 @@ export function AufRechner({ agentId, name, host, darf }: { agentId: string; nam
           {zurueck.isError && <p role="alert" style={{ color: "var(--text-danger)" }}>{(zurueck.error as Error).message}</p>}
         </ConfirmDialog>
       )}
-    </>
+    </span>
+  );
+}
+
+/** An agent's face, with a laptop at its foot where the agent works on
+    somebody's computer (#905): it stops when that one is closed. */
+export function MitRechner({ host, children }: { host: Agent["host"]; children: ReactNode }) {
+  const { t } = useTranslation();
+  if (!host) return <>{children}</>;
+  const wort = t(host.connected ? "computer.mark" : "computer.markOff", { computer: host.name });
+  return (
+    <span className="mit-rechner">
+      {children}
+      <span className={`rechner-marke${host.connected ? "" : " aus"}`} role="img" aria-label={wort} title={wort}>
+        <NavIcon name="laptop" />
+      </span>
+    </span>
   );
 }
 

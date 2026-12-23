@@ -313,6 +313,7 @@ export default function NewAgent({ me }: { me: Principal }) {
                 onChange={(e) => setTask(e.target.value)}
               />
               <p className="ob-hint">{t("setup.task.draft", { agent: agent.display_name })}</p>
+              <p className="ob-hint">{t("computer.fromWeb", { name: agent.display_name })}</p>
             </>
           )}
           {error && (

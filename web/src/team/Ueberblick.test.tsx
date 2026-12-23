@@ -45,3 +45,10 @@ it("stays one group while no department is in use", async () => {
   expect(await screen.findByText("Runa")).toBeInTheDocument();
   expect(screen.queryByRole("group")).toBeNull();
 });
+
+it("marks who works on somebody's computer (#905)", async () => {
+  show([agent("Ada"), { ...agent("Runa"), host: { id: "c1", name: "Studio", connected: false, mine: false } }]);
+  const runa = (await screen.findByText("Runa")).closest("a")!;
+  expect(within(runa).getByRole("img", { name: "Arbeitet auf dem Rechner „Studio“, der gerade nicht verbunden ist" })).toBeInTheDocument();
+  expect(within(screen.getByText("Ada").closest("a")!).queryByRole("img", { name: /Rechner/ })).toBeNull();
+});

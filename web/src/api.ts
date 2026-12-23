@@ -116,6 +116,9 @@ export type Agent = {
   // agent that had failed to wake 900 times stood as "sleeping"
   // beside seven healthy colleagues (#139).
   wake_trouble?: WakeTrouble;
+  // The person's computer the agent works on (#885); absent for one on the
+  // organisation's own hosts. Only in the list.
+  host?: { id: string; name: string; connected: boolean; mine: boolean };
 };
 
 /** Why an agent does not wake. Live state of the control plane like `phase`

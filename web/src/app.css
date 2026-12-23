@@ -5021,10 +5021,17 @@ button.tm-sekt-zeile:hover .ic { stroke: var(--text-primary); }
 .tm-prof-link:disabled { opacity: 0.5; cursor: default; }
 .tm-prof-link.leise { font-weight: 400; color: var(--text-secondary); }
 .tm-prof-link.gefahr { color: var(--text-danger); }
-.tm-rechner-zurueck { display: block; margin-inline-start: auto; min-height: 28px; }
+.tm-rechner-wo { display: flex; flex-direction: column; align-items: flex-end; }
+.tm-rechner-zurueck { align-self: flex-end; min-height: 28px; }
 .tm-rechner { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 6px 16px; font-size: 13px; color: var(--text-secondary); }
 .tm-rechner svg { flex: none; width: 16px; height: 16px; }
+.tm-rechner svg, .rechner-marke svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tm-rechner.aus { color: var(--text-warning); }
+/* A face with the laptop at its foot. */
+.mit-rechner { position: relative; display: inline-flex; flex: none; }
+.rechner-marke { position: absolute; inset-inline-end: -3px; bottom: -3px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--surface-0); box-shadow: 0 0 0 1px var(--border); color: var(--text-primary); }
+.rechner-marke svg { width: 12px; height: 12px; stroke-width: 2.2; }
+.rechner-marke.aus { color: var(--text-muted); }
 .tm-prof > .tm-prof-link { margin-inline: 4px; }
 .tm-prof-hinweis { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .tm-prof-hinweis.stand { margin-inline: 4px; }

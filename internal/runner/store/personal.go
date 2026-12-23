@@ -90,6 +90,28 @@ func (s *Store) HostOf(ctx context.Context, agentID uuid.UUID) (*Runner, error) 
 	return &r, nil
 }
 
+// Hosts are the people's computers the organisation's agents are placed on, by
+// agent. An agent that is missing works on the organisation's own hosts.
+func (s *Store) Hosts(ctx context.Context, orgID uuid.UUID) (map[uuid.UUID]Runner, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT a.id, r.id, r.name, r.owner_id FROM agents a JOIN runners r ON r.id = a.host_runner_id
+		  WHERE a.org_id = $1`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]Runner{}
+	for rows.Next() {
+		var agent uuid.UUID
+		r := Runner{OrgID: orgID}
+		if err := rows.Scan(&agent, &r.ID, &r.Name, &r.OwnerID); err != nil {
+			return nil, err
+		}
+		out[agent] = r
+	}
+	return out, rows.Err()
+}
+
 // SetHost places an agent on a person's computer, or with nil takes it off.
 // Only the owner's own computer can be named: nobody puts an agent on somebody
 // else's.

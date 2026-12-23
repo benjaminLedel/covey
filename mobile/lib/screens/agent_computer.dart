@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../computer.dart';
+import '../face.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'agent_parts.dart';
+import 'onboarding.dart' show OptionCard;
 
 /// Whose computer an agent works on, asked again when this one changes and
 /// every now and then: a laptop is closed without saying so.
@@ -123,6 +125,173 @@ Future<String?> moveToCloud(
   }
 }
 
+/// Brings an agent to this computer. Where the organisation has not allowed
+/// that yet, says so first, and lets an administrator allow it (#905). Returns
+/// what went wrong, or null.
+Future<String?> bringHere(BuildContext context, String agentId) async {
+  final pc = ThisComputer.instance;
+  try {
+    if (!pc.allowed) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.t('computer.allowTitle')),
+          content: Text(pc.mayAllow ? context.t('computer.allowText') : context.t('computer.keepOff')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('modal.cancel'))),
+            if (pc.mayAllow)
+              FilledButton(
+                key: const ValueKey('computer-allow'),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(context.t('computer.allow')),
+              ),
+          ],
+        ),
+      );
+      if (yes != true) return null;
+      await pc.allow();
+    }
+    await pc.bring(agentId);
+    return null;
+  } on Exception catch (e) {
+    return _said(e);
+  }
+}
+
+/// An agent's bird, with a laptop at its foot where the agent works on
+/// somebody's computer (#905): it stops when that one is closed.
+class PlacedFace extends StatelessWidget {
+  const PlacedFace({super.key, required this.agent, required this.state, required this.size});
+
+  final Agent agent;
+  final FaceState state;
+  final double size;
+
+  /// The same in words, for a row that speaks for itself; empty in the cloud.
+  static String words(BuildContext context, Agent agent) => switch (agent.host) {
+    null => '',
+    final h when h.connected => context.t('computer.mark', args: {'computer': h.name}),
+    final h => context.t('computer.markOff', args: {'computer': h.name}),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final face = Face(slug: agent.slug, state: state, size: size);
+    final h = agent.host;
+    if (h == null) return face;
+    final c = context.colors;
+    final d = (size * 0.4).clamp(16.0, 24.0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        face,
+        PositionedDirectional(
+          end: -2,
+          bottom: -2,
+          child: Tooltip(
+            message: words(context, agent),
+            child: Container(
+              key: ValueKey('host:${agent.id}'),
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                color: c.surface0,
+                shape: BoxShape.circle,
+                border: Border.all(color: c.hairline, width: 0.6),
+              ),
+              child: Icon(
+                AppIcons.laptop.of(context),
+                size: d * 0.66,
+                color: h.connected ? c.textPrimary : c.textMuted,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Where a new agent is to work (#905): in the cloud, or on this computer,
+/// with the folders it finds there. Takes effect at once. Nothing in an app
+/// that cannot carry an agent.
+class WherePicker extends StatefulWidget {
+  const WherePicker({super.key, required this.api, required this.agent});
+
+  final CoveyApi api;
+  final AgentDetail agent;
+
+  @override
+  State<WherePicker> createState() => _WherePickerState();
+}
+
+class _WherePickerState extends State<WherePicker> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _do(Future<String?> Function() act) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await act();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ThisComputer.able) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: ThisComputer.instance,
+      builder: (context, _) {
+        final pc = ThisComputer.instance;
+        // An instance from before #885 never answers.
+        if (!pc.ready) return const SizedBox.shrink();
+        final a = widget.agent;
+        final here = pc.carries(a.id) && !pc.moves(a.id);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.t('computer.where', args: {'name': a.displayName}), style: context.type.titleMedium),
+            const SizedBox(height: 10),
+            OptionCard(
+              key: const ValueKey('where-cloud'),
+              title: context.t('computer.inCloud'),
+              text: context.t('computer.inCloudText'),
+              selected: !here,
+              onTap: _busy || !here
+                  ? () {}
+                  : () => _do(
+                      () => moveToCloud(
+                        context,
+                        widget.api,
+                        agentId: a.id,
+                        name: a.displayName,
+                        host: (id: '', name: pc.name, connected: true, mine: true),
+                      ),
+                    ),
+            ),
+            OptionCard(
+              key: const ValueKey('where-here'),
+              title: context.t('computer.onHere'),
+              text: context.t('computer.onHereText'),
+              selected: here,
+              onTap: _busy || here ? () {} : () => _do(() => bringHere(context, a.id)),
+            ),
+            if (_error != null) SheetError(_error!),
+            if (here) SharedFolders(agent: a),
+            const SizedBox(height: 18),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// The profile's word on where the agent works, and the way to change it for
 /// whoever is responsible for it.
 class RunsOn extends StatefulWidget {
@@ -205,17 +374,12 @@ class _RunsOnState extends State<RunsOn> {
                 : () =>
                       _do(() => moveToCloud(context, widget.api, agentId: widget.agentId, name: widget.name, host: h)),
           ),
-        if (widget.mayMove && h == null && ThisComputer.able && pc.ready && pc.allowed)
+        if (widget.mayMove && h == null && ThisComputer.able && pc.ready)
           SheetLink(
             key: const ValueKey('to-here'),
             label: context.t('computer.toHere'),
             quiet: true,
-            onTap: _busy
-                ? null
-                : () => _do(() async {
-                    await pc.bring(widget.agentId);
-                    return null;
-                  }),
+            onTap: _busy ? null : () => _do(() => bringHere(context, widget.agentId)),
           ),
         if (_error != null) SheetError(_error!),
       ],

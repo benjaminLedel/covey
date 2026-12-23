@@ -31,6 +31,31 @@ func (s *Server) computerView(rn runnerstore.Runner) computerView {
 	return v
 }
 
+// agentHostView is a computer beside an agent that works on it.
+type agentHostView struct {
+	computerView
+	Mine bool `json:"mine"`
+}
+
+// agentHosts are the people's computers agents of the organisation work on. A
+// list without them is still the list: a failure is logged and marks nobody.
+func (s *Server) agentHosts(r *http.Request) map[uuid.UUID]*agentHostView {
+	if s.Runners == nil {
+		return nil
+	}
+	p := principalFrom(r)
+	hosts, err := s.Runners.Hosts(r.Context(), p.OrgID)
+	if err != nil {
+		s.Log.Warn("reading where agents work failed", "org", p.OrgID, "err", err)
+		return nil
+	}
+	out := make(map[uuid.UUID]*agentHostView, len(hosts))
+	for agent, rn := range hosts {
+		out[agent] = &agentHostView{computerView: s.computerView(rn), Mine: rn.OwnerID != nil && *rn.OwnerID == p.ID}
+	}
+	return out
+}
+
 // handleMyComputers lists the caller's computers, and whether the organisation
 // allows any.
 func (s *Server) handleMyComputers(w http.ResponseWriter, r *http.Request) {

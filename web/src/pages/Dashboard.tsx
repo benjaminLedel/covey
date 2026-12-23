@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Avatar } from "../components/person";
 import Gesicht from "../components/Gesicht";
 import { api, post, del, ApiError, isDraft, type Agent, type ApplicationResult, type Department, type Principal } from "../api";
+import { MitRechner } from "../team/Rechner";
 import { fmtUSD } from "../format";
 import { PhaseBadge } from "../components/PhaseBadge";
 import { GuidedCreate } from "./agents/GuidedCreate";
@@ -454,7 +455,9 @@ function AgentRow({
     <Link to={`/agents/${agent.id}`} className={`reg-row no-underline${draft ? " reg-row-draft" : ""}`}>
       {/* Dasselbe Gesicht wie im Team und im Organigramm — es wird aus dem
           Kürzel gerechnet, also ist es überall dasselbe. */}
-      <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={34} />
+      <MitRechner host={agent.host}>
+        <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={34} />
+      </MitRechner>
       <div className="reg-wer min-w-0">
         {/* The job title is what the eye scans — "who in support" is
             answered by "software developer", not by `engineer-1`. */}
@@ -563,7 +566,9 @@ function AgentKarte({ agent }: { agent: Agent }) {
   return (
     <Link to={`/team/${agent.id}?panel=profil`} className="agent-karte no-underline">
       <div className="agent-karte-kopf">
-        <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={52} />
+        <MitRechner host={agent.host}>
+          <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={52} />
+        </MitRechner>
         <div className="min-w-0">
           <div className="agent-karte-name">{agent.display_name}</div>
           <Stand agent={agent} draft={draft} />

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, inbox, isColleague, type Agent, type Department, type InboxEntry, type Laufend, type Principal } from "../api";
+import { MitRechner } from "./Rechner";
 import Gesicht, { type Zustand } from "../components/Gesicht";
 import Dauer from "../components/Dauer";
 import { EntryCard } from "../pages/Inbox";
@@ -87,7 +88,9 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
 
   const kollege = (a: Agent, zustand: Zustand, zeile?: string) => (
     <Link key={a.id} to={`/team/${a.id}`} className="tm-peer">
-      <Gesicht schluessel={a.slug} zustand={zustand} groesse={64} />
+      <MitRechner host={a.host}>
+        <Gesicht schluessel={a.slug} zustand={zustand} groesse={64} />
+      </MitRechner>
       <span className="tm-peer-text">
         <b>{a.display_name}</b>
         {zeile && <span className="tm-peer-zeile">{zeile}</span>}

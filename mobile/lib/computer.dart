@@ -188,6 +188,9 @@ class ThisComputer extends ChangeNotifier {
   /// Whether the organisation lets people use their own computers.
   bool allowed = false;
 
+  /// Whether this seat may allow it.
+  bool mayAllow = false;
+
   /// The folders are read and the instance has answered.
   bool ready = false;
 
@@ -238,7 +241,7 @@ class ThisComputer extends ChangeNotifier {
     _folders = [];
     _reports = {};
     computer = const HelperReport('off');
-    allowed = ready = false;
+    allowed = mayAllow = ready = false;
     notifyListeners();
     if (api == null) return;
     try {
@@ -249,6 +252,7 @@ class ThisComputer extends ChangeNotifier {
       if (turn != _turn) return;
       _seat = seat;
       allowed = mine.allowed;
+      mayAllow = me.role == 'org_admin';
       if (raw != null) _restore(jsonDecode(raw) as Map<String, dynamic>);
       if (_id.isNotEmpty) await _checkIn(api, mine.ids);
       if (turn != _turn) return;
@@ -510,6 +514,13 @@ class ThisComputer extends ChangeNotifier {
       _reports.remove(f.id);
     }
     await _changed();
+  }
+
+  /// Lets the people of this organisation use their own computers.
+  Future<void> allow() async {
+    await _api!.put('/org/access', {'personal_computers': true});
+    allowed = true;
+    notifyListeners();
   }
 
   /// Makes this computer the place the agent works on.

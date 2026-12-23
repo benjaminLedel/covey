@@ -77,6 +77,21 @@ func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
 	if got := ada.expect(http.MethodPut, host, map[string]any{"computer_id": id}, http.StatusOK); got["mine"] != true {
 		t.Errorf("placed: %v", got)
 	}
+	// The list marks it, for everybody who sees the agent, and nobody else (#905).
+	for who, c := range map[string]*apiClient{"its owner": ada, "a colleague": bo} {
+		for _, a := range c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK) {
+			h, _ := a["host"].(map[string]any)
+			if a["id"] != agent.ID.String() {
+				if h != nil {
+					t.Errorf("%s sees a host on %v", who, a["slug"])
+				}
+				continue
+			}
+			if h["name"] != "Laptop" || h["connected"] != true || h["mine"] != (who == "its owner") {
+				t.Errorf("%s sees %v", who, h)
+			}
+		}
+	}
 	if err := start(agent.ID); err != nil {
 		t.Fatalf("placed by its owner: %v", err)
 	}

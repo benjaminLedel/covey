@@ -106,6 +106,7 @@ class Agent {
     required this.killed,
     this.hired = true,
     this.access = '',
+    this.host,
   });
 
   factory Agent.fromJson(Map<String, dynamic> j) {
@@ -121,6 +122,15 @@ class Agent {
     // Absent is a draft: the instance leaves hired_at out until the first day.
     hired: j['hired_at'] != null,
     access: j['access'] as String? ?? '',
+    host: switch (j['host']) {
+      {'id': final String id, 'name': final String name} && final Map<String, dynamic> h => (
+        id: id,
+        name: name,
+        connected: h['connected'] as bool? ?? false,
+        mine: h['mine'] as bool? ?? false,
+      ),
+      _ => null,
+    },
   );
   }
 
@@ -131,6 +141,9 @@ class Agent {
   final String status;
   final String? departmentId;
   final bool killed;
+
+  /// The person's computer it works on (#885); null: the organisation's own.
+  final AgentHost? host;
 
   /// How much of its work this seat sees and steers ([AgentAccess]).
   final String access;

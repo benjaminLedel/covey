@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { PEOPLE_SLUG, api, inbox, isColleague, isDraft, myConversations, myThreads, reachableAgents, type Agent, type Department, type Principal, type ThreadState, type ConversationSummary } from "../api";
+import { MitRechner } from "./Rechner";
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
 import Rail, { PHONE } from "../components/Rail";
@@ -261,7 +262,9 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         style={federstil(a.slug)}
       >
         <span className="tm-kollege-zeichen">
-          <Gesicht schluessel={a.slug} zustand={zustandVon(a, wartet)} groesse={40} />
+          <MitRechner host={a.host}>
+            <Gesicht schluessel={a.slug} zustand={zustandVon(a, wartet)} groesse={40} />
+          </MitRechner>
         </span>
         <span className="tm-kollege-text">
           <span className="tm-kollege-name">

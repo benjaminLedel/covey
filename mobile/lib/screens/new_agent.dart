@@ -13,6 +13,7 @@ import '../level.dart';
 import '../models.dart';
 import '../setup.dart';
 import '../theme.dart';
+import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
 import 'onboarding.dart' show OptionCard;
@@ -502,6 +503,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
         SheetCard(title: context.t('newAgent.missing'), children: [for (final w in _missing) SheetHint(w)]),
         const SizedBox(height: 18),
       ],
+      WherePicker(api: _api, agent: agent),
       Text(context.t('setup.task.question'), style: context.type.titleMedium),
       const SizedBox(height: 10),
       for (final idea in [context.t('setup.task.other1'), context.t('setup.task.other2')])

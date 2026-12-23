@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +7,6 @@ import 'package:hotkey_manager/hotkey_manager.dart';
 
 import '../chrome.dart';
 import '../api.dart';
-import '../admin/members_parts.dart' show AdminSelect;
 import '../call/call.dart';
 import '../call/call_settings.dart';
 import '../profile.dart';
@@ -31,6 +29,7 @@ import '../setup.dart';
 import '../speech_model.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'my_computer.dart';
 import 'notes.dart' show NotePage, dictationFailure;
 import 'review.dart';
 import 'suggestions.dart';
@@ -52,7 +51,11 @@ class SettingsScreen extends StatefulWidget {
     this.onSwitch,
     this.onAddOrganisation,
     this.onConnectAll,
+    this.area = 'account',
   });
+
+  /// The area on screen first, where they stand beside each other.
+  final String area;
 
   final CoveyApi api;
   final Me me;
@@ -627,15 +630,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Text(context.t('level.hint'), style: small),
               ),
             ],
-            // This computer as a place for agents (#885), named and bounded
-            // on the technical level.
-            if (ThisComputer.able && me.teamSurface)
-              ListenableBuilder(
-                listenable: Listenable.merge([ThisComputer.instance, LevelPref.level]),
-                builder: (context, _) =>
-                    LevelPref.level.value == Level.tech ? const _ComputerCard() : const SizedBox.shrink(),
-              ),
           ],
+        ],
+      ),
+      (
+        id: 'computer',
+        icon: AppIcons.laptop,
+        title: context.t('computer.page'),
+        blocks: [
+          // This computer as a place for agents (#885, #905).
+          [if (ThisComputer.able && me.teamSurface) MyComputer(api: widget.api, me: me)],
         ],
       ),
       (
@@ -858,7 +862,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// The area on screen where they stand beside each other.
-  String _area = 'account';
+  late String _area = widget.area;
 
   /// The areas at the left and the chosen one beside them (#899), its groups in
   /// two columns where the window has the room.
@@ -975,63 +979,6 @@ class _AreaRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// This computer: whether it is connected, and what one agent may take of it.
-class _ComputerCard extends StatelessWidget {
-  const _ComputerCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final pc = ThisComputer.instance;
-    final r = pc.computer;
-    final state = switch (r.state) {
-      'on' => context.t('computer.on', args: {'n': pc.agentCount}),
-      'connecting' => context.t('computer.connecting'),
-      'no_docker' => context.t('computer.docker'),
-      'error' => r.error,
-      _ => context.t('computer.off'),
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(context.t('computer.here')),
-        InsetGroup(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (pc.name.isNotEmpty) Text(pc.name, style: context.type.titleSmall),
-                  Text(state, style: context.type.bodyMedium),
-                  AdminSelect<String>(
-                    label: context.t('computer.memory'),
-                    value: pc.memory,
-                    items: [
-                      ('', context.t('computer.noLimit')),
-                      for (final g in [2, 4, 8, 16, 32]) ('${g}g', '$g GB'),
-                    ],
-                    onChanged: pc.ready ? (v) => pc.limit(memory: v) : null,
-                  ),
-                  AdminSelect<String>(
-                    label: context.t('computer.cpus'),
-                    value: pc.cpus,
-                    items: [
-                      ('', context.t('computer.noLimit')),
-                      for (final n in [1, 2, 4, 8, 16])
-                        if (n <= Platform.numberOfProcessors) ('$n', '$n'),
-                    ],
-                    onChanged: pc.ready ? (v) => pc.limit(cpus: v) : null,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

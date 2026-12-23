@@ -4,11 +4,13 @@ import 'dart:io';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/computer.dart';
+import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/prefs.dart';
 import 'package:covey_mobile/profile.dart';
 import 'package:covey_mobile/screens/agent_computer.dart';
+import 'package:covey_mobile/screens/my_computer.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +46,10 @@ class _Instance {
   final placed = <String?>[];
   int made = 0;
 
+  /// Whether the organisation allows personal computers, and this seat's role.
+  bool allowed = true;
+  String role = 'agent_owner';
+
   late final api = CoveyApi(
     Uri.parse('https://c.example'),
     'the-key',
@@ -56,10 +62,10 @@ class _Instance {
       };
       switch ((req.method, p)) {
         case ('GET', '/auth/me'):
-          return json({'id': 'h1', 'email': 'ada@example.org', 'org_id': 'o1', 'role': 'agent_owner'});
+          return json({'id': 'h1', 'email': 'ada@example.org', 'org_id': 'o1', 'Role': role});
         case ('GET', '/me/computers'):
           return json({
-            'allowed': true,
+            'allowed': allowed,
             'computers': [
               for (final c in computers) {'id': c, 'name': 'Laptop', 'connected': true},
             ],
@@ -68,6 +74,23 @@ class _Instance {
           final id = 'c${++made}';
           computers.add(id);
           return json({'id': id, 'org_id': 'o1', 'name': 'Laptop', 'token': 'token-$id'}, 201);
+        case ('PUT', '/org/access'):
+          allowed = (jsonDecode(req.body) as Map)['personal_computers'] as bool;
+          return json({});
+        case ('GET', '/agents'):
+          return json([
+            {'id': 'a1', 'slug': 'kim', 'display_name': 'Kim', 'access': 'own', 'status': 'sleeping', 'hired_at': 'x'},
+            {'id': 'a2', 'slug': 'bo', 'display_name': 'Bo', 'access': 'view', 'status': 'sleeping', 'hired_at': 'x'},
+            {
+              'id': 'a3',
+              'slug': 'ida',
+              'display_name': 'Ida',
+              'access': 'own',
+              'status': 'sleeping',
+              'hired_at': 'x',
+              'host': {'id': 'cx', 'name': 'Studio', 'connected': false, 'mine': true},
+            },
+          ]);
         case ('GET', '/agents/a1/host'):
           return json(view());
         case ('PUT', '/agents/a1/host'):
@@ -309,6 +332,121 @@ void main() {
       expect(find.textContaining('Zu groß zum Abgleichen'), findsOneWidget);
     });
   }
+
+  final kim = AgentDetail.fromJson(const {'id': 'a1', 'slug': 'kim', 'display_name': 'Kim'});
+
+  // The birds never rest, so there is nothing to wait for but time.
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  /// The service answers in its own time, outside the test's clock.
+  Future<void> tap(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(ValueKey(key)));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await settle(tester);
+  }
+
+  Future<void> attach(WidgetTester tester, _Instance on) async {
+    ThisComputer.instance = pc;
+    addTearDown(pc.halt);
+    await tester.runAsync(() => pc.attach(on.api, store));
+  }
+
+  testWidgets('a new agent works in the cloud until this computer is chosen (#905)', (tester) async {
+    final on = _Instance();
+    await attach(tester, on);
+    await show(
+      tester,
+      ListView(
+        children: [WherePicker(api: on.api, agent: kim)],
+      ),
+      402,
+    );
+    expect(on.placed, isEmpty);
+    expect(find.byKey(const ValueKey('share-folder')), findsNothing);
+    await tap(tester, 'where-here');
+    expect(on.placed, ['c1']);
+    // Its folders are what it is here for.
+    expect(find.byKey(const ValueKey('share-folder')), findsOneWidget);
+    await tap(tester, 'where-cloud');
+    expect(on.placed.last, isNull);
+    expect(pc.carries('a1'), isFalse);
+  });
+
+  testWidgets('where it is not allowed, an administrator allows it and others learn who can (#905)', (tester) async {
+    final on = _Instance()..allowed = false;
+    await attach(tester, on);
+    await show(
+      tester,
+      ListView(
+        children: [WherePicker(api: on.api, agent: kim)],
+      ),
+      402,
+    );
+    await tap(tester, 'where-here');
+    expect(find.text(strings.t('computer.keepOff')), findsOneWidget);
+    expect(find.byKey(const ValueKey('computer-allow')), findsNothing);
+    await tester.tap(find.text(strings.t('modal.cancel')));
+    await settle(tester);
+    expect(on.placed, isEmpty);
+
+    on.role = 'org_admin';
+    await tester.runAsync(() => pc.attach(on.api, store));
+    await settle(tester);
+    await tap(tester, 'where-here');
+    await tap(tester, 'computer-allow');
+    expect(on.allowed, isTrue);
+    expect(on.placed, ['c1']);
+  });
+
+  for (final width in [402.0, 900.0]) {
+    testWidgets('the page about this computer at $width (#905)', (tester) async {
+      final on = _Instance();
+      await attach(tester, on);
+      final me = Me.fromJson(const {'Email': 'ada@example.org', 'Role': 'agent_owner', 'TeamSurface': true});
+      await tester.runAsync(() async {
+        await show(
+          tester,
+          ListView(
+            children: [MyComputer(api: on.api, me: me)],
+          ),
+          width,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await settle(tester);
+      expect(find.text(strings.t('computer.nobodyHere')), findsOneWidget);
+      expect(find.text('Bo'), findsNothing, reason: 'somebody else is responsible');
+      // On another computer: said, and moved from there.
+      expect(find.textContaining('Studio'), findsOneWidget);
+      expect(find.byKey(const ValueKey('move:a3')), findsNothing);
+      await tap(tester, 'move:a1');
+      expect(on.placed, ['c1']);
+      expect(find.text(strings.t('computer.nobodyHere')), findsNothing);
+      expect(find.text(strings.t('computer.off')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a bird carries the laptop only where a computer does (#905)', (tester) async {
+    late List<Agent> all;
+    await tester.runAsync(() async => all = await _Instance().api.agents());
+    await show(
+      tester,
+      Column(
+        children: [for (final a in all) PlacedFace(agent: a, state: FaceState.sleeping, size: 40)],
+      ),
+      402,
+    );
+    expect(find.byKey(const ValueKey('host:a1')), findsNothing);
+    expect(find.byKey(const ValueKey('host:a3')), findsOneWidget);
+    expect(find.byTooltip(strings.t('computer.markOff', args: {'computer': 'Studio'})), findsOneWidget);
+  });
 
   testWidgets('an app that cannot share says where it is done', (tester) async {
     ThisComputer.debugAble = false;

@@ -12,6 +12,7 @@ import '../photo.dart';
 import '../push.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'new_conversation.dart';
 
@@ -470,7 +471,7 @@ class _AgentRow extends StatelessWidget {
         : null;
     if (n > 0) {
       return _UnreadRow(
-        leading: Face(slug: a.slug, state: state, size: 40),
+        leading: PlacedFace(agent: a, state: state, size: 40),
         title: a.displayName,
         line: line.isEmpty ? role : line,
         at: at,
@@ -480,7 +481,7 @@ class _AgentRow extends StatelessWidget {
       );
     }
     return GroupRow(
-      leading: Face(slug: a.slug, state: state, size: 40),
+      leading: PlacedFace(agent: a, state: state, size: 40),
       title: a.displayName,
       subtitle: line.isEmpty ? role : line,
       trailing: at == null && point == null

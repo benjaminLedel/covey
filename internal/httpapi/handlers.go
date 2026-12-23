@@ -50,13 +50,14 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 	if s.Orch != nil {
 		sorgen = s.Orch.WakeTroubles()
 	}
+	hosts := s.agentHosts(r)
 	out := make([]agentWithPhase, 0, len(list))
 	for _, a := range list {
 		acc := lv.Of(a.ID)
 		if acc.Level < access.View {
 			a = metaOnly(a)
 		}
-		e := agentWithPhase{Agent: a, Access: accessName(acc)}
+		e := agentWithPhase{Agent: a, Access: accessName(acc), Host: hosts[a.ID]}
 		if ph, ok := phasen[a.ID]; ok {
 			p := ph
 			e.Phase = &p
@@ -93,6 +94,10 @@ type agentWithPhase struct {
 	// ones beside it, and the reason lives in the raw events (#139). A status
 	// nobody is shown is a status nobody acts on.
 	Wake *orchestrator.WakeTrouble `json:"wake_trouble,omitempty"`
+	// Host is the person's computer the agent works on (#885); absent for one
+	// on the organisation's own hosts. Only in the list, where it marks who
+	// stops working when a laptop is closed.
+	Host *agentHostView `json:"host,omitempty"`
 	// BudgetSpentUSD is the spend in the current period of the agent's own
 	// budget (budget_period): this month's cost for a monthly cap, the whole
 	// history otherwise. Only on the single-agent view and only with a cap —
