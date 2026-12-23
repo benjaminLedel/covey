@@ -1904,7 +1904,7 @@
   "secrets.value": "Waarde",
   "setup.agent.draftNote": "Ontstaat als concept met een gedobbelde naam. Er wordt pas gewerkt nadat u hebt aangenomen.",
   "setup.agent.exists": "Is er al.",
-  "setup.agent.lead": "Kies een rol. Meer agenten maakt u later aan.",
+  "setup.agent.lead": "Beschrijf wat de agent moet doen, zoals aan een nieuwe collega. Twee of drie zinnen zijn genoeg.",
   "setup.agent.meet": "Dit is {{name}}.",
   "setup.agent.next": "Aanmaken en verder",
   "setup.agent.people": "Personeelsafdeling",

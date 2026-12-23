@@ -16,6 +16,7 @@ import '../theme.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
+import 'job_brief.dart';
 import 'onboarding.dart' show OptionCard;
 
 enum _Step { role, who, start }
@@ -166,7 +167,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
 
   Future<void> _create() {
     final name = _name.text.trim();
-    final soul = '# $name\n\n## ${context.t('dashboard.guided.configRole')}\n${_job.text.trim()}\n';
+    final soul = briefOf(Strings.of(context), name, _job.text);
     return _run(() async {
       final made = await _api.newAgent(
         template: _roles?.where((t) => t.id == _pick).firstOrNull,
@@ -337,64 +338,6 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     ),
   );
 
-  /// The job in one's own words: a sheet ready to write on, the bird looking
-  /// over its edge.
-  Widget _brief(BuildContext context) {
-    final c = context.colors;
-    final own = _pick == _own;
-    final look = own ? _look : _ownLook;
-    final round = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none);
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-      decoration: BoxDecoration(
-        color: own ? Color.alphaBlend(look.resolved('covey').tone.withValues(alpha: 0.24), c.surface0) : c.surface2,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        children: [
-          ExcludeSemantics(
-            child: Face(
-              slug: 'covey',
-              look: look,
-              size: 84,
-              state: !own
-                  ? FaceState.sleeping
-                  : _job.text.trim().isEmpty
-                  ? FaceState.waiting
-                  : FaceState.thinking,
-            ),
-          ),
-          Semantics(
-            label: context.t('dashboard.guided.roleLabel'),
-            child: TextField(
-              key: const ValueKey('new-agent-job'),
-              controller: _job,
-              // On a phone the keyboard would cover the roles.
-              autofocus: MediaQuery.sizeOf(context).width >= 600,
-              minLines: 5,
-              maxLines: 12,
-              textCapitalization: TextCapitalization.sentences,
-              style: context.type.bodyLarge?.copyWith(color: own ? null : c.textSecondary),
-              onTap: () => _choose(_own),
-              onChanged: (_) => _choose(_own),
-              decoration: InputDecoration(
-                hintText: context.t('newAgent.example', args: {'text': context.t('dashboard.guided.rolePlaceholder')}),
-                hintStyle: context.type.bodyLarge?.copyWith(color: c.textMuted),
-                hintMaxLines: 8,
-                filled: true,
-                fillColor: c.surface0,
-                contentPadding: const EdgeInsets.all(16),
-                border: round,
-                enabledBorder: round,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   List<Widget> _role(BuildContext context) {
     FaceState awake(String id) => _pick == id ? FaceState.working : FaceState.sleeping;
     final cards = [
@@ -410,7 +353,14 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     ];
     return [
       _title(context, context.t('newAgent.title'), context.t('newAgent.lead')),
-      _brief(context),
+      JobBrief(
+        controller: _job,
+        on: _pick == _own,
+        look: _pick == _own ? _look : _ownLook,
+        // On a phone the keyboard would cover the roles.
+        autofocus: MediaQuery.sizeOf(context).width >= 600,
+        onWrite: () => _choose(_own),
+      ),
       if (cards.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 24, 2, 12),

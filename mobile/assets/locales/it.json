@@ -1904,7 +1904,7 @@
   "secrets.value": "Valore",
   "setup.agent.draftNote": "Nasce come bozza con un nome estratto a sorte. Il lavoro comincia solo dopo l’assunzione.",
   "setup.agent.exists": "C’è già.",
-  "setup.agent.lead": "Scelga un ruolo. Altri agenti potrà crearli più tardi.",
+  "setup.agent.lead": "Descriva che cosa deve fare l’agente, come a un nuovo collega. Bastano due o tre frasi.",
   "setup.agent.meet": "Questo è {{name}}.",
   "setup.agent.next": "Crea e continua",
   "setup.agent.people": "Ufficio del personale",

@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Who should start with you first?",
-      "lead": "Pick a role. You can add more agents later.",
+      "lead": "Describe what the agent is to do, as you would to a new colleague. Two or three sentences are enough.",
       "people": "People department",
       "peopleAdmin": "Only an administrator can create it.",
       "exists": "Already here.",

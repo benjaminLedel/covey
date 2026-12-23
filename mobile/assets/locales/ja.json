@@ -1904,7 +1904,7 @@
   "secrets.value": "値",
   "setup.agent.draftNote": "ランダムに決めた名前で、草案として作成されます。採用するまで仕事は始まりません。",
   "setup.agent.exists": "すでにいます。",
-  "setup.agent.lead": "役割を選んでください。ほかのエージェントはあとから追加できます。",
+  "setup.agent.lead": "新しい同僚に説明するように、エージェントに任せたい仕事を書いてください。二、三文で十分です。",
   "setup.agent.meet": "{{name}} です。",
   "setup.agent.next": "作成して次へ",
   "setup.agent.people": "人事部門",

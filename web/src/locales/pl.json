@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Kto ma zacząć u Państwa jako pierwszy?",
-      "lead": "Proszę wybrać rolę. Kolejnych agentów można utworzyć później.",
+      "lead": "Proszę opisać, co ma robić agent, tak jak nowej osobie w zespole. Wystarczą dwa, trzy zdania.",
       "people": "Dział kadr",
       "peopleAdmin": "Może go utworzyć tylko administratorka lub administrator.",
       "exists": "Już jest.",

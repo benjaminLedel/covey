@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Qui doit commencer chez vous en premier ?",
-      "lead": "Choisissez un rôle. Vous créerez d’autres agents plus tard.",
+      "lead": "Décrivez ce que l’agent doit faire, comme à un nouveau collègue. Deux ou trois phrases suffisent.",
       "people": "Service du personnel",
       "peopleAdmin": "Seule une personne administratrice peut le créer.",
       "exists": "Existe déjà.",

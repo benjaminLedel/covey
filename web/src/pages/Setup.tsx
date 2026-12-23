@@ -16,12 +16,15 @@ import {
   type RuntimeInfo,
   type SetupState,
 } from "../api";
+import { randomLook } from "../components/BirdEditor";
 import { BirdMark } from "../components/BirdMark";
 import Gesicht from "../components/Gesicht";
 import i18n from "../i18n";
 import { LEVELS, getLevel, levelChosen, setLevel, type Level } from "../level";
+import type { Look } from "../look";
 import { rollAgentName } from "../names";
 import { maySetUp } from "../onboarding/maySetUp";
+import { JobBrief, createDescribed } from "../onboarding/JobBrief";
 import { Option } from "../onboarding/Option";
 import "../onboarding.css";
 
@@ -31,7 +34,8 @@ import "../onboarding.css";
  *   you     the name and how much somebody wants to see — everybody
  *   model   the engine and its credential; checked before it is stored
  *   org     what this organisation does
- *   agent   the first colleague: the People department, or one from a template
+ *   agent   the first colleague: described in one's own words (#906), the People
+ *           department, or one from a template
  *   task    a first message to that colleague, ending in the conversation
  *
  * The credential comes before the agent, not after it as in the draft: with
@@ -46,6 +50,7 @@ import "../onboarding.css";
 type StepId = "you" | "model" | "org" | "agent" | "task";
 const ALL: StepId[] = ["you", "model", "org", "agent", "task"];
 const PEOPLE = "people";
+const OWN = "own";
 
 const fehler = (e: unknown) => String((e as Error)?.message ?? e);
 
@@ -141,8 +146,11 @@ export default function Setup({ me }: { me: Principal }) {
      (/setup/people: the department, the grant, the personalisation); its
      template stays in the library and is not offered a second time here. */
   const vorlagen = (templates.data ?? []).filter((v) => birdOf(v) !== PEOPLE);
-  /* "people" or a template's id; null until somebody picks. */
+  /* "own" for the described job, "people" or a template's id; null until
+     somebody writes or picks. */
   const [pick, setPick] = useState<string | null>(null);
+  const [job, setJob] = useState("");
+  const [look] = useState<Look>(() => randomLook());
   const [onboard, setOnboard] = useState(true);
   /* The colleague this flow created. The People department that was there
      before is found through the state instead. */
@@ -159,6 +167,10 @@ export default function Setup({ me }: { me: Principal }) {
       if (pick === PEOPLE) {
         const res = await post<{ agent: Agent }>(`/setup/people?lang=${encodeURIComponent(i18n.language)}`, { onboard });
         return res.agent;
+      }
+      if (pick === OWN) {
+        const who = await rollAgentName(job.trim());
+        return createDescribed({ slug: who.slug, display_name: who.name, look }, job);
       }
       /* A template names a role, not a person: the name is rolled, as
          everywhere an agent comes into being. */
@@ -268,7 +280,7 @@ export default function Setup({ me }: { me: Principal }) {
       primary = {
         label: createAgent.isPending ? t("setup.people.creating") : t("setup.agent.next"),
         busy: createAgent.isPending,
-        disabled: !pick,
+        disabled: !pick || (pick === OWN && !job.trim()),
         run: () => createAgent.mutate(),
       };
       skip = () => setAt(4);
@@ -448,6 +460,18 @@ export default function Setup({ me }: { me: Principal }) {
                 <Meet agent={created} text={t("setup.agent.draftNote")} />
               ) : (
                 <>
+                  <JobBrief
+                    on={pick === OWN || (!pick && !st!.people_done)}
+                    look={look}
+                    job={job}
+                    onFocus={() => job.trim() && setPick(OWN)}
+                    onChange={(v) => {
+                      setJob(v);
+                      setPick(v.trim() ? OWN : null);
+                    }}
+                  />
+                  {pick === OWN && <p className="ob-hint">{t("setup.agent.draftNote")}</p>}
+                  <p className="ob-sub">{t("newAgent.ready")}</p>
                   <div className="ob-grid">
                     {st!.people_done ? (
                       <Option
@@ -492,7 +516,7 @@ export default function Setup({ me }: { me: Principal }) {
                       </div>
                     </div>
                   )}
-                  {pick && pick !== PEOPLE && (
+                  {pick && pick !== PEOPLE && pick !== OWN && (
                     <div className="ob-meet" key={pick} ref={zeigen}>
                       <Gesicht schluessel={birdOf(vorlagen.find((v) => v.id === pick))} zustand="waiting" groesse={84} />
                       <div>

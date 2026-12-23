@@ -9,6 +9,7 @@ import '../models.dart';
 import '../setup.dart';
 import '../theme.dart';
 import 'agent_computer.dart';
+import 'job_brief.dart';
 import 'agent_parts.dart';
 
 /// Where the setup ended: with [agent], somebody was just given a task.
@@ -230,16 +231,20 @@ class _SetupScreenState extends State<SetupScreen> {
 
   List<AgentTemplate> _templates = const [];
 
-  /// [_people] or a template's id; null until somebody picks.
+  /// [_own] for the described job (#906), [_people] or a template's id; null
+  /// until somebody writes or picks.
   String? _pick;
   bool _onboard = true;
+  static const _own = 'own';
+  final _job = TextEditingController();
+  final _look = BirdLook.random();
 
   /// The colleague this setup is about: made here, or there before.
   AgentDetail? _agent;
   bool _made = false;
   final _task = TextEditingController();
 
-  List<TextEditingController> get _fields => [_name, _value, _orgName, _orgText, _task];
+  List<TextEditingController> get _fields => [_name, _value, _orgName, _orgText, _job, _task];
 
   @override
   void initState() {
@@ -317,6 +322,20 @@ class _SetupScreenState extends State<SetupScreen> {
     return all.where((c) => c.kind == _kind).firstOrNull ?? all.firstOrNull;
   }
 
+  /// The colleague as described, under a name that fits the work.
+  Future<AgentDetail> _describe(String language) async {
+    final strings = Strings.of(context);
+    final job = _job.text.trim();
+    final n = await widget.api.rollName(language, work: job);
+    final made = await widget.api.newAgent(
+      name: n.name,
+      slug: n.slug,
+      look: _look,
+      soul: briefOf(strings, n.name, job),
+    );
+    return made.agent;
+  }
+
   Future<void> _start() async {
     final agent = _agent!;
     await _run(() async {
@@ -368,11 +387,13 @@ class _SetupScreenState extends State<SetupScreen> {
       _Step.agent when agent != null && _pick == null => (t('setup.next'), () => _go(_Step.task), null),
       _Step.agent => (
         _busy ? t('setup.people.creating') : t('setup.agent.next'),
-        _pick == null
+        _pick == null || _pick == _own && _job.text.trim().isEmpty
             ? null
             : () => _run(() async {
                 final made = _pick == _people
                     ? await widget.api.setupPeople(language: language, onboard: _onboard)
+                    : _pick == _own
+                    ? await _describe(language)
                     : await widget.api.draftFrom(_templates.firstWhere((v) => v.id == _pick), language);
                 _agent = made;
                 _made = true;
@@ -638,6 +659,17 @@ class _SetupScreenState extends State<SetupScreen> {
           context.t('setup.agent.draftNote'),
         ])
       else ...[
+        JobBrief(
+          controller: _job,
+          on: _pick == _own || _pick == null && !_state.peopleDone,
+          look: _look,
+          onWrite: () => setState(() => _pick = _job.text.trim().isEmpty ? null : _own),
+        ),
+        if (_pick == _own) _small(context, context.t('setup.agent.draftNote')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 24, 2, 12),
+          child: Text(context.t('newAgent.ready'), style: context.type.titleMedium),
+        ),
         OptionCard(
           key: const ValueKey('pick:people'),
           title: context.t('setup.agent.people'),

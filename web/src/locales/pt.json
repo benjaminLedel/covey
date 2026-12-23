@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Quem deve começar primeiro consigo?",
-      "lead": "Escolha uma função. Mais tarde pode criar outros agentes.",
+      "lead": "Descreva o que o agente deve fazer, como a um novo colega. Bastam duas ou três frases.",
       "people": "Departamento de pessoal",
       "peopleAdmin": "Só uma pessoa administradora o pode criar.",
       "exists": "Já existe.",

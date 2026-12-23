@@ -1904,7 +1904,7 @@
   "secrets.value": "Valeur",
   "setup.agent.draftNote": "Créé comme brouillon avec un nom tiré au sort. Aucun travail ne commence avant l’embauche.",
   "setup.agent.exists": "Existe déjà.",
-  "setup.agent.lead": "Choisissez un rôle. Vous créerez d’autres agents plus tard.",
+  "setup.agent.lead": "Décrivez ce que l’agent doit faire, comme à un nouveau collègue. Deux ou trois phrases suffisent.",
   "setup.agent.meet": "Voici {{name}}.",
   "setup.agent.next": "Créer et continuer",
   "setup.agent.people": "Service du personnel",

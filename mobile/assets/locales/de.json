@@ -1904,7 +1904,7 @@
   "secrets.value": "Wert",
   "setup.agent.draftNote": "Entsteht als Entwurf mit einem gewürfelten Namen. Gearbeitet wird erst, wenn Sie einstellen.",
   "setup.agent.exists": "Ist schon da.",
-  "setup.agent.lead": "Suchen Sie eine Rolle aus. Weitere Agenten legen Sie später an.",
+  "setup.agent.lead": "Beschreiben Sie, was der Agent tun soll, wie einem neuen Kollegen. Zwei, drei Sätze genügen.",
   "setup.agent.meet": "Das ist {{name}}.",
   "setup.agent.next": "Anlegen und weiter",
   "setup.agent.people": "Personalabteilung",

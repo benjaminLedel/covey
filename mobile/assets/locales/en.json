@@ -1904,7 +1904,7 @@
   "secrets.value": "Value",
   "setup.agent.draftNote": "Created as a draft with a rolled name. No work starts until you hire.",
   "setup.agent.exists": "Already here.",
-  "setup.agent.lead": "Pick a role. You can add more agents later.",
+  "setup.agent.lead": "Describe what the agent is to do, as you would to a new colleague. Two or three sentences are enough.",
   "setup.agent.meet": "This is {{name}}.",
   "setup.agent.next": "Create and continue",
   "setup.agent.people": "People department",

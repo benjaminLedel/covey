@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Chi deve cominciare per primo da lei?",
-      "lead": "Scelga un ruolo. Altri agenti potrà crearli più tardi.",
+      "lead": "Descriva che cosa deve fare l’agente, come a un nuovo collega. Bastano due o tre frasi.",
       "people": "Ufficio del personale",
       "peopleAdmin": "Solo un’amministratrice o un amministratore può crearlo.",
       "exists": "C’è già.",

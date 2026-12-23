@@ -9,7 +9,6 @@ import {
   openDirect,
   post,
   postConversationMessage,
-  put,
   type Agent,
   type AgentTemplate,
   type Principal,
@@ -22,6 +21,7 @@ import i18n from "../i18n";
 import { atLevel, useLevel } from "../level";
 import type { Look } from "../look";
 import { rollAgentName, slugify } from "../names";
+import { JobBrief, createDescribed } from "../onboarding/JobBrief";
 import { Option } from "../onboarding/Option";
 import "../onboarding.css";
 
@@ -88,9 +88,7 @@ export default function NewAgent({ me }: { me: Principal }) {
     mutationFn: async () => {
       const who = { slug: slug.trim(), display_name: name.trim(), look };
       if (pick !== OWN) return post<{ agent: Agent; warnings: string[] }>(`/templates/${pick}/instantiate`, who);
-      const agent = await post<Agent>("/agents", who);
-      const soul = `# ${who.display_name}\n\n## ${t("dashboard.guided.configRole")}\n${job.trim()}\n`;
-      await put(`/agents/${agent.id}/config`, { files: { "SOUL.md": soul } });
+      const agent = await createDescribed(who, job);
       return { agent, warnings: [] };
     },
     onSuccess: (r) => {
@@ -182,29 +180,17 @@ export default function NewAgent({ me }: { me: Principal }) {
             <>
               <h1>{t("newAgent.title")}</h1>
               <p>{t("newAgent.lead")}</p>
-              <div
-                className={`na-stage na-brief${pick === OWN ? "" : " off"}`}
-                style={{ "--feder": gefiederfarbe(vollerLook("covey", described).plumage) } as CSSProperties}
-              >
-                <Gesicht
-                  schluessel="covey"
-                  look={described}
-                  zustand={pick !== OWN ? "sleeping" : job.trim() ? "thinking" : "waiting"}
-                  groesse={84}
-                />
-                <textarea
-                  rows={5}
-                  autoFocus
-                  value={job}
-                  aria-label={t("dashboard.guided.roleLabel")}
-                  placeholder={t("newAgent.example", { text: t("dashboard.guided.rolePlaceholder") })}
-                  onFocus={() => choose(OWN)}
-                  onChange={(e) => {
-                    choose(OWN);
-                    setJob(e.target.value);
-                  }}
-                />
-              </div>
+              <JobBrief
+                on={pick === OWN}
+                look={described}
+                job={job}
+                autoFocus
+                onFocus={() => choose(OWN)}
+                onChange={(v) => {
+                  choose(OWN);
+                  setJob(v);
+                }}
+              />
               {roles.length > 0 && <p className="ob-sub">{t("newAgent.ready")}</p>}
               <div className="ob-grid">
                 {roles.map((v) => (

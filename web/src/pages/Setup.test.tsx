@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Setup from "./Setup";
@@ -94,6 +94,34 @@ describe("Einrichtung", () => {
     await waitFor(() => expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/agents/a1/tasks"))).toBe(true));
     const posts = calls.filter((c) => c.startsWith("POST")).map((c) => c.replace(/^POST .*\/api\/v1/, "").split("?")[0]);
     expect(posts).toEqual(["/setup/engine", "/setup/org", "/setup/people", "/agents/a1/hire", "/agents/a1/tasks"]);
+  });
+
+  it("lets the first agent be described in one's own words (#906)", async () => {
+    localStorage.setItem("covey.level", "standard");
+    const RUNA = { id: "a2", slug: "runa", display_name: "Runa" };
+    const { calls } = mockFetch({
+      ...ROUTES,
+      "/setup/state": { ...FRESH, engine_done: true, org_done: true },
+      "POST /names/roll": { name: "Runa", slug: "runa" },
+      "POST /agents": RUNA,
+      "PUT /agents/a2/config": { ok: true },
+    });
+    renderWithProviders(<Setup me={testPrincipal()} />, { route: "/setup" });
+    await screen.findByText("Schritt 4 von 5 · Erster Agent");
+    const next = screen.getByRole("button", { name: "Anlegen und weiter" });
+    const job = screen.getByLabelText("Was ist sein Auftrag?");
+    expect(next).toBeDisabled();
+    await userEvent.type(job, "Prüft Rechnungen.");
+    expect(next).toBeEnabled();
+    // A role chosen in between leaves what was written.
+    await userEvent.click(screen.getByRole("button", { name: /Erstlinie Support/ }));
+    await userEvent.click(job);
+    const sent = vi.mocked(fetch).mock.calls;
+    await userEvent.click(next);
+    expect(await screen.findByText("Runa ist bereit.")).toBeInTheDocument();
+    expect(calls.some((c) => c.includes("/instantiate"))).toBe(false);
+    const brief = sent.find(([url]) => String(url).endsWith("/agents/a2/config"));
+    expect(String(brief?.[1]?.body)).toContain("Prüft Rechnungen.");
   });
 
   it("lässt jede Frage nach der ersten überspringen und die Einrichtung abschließen", async () => {

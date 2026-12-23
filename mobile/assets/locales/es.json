@@ -1904,7 +1904,7 @@
   "secrets.value": "Valor",
   "setup.agent.draftNote": "Se crea como borrador con un nombre al azar. No trabaja hasta que usted lo contrate.",
   "setup.agent.exists": "Ya existe.",
-  "setup.agent.lead": "Elija un rol. Más adelante podrá crear otros agentes.",
+  "setup.agent.lead": "Describa lo que debe hacer el agente, como a un nuevo compañero. Bastan dos o tres frases.",
   "setup.agent.meet": "Le presentamos a {{name}}.",
   "setup.agent.next": "Crear y continuar",
   "setup.agent.people": "Departamento de personal",

@@ -1904,7 +1904,7 @@
   "secrets.value": "值",
   "setup.agent.draftNote": "以草稿形式创建，名字随机生成。在您录用之前不会开始工作。",
   "setup.agent.exists": "已经存在。",
-  "setup.agent.lead": "请选择一个角色。其他智能体可以稍后再创建。",
+  "setup.agent.lead": "像向新同事介绍工作一样，描述智能体要做什么。两三句话就够了。",
   "setup.agent.meet": "这是 {{name}}。",
   "setup.agent.next": "创建并继续",
   "setup.agent.people": "人事部门",

@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Wie moet er als eerste bij u beginnen?",
-      "lead": "Kies een rol. Meer agenten maakt u later aan.",
+      "lead": "Beschrijf wat de agent moet doen, zoals aan een nieuwe collega. Twee of drie zinnen zijn genoeg.",
       "people": "Personeelsafdeling",
       "peopleAdmin": "Alleen een beheerder kan deze aanmaken.",
       "exists": "Is er al.",

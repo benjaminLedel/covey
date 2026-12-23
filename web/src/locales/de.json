@@ -2494,7 +2494,7 @@
     },
     "agent": {
       "title": "Wer soll als Erstes bei Ihnen anfangen?",
-      "lead": "Suchen Sie eine Rolle aus. Weitere Agenten legen Sie später an.",
+      "lead": "Beschreiben Sie, was der Agent tun soll, wie einem neuen Kollegen. Zwei, drei Sätze genügen.",
       "people": "Personalabteilung",
       "peopleAdmin": "Nur eine Administratorin oder ein Administrator kann sie anlegen.",
       "exists": "Ist schon da.",

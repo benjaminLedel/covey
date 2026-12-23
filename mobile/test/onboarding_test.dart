@@ -44,6 +44,8 @@ CoveyApi _api({String role = 'org_admin', bool closed = false, bool refuse = fal
           return _json({'name': 'Runa', 'slug': 'runa'});
         case 'POST /templates/v1/instantiate':
           return _json({'agent': agent});
+        case 'POST /agents':
+          return _json(agent, 201);
         case 'POST /conversations':
           return _json({'id': 'c1', 'kind': 'direct', 'members': []});
         case 'POST /conversations/c1/messages':
@@ -234,6 +236,26 @@ void main() {
     expect(find.byType(SetupScreen), findsNothing);
     expect(find.byType(ThreadScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the first agent can be described in one\'s own words (#906)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent));
+    await _tap(tester, 'setup-next');
+    await _tap(tester, 'setup-skip');
+    await _tap(tester, 'setup-skip');
+    FilledButton next() => tester.widget(find.byKey(const ValueKey('setup-next')));
+    expect(next().onPressed, isNull);
+    await _type(tester, 'new-agent-job', 'Du prüfst Rechnungen.');
+    // A role chosen in between leaves what was written.
+    await _tap(tester, 'pick:v1');
+    await _tap(tester, 'new-agent-job');
+    await _tap(tester, 'setup-next');
+    expect(find.text('Runa ist bereit.'), findsOneWidget);
+    final made = sent.where((s) => s.$1 != 'PATCH /auth/me').toList();
+    expect([for (final s in made) s.$1], ['POST /names/roll', 'POST /agents', 'PUT /agents/a9/config']);
+    expect(made.first.$2, {'for': 'Du prüfst Rechnungen.'});
+    expect(jsonEncode(made.last.$2), contains('Du prüfst Rechnungen.'));
   });
 
   testWidgets('a refused credential stays on its page, in the words of the server', (tester) async {
