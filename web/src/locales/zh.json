@@ -3008,9 +3008,7 @@
     "suggestions": "建议",
     "suggest": {
       "help": "你能帮我做什么？",
-      "progress": "进展如何？",
-      "next": "接下来做什么？",
-      "summary": "请为管理层写一份简短的总结。"
+      "progress": "进展如何？"
     }
   },
   "team": {

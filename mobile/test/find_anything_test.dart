@@ -189,9 +189,9 @@ void main() {
 
   test('which opener fits when', () {
     ThreadEntry last(String kind) => ThreadEntry.fromJson({'kind': kind, 'id': 'x'});
-    expect(openersFor(last: null, running: false, offered: false), [Opener.help, Opener.next]);
+    expect(openersFor(last: null, running: false, offered: false), [Opener.help]);
     expect(openersFor(last: last('message'), running: true, offered: false), [Opener.progress]);
-    expect(openersFor(last: last('result'), running: false, offered: false), [Opener.summary, Opener.next]);
+    expect(openersFor(last: last('result'), running: false, offered: false), isEmpty, reason: 'written for it, or none (#933)');
     expect(openersFor(last: last('answer'), running: false, offered: true), isEmpty);
     expect(openersFor(last: last('question'), running: false, offered: false), isEmpty);
   });

@@ -122,6 +122,9 @@ func (s *Server) melden(ctx context.Context, b chat.Report) {
 	}
 	if neu {
 		s.chatEreignis(b.OrgID, b.AgentID, b.ConversationID, "said", map[string]string{"task_id": b.TaskID.String()})
+		if !b.SaidInCall {
+			s.suggestNext(ctx, b.ConversationID, b.AgentID, strings.TrimPrefix(b.Origin, "chat:"))
+		}
 	}
 }
 

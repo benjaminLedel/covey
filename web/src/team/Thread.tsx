@@ -718,7 +718,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                   )}
 
                   {/* Die offene Frage trägt ihre Antwort selbst. */}
-                  {e.kind === "answer" && i === entries.length - 1 && darfSchreiben && (
+                  {["answer", "result", "error"].includes(e.kind) && i === entries.length - 1 && darfSchreiben && (
                     <Antwortvorschlaege
                       liste={e.suggestions}
                       gesperrt={neu.isPending}
@@ -870,7 +870,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               liste={einstiege({
                 leer: entries.length === 0,
                 laeuft: laeuft || startet,
-                letzte: entries[entries.length - 1]?.kind,
                 eigene: offen.size > 0 || offeneEntscheidungen.length > 0 || (entries[entries.length - 1]?.suggestions?.length ?? 0) > 0,
               })}
               gesperrt={neu.isPending}

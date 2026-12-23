@@ -3008,9 +3008,7 @@
     "suggestions": "Suggesties",
     "suggest": {
       "help": "Wat kun je voor me doen?",
-      "progress": "Hoe staat het ervoor?",
-      "next": "Wat staat er als volgende op de planning?",
-      "summary": "Graag een korte samenvatting voor de leiding."
+      "progress": "Hoe staat het ervoor?"
     }
   },
   "team": {

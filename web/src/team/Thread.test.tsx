@@ -219,9 +219,10 @@ describe("Thread", () => {
 
   it("offers what fits the moment (#928)", () => {
     const lage = { leer: false, laeuft: false, eigene: false };
-    expect(einstiege({ ...lage, laeuft: true, letzte: "message" })).toEqual(["progress"]);
-    expect(einstiege({ ...lage, letzte: "result" })).toEqual(["summary", "next"]);
-    expect(einstiege({ ...lage, letzte: "message" })).toEqual([]);
+    expect(einstiege({ ...lage, laeuft: true })).toEqual(["progress"]);
+    expect(einstiege({ ...lage, leer: true })).toEqual(["help"]);
+    // After an answer: only what was written for it (#933).
+    expect(einstiege(lage)).toEqual([]);
     expect(einstiege({ ...lage, leer: true, eigene: true })).toEqual([]);
   });
 

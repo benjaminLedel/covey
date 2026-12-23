@@ -949,6 +949,9 @@ func (s *Server) triageLauf(conv chat.Conversation, agenten []uuid.UUID, msg cha
 	}
 	for _, e := range ereignisse {
 		s.chatEreignis(conv.OrgID, e.agentID, conv.ID, e.zustand, e.daten)
+		if e.zustand == "answered" && !chat.SaidInCall(msg) {
+			s.suggestNext(ctx, conv.ID, e.agentID, wer.Email)
+		}
 	}
 }
 

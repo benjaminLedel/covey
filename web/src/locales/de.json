@@ -3008,9 +3008,7 @@
     "suggestions": "Vorschläge",
     "suggest": {
       "help": "Was kannst du für mich tun?",
-      "progress": "Wie ist der Stand?",
-      "next": "Was steht als Nächstes an?",
-      "summary": "Bitte eine kurze Zusammenfassung für die Leitung."
+      "progress": "Wie ist der Stand?"
     }
   },
   "team": {

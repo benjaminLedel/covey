@@ -3008,9 +3008,7 @@
     "suggestions": "Suggestions",
     "suggest": {
       "help": "What can you do for me?",
-      "progress": "How far along is this?",
-      "next": "What comes next?",
-      "summary": "A short summary for management, please."
+      "progress": "How far along is this?"
     }
   },
   "team": {

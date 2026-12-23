@@ -1,16 +1,15 @@
 import { useTranslation } from "react-i18next";
 
-export type Einstieg = "help" | "next" | "progress" | "summary";
+export type Einstieg = "help" | "progress";
 
-/** The messages that fit the moment (#928): how far a running task is, what
- *  a result comes to, how to begin. While the agent offers answers of its own
- *  there are none — two rows of buttons are a question about the buttons. */
-export function einstiege(lage: { leer: boolean; laeuft: boolean; letzte?: string; eigene: boolean }): Einstieg[] {
+/** The messages that fit whatever the subject is (#928): how far a running
+ *  task is, and in an empty conversation what the agent can do. What could
+ *  follow an answer depends on what was said, so it is written for that
+ *  message and stands beside it (#933). */
+export function einstiege(lage: { leer: boolean; laeuft: boolean; eigene: boolean }): Einstieg[] {
   if (lage.eigene) return [];
   if (lage.laeuft) return ["progress"];
-  if (lage.leer) return ["help", "next"];
-  if (lage.letzte === "result") return ["summary", "next"];
-  if (lage.letzte === "answer" || lage.letzte === "note") return ["next"];
+  if (lage.leer) return ["help"];
   return [];
 }
 
