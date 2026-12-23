@@ -1101,6 +1101,7 @@
     "sortUrgent": "Urgence",
     "sortNewest": "Les plus récents d'abord",
     "sortOldest": "Les plus anciens d'abord",
+    "discardLead": "La tâche se termine sans réponse. Vous pouvez la relancer sous Tâches.",
     "agentWaiting": "La tâche est à l'arrêt tant que vous n'avez pas décidé.",
     "type": {
       "approval": "Validation",

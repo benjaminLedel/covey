@@ -1101,6 +1101,7 @@
     "sortUrgent": "Dringlichkeit",
     "sortNewest": "Neueste zuerst",
     "sortOldest": "Älteste zuerst",
+    "discardLead": "Die Aufgabe endet ohne Antwort. Unter Aufgaben lässt sie sich erneut starten.",
     "agentWaiting": "Die Aufgabe steht still, bis Sie entscheiden.",
     "type": {
       "approval": "Freigabe",

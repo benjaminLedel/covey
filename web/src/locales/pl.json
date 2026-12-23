@@ -1101,6 +1101,7 @@
     "sortUrgent": "Pilność",
     "sortNewest": "Najpierw najnowsze",
     "sortOldest": "Najpierw najstarsze",
+    "discardLead": "Zadanie kończy się bez odpowiedzi. Można je uruchomić ponownie w sekcji Zadania.",
     "agentWaiting": "Zadanie stoi, dopóki nie zdecydujesz.",
     "type": {
       "approval": "Zatwierdzenie",

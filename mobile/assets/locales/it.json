@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Nota sulla decisione (facoltativa)",
   "improvements.reject": "Respingi",
   "inbox.agentWaiting": "Il compito resta fermo finché non decidi.",
+  "inbox.discardLead": "Il compito termina senza risposta. Può essere riavviato in Compiti.",
   "inbox.type.approval": "Approvazione",
   "inbox.type.finding": "Rilievo",
   "inbox.type.issue": "Segnalazione",

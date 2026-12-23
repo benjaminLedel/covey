@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Notiz zur Entscheidung (optional)",
   "improvements.reject": "Ablehnen",
   "inbox.agentWaiting": "Die Aufgabe steht still, bis Sie entscheiden.",
+  "inbox.discardLead": "Die Aufgabe endet ohne Antwort. Unter Aufgaben lässt sie sich erneut starten.",
   "inbox.type.approval": "Freigabe",
   "inbox.type.finding": "Befund",
   "inbox.type.issue": "Issue",

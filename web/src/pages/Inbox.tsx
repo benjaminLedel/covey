@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useLevel } from "../level";
@@ -8,6 +8,7 @@ import {
   decideApproval,
   decideImprovement,
   inbox,
+  post,
   type Agent,
   type Approval,
   type ImprovementItem,
@@ -228,7 +229,7 @@ export function EntryCard({
     return <ApprovalCard entry={entry} approval={entry.approval} me={me} onCollapse={onCollapse} imGespraech={imGespraech} nach={nach} />;
   }
   if (entry.type === "question" && entry.question) {
-    return <QuestionCard entry={entry} text={entry.question.text} onCollapse={onCollapse} />;
+    return <QuestionCard entry={entry} me={me} text={entry.question.text} onCollapse={onCollapse} />;
   }
   if (entry.item) return <ItemCard entry={entry} item={entry.item} me={me} onCollapse={onCollapse} />;
   return null;
@@ -236,19 +237,89 @@ export function EntryCard({
 
 // QuestionCard: an agent asked a person and waits (#797). The answer belongs
 // in its conversation, beside what led to the question — the card leads
-// there instead of answering without that context.
-function QuestionCard({ entry, text, onCollapse }: { entry: InboxEntry; text: string; onCollapse?: () => void }) {
+// there instead of answering without that context. One that has become
+// pointless is discarded here (#891): the task behind it ends unanswered.
+function QuestionCard({
+  entry,
+  me,
+  text,
+  onCollapse,
+}: {
+  entry: InboxEntry;
+  me: Principal;
+  text: string;
+  onCollapse?: () => void;
+}) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
+  const discard = useMutation({
+    mutationFn: () => post(`/tasks/${entry.question!.task_id || entry.id}/cancel`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inbox"] });
+      qc.invalidateQueries({ queryKey: ["backlog"] });
+    },
+  });
+  const title = entry.title.length > 80 ? `${entry.title.slice(0, 80)}…` : entry.title;
   return (
     <div className="card mb-2">
       <CardHead entry={entry} kindLabel={t("inbox.type.question")} kindClass="kind-question" onCollapse={onCollapse} />
       <div className="muted text-xs mb-2">{t("inbox.agentAsks")}</div>
-      <div className="text-sm mb-2" style={{ maxWidth: 780, whiteSpace: "pre-wrap" }}>
-        {text}
+      <Folded>
+        <Markdown text={text} />
+      </Folded>
+      <div className="flex gap-2 items-center flex-wrap">
+        <Link to={`/team/${entry.agent_id}`} className="btn sm primary">
+          {t("inbox.answerInThread")}
+        </Link>
+        {(entry.can_decide ?? canManage(me.Role)) && (
+          <button
+            className="btn sm"
+            disabled={discard.isPending}
+            onClick={() => {
+              const ask = `${t("agent.backlog.discardConfirm", { title })}\n\n${t("inbox.discardLead")}`;
+              if (window.confirm(ask)) discard.mutate();
+            }}
+          >
+            {t("agent.backlog.discard")}
+          </button>
+        )}
       </div>
-      <Link to={`/team/${entry.agent_id}`} className="btn sm primary">
-        {t("inbox.answerInThread")}
-      </Link>
+      {discard.isError && (
+        <div role="alert" className="text-xs mt-2" style={{ color: "var(--text-danger)" }}>
+          {(discard.error as Error).message}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Folded cuts a long text to a few lines until somebody asks for the rest.
+// What fits stands as it is, without a button.
+function Folded({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  const [all, setAll] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || all) return;
+    const measure = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [all, children]);
+  return (
+    <div className="mb-2" style={{ maxWidth: 780 }}>
+      <div ref={box} className={`frage-text${all ? "" : " kurz"}${long && !all ? " mehr" : ""}`}>
+        {children}
+      </div>
+      {long && (
+        <button className="tm-prof-link leise" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {t(all ? "team.profil.weniger" : "team.profil.mehr")}
+        </button>
+      )}
     </div>
   );
 }

@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Nota sobre a decisão (opcional)",
   "improvements.reject": "Rejeitar",
   "inbox.agentWaiting": "A tarefa fica parada até você decidir.",
+  "inbox.discardLead": "A tarefa termina sem resposta. Pode ser reiniciada em Tarefas.",
   "inbox.type.approval": "Aprovação",
   "inbox.type.finding": "Achado",
   "inbox.type.issue": "Incidência",

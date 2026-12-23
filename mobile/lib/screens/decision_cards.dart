@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../agent_work.dart';
 import '../api.dart';
 import '../chat_text.dart';
 import '../enter_sends.dart';
@@ -12,6 +13,7 @@ import '../icons.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'agent_parts.dart';
 
 // What waits for a person's decision, decided where it is shown (#622):
 // an approval (spec/06), an open point of a review (spec/21), a
@@ -325,7 +327,17 @@ class _Note extends StatelessWidget {
 /// in full, and a field whose text goes to POST /tasks/{id}/reply. The thread
 /// with the context is one tap away on the agent's line above the card.
 class QuestionCard extends StatefulWidget {
-  const QuestionCard({super.key, required this.api, required this.entry, required this.onAnswered});
+  const QuestionCard({
+    super.key,
+    required this.api,
+    required this.entry,
+    required this.onAnswered,
+    this.canDiscard = true,
+  });
+
+  /// Whether this seat may end the task behind the question (#891): the
+  /// server's word where it sent one. The server checks again.
+  final bool canDiscard;
 
   final CoveyApi api;
   final InboxEntry entry;
@@ -373,17 +385,54 @@ class _QuestionCardState extends State<QuestionCard> {
     }
   }
 
+  /// Ends the task behind the question without an answer (#891).
+  Future<void> _discard() async {
+    final q = widget.entry.question;
+    if (q == null || _busy) return;
+    final strings = Strings.of(context);
+    var title = q.taskTitle.isNotEmpty ? q.taskTitle : widget.entry.title;
+    if (title.characters.length > 80) title = '${title.characters.take(80)}…';
+    final yes = await confirmDanger(
+      context,
+      title: strings.t('agent.backlog.discardConfirm', args: {'title': title}),
+      text: strings.t('inbox.discardLead'),
+      yes: strings.t('agent.backlog.discard'),
+    );
+    if (!yes || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.cancelTask(q.taskId.isNotEmpty ? q.taskId : widget.entry.id);
+      if (mounted) widget.onAnswered();
+    } catch (e) {
+      if (mounted) setState(() => _error = decisionError(strings, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final q = widget.entry.question;
     return _Frame(
+      buttons: [
+        if (widget.canDiscard && q != null)
+          OutlinedButton(
+            key: ValueKey('question-discard:${widget.entry.id}'),
+            style: _secondary(context),
+            onPressed: _busy ? null : _discard,
+            child: Text(context.t('agent.backlog.discard')),
+          ),
+      ],
       kind: context.t('inbox.type.question'),
       title: q?.taskTitle.isNotEmpty == true ? q!.taskTitle : widget.entry.title,
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: SelectableText(q?.text ?? '', style: context.type.bodyLarge),
+          child: _Folded(child: ChatText(q?.text ?? '', color: c.textPrimary)),
         ),
         const SizedBox(height: 10),
         Row(
@@ -421,6 +470,70 @@ class _QuestionCardState extends State<QuestionCard> {
           ],
         ),
         if (_error != null) _Note(_error!, danger: true),
+      ],
+    );
+  }
+}
+
+/// A long text cut to a few lines until somebody asks for the rest (#891).
+/// What fits stands as it is, without a button.
+class _Folded extends StatefulWidget {
+  const _Folded({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Folded> createState() => _FoldedState();
+}
+
+class _FoldedState extends State<_Folded> {
+  static const _height = 116.0;
+  bool _long = false;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Larger type gets the same number of lines, not the same height.
+    final height = MediaQuery.textScalerOf(context).scale(_height);
+    final cut = _long && !_all;
+    final text = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) {
+        final long = n.metrics.maxScrollExtent > 0;
+        if (!_all && long != _long) setState(() => _long = long);
+        return true;
+      },
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: _all ? double.infinity : height),
+        child: SingleChildScrollView(
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
+          child: widget.child,
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.black, Colors.black, cut ? Colors.transparent : Colors.black],
+            stops: const [0, 0.6, 1],
+          ).createShader(r),
+          child: text,
+        ),
+        if (_long)
+          TextButton(
+            onPressed: () => setState(() => _all = !_all),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 40),
+              padding: EdgeInsets.zero,
+              foregroundColor: context.colors.textMuted,
+            ),
+            child: Text(context.t(_all ? 'team.profil.weniger' : 'team.profil.mehr')),
+          ),
       ],
     );
   }

@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "关于此决定的备注（可选）",
   "improvements.reject": "否决",
   "inbox.agentWaiting": "在你决定之前，这个任务一直停着。",
+  "inbox.discardLead": "任务将在没有答复的情况下结束。可在“任务”中重新启动。",
   "inbox.type.approval": "审批",
   "inbox.type.finding": "结论",
   "inbox.type.issue": "问题",

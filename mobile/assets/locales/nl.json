@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Notitie bij de beslissing (optioneel)",
   "improvements.reject": "Afwijzen",
   "inbox.agentWaiting": "De taak staat stil tot u beslist.",
+  "inbox.discardLead": "De taak eindigt zonder antwoord. Onder Taken kunt u ze opnieuw starten.",
   "inbox.type.approval": "Goedkeuring",
   "inbox.type.finding": "Bevinding",
   "inbox.type.issue": "Melding",

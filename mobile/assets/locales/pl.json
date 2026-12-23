@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Notatka do decyzji (opcjonalnie)",
   "improvements.reject": "Odrzuć",
   "inbox.agentWaiting": "Zadanie stoi, dopóki nie zdecydujesz.",
+  "inbox.discardLead": "Zadanie kończy się bez odpowiedzi. Można je uruchomić ponownie w sekcji Zadania.",
   "inbox.type.approval": "Zatwierdzenie",
   "inbox.type.finding": "Ustalenie",
   "inbox.type.issue": "Zgłoszenie",

@@ -1101,6 +1101,7 @@
     "sortUrgent": "紧急程度",
     "sortNewest": "最新在前",
     "sortOldest": "最早在前",
+    "discardLead": "任务将在没有答复的情况下结束。可在“任务”中重新启动。",
     "agentWaiting": "在你决定之前，这个任务一直停着。",
     "type": {
       "approval": "审批",

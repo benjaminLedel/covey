@@ -1,5 +1,5 @@
 import { useLooks } from "../look";
-import { Suspense, lazy, useCallback, useState, type CSSProperties } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
@@ -305,10 +305,27 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const live = pfad === "/";
   const imVerlauf = /^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen;
   const nurListe = pfad === "/team";
+  /* Beside its list the page never stands empty (#893): it goes on to the
+     conversation last open, otherwise to the one on top. Only once the list
+     is in its order, and only to one that is still in it. */
+  const zuletztOffen = useRef("");
+  useEffect(() => {
+    if (imVerlauf) zuletztOffen.current = pfad;
+  }, [imVerlauf, pfad]);
+  const oberstes = () => {
+    if (agents.isLoading || threads.isLoading || gespraeche.isLoading || abteilungen.isLoading || erreichbar.isLoading) return "";
+    const reihe = [
+      ...zuletzt.map((z) => (z.agent ? `/team/${z.agent.id}` : `/team/c/${z.gespraech!.id}`)),
+      ...aeltereGespraeche.map((c) => `/team/c/${c.id}`),
+      ...gruppen.flatMap((g) => g.mitglieder.map((a) => `/team/${a.id}`)),
+    ];
+    return reihe.includes(zuletztOffen.current) ? zuletztOffen.current : (reihe[0] ?? "");
+  };
   /* On a phone search and the person sit at the top: in the head of the list
      of conversations, in a bar of their own on the other pages, and nowhere
      while a conversation is open. */
   const phone = useNarrow(PHONE);
+  const weiterZu = nurListe && !phone ? oberstes() : "";
   const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
 
   return (
@@ -436,7 +453,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Ueberblick me={me} einstellen={einstellen} />} />
-            <Route path="/team" element={<p className="tm-start">{t("mobile.waehlen")}</p>} />
+            <Route path="/team" element={weiterZu ? <Navigate to={weiterZu} replace /> : <p className="tm-start">{t("mobile.waehlen")}</p>} />
             <Route path="/team/notes" element={<NotizenSeite noteId={null} />} />
             <Route path="/team/notes/:noteId" element={<NoteRoute />} />
             <Route path="/team/c/:id" element={<GespraechRoute me={me} />} />

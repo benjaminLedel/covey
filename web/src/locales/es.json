@@ -1101,6 +1101,7 @@
     "sortUrgent": "Urgencia",
     "sortNewest": "Lo más nuevo primero",
     "sortOldest": "Lo más antiguo primero",
+    "discardLead": "La tarea termina sin respuesta. Puede volver a iniciarla en Tareas.",
     "agentWaiting": "La tarea está parada hasta que decidas.",
     "type": {
       "approval": "Aprobación",

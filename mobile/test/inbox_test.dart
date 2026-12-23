@@ -168,6 +168,8 @@ class _Instance {
         final m = RegExp(r'/approvals/([^/]+)/decide$').firstMatch(p);
         if (m != null) waiting = waiting.where((e) => e['id'] != m[1]).toList();
         final r = RegExp(r'/tasks/([^/]+)/reply$').firstMatch(p);
+        final x = RegExp(r'/tasks/([^/]+)/cancel$').firstMatch(p);
+        if (x != null) waiting = waiting.where((e) => e['id'] != x[1]).toList();
         if (r != null) {
           final fail = replyFails;
           if (fail != null) return _json({'error': fail.$2}, fail.$1);
@@ -333,6 +335,43 @@ void main() {
     await _settle(tester);
     expect(find.text('Darf ich Globex 5000 EUR erstatten?'), findsNothing);
     expect(inboxOpen.value, 5);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a long question is cut, and discarded after a confirmation (#891)', (tester) async {
+    final long = [for (var i = 0; i < 30; i++) '- Möglichkeit $i'].join('\n');
+    final inst = _Instance(
+      waiting: [
+        _question('t-1', _bea, 'Bea', 'Globex-Rechnung', long, '2026-10-22T08:00:00Z'),
+        _question('t-2', _cem, 'Cem', 'Acme', 'Kurz gefragt?', '2026-10-22T09:00:00Z'),
+      ],
+    );
+    await _space(tester, inst);
+    // Only the long one offers the rest.
+    expect(find.text('Mehr zeigen'), findsOneWidget);
+    final card = find.byKey(const ValueKey('question:t-1'));
+    final short = tester.getSize(card).height;
+    expect(short, lessThan(380));
+    await tester.tap(find.text('Mehr zeigen'));
+    await _settle(tester);
+    expect(tester.getSize(card).height, greaterThan(short + 200));
+    await tester.tap(find.text('Weniger zeigen'));
+    await _settle(tester);
+    expect(tester.getSize(card).height, short);
+
+    await tester.tap(find.byKey(const ValueKey('question-discard:t-1')));
+    await _settle(tester);
+    expect(find.textContaining('Die Aufgabe endet ohne Antwort'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await _settle(tester);
+    expect(inst.posts, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('question-discard:t-1')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('confirm-yes')));
+    await _settle(tester);
+    expect(inst.posts.single.$1, endsWith('/tasks/t-1/cancel'));
+    expect(card, findsNothing);
+    expect(find.text('Kurz gefragt?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

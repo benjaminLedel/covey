@@ -1101,6 +1101,7 @@
     "sortUrgent": "Urgenza",
     "sortNewest": "Prima i più recenti",
     "sortOldest": "Prima i più vecchi",
+    "discardLead": "Il compito termina senza risposta. Può essere riavviato in Compiti.",
     "agentWaiting": "Il compito resta fermo finché non decidi.",
     "type": {
       "approval": "Approvazione",

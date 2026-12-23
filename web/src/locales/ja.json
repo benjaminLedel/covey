@@ -1101,6 +1101,7 @@
     "sortUrgent": "緊急度",
     "sortNewest": "新しい順",
     "sortOldest": "古い順",
+    "discardLead": "タスクは回答なしで終了します。「タスク」からもう一度開始できます。",
     "agentWaiting": "あなたが決めるまで、このタスクは止まったままです。",
     "type": {
       "approval": "承認",

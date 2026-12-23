@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Note sur la décision (facultative)",
   "improvements.reject": "Refuser",
   "inbox.agentWaiting": "La tâche est à l'arrêt tant que vous n'avez pas décidé.",
+  "inbox.discardLead": "La tâche se termine sans réponse. Vous pouvez la relancer sous Tâches.",
   "inbox.type.approval": "Validation",
   "inbox.type.finding": "Constat",
   "inbox.type.issue": "Incident",

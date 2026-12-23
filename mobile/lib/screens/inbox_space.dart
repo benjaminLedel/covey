@@ -395,37 +395,8 @@ class _InboxSpaceState extends State<InboxSpace> {
   /// question is answered — and the card that decides it, as the
   /// conversation shows it.
   Widget _entry(BuildContext context, InboxEntry e) {
-    final open = widget.onOpen;
-    final card = e.type == 'question' && e.question != null
-        ? QuestionCard(
-            key: ValueKey('question:${e.id}'),
-            api: widget.api,
-            entry: e,
-            onAnswered: () => _onEntryDecided(e),
-          )
-        : e.type == 'approval' && e.approval != null
-        ? ApprovalCard(
-            key: ValueKey('approval:${e.id}'),
-            api: widget.api,
-            me: widget.me,
-            entry: e,
-            onDecided: () => _onEntryDecided(e),
-          )
-        : e.item != null
-        ? ReviewPointCard(
-            key: ValueKey('item:${e.id}'),
-            api: widget.api,
-            me: widget.me,
-            entry: e,
-            onDecided: () => _onEntryDecided(e),
-          )
-        : PlainEntryCard(key: ValueKey('entry:${e.id}'), entry: e);
-    final toThread = e.agentId.isEmpty || open == null || !widget.me.canChat
-        ? null
-        : () => open(e.agentId, e.agentName, e.agentSlug, FaceState.working);
-    if (widget.below != null && e.agentName.isNotEmpty) {
-      return _Asking(entry: e, onOpen: toThread, child: card);
-    }
+    final card = _card(e);
+    final toThread = _toThread(e);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -435,7 +406,41 @@ class _InboxSpaceState extends State<InboxSpace> {
     );
   }
 
-  /// What the agents wait for, live (#886): one group, each beside its bird,
+  VoidCallback? _toThread(InboxEntry e) {
+    final open = widget.onOpen;
+    return e.agentId.isEmpty || open == null || !widget.me.canChat
+        ? null
+        : () => open(e.agentId, e.agentName, e.agentSlug, FaceState.working);
+  }
+
+  Widget _card(InboxEntry e) => e.type == 'question' && e.question != null
+      ? QuestionCard(
+          key: ValueKey('question:${e.id}'),
+          api: widget.api,
+          entry: e,
+          canDiscard: e.canDecide ?? mayDecide(widget.me),
+          onAnswered: () => _onEntryDecided(e),
+        )
+      : e.type == 'approval' && e.approval != null
+      ? ApprovalCard(
+          key: ValueKey('approval:${e.id}'),
+          api: widget.api,
+          me: widget.me,
+          entry: e,
+          onDecided: () => _onEntryDecided(e),
+        )
+      : e.item != null
+      ? ReviewPointCard(
+          key: ValueKey('item:${e.id}'),
+          api: widget.api,
+          me: widget.me,
+          entry: e,
+          onDecided: () => _onEntryDecided(e),
+        )
+      : PlainEntryCard(key: ValueKey('entry:${e.id}'), entry: e);
+
+  /// What the agents wait for, live (#886): each agent once, its cards beside
+  /// its bird (#891),
   /// two in a row where the window has the room.
   Widget _asking(BuildContext context, List<InboxEntry> entries) => SliverToBoxAdapter(
     child: Column(
@@ -446,12 +451,31 @@ class _InboxSpaceState extends State<InboxSpace> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: LayoutBuilder(
             builder: (context, box) {
-              final two = box.maxWidth >= 860 && entries.length > 1;
+              final byAgent = <String, List<InboxEntry>>{};
+              for (final e in entries) {
+                (byAgent[e.agentName.isEmpty ? e.id : e.agentId] ??= []).add(e);
+              }
+              final two = box.maxWidth >= 860 && byAgent.length > 1;
               final width = two ? (box.maxWidth - 24) / 2 : math.min(box.maxWidth, 640.0);
               return Wrap(
                 spacing: 24,
                 runSpacing: 10,
-                children: [for (final e in entries) SizedBox(width: width, child: _entry(context, e))],
+                // Keyed: a card that leaves takes no half-written answer of
+                // another one with it.
+                children: [
+                  for (final MapEntry(:key, value: own) in byAgent.entries)
+                    SizedBox(
+                      key: ValueKey('asking:$key'),
+                      width: width,
+                      child: own.first.agentName.isEmpty
+                          ? _entry(context, own.first)
+                          : _Asking(
+                              entry: own.first,
+                              onOpen: _toThread(own.first),
+                              cards: [for (final e in own) (id: e.id, card: _card(e))],
+                            ),
+                    ),
+                ],
               );
             },
           ),
@@ -630,18 +654,33 @@ class _InboxSpaceState extends State<InboxSpace> {
 /// An agent asking the person something (#886): the bird beside the card where
 /// there is room for it; the card says who waits and leads to the thread.
 class _Asking extends StatelessWidget {
-  const _Asking({required this.entry, required this.child, this.onOpen});
+  const _Asking({required this.entry, required this.cards, this.onOpen});
 
   final InboxEntry entry;
   final VoidCallback? onOpen;
-  final Widget child;
+  final List<({String id, Widget card})> cards;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final card = WaitingOn(name: entry.agentName, onOpen: onOpen, child: child);
+      final card = WaitingOn(
+        name: entry.agentName,
+        onOpen: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in cards.indexed)
+              Padding(
+                key: ValueKey(c.id),
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                child: c.card,
+              ),
+          ],
+        ),
+      );
       if (box.maxWidth < 440 || entry.agentSlug.isEmpty) return card;
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
             onTap: onOpen,

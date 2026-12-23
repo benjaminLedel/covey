@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "判断についてのメモ（任意）",
   "improvements.reject": "見送る",
   "inbox.agentWaiting": "あなたが決めるまで、このタスクは止まったままです。",
+  "inbox.discardLead": "タスクは回答なしで終了します。「タスク」からもう一度開始できます。",
   "inbox.type.approval": "承認",
   "inbox.type.finding": "所見",
   "inbox.type.issue": "問題",

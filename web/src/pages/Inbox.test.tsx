@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Inbox from "./Inbox";
@@ -189,6 +189,23 @@ describe("Posteingang", () => {
     );
     // The server lists only questions this seat may answer — whatever its role.
     expect(await screen.findByRole("heading", { name: /Rückfrage \(1\)/ })).toBeInTheDocument();
+  });
+
+  it("verwirft eine Rückfrage nach der Bestätigung und nicht ohne sie", async () => {
+    const id = eintragFrage().question!.task_id;
+    const { calls } = mockFetch({ ...seiten([eintragFrage()]), [`POST /api/v1/tasks/${id}/cancel`]: {} });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithProviders(<Inbox me={testPrincipal()} />);
+
+    const knopf = await screen.findByRole("button", { name: "Verwerfen" });
+    await userEvent.click(knopf);
+    expect(confirm.mock.calls[0][0]).toContain("Die Aufgabe endet ohne Antwort");
+    expect(calls.some((c) => c.startsWith("POST"))).toBe(false);
+
+    confirm.mockReturnValue(true);
+    await userEvent.click(knopf);
+    await waitFor(() => expect(calls.some((c) => c.startsWith("POST") && c.endsWith(`/tasks/${id}/cancel`))).toBe(true));
+    confirm.mockRestore();
   });
 
   it("hält Controlling von den Arbeitsakten fern und zeigt ihm die Freigaben", async () => {

@@ -1101,6 +1101,7 @@
     "sortUrgent": "Urgência",
     "sortNewest": "Mais recentes primeiro",
     "sortOldest": "Mais antigos primeiro",
+    "discardLead": "A tarefa termina sem resposta. Pode ser reiniciada em Tarefas.",
     "agentWaiting": "A tarefa fica parada até você decidir.",
     "type": {
       "approval": "Aprovação",

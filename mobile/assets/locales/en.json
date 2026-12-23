@@ -882,6 +882,7 @@
   "improvements.notePlaceholder": "Note on the decision (optional)",
   "improvements.reject": "Reject",
   "inbox.agentWaiting": "The task stands still until you decide.",
+  "inbox.discardLead": "The task ends without an answer. It can be started again under Tasks.",
   "inbox.type.approval": "Approval",
   "inbox.type.finding": "Finding",
   "inbox.type.issue": "Issue",

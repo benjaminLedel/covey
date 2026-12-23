@@ -1101,6 +1101,7 @@
     "sortUrgent": "Urgency",
     "sortNewest": "Newest first",
     "sortOldest": "Oldest first",
+    "discardLead": "The task ends without an answer. It can be started again under Tasks.",
     "agentWaiting": "The task stands still until you decide.",
     "type": {
       "approval": "Approval",
