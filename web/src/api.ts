@@ -13,6 +13,9 @@ export type Principal = {
      organisation role — org_admin grants every organisation to itself,
      nobody here does (FR-003, finding F). */
   PlatformRole: string;
+  /* How much of an agent's work the person wants to see (#931, level.ts):
+     the account's choice, empty until somebody made one. */
+  Level?: "" | "simple" | "standard" | "tech";
   /* Whether the organisation has the team surface on (#328). Off by default
      while it is in beta; /auth/me carries it so the shell is picked on the
      first answer. */

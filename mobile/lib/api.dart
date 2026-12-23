@@ -214,6 +214,9 @@ class CoveyApi {
 
   Future<Me> me() async => Me.fromJson(await get('/auth/me') as Map<String, dynamic>);
 
+  /// Keeps the level of detail with the account (#931).
+  Future<void> setLevel(String level) => put('/auth/me/level', {'level': level});
+
   /// The organisations the person belongs to (#417). A key may read them; it
   /// cannot switch itself to another (switch-org is for sessions only).
   Future<List<Membership>> memberships() async => [

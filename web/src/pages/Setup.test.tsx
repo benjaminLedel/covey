@@ -173,7 +173,7 @@ describe("Einrichtung", () => {
     await userEvent.click(screen.getByRole("button", { name: "Fertig" }));
 
     await waitFor(() => expect(localStorage.getItem("covey.level")).toBe("tech"));
-    expect(calls.filter((c) => !c.startsWith("GET")).map((c) => c.split(" ")[0])).toEqual(["PATCH"]);
+    expect(calls.filter((c) => !c.startsWith("GET")).map((c) => c.split(" ")[0])).toEqual(["PATCH", "PUT"]);
     // The setup routes answer the manage roles only; a member does not ask.
     expect(calls.some((c) => c.includes("/setup/"))).toBe(false);
   });

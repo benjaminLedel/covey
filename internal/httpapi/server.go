@@ -354,6 +354,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogout)
 	mux.Handle("GET /api/v1/auth/me", s.auth(s.handleMe))
 	mux.Handle("PATCH /api/v1/auth/me", s.auth(s.handleUpdateMe))
+	mux.Handle("PUT /api/v1/auth/me/level", s.auth(s.handleSetLevel))
 	mux.Handle("GET /api/v1/auth/me/profile", s.auth(s.handleMyProfile))
 	// The profile photo (#377): set and removed by its person, seen by the
 	// organisation.
@@ -1560,8 +1561,17 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 			photo = h.PhotoID
 		}
 	}
+	// How much of an agent's work the person wants to see (#931): the
+	// account's, empty until somebody chose.
+	var level string
+	if err := s.Pool.QueryRow(r.Context(), `SELECT level FROM accounts WHERE id=$1`, p.AccountID).Scan(&level); err != nil &&
+		!errors.Is(err, pgx.ErrNoRows) {
+		mapErr(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, struct {
 		identity.Principal
+		Level       string
 		TeamSurface bool
 		// CanWrite: this seat's role may hand over work by hand, answer any
 		// parked task and hire (#339).
@@ -1570,7 +1580,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		// which agents it reaches directly is GET /me/reachable-agents.
 		CanChat bool
 		PhotoID *uuid.UUID `json:",omitempty"`
-	}{p, team, slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
+	}{p, level, team, slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
 }
 
 func parseID(r *http.Request) (uuid.UUID, error) {

@@ -152,6 +152,8 @@ class _HomeScreenState extends State<HomeScreen> {
   });
   bool _resumed = false;
   AppLifecycleListener? _lifecycle;
+  AppLifecycleListener? _back;
+  DateTime _levelAt = DateTime.now();
   Object? _meError;
   final _notes = GlobalKey<NotesScreenState>();
   final _talks = GlobalKey<TeamSpaceState>();
@@ -334,6 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_searchKey);
+    _back = AppLifecycleListener(onResume: _syncLevel);
     Prefs.instance.read(_foldedKey).then((v) {
       if (mounted && v == '1') setState(() => _folded = true);
     }, onError: (Object _) {});
@@ -390,6 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_searchKey);
+    _back?.dispose();
     if (DictateAnywhere.supported) unawaited(DictateAnywhere.instance.detach());
     if (ActivityRecorder.supported) unawaited(ActivityRecorder.instance.detach());
     if (_team) _roster.dispose();
@@ -439,11 +443,27 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted && me.teamSurface) unawaited(PushNotices.instance.start(widget.api, Strings.of(context)));
   }
 
+  /// The level as it was changed in the web or on another device meanwhile
+  /// (#931), when the app comes back to the front; a window that is clicked
+  /// to and fro asks at most twice a minute.
+  Future<void> _syncLevel() async {
+    if (_me == null || _first || DateTime.now().difference(_levelAt) < const Duration(seconds: 30)) return;
+    _levelAt = DateTime.now();
+    try {
+      await LevelPref.sync(widget.api, await widget.api.me());
+    } catch (_) {
+      // Without a connection the device's copy stands.
+    }
+  }
+
   Future<void> _loadMe() async {
     try {
       final me = await widget.api.me();
-      // The first start on this device (#873): how much somebody wants to see,
-      // and for whoever may, the steps an organisation still lacks.
+      // What the account chose elsewhere applies here (#931).
+      await LevelPref.sync(widget.api, me);
+      // The first start (#873): how much somebody wants to see, unless they
+      // said so before, and for whoever may, the steps an organisation still
+      // lacks.
       final asks = me.teamSurface && !await LevelPref.chosen();
       final setup = asks && maySetUp(me.role) ? await openSetup(widget.api) : null;
       if (!mounted) return;

@@ -5,7 +5,7 @@ import { api, setUnauthorizedHandler, type Principal } from "./api";
 import { initialLang } from "./i18n";
 import { APP_LINK_PATHS, LANGS, MAIL_LINK_PATHS, PUBLIC_ROUTES, pathOf } from "./public/routes";
 import SignedOut from "./public/SignedOut";
-import { useLevelChosen } from "./level";
+import { asksForLevel, syncLevel, useLevelChosen } from "./level";
 
 /* The signed-in UI comes from its own bundle — it is the larger part of the
    application and none of the business of someone who reads the public
@@ -158,7 +158,7 @@ export default function App() {
      errors — the ["me"] query did not rerun and knew
      nothing of it. */
   const [abgelaufen, setAbgelaufen] = useState(false);
-  const levelChosen = useLevelChosen();
+  useLevelChosen(); // a choice made here renders the app behind the question
   const me = useQuery({
     queryKey: ["me"],
     queryFn: () => api<Principal>("/auth/me"),
@@ -168,6 +168,13 @@ export default function App() {
        the first click. */
     refetchOnWindowFocus: true,
   });
+
+  /* The level is the account's (#931): what was chosen elsewhere applies here,
+     on the first answer and whenever the tab comes back. */
+  const { data: ich, dataUpdatedAt } = me;
+  useEffect(() => {
+    if (ich) syncLevel(ich);
+  }, [ich, dataUpdatedAt]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => setAbgelaufen(true));
@@ -225,7 +232,7 @@ export default function App() {
   /* The first sign-in asks once how much somebody wants to see (#864). Not on
      the onboarding, which asks it itself, and not on an address out of a mail:
      a link carrying a token is answered before anything else is asked. */
-  if (!levelChosen && location.pathname !== "/setup" && !MAIL_LINK_PATHS.includes(location.pathname)) {
+  if (asksForLevel(me.data!) && location.pathname !== "/setup" && !MAIL_LINK_PATHS.includes(location.pathname)) {
     return (
       <Suspense fallback={null}>
         <FirstRun me={me.data!} />

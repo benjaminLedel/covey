@@ -242,7 +242,7 @@ The sheet ends with the configuration's version and with wake, hire, stop and re
 
 ### How much is shown: three levels
 
-How much of an agent's work a person sees is that person's choice, kept in the browser and made in the menu at the foot of the sidebar or with the account's settings: **simple**, **standard** (the default) or **technical**. A level changes what is shown, never what somebody may do. Approving, declining, answering and stopping are there on every level, and every access check is where it was.
+How much of an agent's work a person sees is that person's choice, kept with the account like its language (#931) and made in the menu at the foot of the sidebar or with the account's settings: **simple**, **standard** (the default) or **technical**. A level changes what is shown, never what somebody may do. Approving, declining, answering and stopping are there on every level, and every access check is where it was.
 
 | | simple | standard | technical |
 |---|---|---|---|
