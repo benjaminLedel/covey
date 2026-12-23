@@ -82,7 +82,7 @@ describe("the list of voices (#466)", () => {
     expect(await screen.findByText("Schritt 1 von 6")).toBeInTheDocument();
     const pane = screen.getByText("Schritt 1 von 6").closest("section")!;
     expect(within(pane).getByRole("button", { name: "Weiter" })).toBeDisabled();
-    expect(screen.getAllByText("Geben Sie der Stimme einen Namen.")).toHaveLength(1);
+    expect(screen.getAllByText("Gib der Stimme einen Namen.")).toHaveLength(1);
   });
 });
 
@@ -109,7 +109,7 @@ describe("a voice's page (#466)", () => {
     expect(within(list).getAllByText("schon gesetzt").length).toBeGreaterThan(0);
     expect(within(list).queryByText("erledigt")).toBeNull();
     expect(screen.getByText("0 von 6 Schritten erledigt")).toBeInTheDocument();
-    expect(screen.getAllByText("Wählen Sie, wofür die Stimme ist.")).toHaveLength(1);
+    expect(screen.getAllByText("Wähle, wofür die Stimme ist.")).toHaveLength(1);
   });
 
   it("carries what people changed and what the agent gets in tabs", async () => {

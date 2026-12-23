@@ -73,8 +73,8 @@ describe("die Frage beim ersten Anmelden", () => {
     const calls = server("member", SETUP_OPEN);
     renderApp("/agents");
 
-    expect(await screen.findByRole("heading", { name: "Wie viel möchten Sie sehen?" })).toBeInTheDocument();
-    expect(screen.getByText("Sie können diese Ansicht jederzeit wechseln.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Wie viel möchtest du sehen?" })).toBeInTheDocument();
+    expect(screen.getByText("Du kannst diese Ansicht jederzeit wechseln.")).toBeInTheDocument();
     // A member may not set up: the setup state is not even asked for.
     expect(calls.some((u) => u.includes("/setup/state"))).toBe(false);
 
@@ -82,7 +82,7 @@ describe("die Frage beim ersten Anmelden", () => {
 
     expect(localStorage.getItem("covey.level")).toBe("tech");
     await waitFor(() =>
-      expect(screen.queryByRole("heading", { name: "Wie viel möchten Sie sehen?" })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("heading", { name: "Wie viel möchtest du sehen?" })).not.toBeInTheDocument(),
     );
   });
 
@@ -92,22 +92,22 @@ describe("die Frage beim ersten Anmelden", () => {
     renderApp("/agents");
 
     await waitFor(() => expect(document.querySelector(".tm-rail, .sidebar")).not.toBeNull());
-    expect(screen.queryByRole("heading", { name: "Wie viel möchten Sie sehen?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Wie viel möchtest du sehen?" })).not.toBeInTheDocument();
   });
 
   it("führt in einer frischen Organisation in die Einrichtung, die selbst danach fragt", async () => {
     server("org_admin", SETUP_OPEN);
     renderApp("/agents");
 
-    expect(await screen.findByRole("heading", { name: "Wie sollen wir Sie nennen?" })).toBeInTheDocument();
-    expect(screen.getByText("Schritt 1 von 5 · Über Sie")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Wie sollen wir dich nennen?" })).toBeInTheDocument();
+    expect(screen.getByText("Schritt 1 von 5 · Über dich")).toBeInTheDocument();
   });
 
   it("fragt eine Administration, die längst eingerichtet hat, nur nach der Ansicht", async () => {
     server("org_admin", { ...SETUP_OPEN, closed: true });
     renderApp("/agents");
 
-    expect(await screen.findByRole("heading", { name: "Wie viel möchten Sie sehen?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Wie viel möchtest du sehen?" })).toBeInTheDocument();
     expect(screen.queryByText(/Schritt 1 von/)).not.toBeInTheDocument();
   });
 
@@ -116,6 +116,6 @@ describe("die Frage beim ersten Anmelden", () => {
     renderApp("/pair?code=ABC123");
 
     await waitFor(() => expect(document.body.textContent).not.toBe(""));
-    expect(screen.queryByRole("heading", { name: "Wie viel möchten Sie sehen?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Wie viel möchtest du sehen?" })).not.toBeInTheDocument();
   });
 });

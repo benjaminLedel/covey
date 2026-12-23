@@ -16,7 +16,7 @@ organisation's Teams bot".
 | Azure-Registrierung | eine pro Organisation | eine pro Agent |
 | Eingerichtet | in der covey-Oberfläche | Secrets pro Agent |
 | Teams-App-Paket | aus covey herunterladen | von Hand |
-| Absender in Teams | Name Ihres Bots, der Agentenname in der Karte | der eigene Bot-Name des Agenten |
+| Absender in Teams | Name deines Bots, der Agentenname in der Karte | der eigene Bot-Name des Agenten |
 | Ungefragt in einen Kanal posten | ja (`post`) | nein |
 | Mit dem Zugriff der schreibenden Person arbeiten | ja (`teamsuser`) | nein |
 | Dateien | noch nicht | ja |

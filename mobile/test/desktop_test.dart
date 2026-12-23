@@ -102,14 +102,14 @@ void main() {
     // a pushed route: the list is still there.
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);
     expect(find.text('Bea'), findsWidgets);
-    expect(find.textContaining('Wählen Sie links'), findsNothing);
+    expect(find.textContaining('Wähle links'), findsNothing);
 
     // Notes has its own pane (#403): the conversation stays with Team and
     // does not stand beside the notes.
     await goTo(tester, AppIcons.book);
     await look(tester, 'notes');
     expect(find.text('Die Rechnung ist geprüft.'), findsNothing);
-    expect(find.textContaining('Wählen Sie links'), findsOneWidget);
+    expect(find.textContaining('Wähle links'), findsOneWidget);
     // Back in the conversations it is still open.
     await goTo(tester, AppIcons.chat);
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);

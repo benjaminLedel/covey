@@ -260,7 +260,7 @@ void main() {
       expect(_top(tester, heads[i - 1]), lessThan(_top(tester, heads[i])));
     }
     expect(find.text('Rückfragen'), findsOneWidget);
-    expect(find.text('Kollegen warten auf Sie'), findsOneWidget);
+    expect(find.text('Kollegen warten auf dich'), findsOneWidget);
     expect(find.text('Freigaben in Abläufen'), findsOneWidget);
     expect(find.text('Neue Kollegen'), findsOneWidget);
     expect(find.text('Verbesserungsvorschläge'), findsOneWidget);
@@ -285,7 +285,7 @@ void main() {
     expect(_top(tester, find.text('Globex-Rechnung')), lessThan(_top(tester, find.text('zammad.reply'))));
 
     expect(inboxOpen.value, 6, reason: 'the badge counts everything in the inbox, the questions too');
-    expect(find.text('6 warten auf Sie'), findsOneWidget);
+    expect(find.text('6 warten auf dich'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -393,7 +393,7 @@ void main() {
     inst.replyFails = (403, 'forbidden');
     await tester.tap(find.byKey(const ValueKey('question-send:t-1')));
     await _settle(tester);
-    expect(find.textContaining('Ihre Rolle kann diese Rückfrage nicht beantworten'), findsOneWidget);
+    expect(find.textContaining('Deine Rolle kann diese Rückfrage nicht beantworten'), findsOneWidget);
     expect(find.text('Darf ich erstatten?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -415,7 +415,7 @@ void main() {
 
   testWidgets('an empty inbox says that nothing waits', (tester) async {
     await _space(tester, _Instance());
-    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf dich.'), findsOneWidget);
     for (final g in InboxGroup.values) {
       expect(find.byKey(ValueKey('inbox-group:${g.name}')), findsNothing);
     }
@@ -426,7 +426,7 @@ void main() {
   testWidgets('an approval event reads the inbox again', (tester) async {
     final inst = _Instance();
     await _space(tester, inst);
-    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf dich.'), findsOneWidget);
     final reads = inst.inboxReads;
     inst.waiting = [_approval('ap-1', _bea, 'Bea', 'zammad.reply', '2026-10-20T08:00:00Z')];
     LiveEvents.instance.inject(const LiveEvent('approval', _bea, {}));
@@ -453,9 +453,9 @@ void main() {
     await _settle(tester);
     expect(find.text('Bea'), findsOneWidget);
     expect(find.text('Cem'), findsOneWidget);
-    expect(find.text('Wartet auf Sie'), findsNothing, reason: 'the waiting items stand in the inbox');
+    expect(find.text('Wartet auf dich'), findsNothing, reason: 'the waiting items stand in the inbox');
     expect(find.text('zammad.reply'), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('Warten auf Sie')), findsWidgets, reason: 'the row says who waits');
+    expect(find.bySemanticsLabel(RegExp('Warten auf dich')), findsWidgets, reason: 'the row says who waits');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -604,7 +604,7 @@ void main() {
       await goTo(tester, AppIcons.book);
       await look(tester, 'notes');
       expect(find.textContaining('Kollegen, um das Gespräch'), findsNothing);
-      expect(find.textContaining('eine Notiz oder legen'), findsOneWidget);
+      expect(find.textContaining('eine Notiz oder leg'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 

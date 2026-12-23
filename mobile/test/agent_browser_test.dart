@@ -129,8 +129,8 @@ void main() {
     await _show(tester, i);
     await tester.tap(find.text('Übernehmen'));
     await _settle(tester);
-    expect(find.text('Sie steuern'), findsOneWidget);
-    expect(find.text('Mira wartet, bis Sie zurückgeben'), findsOneWidget);
+    expect(find.text('Du steuerst'), findsOneWidget);
+    expect(find.text('Mira wartet, bis du zurückgibst'), findsOneWidget);
 
     final pic = tester.getTopLeft(find.byType(Image));
     final scale = tester.getSize(find.byType(Image)).width / 1000;

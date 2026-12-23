@@ -70,6 +70,6 @@ describe("MobilePairing (#330)", () => {
       ],
     });
     renderCard();
-    expect(await screen.findByText(/Zugang zu allen Ihren Organisationen: Acme, Globex/)).toBeInTheDocument();
+    expect(await screen.findByText(/Zugang zu allen deinen Organisationen: Acme, Globex/)).toBeInTheDocument();
   });
 });

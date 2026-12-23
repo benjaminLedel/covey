@@ -76,8 +76,8 @@ void main() {
     await _settle(tester);
     expect(
       find.text(
-        'Tippen Sie auf eine Kollegin, um mit ihr zu sprechen. '
-        'Die Zahl zählt Antworten, die Sie noch nicht gelesen haben.',
+        'Tippe auf eine Kollegin, um mit ihr zu sprechen. '
+        'Die Zahl zählt Antworten, die du noch nicht gelesen hast.',
       ),
       findsOneWidget,
     );
@@ -107,10 +107,10 @@ void main() {
       await tester.tap(find.text('Weiter'));
       await _settle(tester);
     }
-    expect(find.text('Ihr Konto'), findsOneWidget);
+    expect(find.text('Dein Konto'), findsOneWidget);
     await tester.tap(find.text("Los geht's"));
     await _settle(tester);
-    expect(find.text('Ihr Konto'), findsNothing);
+    expect(find.text('Dein Konto'), findsNothing);
     expect(await tester.runAsync(tourGesehen), isTrue);
 
     // A second start of the home screen does not bring it back.

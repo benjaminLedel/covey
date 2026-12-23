@@ -459,7 +459,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Ordner teilen Sie in der covey-App auf dem Mac.'), findsOneWidget);
+    expect(find.text('Ordner teilst du in der covey-App auf dem Mac.'), findsOneWidget);
     expect(find.byKey(const ValueKey('share-folder')), findsNothing);
   });
 }

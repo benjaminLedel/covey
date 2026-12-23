@@ -4,7 +4,7 @@ title: Stimmen
 description: 'Wie ein covey-Agent schreibt: eine Stimme aus Texten, einer Beschreibung oder einem Entwurf im Chat, je Anlass gewählt, mit Karte, Beispielen und Chat-Ton.'
 faq:
   - q: Wir haben keine Texte zum Hochladen. Bekommt ein Agent trotzdem eine Stimme?
-    a: Ja. Beschreiben Sie in eigenen Worten, wie Sie schreiben; ein Modellaufruf schreibt die Karte, fünf bis acht Beispielpassagen und einen vorgeschlagenen Chat-Ton. Eine solche Stimme ist beschrieben, nicht gemessen — die Stilprüfung misst nicht an ihr, bis Texte hinzukommen und sie gebaut wird.
+    a: Ja. Beschreibe in eigenen Worten, wie du schreibst; ein Modellaufruf schreibt die Karte, fünf bis acht Beispielpassagen und einen vorgeschlagenen Chat-Ton. Eine solche Stimme ist beschrieben, nicht gemessen — die Stilprüfung misst nicht an ihr, bis Texte hinzukommen und sie gebaut wird.
   - q: Wirkt etwas, das ein Modell geschrieben hat, ohne dass es jemand gelesen hat?
     a: Nein. Die Karte und die Passagen einer beschriebenen Stimme sind Entwürfe, bis ein Mensch sie auf der Seite der Stimmen freigibt, und eine Stimme lässt sich erst für einen Anlass nennen, wenn an ihr etwas freigegeben oder gemessen ist.
   - q: Was kostet es, eine Stimme zu bauen?
@@ -39,7 +39,7 @@ Für jeden Anlass gewinnt die erste von drei Stellen, die eine Stimme nennt, und
 
 Kunden haben keine Abteilung; für sie zählen nur die Stimmen des Agenten und der Organisation. In einem Gruppengespräch mit Menschen aus mehreren Abteilungen passt keine einzelne Abteilungsstimme für alle, deshalb gilt die des Agenten. Ist nichts genannt, schreibt der Agent wie bisher: mit der `TONE.md` seiner Konfiguration.
 
-**So sprechen Sie mit uns.** Eine Abteilung kann eine Zeile hinterlegen — höchstens 400 Zeichen, etwa „Zahlen zuerst, keine Ticketnummern“ —, die alles begleitet, was ein Agent an jemanden aus dieser Abteilung schreibt, gleich welche Stimme gilt. In einer Gruppe kommen die Zeilen aller beteiligten Abteilungen zusammen mit (höchstens vier).
+**So sprichst du mit uns.** Eine Abteilung kann eine Zeile hinterlegen — höchstens 400 Zeichen, etwa „Zahlen zuerst, keine Ticketnummern“ —, die alles begleitet, was ein Agent an jemanden aus dieser Abteilung schreibt, gleich welche Stimme gilt. In einer Gruppe kommen die Zeilen aller beteiligten Abteilungen zusammen mit (höchstens vier).
 
 **Wer bekommt was.** Die Liste der Stimmen zeigt eine Tabelle: jede Abteilung und alle ohne Abteilung gegen die drei Anlässe, mit der geltenden Stimme und ihrer Herkunft; wählt man einen Agenten, zählen auch seine Plätze. Die Seite einer Stimme nennt, wer sie wofür nennt, und ihre Probe lässt sich an jemanden aus einer Abteilung schreiben. Jede Chat-Antwort zeigt die Stimme, in der sie gesprochen hat („Stimme: X · für Vertrieb“), und jeder Lauf hält Stimme und Grund fest (`agent×customers`, `department:Vertrieb×chat`, `none×chat`).
 
@@ -53,17 +53,17 @@ Einen Platz zu setzen schreibt keine Konfigurationsversion: Die Stimme wirkt so,
 
 1. **Zweck** — Blog, Support-Mail, Chat, Angebote oder Anderes. Er steht in jedem Prompt, der in der Stimme schreibt, und bestimmt, welche Art Probe die Vorschau schreibt.
 2. **Quelle** — eine von dreien:
-   - **Aus Texten.** Laden Sie hoch, was jemand geschrieben hat (Dateien oder eingefügter Text). Schon beim Hochladen sagt die Seite, was den Texten fehlt: wie viele Texte mit 150 Wörtern oder mehr noch für belastbare Bänder nötig sind (vier insgesamt), welche Texte zu kurz sind, um ein Band zu tragen, welche ihre Leser anders ansprechen als die übrigen („diese Texte wirken wie ein anderes Register“), welche in einer anderen Sprache sind und in welchen die Sätze viel länger oder kürzer laufen als in den anderen. **Bauen** misst sie; die Karte ist ein Modellaufruf.
-   - **Aus einer Beschreibung.** Sagen Sie, wie Sie schreiben — so, wie Sie es einer neuen Kollegin erklären würden: wie ein Text beginnt, wie Fakten hineinkommen, wie lang die Sätze sind, was Sie nie schreiben, du oder Sie. Ein Modellaufruf schreibt Karte, Passagen und einen vorgeschlagenen Chat-Ton. Die Aussagen der Karte stammen aus Ihrer Beschreibung, nicht aus zitierten Passagen, und die Seite kennzeichnet die Stimme als **beschrieben, nicht gemessen**.
-   - **Aus dem Chat.** Bitten Sie einen Agenten im Team-Chat, eine Stimme zu entwerfen. Er befragt Sie in ein paar Fragen oder übernimmt Texte, die Sie ihm geben, und legt mit `covey/voice_draft` einen Entwurf an. Der Entwurf erscheint auf der Seite der Stimmen, mit dem Namen des Agenten.
+   - **Aus Texten.** Lade hoch, was jemand geschrieben hat (Dateien oder eingefügter Text). Schon beim Hochladen sagt die Seite, was den Texten fehlt: wie viele Texte mit 150 Wörtern oder mehr noch für belastbare Bänder nötig sind (vier insgesamt), welche Texte zu kurz sind, um ein Band zu tragen, welche ihre Leser anders ansprechen als die übrigen („diese Texte wirken wie ein anderes Register“), welche in einer anderen Sprache sind und in welchen die Sätze viel länger oder kürzer laufen als in den anderen. **Bauen** misst sie; die Karte ist ein Modellaufruf.
+   - **Aus einer Beschreibung.** Sag, wie du schreibst — so, wie du es einer neuen Kollegin erklären würdest: wie ein Text beginnt, wie Fakten hineinkommen, wie lang die Sätze sind, was du nie schreibst, du oder Sie. Ein Modellaufruf schreibt Karte, Passagen und einen vorgeschlagenen Chat-Ton. Die Aussagen der Karte stammen aus deiner Beschreibung, nicht aus zitierten Passagen, und die Seite kennzeichnet die Stimme als **beschrieben, nicht gemessen**.
+   - **Aus dem Chat.** Bitte einen Agenten im Team-Chat, eine Stimme zu entwerfen. Er stellt dir ein paar Fragen oder übernimmt Texte, die du ihm gibst, und legt mit `covey/voice_draft` einen Entwurf an. Der Entwurf erscheint auf der Seite der Stimmen, mit dem Namen des Agenten.
 3. **Material** — die Texte gebaut oder die Beschreibung geschrieben.
 4. **Chat-Ton** — optional; eine beschriebene Stimme bringt einen Vorschlag mit, der gilt, sobald er gespeichert ist.
-5. **Probe** — optional; eine kurze Probe zu einem Thema Ihrer Wahl, als Absatz, Mail oder Chat-Nachricht. Wird nicht gespeichert. Steht neben einer freigegebenen Karte ein neuer Entwurf, lassen sich beide hören.
-6. **Freigabe** — lesen Sie die Karte, korrigieren Sie sie oder **überarbeiten Sie sie mit einer Anweisung** („weniger förmlich, mehr konkrete Zahlen“): Die Überarbeitung ist ein Entwurf, der neben dem Text davor steht. Nichts davon wirkt vor der Freigabe; eine freigegebene Karte überschreibt kein späterer Bau.
+5. **Probe** — optional; eine kurze Probe zu einem Thema deiner Wahl, als Absatz, Mail oder Chat-Nachricht. Wird nicht gespeichert. Steht neben einer freigegebenen Karte ein neuer Entwurf, lassen sich beide hören.
+6. **Freigabe** — lies die Karte, korrigiere sie oder **überarbeite sie mit einer Anweisung** („weniger förmlich, mehr konkrete Zahlen“): Die Überarbeitung ist ein Entwurf, der neben dem Text davor steht. Nichts davon wirkt vor der Freigabe; eine freigegebene Karte überschreibt kein späterer Bau.
 
 ## Beschrieben oder gemessen, und die Stilprüfung
 
-Eine Stimme aus einer Beschreibung hat **kein Profil**. Gemessen wurde nichts, also misst die Stilprüfung nicht an ihr: Sie hält fest, dass sie nicht angewandt wurde, und lässt den Text durch. Die Stimme wirkt trotzdem dort, wo es am meisten zählt — im Prompt, über Karte und Passagen. Fügen Sie Texte hinzu und bauen Sie, dann ist sie gemessen: Die Passagen kommen aus den Texten, die Prüfung greift, und die freigegebene Karte bleibt.
+Eine Stimme aus einer Beschreibung hat **kein Profil**. Gemessen wurde nichts, also misst die Stilprüfung nicht an ihr: Sie hält fest, dass sie nicht angewandt wurde, und lässt den Text durch. Die Stimme wirkt trotzdem dort, wo es am meisten zählt — im Prompt, über Karte und Passagen. Füge Texte hinzu und bau sie, dann ist sie gemessen: Die Passagen kommen aus den Texten, die Prüfung greift, und die freigegebene Karte bleibt.
 
 ## Ein Agent entwirft eine Stimme
 

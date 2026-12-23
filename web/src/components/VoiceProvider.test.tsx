@@ -80,7 +80,7 @@ describe("the organisation's voice provider", () => {
     expect(await screen.findByRole("heading", { name: "Stimmen-Anbieter" })).toBeInTheDocument();
     const key = screen.getByPlaceholderText("gespeichert — neuen eingeben, um ihn zu ersetzen");
     expect(key).toHaveValue("");
-    expect(screen.getByText("In Gebrauch: Ihr eigener Server, https://speech.example.org")).toBeInTheDocument();
+    expect(screen.getByText("In Gebrauch: dein eigener Server, https://speech.example.org")).toBeInTheDocument();
     expect(screen.queryByLabelText("Erkennungsmodell")).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Standardstimme" }), { target: { value: "af_bella" } });
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));

@@ -74,6 +74,6 @@ describe("Gespräche", () => {
     schmal(false);
     mockFetch(antworten([]));
     zeige();
-    expect(await screen.findByText(/Wählen Sie links einen Kollegen/)).toBeInTheDocument();
+    expect(await screen.findByText(/Wähle links einen Kollegen/)).toBeInTheDocument();
   });
 });

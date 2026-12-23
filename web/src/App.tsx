@@ -121,7 +121,7 @@ function Abgemeldet({
     const lang = initialLang("/");
     const anmeldung = pathOf("anmelden", lang);
     /* ?weiter= carries two things: where to go back to after the login, and
-       the sentence `Ihre Sitzung ist abgelaufen` (LoginCard reads the
+       the sentence `Deine Sitzung ist abgelaufen` (LoginCard reads the
        parameter). From the bare root the first does not exist — "/" is where
        the UI starts anyway. Whoever just had their session expire underneath
        still gets the sentence: that is what ausDerOberflaeche is for.

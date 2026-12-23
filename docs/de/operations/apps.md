@@ -63,7 +63,7 @@ Was auf die Entscheidung eines Menschen wartet, wird in der App entschieden, üb
 
 - **Im Gespräch mit einem Agenten** stehen seine offenen Freigaben (eine Guard-Rail hat eine Aktion angehalten, spec/06) und die offenen Punkte seiner Reviews (spec/21) als Karten über dem Eingabefeld. Eine Freigabe zeigt die Aktion mit genau den Parametern, die freigegeben werden, mit **Freigeben** und **Ablehnen**; steht in den Parametern genau ein Absatz Text, lässt **Text korrigieren** ihn umschreiben und diese Fassung freigeben. Ein offener Punkt hat **Annehmen** (oder **Erledigt**), **Ablehnen** und eine optionale Notiz.
 - **Ein Konfigurationsvorschlag**, aus dem Chat entworfen (#491), ist eine Karte im Gespräch, aus dem er kam: was sich ändert und warum, ein Hinweis, wenn er Zugänge erweitert, und **Annehmen** und **Ablehnen** für den, der entscheiden darf. Alle anderen lesen, wer entscheidet. Hat sich die Konfiguration seit dem Entwurf geändert, sagt die Karte, dass er neu geschrieben oder verworfen werden muss. Den Diff selbst zeigt weiter die Weboberfläche.
-- **Ein Freigabeschritt eines Ablaufs** (#564), der den Menschen nennt, steht unter **Team** bei **Wartet auf Sie**, mit einem Knopf je Option.
+- **Ein Freigabeschritt eines Ablaufs** (#564), der den Menschen nennt, steht unter **Team** bei **Wartet auf dich**, mit einem Knopf je Option.
 
 Welche Knöpfe eine Karte anbietet, folgt der Rolle des Sitzes und den Angaben der Instanz — Freigaben und offene Punkte entscheiden `org_admin`, `agent_owner` und `security`, was `ACCESS.md` oder `EGRESS.md` berührt, nehmen nur `org_admin` und `security` an, `controlling` sieht nur die Freigaben. Die Instanz prüft noch einmal; lehnt sie mit 403 ab, sagt die Karte das und bietet nichts mehr an.
 

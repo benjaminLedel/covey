@@ -17,15 +17,15 @@ faq:
 
 Einen Agenten anzulegen ist ein Onboarding: Identität, Rolle, Zugänge, Vorgesetzter. Der Unterschied zum Menschen ist, dass die Rollenbeschreibung diesmal gelesen wird — sie ist der Prompt.
 
-Fünf Schritte, und die Checkliste **Erste Schritte** auf der Agenten-Übersicht hakt sie mit, während Sie sie tun. Sie liest den echten Zustand Ihrer Organisation, nicht Ihren Fortschritt in einer Tour — was einmal steht, steht.
+Fünf Schritte, und die Checkliste **Erste Schritte** auf der Agenten-Übersicht hakt sie mit, während du sie tust. Sie liest den echten Zustand deiner Organisation, nicht deinen Fortschritt in einer Tour — was einmal steht, steht.
 
 ## 1. Einrichtung
 
-Die *Einrichtung* stellt eine Frage je Seite. Die erste gilt Ihnen — Ihr Name, und wie viel Sie von der Arbeit eines Agenten sehen möchten. Dann drei zur Organisation, jede überspringbar:
+Die *Einrichtung* stellt eine Frage je Seite. Die erste gilt dir — dein Name, und wie viel du von der Arbeit eines Agenten sehen möchtest. Dann drei zur Organisation, jede überspringbar:
 
-- **Motor und Zugang.** Welche Engine Ihre Agenten denken lässt, und das Credential dazu — bei Claude Code ein API-Schlüssel (Abrechnung nach Verbrauch) oder ein Abo-Token (einmalig im Terminal mit `claude setup-token` erzeugt), bei Codex ein API-Schlüssel oder der Inhalt von `~/.codex/auth.json` ([Runtimes und Engines](../concepts/runtimes.md) nennt die anderen). Ein Zugang für Claude Code wird gegen Anthropic geprüft, **bevor** er gespeichert wird — besser hier als eine Stunde später im Lauf eines Agenten. Der Arbeitsplatz entsteht dabei von selbst; ein zweiter Token wird automatisch zu weiterer Kapazität.
-- **Was Ihr Unternehmen macht.** Drei bis fünf Sätze. Sie bleiben an der Organisation und gehen von da an in jede Ausschreibung, in die Konfiguration neu entworfener Agenten und in den Config-Assistenten ein.
-- **Ihre Personalabteilung.** Ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen. Dieselbe Seite bietet stattdessen die Agenten aus der Vorlagenbibliothek an, und die Seite danach fragt nach einer ersten Aufgabe: Ihr Knopf stellt den Entwurf ein und übergibt sie.
+- **Motor und Zugang.** Welche Engine deine Agenten denken lässt, und das Credential dazu — bei Claude Code ein API-Schlüssel (Abrechnung nach Verbrauch) oder ein Abo-Token (einmalig im Terminal mit `claude setup-token` erzeugt), bei Codex ein API-Schlüssel oder der Inhalt von `~/.codex/auth.json` ([Runtimes und Engines](../concepts/runtimes.md) nennt die anderen). Ein Zugang für Claude Code wird gegen Anthropic geprüft, **bevor** er gespeichert wird — besser hier als eine Stunde später im Lauf eines Agenten. Der Arbeitsplatz entsteht dabei von selbst; ein zweiter Token wird automatisch zu weiterer Kapazität.
+- **Was dein Unternehmen macht.** Drei bis fünf Sätze. Sie bleiben an der Organisation und gehen von da an in jede Ausschreibung, in die Konfiguration neu entworfener Agenten und in den Config-Assistenten ein.
+- **Deine Personalabteilung.** Ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen. Dieselbe Seite bietet stattdessen die Agenten aus der Vorlagenbibliothek an, und die Seite danach fragt nach einer ersten Aufgabe: Ihr Knopf stellt den Entwurf ein und übergibt sie.
 
 Die Seite läuft für sich, ohne Navigation daneben, und verschwindet aus dem Menü, sobald die drei stehen. Alles davon geht auch später von Hand (Secrets, Runtimes, Vorlagenbibliothek). Was die Einrichtung kauft, ist die Reihenfolge: ohne Zugang kann nichts laufen, was die Oberfläche anbietet.
 
@@ -39,7 +39,7 @@ Daneben bleiben die anderen drei Wege: eine **Vorlage** aus der Bibliothek, das 
 
 Was dabei herauskommt, ist ein **Entwurf** — bei jedem der vier Wege. Er steht auf der Agenten-Übersicht im Feld *Bewerbungen*: angelegt, ansehbar, änderbar, und er arbeitet nicht. Kein Dispatch, kein Heartbeat, kein scharfer Webhook, keine Sandbox, keine Kosten.
 
-Sehen Sie sich seine Konfiguration an — das ist der eigentliche Sinn des Zustands:
+Sieh dir seine Konfiguration an — das ist der eigentliche Sinn des Zustands:
 
 - `SOUL.md` — die Rollenbeschreibung: Wer bist du, wofür bist du zuständig, in welchem Ton antwortest du, wo hörst du auf. Sie wird bei jedem Lauf in den Prompt kompiliert, ist versioniert und lässt sich mit Verlauf zurückrollen.
 - `PLAYBOOKS.md` — Arbeitsabläufe, Schritt für Schritt

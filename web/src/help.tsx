@@ -31,7 +31,7 @@ const deTopics: HelpTopic[] = [
           <li>
             Die <b>Einrichtung</b> durchgehen (eine Frage je Seite, nach der ersten jede überspringbar): Name und Ansicht, dann Engine und Zugang —
             der Wert wird geprüft, bevor er gespeichert wird, und der Arbeitsplatz entsteht gleich
-            mit. Dann in drei Sätzen, was Ihr Unternehmen macht. Zuletzt die{" "}
+            mit. Dann in drei Sätzen, was dein Unternehmen macht. Zuletzt die{" "}
             <b>Personalabteilung</b>: ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen —
             oder ein Agent aus einer Vorlage — und eine erste Aufgabe an ihn.
           </li>

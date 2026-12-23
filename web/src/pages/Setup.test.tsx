@@ -54,8 +54,8 @@ describe("Einrichtung", () => {
     const next = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
 
     // 1 — the person: the name is there, the level is asked.
-    expect(await screen.findByText("Schritt 1 von 5 · Über Sie")).toBeInTheDocument();
-    expect(screen.getByLabelText("Ihr Name")).toHaveValue("Test Admin");
+    expect(await screen.findByText("Schritt 1 von 5 · Über dich")).toBeInTheDocument();
+    expect(screen.getByLabelText("Dein Name")).toHaveValue("Test Admin");
     await userEvent.click(screen.getByRole("button", { name: /^Einfach/ }));
     await next("Weiter");
     expect(await screen.findByText("Schritt 2 von 5 · Sprachmodell")).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("Einrichtung", () => {
     const { calls } = mockFetch(ROUTES);
     renderWithProviders(<Setup me={testPrincipal()} />, { route: "/setup" });
 
-    await screen.findByText("Schritt 1 von 5 · Über Sie");
+    await screen.findByText("Schritt 1 von 5 · Über dich");
     await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     for (const n of [2, 3, 4]) {
       await screen.findByText(new RegExp(`Schritt ${n} von 5`));
@@ -159,12 +159,12 @@ describe("Einrichtung", () => {
     const { calls } = mockFetch(ROUTES);
     renderWithProviders(<Setup me={testPrincipal("member")} />, { route: "/setup" });
 
-    expect(await screen.findByText("Schritt 1 von 1 · Über Sie")).toBeInTheDocument();
+    expect(await screen.findByText("Schritt 1 von 1 · Über dich")).toBeInTheDocument();
     expect(screen.queryByText("Später")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Einrichtung abschließen" })).not.toBeInTheDocument();
 
-    await userEvent.clear(screen.getByLabelText("Ihr Name"));
-    await userEvent.type(screen.getByLabelText("Ihr Name"), "Ada Beispiel");
+    await userEvent.clear(screen.getByLabelText("Dein Name"));
+    await userEvent.type(screen.getByLabelText("Dein Name"), "Ada Beispiel");
     await userEvent.click(screen.getByRole("button", { name: /^Technisch/ }));
     await userEvent.click(screen.getByRole("button", { name: "Fertig" }));
 

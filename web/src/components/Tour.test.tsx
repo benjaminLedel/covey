@@ -37,7 +37,7 @@ describe("Tour", () => {
     expect(container.querySelector(".tour-licht")).toBeTruthy();
     // The decision cards only exist in an open conversation: here there are none.
     fireEvent.click(screen.getByText("Weiter"));
-    expect(screen.getByText("Wenn jemand Sie braucht")).toBeTruthy();
+    expect(screen.getByText("Wenn jemand dich braucht")).toBeTruthy();
     expect(container.querySelector(".tour-licht")).toBeNull();
     expect(container.querySelector(".tour-dunkel")).toBeTruthy();
     ziel.remove();

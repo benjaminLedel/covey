@@ -102,7 +102,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   });
   /* Die offenen Punkte — für die Zahl oben UND für die Marke am einzelnen
      Kollegen. Eine Liste, zwei Verwendungen: Ohne die Marke müsste man die
-     Seite „Wartet auf Sie" öffnen, um zu erfahren, WER wartet, und das ist
+     Seite „Wartet auf dich" öffnen, um zu erfahren, WER wartet, und das ist
      die Frage, die man beim Blick auf eine Kollegenliste hat. */
   const wartend = useQuery({
     queryKey: ["inbox", "workspace-liste"],
