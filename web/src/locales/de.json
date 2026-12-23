@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "Stimmen-Anbieter",
-    "hint": "Der OpenAI-kompatible Sprachserver, über den Anrufe sprechen (/v1/audio/speech) — die einzige Quelle der Stimmen von covey. covey fragt ihn für die App an, und der Schlüssel bleibt bei covey. Ohne eigenen Server spricht eine Organisation mit educa-AI-Token über educa AI; ohne beides sprechen Anrufe mit der Stimme des Macs. Der Test spricht einen Satz mit den gespeicherten Einstellungen.",
+    "hint": "Der OpenAI-kompatible Sprachserver, über den Anrufe sprechen (/v1/audio/speech) — die einzige Quelle der Stimmen von covey. covey fragt ihn für die App an, und der Schlüssel bleibt bei covey. Ohne eigenen Server spricht eine Organisation mit Seven-AI-Token über Seven AI; ohne beides sprechen Anrufe mit der Stimme des Macs. Der Test spricht einen Satz mit den gespeicherten Einstellungen.",
     "baseUrl": "Basis-URL",
     "model": "Standardmodell",
     "voice": "Standardstimme",
@@ -3715,7 +3715,7 @@
     "removeKey": "Schlüssel entfernen",
     "saved": "Gespeichert",
     "inUseOwn": "In Gebrauch: Ihr eigener Server, {{url}}",
-    "inUseEduca": "In Gebrauch: educa AI, {{url}} (mit dem educa-Token der Organisation)",
+    "inUseEduca": "In Gebrauch: Seven AI, {{url}} (mit dem Seven-AI-Token der Organisation)",
     "inUseNone": "Kein Stimmen-Anbieter: Anrufe sprechen mit der Stimme des Macs.",
     "transcribe": "Anrufe bei diesem Anbieter erkennen",
     "transcribeHint": "Eingeschaltet verlässt der Ton jedes Redebeitrags eines Anrufs das Gerät und geht zur Erkennung an diesen Anbieter. Ausgeschaltet bleibt die Erkennung auf dem Gerät.",

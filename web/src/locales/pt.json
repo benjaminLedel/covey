@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "Fornecedor de voz",
-    "hint": "O servidor de voz compatível com OpenAI através do qual as chamadas falam (/v1/audio/speech): a única fonte das vozes do covey. O covey consulta-o em nome da app e a chave fica no covey. Sem servidor próprio, uma organização com um token educa AI fala através do educa AI; sem nenhum dos dois, as chamadas falam com a voz do Mac. O teste diz uma frase com as definições guardadas.",
+    "hint": "O servidor de voz compatível com OpenAI através do qual as chamadas falam (/v1/audio/speech): a única fonte das vozes do covey. O covey consulta-o em nome da app e a chave fica no covey. Sem servidor próprio, uma organização com um token Seven AI fala através do Seven AI; sem nenhum dos dois, as chamadas falam com a voz do Mac. O teste diz uma frase com as definições guardadas.",
     "baseUrl": "URL base",
     "model": "Modelo predefinido",
     "voice": "Voz predefinida",
@@ -3715,7 +3715,7 @@
     "removeKey": "Remover chave",
     "saved": "Guardado",
     "inUseOwn": "Em uso: o seu próprio servidor, {{url}}",
-    "inUseEduca": "Em uso: educa AI, {{url}} (com o token educa da organização)",
+    "inUseEduca": "Em uso: Seven AI, {{url}} (com o token Seven AI da organização)",
     "inUseNone": "Sem fornecedor de voz: as chamadas falam com a voz do Mac.",
     "transcribe": "Reconhecer as chamadas neste fornecedor",
     "transcribeHint": "Ativado, o áudio de cada intervenção numa chamada sai do dispositivo e vai para este fornecedor para reconhecimento. Desativado, o reconhecimento fica no dispositivo.",

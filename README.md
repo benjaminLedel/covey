@@ -63,7 +63,7 @@ The platform, not the prompt, decides what an agent may reach:
 | 🔑 **Secrets broker** | No long-lived secret enters a sandbox. Access is brokered per run, short-lived and scoped. |
 | 🎥 **Recording, cost, kill switch** | Every run is recorded, with screenshots. Cost is counted per agent and model. One button stops every agent in the organisation. |
 | 🔌 **Target systems as plugins** | Jira, Confluence, GitLab, GitHub, Zammad, Zendesk, Salesforce, Microsoft 365, Teams, SharePoint, Nextcloud, Kubernetes, email, browser and MCP. Each is a separate module built on a [public SDK](https://github.com/benjaminLedel/covey-plugin-sdk). |
-| ⚙️ **Swappable engines** | Claude Code, Codex, SevenCode and educa AI behind one daemon protocol, chosen per agent. |
+| ⚙️ **Swappable engines** | Claude Code, Codex, SevenCode and Seven AI behind one daemon protocol, chosen per agent. |
 | 🧠 **Memory you can read** | A wiki of linked Markdown pages with a pgvector index. You can read and correct it by hand. |
 | 📱 **Desktop and mobile app** | Mac, Windows, iPhone and Android, paired by QR code. You get a notification when an agent asks something. |
 | 📦 **One binary** | The frontend and the migrations are compiled in. Run `covey serve` with PostgreSQL next to it. |
@@ -173,7 +173,7 @@ The rest is in [`CONTRIBUTING.md`](CONTRIBUTING.md). For security issues, please
 The documentation is published at **[covey.work/docs](https://covey.work/docs)**. Its source is [`docs/`](docs/), so it can be changed by pull request.
 
 - [Quickstart](docs/en/getting-started/quickstart.md) and [your first agent](docs/en/getting-started/first-agent.md)
-- [Engines](docs/en/concepts/runtimes.md): what Claude Code, Codex, SevenCode and educa AI each need
+- [Engines](docs/en/concepts/runtimes.md): what Claude Code, Codex, SevenCode and Seven AI each need
 - Integrations: [GitLab](docs/en/integrations/gitlab.md), [GitHub](docs/en/integrations/github.md), [Jira](docs/en/integrations/jira.md), [Zammad](docs/en/integrations/zammad.md), [Teams](docs/en/integrations/teams.md), [and more](docs/en/integrations/)
 - Operations: [deployment](docs/en/operations/deployment.md), [upgrades](docs/en/operations/upgrade.md), [runners](docs/en/operations/runner.md), [workplaces](docs/en/operations/workplaces.md), [the app](docs/en/operations/apps.md)
 

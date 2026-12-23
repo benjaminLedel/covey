@@ -17,7 +17,7 @@ import (
 // the name it was introduced with.
 type VoiceProvider struct {
 	// BaseURL is the organisation's own server; empty falls back to its
-	// educa AI endpoint when it holds an educa token.
+	// Seven AI endpoint when it holds an educa token.
 	BaseURL string `json:"base_url,omitempty"`
 	// Model and Voice are the defaults when a request names none.
 	Model string `json:"model,omitempty"`

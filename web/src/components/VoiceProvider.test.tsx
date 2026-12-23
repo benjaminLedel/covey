@@ -105,7 +105,7 @@ describe("the organisation's voice provider", () => {
     expect(await screen.findByText("Funktioniert nicht: the voice provider answered HTTP 401")).toBeInTheDocument();
   });
 
-  it("says when educa AI is in use, and that recognition sends the audio away", async () => {
+  it("says when Seven AI is in use, and that recognition sends the audio away", async () => {
     mockFetch({
       "/api/v1/org/voice-provider": {
         ...own,
@@ -117,7 +117,7 @@ describe("the organisation's voice provider", () => {
       "POST /api/v1/org/voice-provider/test": { ok: true, ms: 420, bytes: 1000 },
     });
     renderWithProviders(<VoiceProviderSettings me={{ Role: "org_admin" }} />);
-    expect(await screen.findByText(/In Gebrauch: educa AI, https:\/\/api.educaai.de/)).toBeInTheDocument();
+    expect(await screen.findByText(/In Gebrauch: Seven AI, https:\/\/api.educaai.de/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Testen" }));
     expect(await screen.findByText("Funktioniert: ein Satz wurde in 420 ms erzeugt.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox"));

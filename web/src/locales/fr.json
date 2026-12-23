@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "Fournisseur de voix",
-    "hint": "Le serveur vocal compatible OpenAI par lequel parlent les appels (/v1/audio/speech) : la seule source des voix de covey. covey l'interroge pour l'app et la clé reste chez covey. Sans serveur propre, une organisation qui détient un jeton educa AI parle via educa AI ; sans l'un ni l'autre, les appels parlent avec la voix du Mac. Le test dit une phrase avec les réglages enregistrés.",
+    "hint": "Le serveur vocal compatible OpenAI par lequel parlent les appels (/v1/audio/speech) : la seule source des voix de covey. covey l'interroge pour l'app et la clé reste chez covey. Sans serveur propre, une organisation qui détient un jeton Seven AI parle via Seven AI ; sans l'un ni l'autre, les appels parlent avec la voix du Mac. Le test dit une phrase avec les réglages enregistrés.",
     "baseUrl": "URL de base",
     "model": "Modèle par défaut",
     "voice": "Voix par défaut",
@@ -3715,7 +3715,7 @@
     "removeKey": "Supprimer la clé",
     "saved": "Enregistré",
     "inUseOwn": "Utilisé : votre propre serveur, {{url}}",
-    "inUseEduca": "Utilisé : educa AI, {{url}} (avec le jeton educa de l'organisation)",
+    "inUseEduca": "Utilisé : Seven AI, {{url}} (avec le jeton Seven AI de l'organisation)",
     "inUseNone": "Aucun fournisseur de voix : les appels parlent avec la voix du Mac.",
     "transcribe": "Reconnaître les appels chez ce fournisseur",
     "transcribeHint": "Activé, le son de chaque prise de parole d'un appel quitte l'appareil et part vers ce fournisseur pour la reconnaissance. Désactivé, la reconnaissance reste sur l'appareil.",

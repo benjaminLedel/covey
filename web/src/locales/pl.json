@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "Dostawca głosu",
-    "hint": "Zgodny z OpenAI serwer mowy, przez który mówią połączenia (/v1/audio/speech): jedyne źródło głosów covey. covey odpytuje go w imieniu aplikacji, a klucz zostaje w covey. Bez własnego serwera organizacja z tokenem educa AI mówi przez educa AI; bez obu połączenia mówią głosem Maca. Test wypowiada jedno zdanie z zapisanymi ustawieniami.",
+    "hint": "Zgodny z OpenAI serwer mowy, przez który mówią połączenia (/v1/audio/speech): jedyne źródło głosów covey. covey odpytuje go w imieniu aplikacji, a klucz zostaje w covey. Bez własnego serwera organizacja z tokenem Seven AI mówi przez Seven AI; bez obu połączenia mówią głosem Maca. Test wypowiada jedno zdanie z zapisanymi ustawieniami.",
     "baseUrl": "Bazowy URL",
     "model": "Domyślny model",
     "voice": "Domyślny głos",
@@ -3715,7 +3715,7 @@
     "removeKey": "Usuń klucz",
     "saved": "Zapisano",
     "inUseOwn": "W użyciu: własny serwer, {{url}}",
-    "inUseEduca": "W użyciu: educa AI, {{url}} (z tokenem educa organizacji)",
+    "inUseEduca": "W użyciu: Seven AI, {{url}} (z tokenem Seven AI organizacji)",
     "inUseNone": "Brak dostawcy głosu: połączenia mówią głosem Maca.",
     "transcribe": "Rozpoznawaj połączenia u tego dostawcy",
     "transcribeHint": "Po włączeniu dźwięk każdej wypowiedzi w połączeniu opuszcza urządzenie i trafia do tego dostawcy do rozpoznania. Po wyłączeniu rozpoznawanie zostaje na urządzeniu.",

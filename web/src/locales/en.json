@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "Voice provider",
-    "hint": "The OpenAI-compatible speech server calls speak through (/v1/audio/speech): the one source of covey's voices. covey asks it on the app's behalf, and the key stays with covey. Without an own server, an organisation that holds an educa AI token speaks through educa AI; without either, calls speak with the Mac's voice. The test speaks one sentence with the saved settings.",
+    "hint": "The OpenAI-compatible speech server calls speak through (/v1/audio/speech): the one source of covey's voices. covey asks it on the app's behalf, and the key stays with covey. Without an own server, an organisation that holds a Seven AI token speaks through Seven AI; without either, calls speak with the Mac's voice. The test speaks one sentence with the saved settings.",
     "baseUrl": "Base URL",
     "model": "Default model",
     "voice": "Default voice",
@@ -3715,7 +3715,7 @@
     "removeKey": "Remove key",
     "saved": "Saved",
     "inUseOwn": "In use: your own server, {{url}}",
-    "inUseEduca": "In use: educa AI, {{url}} (with the organisation's educa token)",
+    "inUseEduca": "In use: Seven AI, {{url}} (with the organisation's Seven AI token)",
     "inUseNone": "No voice provider: calls speak with the Mac's voice.",
     "transcribe": "Recognise calls at this provider",
     "transcribeHint": "When on, the audio of each turn in a call leaves the device and goes to this provider for recognition. Off, recognition stays on the device.",

@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "语音提供方",
-    "hint": "通话用来说话的 OpenAI 兼容语音服务器（/v1/audio/speech），是 covey 声音的唯一来源。covey 代表应用向其请求，密钥保留在 covey。没有自有服务器时，持有 educa AI 令牌的组织通过 educa AI 说话；两者都没有时，通话使用 Mac 的声音。测试会用已保存的设置朗读一句话。",
+    "hint": "通话用来说话的 OpenAI 兼容语音服务器（/v1/audio/speech），是 covey 声音的唯一来源。covey 代表应用向其请求，密钥保留在 covey。没有自有服务器时，持有 Seven AI 令牌的组织通过 Seven AI 说话；两者都没有时，通话使用 Mac 的声音。测试会用已保存的设置朗读一句话。",
     "baseUrl": "基础 URL",
     "model": "默认模型",
     "voice": "默认声音",
@@ -3715,7 +3715,7 @@
     "removeKey": "移除密钥",
     "saved": "已保存",
     "inUseOwn": "使用中：自有服务器，{{url}}",
-    "inUseEduca": "使用中：educa AI，{{url}}（使用组织的 educa 令牌）",
+    "inUseEduca": "使用中：Seven AI，{{url}}（使用组织的 Seven AI 令牌）",
     "inUseNone": "没有语音提供方：通话使用 Mac 的声音。",
     "transcribe": "在此提供方识别通话",
     "transcribeHint": "开启后，通话中每次发言的音频会离开设备，发送到此提供方进行识别。关闭时，识别留在设备上。",

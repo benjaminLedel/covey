@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "音声プロバイダー",
-    "hint": "通話が話すために使う OpenAI 互換の音声サーバー（/v1/audio/speech）で、covey の声の唯一のソースです。covey がアプリに代わって問い合わせ、キーは covey に保管されます。独自のサーバーがない場合、educa AI トークンを持つ組織は educa AI を通じて話します。どちらもない場合、通話は Mac の声で話します。テストは保存済みの設定で 1 文を読み上げます。",
+    "hint": "通話が話すために使う OpenAI 互換の音声サーバー（/v1/audio/speech）で、covey の声の唯一のソースです。covey がアプリに代わって問い合わせ、キーは covey に保管されます。独自のサーバーがない場合、Seven AI トークンを持つ組織は Seven AI を通じて話します。どちらもない場合、通話は Mac の声で話します。テストは保存済みの設定で 1 文を読み上げます。",
     "baseUrl": "ベース URL",
     "model": "既定のモデル",
     "voice": "既定の声",
@@ -3715,7 +3715,7 @@
     "removeKey": "キーを削除",
     "saved": "保存しました",
     "inUseOwn": "使用中: 独自のサーバー、{{url}}",
-    "inUseEduca": "使用中: educa AI、{{url}}（組織の educa トークンを使用）",
+    "inUseEduca": "使用中: Seven AI、{{url}}（組織の Seven AI トークンを使用）",
     "inUseNone": "音声プロバイダーなし: 通話は Mac の声で話します。",
     "transcribe": "このプロバイダーで通話を認識する",
     "transcribeHint": "オンにすると、通話の各発言の音声がデバイスを離れ、認識のためにこのプロバイダーへ送られます。オフでは認識はデバイス上に留まります。",

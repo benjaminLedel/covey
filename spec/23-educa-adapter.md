@@ -1,6 +1,6 @@
-# 23 — educa AI adapter (gateway engine)
+# 23 — Seven AI adapter (gateway engine)
 
-The third engine, and the first that does not sit in front of a *provider* but in front of a **gateway**. educa AI Core puts one bearer token before several LLM backends and serves them in two dialects at once: `/v1/chat/completions` in OpenAI's and `/v1/messages` in Anthropic's — the latter with `tools`, `system`, SSE streaming and `/v1/messages/count_tokens`.
+The third engine, and the first that does not sit in front of a *provider* but in front of a **gateway**. Seven AI Core puts one bearer token before several LLM backends and serves them in two dialects at once: `/v1/chat/completions` in OpenAI's and `/v1/messages` in Anthropic's — the latter with `tools`, `system`, SSE streaming and `/v1/messages/count_tokens`.
 
 That second dialect is what makes the engine cheap to build honestly. An API is not a harness: an agent that edits files, runs a shell, resumes a session and closes with a `COVEY_STATUS` line needs one, and covey already has a verified harness that speaks exactly that dialect. So `educa-ai` is **Claude Code with its base URL pointed at educa** ([`12-claude-code-adapter.md`](12-claude-code-adapter.md)), not a second agent loop.
 
@@ -37,7 +37,7 @@ The adapter additionally **clears** `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_T
 
 Claude Code computes a dollar amount itself and covey books it unchanged. Through a gateway that number prices the **wrong contract**, and for a model the harness's table does not know it becomes zero — the failure the price list was built to avoid: a run priced at zero looks free, and nobody checks it.
 
-The adapter therefore discards the harness's amount and re-derives it from this engine's own price list, which is deliberately **empty**: what educa costs follows from a contract, not from a published table. Token counts stay — they are measured, not inferred — so a run carries its consumption and no amount. The empty list is the seam: whoever knows their rates enters them there and every recorded token count is priced at once.
+The adapter therefore discards the harness's amount and re-derives it from this engine's own price list, which is deliberately **empty**: what Seven AI costs follows from a contract, not from a published table. Token counts stay — they are measured, not inferred — so a run carries its consumption and no amount. The empty list is the seam: whoever knows their rates enters them there and every recorded token count is priced at once.
 
 ## Utilisation: not available
 
@@ -51,13 +51,13 @@ Which ids exist is the instance's business (`GET /v1/models`, bearer-authenticat
 
 ## Egress
 
-The sandbox reaches a model only through the allowlist, and the org default is seeded with `api.anthropic.com` ([`06-observability-control.md`](06-observability-control.md)). An educa agent needs **its own host** there (`api.educaai.de`, or the on-premise one) — this is the first thing a first setup runs into, so it is a setup step in the descriptor rather than a footnote.
+The sandbox reaches a model only through the allowlist, and the org default is seeded with `api.anthropic.com` ([`06-observability-control.md`](06-observability-control.md)). A Seven AI agent needs **its own host** there (`api.educaai.de`, or the on-premise one) — this is the first thing a first setup runs into, so it is a setup step in the descriptor rather than a footnote.
 
-The adapter sets `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` so the harness's side traffic (telemetry, error reporting, autoupdate) does not go to the provider. That keeps the allowlist honest: an educa agent then needs the educa host and nothing else. An engine version that does not know the variable ignores it — unlike an invented CLI flag, an unread environment variable costs nothing.
+The adapter sets `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` so the harness's side traffic (telemetry, error reporting, autoupdate) does not go to the provider. That keeps the allowlist honest: a Seven AI agent then needs the Seven AI host and nothing else. An engine version that does not know the variable ignores it — unlike an invented CLI flag, an unread environment variable costs nothing.
 
 ## Another instance
 
-The default endpoint is the hosted one. Another instance — an on-premise educa, or any server that speaks the same Anthropic dialect, such as a vLLM or SGLang deployment — is named on the **seat**: its base URL, and with it the model ids and effort levels served there ([`18-runtimes-capacity.md`](18-runtimes-capacity.md), "The endpoint behind a seat"). The address arrives with the brokered token, per waking phase, so the token of one instance is never sent to another. Two seats of this engine can point at two instances in one organisation.
+The default endpoint is the hosted one. Another instance — an on-premise Seven AI, or any server that speaks the same Anthropic dialect, such as a vLLM or SGLang deployment — is named on the **seat**: its base URL, and with it the model ids and effort levels served there ([`18-runtimes-capacity.md`](18-runtimes-capacity.md), "The endpoint behind a seat"). The address arrives with the brokered token, per waking phase, so the token of one instance is never sent to another. Two seats of this engine can point at two instances in one organisation.
 
 The engine's own model list (below) describes the hosted instance. A seat that names an endpoint names its models too; then the seat's first id is the default and the seat's list is what the engine checks a run against.
 
@@ -88,7 +88,7 @@ Two properties of the instance are worth knowing before an agent is assigned:
 
 ## The models the engine carries
 
-An instance's `/v1/models` is a listing, not a promise. Two of educa's entries would look like a working choice in a dropdown built from it and are not:
+An instance's `/v1/models` is a listing, not a promise. Two of Seven AI's entries would look like a working choice in a dropdown built from it and are not:
 
 - **`Qwen-AgentWorld-35B-A3B`** answers `500` on every request — a listed model is not a running one.
 - **`EuroLLM-9B-Instruct`** has a `max_model_len` of **2048** tokens while covey's protocol prompt alone is some 9 KB. It cannot hold the prompt, let alone the task; the trial run ended after seven minutes with ten output tokens and nothing done. That is not a quality judgement, it is arithmetic.

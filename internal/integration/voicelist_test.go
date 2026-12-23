@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// educaVoiceList is educa AI's answer at GET /api/tts/voices: 16 voices in
+// educaVoiceList is Seven AI's answer at GET /api/tts/voices: 16 voices in
 // five languages and a default.
 const educaVoiceList = `{"default":{"language":"de","name":"thorsten"},"fetched_at":"2026-09-30T10:00:00Z","voices":[
 {"display_name":"Bernd","language":"de","name":"bernd"},{"display_name":"Erika","language":"de","name":"erika"},
@@ -128,7 +128,7 @@ func TestAgentsGetTheirOwnSpokenVoice(t *testing.T) {
 		t.Fatalf("without a list: %v", fallback)
 	}
 
-	// Back to educa AI: settings changed, the list is read again.
+	// Back to Seven AI: settings changed, the list is read again.
 	admin.expect(http.MethodPatch, "/api/v1/org/voice-provider", map[string]any{"base_url": ""}, http.StatusOK)
 	if m := ada.expect(http.MethodGet, list, nil, http.StatusOK); m["listed"] != true {
 		t.Fatalf("educa again: %v", m)

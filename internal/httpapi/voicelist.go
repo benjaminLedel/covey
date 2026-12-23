@@ -20,7 +20,7 @@ import (
 
 /* The voice provider's named voices (#518).
  *
- * educa AI lists the voices its /v1/audio/speech takes at
+ * Seven AI lists the voices its /v1/audio/speech takes at
  * GET /api/tts/voices, per language and with a name a person reads. The
  * control plane reads that list with the credentials it speaks with, keeps
  * it an hour per organisation, and offers it to the settings as a choice.

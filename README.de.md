@@ -63,7 +63,7 @@ Worauf ein Agent zugreifen darf, entscheidet die Plattform, nicht der Prompt:
 | 🔑 **Secrets-Broker** | Kein langlebiges Secret gelangt in eine Sandbox. Zugriff wird pro Lauf vermittelt, kurzlebig und eng begrenzt. |
 | 🎥 **Aufzeichnung, Kosten, Not-Aus** | Jeder Lauf wird aufgezeichnet, mit Screenshots. Kosten werden je Agent und Modell gezählt. Ein Knopf stoppt alle Agenten der Organisation. |
 | 🔌 **Zielsysteme als Plugins** | Jira, Confluence, GitLab, GitHub, Zammad, Zendesk, Salesforce, Microsoft 365, Teams, SharePoint, Nextcloud, Kubernetes, E-Mail, Browser und MCP. Jedes ist ein eigenes Modul auf einem [öffentlichen SDK](https://github.com/benjaminLedel/covey-plugin-sdk). |
-| ⚙️ **Austauschbare Engines** | Claude Code, Codex, SevenCode und educa AI hinter einem Daemon-Protokoll, je Agent gewählt. |
+| ⚙️ **Austauschbare Engines** | Claude Code, Codex, SevenCode und Seven AI hinter einem Daemon-Protokoll, je Agent gewählt. |
 | 🧠 **Ein lesbares Gedächtnis** | Ein Wiki aus verlinkten Markdown-Seiten mit pgvector-Index. Sie können es lesen und von Hand korrigieren. |
 | 📱 **App für Desktop und Handy** | Mac, Windows, iPhone und Android, per QR-Code gekoppelt. Sie bekommen eine Mitteilung, wenn ein Agent etwas fragt. |
 | 📦 **Ein Binary** | Frontend und Migrationen sind einkompiliert. `covey serve` starten, PostgreSQL daneben. |
@@ -173,7 +173,7 @@ Der Rest steht in [`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte
 Die Dokumentation erscheint unter **[covey.work/docs](https://covey.work/docs)**. Ihre Quelle ist [`docs/`](docs/), sie lässt sich also per Pull Request ändern.
 
 - [Schnellstart](docs/en/getting-started/quickstart.md) und [Ihr erster Agent](docs/en/getting-started/first-agent.md)
-- [Engines](docs/en/concepts/runtimes.md): was Claude Code, Codex, SevenCode und educa AI jeweils brauchen
+- [Engines](docs/en/concepts/runtimes.md): was Claude Code, Codex, SevenCode und Seven AI jeweils brauchen
 - Integrationen: [GitLab](docs/en/integrations/gitlab.md), [GitHub](docs/en/integrations/github.md), [Jira](docs/en/integrations/jira.md), [Zammad](docs/en/integrations/zammad.md), [Teams](docs/en/integrations/teams.md), [und weitere](docs/en/integrations/)
 - Betrieb: [Deployment](docs/en/operations/deployment.md), [Upgrades](docs/en/operations/upgrade.md), [Runner](docs/en/operations/runner.md), [Arbeitsplätze](docs/en/operations/workplaces.md), [die App](docs/en/operations/apps.md)
 

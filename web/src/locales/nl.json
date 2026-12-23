@@ -3704,7 +3704,7 @@
   },
   "voiceProvider": {
     "title": "Stemprovider",
-    "hint": "De OpenAI-compatibele spraakserver waarlangs gesprekken spreken (/v1/audio/speech): de enige bron van de stemmen van covey. covey vraagt hem namens de app aan en de sleutel blijft bij covey. Zonder eigen server spreekt een organisatie met een educa AI-token via educa AI; zonder beide spreken gesprekken met de stem van de Mac. De test spreekt één zin uit met de opgeslagen instellingen.",
+    "hint": "De OpenAI-compatibele spraakserver waarlangs gesprekken spreken (/v1/audio/speech): de enige bron van de stemmen van covey. covey vraagt hem namens de app aan en de sleutel blijft bij covey. Zonder eigen server spreekt een organisatie met een Seven AI-token via Seven AI; zonder beide spreken gesprekken met de stem van de Mac. De test spreekt één zin uit met de opgeslagen instellingen.",
     "baseUrl": "Basis-URL",
     "model": "Standaardmodel",
     "voice": "Standaardstem",
@@ -3715,7 +3715,7 @@
     "removeKey": "Sleutel verwijderen",
     "saved": "Opgeslagen",
     "inUseOwn": "In gebruik: uw eigen server, {{url}}",
-    "inUseEduca": "In gebruik: educa AI, {{url}} (met het educa-token van de organisatie)",
+    "inUseEduca": "In gebruik: Seven AI, {{url}} (met het Seven AI-token van de organisatie)",
     "inUseNone": "Geen stemprovider: gesprekken spreken met de stem van de Mac.",
     "transcribe": "Gesprekken bij deze provider herkennen",
     "transcribeHint": "Aan verlaat het geluid van elke beurt in een gesprek het apparaat en gaat het voor herkenning naar deze provider. Uit blijft de herkenning op het apparaat.",

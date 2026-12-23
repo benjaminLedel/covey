@@ -1,10 +1,10 @@
 ---
 slug: runtimes
 title: Runtimes und Engines
-description: 'Die Engines in covey, von Claude Code und Codex bis SevenCode und educa AI: was jede braucht, wie ein Agent darauf gesetzt wird und was jede noch nicht kann.'
+description: 'Die Engines in covey, von Claude Code und Codex bis SevenCode und Seven AI: was jede braucht, wie ein Agent darauf gesetzt wird und was jede noch nicht kann.'
 faq:
   - q: Welche Runtimes bringt covey mit?
-    a: 'Im Daemon sind fünf Engines registriert: Claude Code (claude -p), Codex (codex exec), SevenCode (sevencode -p), educa AI (der Claude-Code-Harness gegen einen educa-AI-Endpunkt) und ein Mock für Tests und Demos. Claude Code tragen die Sandbox-Images, und an Claude Code wird die Plattform gemessen; Codex ist deklariert, sein Lauf aber noch nicht verifiziert.'
+    a: 'Im Daemon sind fünf Engines registriert: Claude Code (claude -p), Codex (codex exec), SevenCode (sevencode -p), Seven AI (der Claude-Code-Harness gegen einen Seven-AI-Endpunkt) und ein Mock für Tests und Demos. Claude Code tragen die Sandbox-Images, und an Claude Code wird die Plattform gemessen; Codex ist deklariert, sein Lauf aber noch nicht verifiziert.'
   - q: Wo wähle ich die Engine eines Agenten?
     a: 'Auf der Agentenseite, Reiter Einstellungen, Feld Engine — es greift beim nächsten Task-Dispatch. Dasselbe Feld ist PATCH /api/v1/agents/{id}/runtime. Modell und Denkaufwand stehen daneben; welche Werte es gibt, entscheidet die Engine.'
   - q: Was ist der Unterschied zwischen Engine und Platz?
@@ -93,11 +93,11 @@ Einzelheiten und die offenen Punkte: [`spec/19-codex-adapter.md`](../../../spec/
 
 ## SevenCode
 
-`sevencode` fährt die Coding-Agent-CLI SevenCode headless (`sevencode --json -p …`) gegen einen educa-AI-Endpunkt — eine zweite Agenten-Schleife vor demselben Gateway, das `educa-ai` über Claude Code erreicht.
+`sevencode` fährt die Coding-Agent-CLI SevenCode headless (`sevencode --json -p …`) gegen einen Seven-AI-Endpunkt — eine zweite Agenten-Schleife vor demselben Gateway, das `educa-ai` über Claude Code erreicht.
 
 - **Die 1.0-Linie, nicht das npm-Paket.** Auf den Namen hören zwei Programme. Das npm-Paket `sevencode` (`0.0.x`) ist eine andere CLI mit anderer Oberfläche; der Adapter fährt die 1.0-Linie. `sevencode --version` sagt, welche installiert ist.
 - **Woher die CLI kommt:** aus dem Engine-Katalog des Projekts, als ein Node-Bundle (Node 22.13 oder neuer, das die Sandbox-Images mitbringen). Der Download liegt hinter einem Login, und der SevenCode-Key des Agenten öffnet ihn: derselbe `sevencode_api_token`, den seine Läufe nutzen, ein Key für beides. Ein Secret namens `COVEY_SEVENCODE_DOWNLOAD_TOKEN` (das eigene des Agenten oder eines, das ihm zugewiesen ist) funktioniert weiter, wenn der Agent keinen `sevencode_api_token` hat, ebenso eine Variable dieses Namens auf dem Runner-Host. Wird die Engine einem Agenten ohne dieses Secret zugewiesen, warnt covey. Der Eintrag folgt dem Herausgeber: ein Runner installiert das Release, das SevenCode gerade ankündigt, geprüft gegen die mit ihm angekündigte Prüfsumme. Ein neues SevenCode-Release erreicht die Agenten also beim nächsten Sandbox-Start, ohne dass es dafür ein covey-Release braucht. Alternativ zeigt `COVEY_SEVENCODE_BIN` auf eine Installation.
-- **Zugang:** ein API-Token für die educa-AI-Instanz als `sevencode_api_token`; es kommt als `SEVENCODE_API_KEY` in den Lauf. Der Endpunkt ist `SEVENCODE_API_BASE`, gesetzt vom Katalogeintrag (`https://sevenai.de/sevencode`; bis 1.0.27 `https://sevencode.app`, das heute nur noch weiterleitet) oder vom Host; covey erfindet keinen. Der Endpunkt muss aus der Sandbox über die Egress-Allowlist des Agenten erreichbar sein, also `sevenai.de`.
+- **Zugang:** ein API-Token für die Seven-AI-Instanz als `sevencode_api_token`; es kommt als `SEVENCODE_API_KEY` in den Lauf. Der Endpunkt ist `SEVENCODE_API_BASE`, gesetzt vom Katalogeintrag (`https://sevenai.de/sevencode`; bis 1.0.27 `https://sevencode.app`, das heute nur noch weiterleitet) oder vom Host; covey erfindet keinen. Der Endpunkt muss aus der Sandbox über die Egress-Allowlist des Agenten erreichbar sein, also `sevenai.de`.
 - **Resume:** ja. Die Sitzung wird dort gelesen, wo die CLI sie im Home des Agenten ablegt (`SEVENCODE_HOME` zeigt dorthin), und ein fortgesetzter Lauf, dessen Sitzung nicht da ist, wird verweigert, bevor die CLI startet.
 - **Was sie nicht hat:** einen Schalter für den Systemprompt (die kompilierte Konfiguration steht in derselben Nachricht vor der Aufgabe), ein Turn-Limit, einen Werkzeugumfang, einen Regler für den Denkaufwand, eine Modellliste. Der Lauf startet im Modus `--auto` der CLI; was der Agent außerhalb der Sandbox erreichen darf, entscheiden Broker, Egress-Punkt und Guard-Rails, nicht die CLI.
 - **Kosten in Tokens.** Die CLI meldet Tokenzahlen und keinen Preis, der Verbrauch auf dieser Engine wird also in Tokens gebucht.
@@ -109,9 +109,9 @@ Bekannte Einschränkungen, offen zum Zeitpunkt dieses Textes:
 
 Einzelheiten: [`spec/25-sevencode-adapter.md`](../../../spec/25-sevencode-adapter.md).
 
-## educa AI
+## Seven AI
 
-`educa-ai` fährt dasselbe Claude-Code-Binary gegen den Anthropic-kompatiblen Endpunkt von educa AI Core (`https://api.educaai.de`; `COVEY_EDUCA_BASE_URL` in der Umgebung der Sandbox zeigt auf eine eigene Instanz). Weil der Harness Claude Code ist, funktionieren Resume und Skills wie dort.
+`educa-ai` fährt dasselbe Claude-Code-Binary gegen den Anthropic-kompatiblen Endpunkt von Seven AI Core (`https://api.educaai.de`; `COVEY_EDUCA_BASE_URL` in der Umgebung der Sandbox zeigt auf eine eigene Instanz). Weil der Harness Claude Code ist, funktionieren Resume und Skills wie dort.
 
 - **Zugang:** ein Bearer-Token der Instanz, hinterlegt nach dem, was der Vertrag ist — `educa_api_token` (Abrechnung nach Tokens) oder `educa_seat_token` (ein Pauschal-Platz). Beide kommen als `ANTHROPIC_AUTH_TOKEN` in den Lauf.
 - **Modelle:** eine feste Liste der IDs, die über den Harness eine echte mehrschrittige Aufgabe gelöst haben — `gemma-4-26B-A4B-it` (die Vorgabe), `gpt-oss-120b`, `gemma-4-E4B-it`. Andere IDs, die die Instanz listet, werden schon bei der Eingabe abgelehnt.

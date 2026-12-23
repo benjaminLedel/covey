@@ -1908,8 +1908,8 @@ export type VoiceSpeech = {
 };
 /** The organisation's voice provider (#497, #498): an OpenAI-compatible
  *  speech server; the key is never answered, only whether the own one is
- *  stored. Without an own server an organisation holding an educa AI token
- *  speaks through educa AI. */
+ *  stored. Without an own server an organisation holding a Seven AI token
+ *  speaks through Seven AI. */
 export type VoiceProvider = {
   base_url: string;
   model: string;
