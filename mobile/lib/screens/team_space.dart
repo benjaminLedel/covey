@@ -31,6 +31,7 @@ class TeamSpace extends StatefulWidget {
     required this.me,
     required this.onOpen,
     this.onOpenConversation,
+    this.open,
     this.actions = const [],
     this.bottomClearance = capsuleClearance,
     this.compact = false,
@@ -42,6 +43,10 @@ class TeamSpace extends StatefulWidget {
 
   /// Opens a conversation that is not an agent's thread.
   final void Function(Conversation c)? onOpenConversation;
+
+  /// The key of the conversation that stands beside the list (`thread:<agent>`
+  /// or `conversation:<id>`); null where none does.
+  final Key? open;
   final List<Widget> actions;
   final double bottomClearance;
 
@@ -306,11 +311,14 @@ class _TeamSpaceState extends State<TeamSpace> {
             child: InsetGroup(
               children: [
                 for (final c in convs)
-                  _ConversationRow(
-                    api: widget.api,
-                    conversation: c,
-                    meId: meId,
-                    onTap: !open ? null : () => widget.onOpenConversation!(c),
+                  _OpenRow(
+                    open: widget.open == ValueKey('conversation:${c.id}'),
+                    child: _ConversationRow(
+                      api: widget.api,
+                      conversation: c,
+                      meId: meId,
+                      onTap: !open ? null : () => widget.onOpenConversation!(c),
+                    ),
                   ),
               ],
             ),
@@ -326,14 +334,22 @@ class _TeamSpaceState extends State<TeamSpace> {
           child: InsetGroup(
             children: [
               for (final a in g.members)
-                _AgentRow(
-                  agent: a,
-                  thread: _threads[a.id],
-                  showLine: g.lines,
-                  onTap: !open
-                      ? null
-                      : () =>
-                            widget.onOpen(a.id, a.displayName, a.slug, faceStateOf(killed: a.killed, status: a.status)),
+                _OpenRow(
+                  open: widget.open == ValueKey('thread:${a.id}'),
+                  tint: faceTone(a.slug),
+                  child: _AgentRow(
+                    agent: a,
+                    thread: _threads[a.id],
+                    showLine: g.lines,
+                    onTap: !open
+                        ? null
+                        : () => widget.onOpen(
+                            a.id,
+                            a.displayName,
+                            a.slug,
+                            faceStateOf(killed: a.killed, status: a.status),
+                          ),
+                  ),
                 ),
             ],
           ),
@@ -341,6 +357,25 @@ class _TeamSpaceState extends State<TeamSpace> {
       ],
     ];
   }
+}
+
+/// A row whose conversation stands beside the list: filled in the plumage of
+/// its agent, as the web's is, or quietly where it belongs to no agent.
+class _OpenRow extends StatelessWidget {
+  const _OpenRow({required this.open, this.tint, required this.child});
+
+  final bool open;
+  final Color? tint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: open,
+    child: ColoredBox(
+      color: open ? tint?.withValues(alpha: 0.3) ?? context.colors.fill2 : Colors.transparent,
+      child: child,
+    ),
+  );
 }
 
 /// A colleague in the list. With unread entries (#378) the row says so three

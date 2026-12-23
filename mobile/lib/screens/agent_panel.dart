@@ -7,6 +7,7 @@ import '../chrome.dart';
 import '../face.dart';
 import '../i18n.dart';
 import '../icons.dart';
+import '../light.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -155,45 +156,48 @@ class _AgentPanelState extends State<AgentPanel> {
     return Semantics(
       container: true,
       label: context.t('team.panel.titel', args: {'name': a?.displayName ?? widget.name}),
-      child: Scaffold(
-        appBar: embedded
-            // A pane further right: no traffic lights, no way back.
-            ? AppBar(
-                toolbarHeight: MacChrome.active ? MacChrome.height : kToolbarHeight,
-                automaticallyImplyLeading: false,
-                titleSpacing: 12,
-                title: row,
-                actions: close,
-                flexibleSpace: const WindowDrag(),
-              )
-            : ChromeAppBar(title: row, titleSpacing: 0),
-        body: SafeArea(
-          // Beside the conversation the window's left edge is not this
-          // column's.
-          left: !embedded,
-          // The lists end above the home indicator themselves
-          // ([sheetPadding]), so that they pass under it while scrolling.
-          bottom: false,
-          child: a == null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      _error == null
-                          ? context.t('common.loading')
-                          : context.t('mobile.fehler', args: {'error': '$_error'}),
-                      textAlign: TextAlign.center,
-                      style: context.type.bodyMedium?.copyWith(color: _error == null ? null : c.textDanger),
-                    ),
-                  ),
+      child: PlumageLight(
+        tint: widget.slug.isEmpty ? null : faceTone(widget.slug),
+        child: Scaffold(
+          appBar: embedded
+              // A pane further right: no traffic lights, no way back.
+              ? AppBar(
+                  toolbarHeight: MacChrome.active ? MacChrome.height : kToolbarHeight,
+                  automaticallyImplyLeading: false,
+                  titleSpacing: 12,
+                  title: row,
+                  actions: close,
+                  flexibleSpace: const WindowDrag(),
                 )
-              // As a page on a wide window - a tablet, a foldable's inner
-              // display - the sheet keeps to a column: a row whose label and
-              // value stand 700 points apart is not read as one.
-              : Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: _tab(tab, a)),
-                ),
+              : ChromeAppBar(title: row, titleSpacing: 0),
+          body: SafeArea(
+            // Beside the conversation the window's left edge is not this
+            // column's.
+            left: !embedded,
+            // The lists end above the home indicator themselves
+            // ([sheetPadding]), so that they pass under it while scrolling.
+            bottom: false,
+            child: a == null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        _error == null
+                            ? context.t('common.loading')
+                            : context.t('mobile.fehler', args: {'error': '$_error'}),
+                        textAlign: TextAlign.center,
+                        style: context.type.bodyMedium?.copyWith(color: _error == null ? null : c.textDanger),
+                      ),
+                    ),
+                  )
+                // As a page on a wide window - a tablet, a foldable's inner
+                // display - the sheet keeps to a column: a row whose label and
+                // value stand 700 points apart is not read as one.
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: _tab(tab, a)),
+                  ),
+          ),
         ),
       ),
     );

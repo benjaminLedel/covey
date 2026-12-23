@@ -256,7 +256,7 @@ void main() {
   });
 
   testWidgets('both fit the smallest windows', (tester) async {
-    for (final size in const [Size(466, 678), Size(320, 568), Size(951, 669)]) {
+    for (final size in const [Size(466, 678), Size(320, 568), Size(951, 669), Size(669, 951)]) {
       Prefs.instance.inMemory({'tour.team': '1'});
       await _pump(tester, _api(), size: size);
       for (var i = 0; i < 4; i++) {

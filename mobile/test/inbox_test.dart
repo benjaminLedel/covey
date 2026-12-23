@@ -538,6 +538,10 @@ void main() {
       double right(Type t) => MediaQuery.paddingOf(tester.element(find.byType(t))).right;
       expect(right(TeamSpace), 0, reason: 'the list stands in the middle');
       expect(right(ThreadScreen), 84);
+      // The open conversation is marked in the list, in its agent's plumage.
+      final marked = find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true && w.child is ColoredBox);
+      expect(find.descendant(of: marked, matching: find.text('Bea')), findsOneWidget);
+      expect(find.descendant(of: find.byType(TeamSpace), matching: marked), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 

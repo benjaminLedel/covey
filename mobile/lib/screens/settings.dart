@@ -16,9 +16,11 @@ import '../anywhere.dart';
 import '../diagnostics.dart';
 import '../dictation.dart';
 import '../dictation_view.dart';
+import '../face.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../level.dart';
+import '../light.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../push.dart';
@@ -503,265 +505,277 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final c = context.colors;
     final me = _me ?? widget.me;
     final small = context.type.bodySmall?.copyWith(color: c.textMuted);
-    return Scaffold(
-      appBar: ChromeAppBar(title: Text(context.t('mobile.einstellungen'))),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 40),
-        children: [
-          SectionTitle(context.t('mobile.konto')),
-          InsetGroup(
+    // The person's place, lit as an agent's is: their address picks one of the
+    // eight plumages, the same one every time.
+    return PlumageLight(
+      tint: faceTone(me.email),
+      child: Scaffold(
+        appBar: ChromeAppBar(title: Text(context.t('mobile.einstellungen'))),
+        body: PageColumn(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 40),
             children: [
-              GroupRow(
-                leading: PersonPhoto(api: widget.api, humanId: me.id, photoId: me.photoId, name: me.displayName),
-                title: me.displayName,
-                subtitle: me.email,
-              ),
-              // The profile photo (#377): taken here, or chosen, and cropped.
-              GroupRow(
-                title: me.photoId == null ? context.t('mobile.fotoHinzufuegen') : context.t('mobile.fotoAendern'),
-                trailing: Icon(AppIcons.camera.of(context), color: c.textMuted, size: 20),
-                onTap: () async {
-                  final changed = await changePhoto(context, widget.api, me);
-                  if (changed == null || !mounted) return;
-                  setState(() => _me = changed);
-                  widget.onChanged?.call(changed);
-                },
-              ),
-              GroupRow(
-                title: context.t('mobile.instanz'),
-                trailing: Text(widget.api.base.host, style: context.type.bodyMedium),
-              ),
-              GroupRow(
-                title: context.t('mobile.rolle'),
-                trailing: Text(me.role, style: context.type.bodyMedium),
-              ),
-            ],
-          ),
-          if (!me.teamSurface)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-              child: Text(context.t('mobile.nurNotizen'), style: small),
-            ),
-          if (widget.onSwitch != null)
-            _Organisations(
-              api: widget.api,
-              profiles: widget.profiles,
-              active: widget.active,
-              onSwitch: widget.onSwitch!,
-              onAdd: widget.onAddOrganisation,
-            ),
-          if (me.teamSurface && widget.onTour != null)
-            InsetGroup(
-              dividerIndent: 14,
-              children: [
-                if (_setup case final setup?)
+              SectionTitle(context.t('mobile.konto')),
+              InsetGroup(
+                children: [
                   GroupRow(
-                    key: const ValueKey('settings-setup'),
-                    title: context.t('nav.setupPage'),
-                    subtitle: context.t('setup.progress', args: {'done': setup.done, 'total': 3}),
-                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      widget.onSetup!(setup);
+                    leading: PersonPhoto(api: widget.api, humanId: me.id, photoId: me.photoId, name: me.displayName),
+                    title: me.displayName,
+                    subtitle: me.email,
+                  ),
+                  // The profile photo (#377): taken here, or chosen, and cropped.
+                  GroupRow(
+                    title: me.photoId == null ? context.t('mobile.fotoHinzufuegen') : context.t('mobile.fotoAendern'),
+                    trailing: Icon(AppIcons.camera.of(context), color: c.textMuted, size: 20),
+                    onTap: () async {
+                      final changed = await changePhoto(context, widget.api, me);
+                      if (changed == null || !mounted) return;
+                      setState(() => _me = changed);
+                      widget.onChanged?.call(changed);
                     },
                   ),
-                GroupRow(
-                  title: context.t('tour.titel'),
-                  trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    widget.onTour!();
-                  },
-                ),
-              ],
-            ),
-
-          // How much of an agent's work the conversations show (#869): the
-          // web's three levels, kept on this device.
-          if (me.teamSurface) ...[
-            SectionTitle(context.t('level.label')),
-            ValueListenableBuilder<Level>(
-              valueListenable: LevelPref.level,
-              builder: (context, level, _) => InsetGroup(
-                dividerIndent: 14,
-                children: [
-                  for (final (l, title, text) in [
-                    (Level.simple, context.t('level.simple'), context.t('level.simpleText')),
-                    (Level.standard, context.t('level.standard'), context.t('level.standardText')),
-                    (Level.tech, context.t('level.tech'), context.t('level.techText')),
-                  ])
-                    _LevelRow(
-                      key: ValueKey('level:${l.name}'),
-                      title: title,
-                      text: text,
-                      selected: l == level,
-                      onTap: () => LevelPref.set(l),
-                    ),
+                  GroupRow(
+                    title: context.t('mobile.instanz'),
+                    trailing: Text(widget.api.base.host, style: context.type.bodyMedium),
+                  ),
+                  GroupRow(
+                    title: context.t('mobile.rolle'),
+                    trailing: Text(me.role, style: context.type.bodyMedium),
+                  ),
                 ],
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-              child: Text(context.t('level.hint'), style: small),
-            ),
-          ],
-
-          // Notifications (#379): questions, answers, results.
-          if (PushNotices.supported && me.teamSurface) ...[
-            SectionTitle(context.t('mobile.mitteilungen')),
-            InsetGroup(
-              children: [
-                GroupRow(
-                  title: context.t('mobile.mitteilungenAn'),
-                  trailing: Switch.adaptive(
-                    value: _push ?? true,
-                    onChanged: (on) async {
-                      setState(() => _push = on);
-                      await PushNotices.instance.setEnabled(on);
-                    },
-                  ),
+              if (!me.teamSurface)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                  child: Text(context.t('mobile.nurNotizen'), style: small),
                 ),
-                // The sound (#381): covey's own, one per kind of news.
-                GroupRow(
-                  title: context.t('mobile.ton'),
-                  trailing: Text(_soundLabel(context, _sound), style: context.type.bodyMedium),
-                  onTap: _pickSound,
+              if (widget.onSwitch != null)
+                _Organisations(
+                  api: widget.api,
+                  profiles: widget.profiles,
+                  active: widget.active,
+                  onSwitch: widget.onSwitch!,
+                  onAdd: widget.onAddOrganisation,
                 ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-              child: Text(context.t('mobile.mitteilungenHinweis'), style: small),
-            ),
-          ],
-
-          SectionTitle(context.t('mobile.spracherkennung')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('mobile.sprachmodell'),
-                subtitle: _modelLine(context),
-                onTap: (_model.info?.models.where((m) => m.engine != 'speaker' && m.engine != 'vad').length ?? 0) > 1
-                    ? _pickModel
-                    : null,
-                tabularSubtitle: true,
-                trailing: _model.problem == SpeechModelProblem.off || _model.info == null || _model.downloading
-                    ? null
-                    : _model.onDevice
-                    ? TextButton(onPressed: _model.remove, child: Text(context.t('mobile.modellEntfernen')))
-                    : TextButton(
-                        onPressed: () => _model.ensure(widget.api),
-                        child: Text(context.t('mobile.modellLaden')),
+              if (me.teamSurface && widget.onTour != null)
+                InsetGroup(
+                  dividerIndent: 14,
+                  children: [
+                    if (_setup case final setup?)
+                      GroupRow(
+                        key: const ValueKey('settings-setup'),
+                        title: context.t('nav.setupPage'),
+                        subtitle: context.t('setup.progress', args: {'done': setup.done, 'total': 3}),
+                        trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          widget.onSetup!(setup);
+                        },
                       ),
-              ),
-              GroupRow(
-                title: context.t('mobile.diktatTesten'),
-                trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute<void>(builder: (_) => DictationTestScreen(api: widget.api))),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(
-              // The model's licence asks to be named with it (#353).
-              [context.t('mobile.sprachHinweis'), ?_model.info?.credit].join('\n'),
-              style: small,
-            ),
-          ),
+                    GroupRow(
+                      title: context.t('tour.titel'),
+                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        widget.onTour!();
+                      },
+                    ),
+                  ],
+                ),
 
-          // Calls (#494): a trial on the Mac, switched here, on this device.
-          if (CallSettings.supported && me.teamSurface) ...[
-            SectionTitle(context.t('call.setting')),
-            InsetGroup(
-              children: [
-                GroupRow(
-                  title: context.t('call.settingSwitch'),
-                  trailing: ValueListenableBuilder<bool>(
-                    valueListenable: CallSettings.enabled,
-                    builder: (context, on, _) => Switch.adaptive(value: on, onChanged: CallSettings.setEnabled),
+              // How much of an agent's work the conversations show (#869): the
+              // web's three levels, kept on this device.
+              if (me.teamSurface) ...[
+                SectionTitle(context.t('level.label')),
+                ValueListenableBuilder<Level>(
+                  valueListenable: LevelPref.level,
+                  builder: (context, level, _) => InsetGroup(
+                    dividerIndent: 14,
+                    children: [
+                      for (final (l, title, text) in [
+                        (Level.simple, context.t('level.simple'), context.t('level.simpleText')),
+                        (Level.standard, context.t('level.standard'), context.t('level.standardText')),
+                        (Level.tech, context.t('level.tech'), context.t('level.techText')),
+                      ])
+                        _LevelRow(
+                          key: ValueKey('level:${l.name}'),
+                          title: title,
+                          text: text,
+                          selected: l == level,
+                          onTap: () => LevelPref.set(l),
+                        ),
+                    ],
                   ),
                 ),
-                // The call's tuning and its diagnostics (#498).
-                GroupRow(
-                  title: context.t('call.settingsTitle'),
-                  trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
-                  onTap: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CallSettingsScreen())),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                  child: Text(context.t('level.hint'), style: small),
                 ),
               ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-              child: Text(context.t('call.settingHint'), style: small),
-            ),
-          ],
 
-          if (DictateAnywhere.supported) ..._anywhere(context, small),
-          if (ActivityRecorder.supported) ..._activity(context, small),
-
-          // A new version of the Mac app (#421); only where there is a feed.
-          if (Updater.supported) ...[
-            const SizedBox(height: 8),
-            InsetGroup(
-              children: [
-                GroupRow(
-                  title: context.t('mobile.updatesSuchen'),
-                  trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
-                  onTap: Updater.check,
+              // Notifications (#379): questions, answers, results.
+              if (PushNotices.supported && me.teamSurface) ...[
+                SectionTitle(context.t('mobile.mitteilungen')),
+                InsetGroup(
+                  children: [
+                    GroupRow(
+                      title: context.t('mobile.mitteilungenAn'),
+                      trailing: Switch.adaptive(
+                        value: _push ?? true,
+                        onChanged: (on) async {
+                          setState(() => _push = on);
+                          await PushNotices.instance.setEnabled(on);
+                        },
+                      ),
+                    ),
+                    // The sound (#381): covey's own, one per kind of news.
+                    GroupRow(
+                      title: context.t('mobile.ton'),
+                      trailing: Text(_soundLabel(context, _sound), style: context.type.bodyMedium),
+                      onTap: _pickSound,
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                  child: Text(context.t('mobile.mitteilungenHinweis'), style: small),
                 ),
               ],
-            ),
-          ],
-          SectionTitle(context.t('mobile.diagnose')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('mobile.protokollAufzeichnen'),
-                trailing: Switch.adaptive(
-                  value: Diagnostics.instance.enabled,
-                  onChanged: (on) async {
-                    await Diagnostics.instance.setEnabled(on);
-                    await _measureLog();
-                  },
+
+              SectionTitle(context.t('mobile.spracherkennung')),
+              InsetGroup(
+                dividerIndent: 14,
+                children: [
+                  GroupRow(
+                    title: context.t('mobile.sprachmodell'),
+                    subtitle: _modelLine(context),
+                    onTap:
+                        (_model.info?.models.where((m) => m.engine != 'speaker' && m.engine != 'vad').length ?? 0) > 1
+                        ? _pickModel
+                        : null,
+                    tabularSubtitle: true,
+                    trailing: _model.problem == SpeechModelProblem.off || _model.info == null || _model.downloading
+                        ? null
+                        : _model.onDevice
+                        ? TextButton(onPressed: _model.remove, child: Text(context.t('mobile.modellEntfernen')))
+                        : TextButton(
+                            onPressed: () => _model.ensure(widget.api),
+                            child: Text(context.t('mobile.modellLaden')),
+                          ),
+                  ),
+                  GroupRow(
+                    title: context.t('mobile.diktatTesten'),
+                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
+                    onTap: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute<void>(builder: (_) => DictationTestScreen(api: widget.api))),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(
+                  // The model's licence asks to be named with it (#353).
+                  [context.t('mobile.sprachHinweis'), ?_model.info?.credit].join('\n'),
+                  style: small,
                 ),
               ),
-              GroupRow(
-                title: context.t('mobile.protokollKopieren'),
-                subtitle: _logBytes == null ? null : '${(_logBytes! / 1000).ceil()} KB',
-                tabularSubtitle: true,
-                onTap: (_logBytes ?? 0) > 0 ? _copyLog : null,
-              ),
-              GroupRow(title: context.t('mobile.protokollLoeschen'), onTap: (_logBytes ?? 0) > 0 ? _clearLog : null),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(context.t('mobile.diagnoseHinweis'), style: small),
-          ),
 
-          const SizedBox(height: 28),
-          InsetGroup(
-            children: [
-              InkWell(
-                onTap: _disconnect,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Center(
-                    child: Text(
-                      context.t('mobile.trennen'),
-                      style: context.type.titleMedium?.copyWith(color: c.textDanger),
+              // Calls (#494): a trial on the Mac, switched here, on this device.
+              if (CallSettings.supported && me.teamSurface) ...[
+                SectionTitle(context.t('call.setting')),
+                InsetGroup(
+                  children: [
+                    GroupRow(
+                      title: context.t('call.settingSwitch'),
+                      trailing: ValueListenableBuilder<bool>(
+                        valueListenable: CallSettings.enabled,
+                        builder: (context, on, _) => Switch.adaptive(value: on, onChanged: CallSettings.setEnabled),
+                      ),
+                    ),
+                    // The call's tuning and its diagnostics (#498).
+                    GroupRow(
+                      title: context.t('call.settingsTitle'),
+                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute<void>(builder: (_) => const CallSettingsScreen())),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                  child: Text(context.t('call.settingHint'), style: small),
+                ),
+              ],
+
+              if (DictateAnywhere.supported) ..._anywhere(context, small),
+              if (ActivityRecorder.supported) ..._activity(context, small),
+
+              // A new version of the Mac app (#421); only where there is a feed.
+              if (Updater.supported) ...[
+                const SizedBox(height: 8),
+                InsetGroup(
+                  children: [
+                    GroupRow(
+                      title: context.t('mobile.updatesSuchen'),
+                      trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                      onTap: Updater.check,
+                    ),
+                  ],
+                ),
+              ],
+              SectionTitle(context.t('mobile.diagnose')),
+              InsetGroup(
+                dividerIndent: 14,
+                children: [
+                  GroupRow(
+                    title: context.t('mobile.protokollAufzeichnen'),
+                    trailing: Switch.adaptive(
+                      value: Diagnostics.instance.enabled,
+                      onChanged: (on) async {
+                        await Diagnostics.instance.setEnabled(on);
+                        await _measureLog();
+                      },
                     ),
                   ),
-                ),
+                  GroupRow(
+                    title: context.t('mobile.protokollKopieren'),
+                    subtitle: _logBytes == null ? null : '${(_logBytes! / 1000).ceil()} KB',
+                    tabularSubtitle: true,
+                    onTap: (_logBytes ?? 0) > 0 ? _copyLog : null,
+                  ),
+                  GroupRow(
+                    title: context.t('mobile.protokollLoeschen'),
+                    onTap: (_logBytes ?? 0) > 0 ? _clearLog : null,
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(context.t('mobile.diagnoseHinweis'), style: small),
+              ),
+
+              const SizedBox(height: 28),
+              InsetGroup(
+                children: [
+                  InkWell(
+                    onTap: _disconnect,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      child: Center(
+                        child: Text(
+                          context.t('mobile.trennen'),
+                          style: context.type.titleMedium?.copyWith(color: c.textDanger),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

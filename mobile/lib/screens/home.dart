@@ -554,6 +554,8 @@ class _HomeScreenState extends State<HomeScreen> {
             me: me,
             onOpen: _openThread,
             onOpenConversation: _openConversation,
+            // Beside the list, the open one is marked in it.
+            open: isWide || isMedium ? _thread?.key : null,
             actions: actions,
             bottomClearance: isWide ? 24 : capsuleClearance,
             compact: isWide,

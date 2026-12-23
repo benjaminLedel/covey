@@ -7,6 +7,7 @@ import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/prefs.dart';
 import 'package:covey_mobile/screens/settings.dart';
 import 'package:covey_mobile/theme.dart';
+import 'package:covey_mobile/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -72,6 +73,26 @@ void main() {
     expect(Level.standard.atLeast(Level.standard), isTrue);
     expect(Level.tech.atLeast(Level.standard), isTrue);
     expect(Level.standard.atLeast(Level.tech), isFalse);
+  });
+
+  testWidgets('the settings keep clear of a status bar at the side, and to a column', (tester) async {
+    addTearDown(tester.view.reset);
+    final api = CoveyApi(Uri.parse('https://c.example'), 'k', client: MockClient((_) async => _json({})));
+    // The iPhone Duo's displays: outer, inner on its side, inner upright.
+    for (final (size, right) in const [(Size(466, 678), 84.0), (Size(951, 669), 84.0), (Size(669, 951), 0.0)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = FakeViewPadding(right: right, bottom: 34);
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(SettingsScreen(api: api, me: _me, onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      expect(tester.takeException(), isNull, reason: '$size');
+      final group = tester.getRect(find.byType(InsetGroup).first);
+      expect(group.right, lessThanOrEqualTo(size.width - right), reason: '$size');
+      expect(group.width, lessThanOrEqualTo(640), reason: '$size');
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the settings offer the three levels, and a tap chooses one', (tester) async {

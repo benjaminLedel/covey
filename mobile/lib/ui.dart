@@ -165,6 +165,25 @@ class _SpaceScrollState extends State<SpaceScroll> {
   }
 }
 
+/// The body of a page that stands on its own - the settings, a list opened from
+/// them: clear of the edges the system takes at the sides (a foldable's status
+/// bar stands at the right), and a column where the window is wide.
+class PageColumn extends StatelessWidget {
+  const PageColumn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: child),
+    ),
+  );
+}
+
 /// A section title inside a space: more room above than below, so it
 /// belongs to what follows.
 class SectionTitle extends StatelessWidget {

@@ -10,6 +10,7 @@ import '../chrome.dart';
 import '../api.dart';
 import '../call/call.dart';
 import '../call/call_view.dart';
+import '../light.dart';
 import '../live.dart';
 import '../diagnostics.dart';
 import '../drafts.dart';
@@ -525,7 +526,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
       builder: (context, box) {
         _beside = _hasPanel && box.maxWidth >= ThreadScreen.panelBesideWidth;
         final open = _beside && PanelPref.open.value;
-        final conversation = _conversation(context, panelOpen: open);
+        final conversation = PlumageLight(
+          tint: !_isConversation && widget.agentSlug.isNotEmpty ? faceTone(widget.agentSlug) : null,
+          fade: open ? LightFade.both : LightFade.start,
+          child: _conversation(context, panelOpen: open),
+        );
         if (!open) return conversation;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
