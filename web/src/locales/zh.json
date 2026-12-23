@@ -3216,7 +3216,6 @@
     "mitSchluessel": "使用 API 密钥连接",
     "zuVieleVersuche": "失败次数过多。请稍候再试。",
     "ohneOrganisation": "您的账户尚未加入任何组织。请在浏览器中打开 covey 并创建一个组织。",
-    "passwortHinweis": "密码不会被保存。应用会获得自己的访问权限，您可以随时在个人资料中撤销。",
     "koppelnFehler": "此二维码无效、已被使用或已过期。请在网页界面中重新生成。",
     "keinCoveyCode": "这不是 covey 配对码。",
     "koppelnFrage": "与 {{host}} 配对？",

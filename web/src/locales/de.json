@@ -3216,7 +3216,6 @@
     "mitSchluessel": "Mit API-Schlüssel verbinden",
     "zuVieleVersuche": "Zu viele Fehlversuche. Bitte warte kurz und versuch es dann noch einmal.",
     "ohneOrganisation": "Dein Konto gehört noch zu keiner Organisation. Öffne covey im Browser und leg dort eine an.",
-    "passwortHinweis": "Dein Passwort wird nicht gespeichert. Die App bekommt einen eigenen Zugang, den du in deinem Profil jederzeit widerrufen kannst.",
     "koppelnFehler": "Dieser Code ist ungültig, schon benutzt oder abgelaufen. Erzeuge in der Weboberfläche einen neuen.",
     "keinCoveyCode": "Das ist kein covey-Kopplungscode.",
     "koppelnFrage": "Mit {{host}} koppeln?",

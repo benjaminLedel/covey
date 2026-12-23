@@ -3216,7 +3216,6 @@
     "mitSchluessel": "Se connecter avec une clé API",
     "zuVieleVersuche": "Trop de tentatives échouées. Patientez un instant, puis réessayez.",
     "ohneOrganisation": "Votre compte n'appartient encore à aucune organisation. Ouvrez covey dans le navigateur et créez-en une.",
-    "passwortHinweis": "Votre mot de passe n'est pas enregistré. L'application reçoit son propre accès, que vous pouvez révoquer à tout moment dans votre profil.",
     "koppelnFehler": "Ce code n'est pas valide, a déjà servi ou a expiré. Créez-en un nouveau dans l'interface web.",
     "keinCoveyCode": "Ce n'est pas un code d'association covey.",
     "koppelnFrage": "Associer à {{host}} ?",

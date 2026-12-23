@@ -3216,7 +3216,6 @@
     "mitSchluessel": "Conectar con una clave API",
     "zuVieleVersuche": "Demasiados intentos fallidos. Espere un momento e inténtelo de nuevo.",
     "ohneOrganisation": "Su cuenta aún no pertenece a ninguna organización. Abra covey en el navegador y cree una allí.",
-    "passwortHinweis": "Su contraseña no se guarda. La aplicación recibe un acceso propio que puede revocar en su perfil en cualquier momento.",
     "koppelnFehler": "Este código no es válido, ya se usó o ha caducado. Cree uno nuevo en la interfaz web.",
     "keinCoveyCode": "Esto no es un código de vinculación de covey.",
     "koppelnFrage": "¿Vincular con {{host}}?",

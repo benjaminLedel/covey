@@ -3216,7 +3216,6 @@
     "mitSchluessel": "Połącz kluczem API",
     "zuVieleVersuche": "Zbyt wiele nieudanych prób. Proszę chwilę odczekać i spróbować ponownie.",
     "ohneOrganisation": "To konto nie należy jeszcze do żadnej organizacji. Proszę otworzyć covey w przeglądarce i tam ją utworzyć.",
-    "passwortHinweis": "Hasło nie jest zapisywane. Aplikacja otrzymuje własny dostęp, który w każdej chwili można cofnąć w profilu.",
     "koppelnFehler": "Ten kod jest nieprawidłowy, już użyty lub wygasł. Proszę utworzyć nowy w interfejsie webowym.",
     "keinCoveyCode": "To nie jest kod parowania covey.",
     "koppelnFrage": "Sparować z {{host}}?",

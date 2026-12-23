@@ -353,14 +353,6 @@ class _ConnectScreenState extends State<ConnectScreen> {
                         onPressed: _busy ? null : () => _switchTo(key: !_withKey),
                         child: Text(context.t(_withKey ? 'mobile.mitPasswort' : 'mobile.mitSchluessel')),
                       ),
-                      if (!_withKey) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          context.t('mobile.passwortHinweis'),
-                          textAlign: TextAlign.center,
-                          style: context.type.bodySmall?.copyWith(color: c.textMuted),
-                        ),
-                      ],
                       if (widget.desktop) ...[
                         const SizedBox(height: 12),
                         Text(
