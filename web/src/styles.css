@@ -642,6 +642,10 @@ kbd {
 /* Why somebody stands here who did not ask to: a filled note, not an error. */
 .pub-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .pub-error { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg-danger); font-size: 13px; line-height: 1.45; color: var(--text-danger); }
+.pub-orgs { margin: 18px 0; padding: 4px 16px; border-radius: 14px; background: var(--surface-2); list-style: none; }
+.pub-orgs li { padding: 11px 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.pub-orgs li + li { border-top: 0.5px solid var(--border); }
+.pub-lead + a.pub-go { margin-top: 18px; }
 .pub-hint { margin: -8px 0 14px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
 .pub-go + .pub-hint { margin-top: 14px; margin-bottom: 0; text-align: center; }
 .pub-alt { margin: 16px 0 0; font-size: 15px; text-align: center; color: var(--text-secondary); }

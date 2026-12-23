@@ -3437,9 +3437,9 @@
     "notizWaehlen": "Elija una nota a la izquierda o cree una nueva.",
     "notizMenue": "Más acciones",
     "statusLeer": "No hay notas con este estado.",
-    "orgOffen": "Aún sin conectar",
+    "alleVerbinden": "Conectar todas",
+    "alleVerbindenAlt": "Antes hay que actualizar este servidor. Hasta entonces, cada organización solo se puede vincular por separado.",
     "orgKoppeln": "Vincular otra organización",
-    "orgNichtGekoppelt": "Aún no está en la app. Vincúlela en el navegador, en esa organización, en perfil → app móvil.",
     "updatesSuchen": "Buscar actualizaciones",
     "eingang": "Entrada",
     "eingangKollegen": "Compañeros que le esperan",
@@ -3475,6 +3475,13 @@
     "templatesExport": "Guardar el paquete como archivo"
   },
   "appLink": {
+    "connect": {
+      "title": "Conectar la aplicación",
+      "lead": "La aplicación covey de este dispositivo tendrá acceso como {{name}} a:",
+      "go": "Conectar",
+      "done": "La aplicación continúa a partir de aquí. Puede cerrar esta ventana.",
+      "again": "Abrir la aplicación de nuevo"
+    },
     "title": "Abrir en la aplicación covey",
     "lead": "Este enlace vincula la aplicación covey con {{host}}. La aplicación pide confirmación antes de conectarse.",
     "open": "Abrir en la aplicación",

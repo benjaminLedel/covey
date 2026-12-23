@@ -66,6 +66,7 @@ class HomeScreen extends StatefulWidget {
     this.active,
     this.onSwitch,
     this.onAddOrganisation,
+    this.onConnectAll,
   });
 
   final CoveyApi api;
@@ -77,6 +78,9 @@ class HomeScreen extends StatefulWidget {
   final Profile? active;
   final ValueChanged<Profile>? onSwitch;
   final VoidCallback? onAddOrganisation;
+
+  /// Connects every organisation still missing, in one step (#897).
+  final VoidCallback? onConnectAll;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -631,6 +635,7 @@ class _HomeScreenState extends State<HomeScreen> {
       active: widget.active,
       onSwitch: widget.onSwitch,
       onAddOrganisation: widget.onAddOrganisation,
+      onConnectAll: widget.onConnectAll,
       row: row,
     );
     final account = TourAnker(
@@ -1033,6 +1038,7 @@ class _AccountButton extends StatelessWidget {
     this.active,
     this.onSwitch,
     this.onAddOrganisation,
+    this.onConnectAll,
     this.row = false,
   });
 
@@ -1052,6 +1058,9 @@ class _AccountButton extends StatelessWidget {
   final ValueChanged<Profile>? onSwitch;
   final VoidCallback? onAddOrganisation;
 
+  /// Connects every organisation still missing, in one step (#897).
+  final VoidCallback? onConnectAll;
+
   /// The menu, as on the web (#895). Without a saved connection there is
   /// nothing to switch, and the settings open at once.
   Future<void> _open(BuildContext context) async {
@@ -1067,6 +1076,7 @@ class _AccountButton extends StatelessWidget {
     );
     if (choice == null || !context.mounted) return;
     if (choice.to case final p?) return to(p);
+    if (choice.all) return onConnectAll?.call();
     choice.add ? onAddOrganisation?.call() : _settings(context);
   }
 
@@ -1083,6 +1093,7 @@ class _AccountButton extends StatelessWidget {
         active: active,
         onSwitch: onSwitch,
         onAddOrganisation: onAddOrganisation,
+        onConnectAll: onConnectAll,
       ),
     ),
   );

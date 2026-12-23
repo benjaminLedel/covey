@@ -3437,9 +3437,9 @@
     "notizWaehlen": "Kies links een notitie of maak een nieuwe.",
     "notizMenue": "Meer acties",
     "statusLeer": "Geen notities met deze status.",
-    "orgOffen": "Nog niet verbonden",
+    "alleVerbinden": "Alles verbinden",
+    "alleVerbindenAlt": "Deze server moet eerst worden bijgewerkt. Tot die tijd kan elke organisatie alleen afzonderlijk worden gekoppeld.",
     "orgKoppeln": "Nog een organisatie koppelen",
-    "orgNichtGekoppelt": "Nog niet in de app. Koppel haar in de browser, in die organisatie, onder profiel → mobiele app.",
     "updatesSuchen": "Zoeken naar updates",
     "eingang": "Postvak in",
     "eingangKollegen": "Collega's die op u wachten",
@@ -3475,6 +3475,13 @@
     "templatesExport": "Bundel als bestand opslaan"
   },
   "appLink": {
+    "connect": {
+      "title": "App verbinden",
+      "lead": "De covey-app op dit apparaat krijgt als {{name}} toegang tot:",
+      "go": "Verbinden",
+      "done": "De app gaat nu verder. U kunt dit venster sluiten.",
+      "again": "App opnieuw openen"
+    },
     "title": "Openen in de covey-app",
     "lead": "Deze link koppelt de covey-app aan {{host}}. De app vraagt om bevestiging voordat hij verbinding maakt.",
     "open": "Openen in de app",

@@ -3437,9 +3437,9 @@
     "notizWaehlen": "Scelga una nota a sinistra o ne crei una nuova.",
     "notizMenue": "Altre azioni",
     "statusLeer": "Nessuna nota con questo stato.",
-    "orgOffen": "Non ancora collegata",
+    "alleVerbinden": "Collega tutte",
+    "alleVerbindenAlt": "Prima occorre aggiornare questo server. Fino ad allora ogni organizzazione si può associare solo singolarmente.",
     "orgKoppeln": "Collega un'altra organizzazione",
-    "orgNichtGekoppelt": "Non ancora nell'app. La colleghi nel browser, in quell'organizzazione, in profilo → app mobile.",
     "updatesSuchen": "Cerca aggiornamenti",
     "eingang": "In arrivo",
     "eingangKollegen": "Colleghi in attesa di lei",
@@ -3475,6 +3475,13 @@
     "templatesExport": "Salva il bundle come file"
   },
   "appLink": {
+    "connect": {
+      "title": "Collegare l'app",
+      "lead": "L'app covey su questo dispositivo avrà accesso come {{name}} a:",
+      "go": "Collega",
+      "done": "Ora continua l'app. Può chiudere questa finestra.",
+      "again": "Apri di nuovo l'app"
+    },
     "title": "Apri nell'app covey",
     "lead": "Questo link associa l'app covey a {{host}}. L'app chiede conferma prima di collegarsi.",
     "open": "Apri nell'app",

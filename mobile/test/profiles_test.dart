@@ -114,7 +114,7 @@ void main() {
       const a = Profile(instance: 'https://c.example', key: 'k-a', orgId: 'org-a', label: 'Acme');
       const b = Profile(instance: 'https://c.example', key: 'k-b', orgId: 'org-b', label: 'Globex');
       Profile? to;
-      var added = 0;
+      var all = 0;
       final strings = await tester.runAsync(() => Strings.load(const Locale('de')));
       final shot = GlobalKey();
       await tester.pumpWidget(
@@ -130,7 +130,8 @@ void main() {
               profiles: const [a, b],
               active: a,
               onSwitch: (p) => to = p,
-              onAddOrganisation: () => added++,
+              onAddOrganisation: () {},
+              onConnectAll: () => all++,
             ),
           ),
         ),
@@ -163,11 +164,11 @@ void main() {
       await settle();
       expect(to?.key, 'k-b');
 
-      // A seat without a connection here leads to the pairing.
+      // What is missing is one line, however many there are (#897).
       await open();
-      await tester.tap(find.byKey(const ValueKey('org-open:org-c')));
+      await tester.tap(find.byKey(const ValueKey('org-all')));
       await settle();
-      expect(added, 1);
+      expect(all, 1);
 
       await open();
       await tester.tap(find.byKey(const ValueKey('person-settings')));
@@ -228,6 +229,7 @@ void main() {
     const b = Profile(instance: 'https://c.example', key: 'k-b', orgId: 'org-b', label: 'Globex');
     Profile? gewechselt;
     var hinzu = 0;
+    var alle = 0;
     final strings = await tester.runAsync(() => Strings.load(const Locale('de')));
     await tester.pumpWidget(
       MaterialApp(
@@ -241,6 +243,7 @@ void main() {
           active: a,
           onSwitch: (p) => gewechselt = p,
           onAddOrganisation: () => hinzu++,
+          onConnectAll: () => alle++,
         ),
       ),
     );
@@ -250,9 +253,11 @@ void main() {
 
     expect(find.text('Acme'), findsOneWidget);
     expect(find.text('Globex'), findsOneWidget);
-    // Initech is a seat without a connection here: named, with where to pair it.
+    // Initech is a seat without a connection here: named in the line that
+    // connects all of them (#897).
     expect(find.text('Initech'), findsOneWidget);
-    expect(find.textContaining('Im Browser in dieser Organisation'), findsOneWidget);
+    await tester.tap(find.text('Alle verbinden'));
+    expect(alle, 1);
     await tester.tap(find.text('Globex'));
     expect(gewechselt?.label, 'Globex');
     await tester.ensureVisible(find.text('Weitere Organisation koppeln'));

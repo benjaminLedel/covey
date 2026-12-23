@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'admin/targets_bits.dart' show openBrowser;
 import 'api.dart';
 import 'call/call.dart';
 import 'chrome.dart';
@@ -128,28 +130,39 @@ class _CoveyAppState extends State<CoveyApp> {
       // outside could otherwise connect the app to a stranger's instance, and
       // everything typed afterwards would go there.
       final current = _api?.base.host;
-      final ok = await showDialog<bool>(
-        context: ctx,
-        builder: (context) => AlertDialog(
-          title: Text(t('mobile.koppelnFrage', args: {'host': pairing!.instance.host})),
-          content: Text(
-            [
-              t('mobile.koppelnFrageText'),
-              if (current != null && current != pairing.instance.host)
-                t('mobile.koppelnErsetzt', args: {'host': current}),
-            ].join('\n\n'),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('team.abbrechen'))),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('mobile.koppeln'))),
-          ],
-        ),
-      );
-      if (ok != true) return;
+      final ours = _answersUs(uri, pairing);
+      final before = _active;
+      final ok =
+          ours ||
+          (await showDialog<bool>(
+                context: ctx,
+                builder: (context) => AlertDialog(
+                  title: Text(t('mobile.koppelnFrage', args: {'host': pairing!.instance.host})),
+                  content: Text(
+                    [
+                      t('mobile.koppelnFrageText'),
+                      if (current != null && current != pairing.instance.host)
+                        t('mobile.koppelnErsetzt', args: {'host': current}),
+                    ].join('\n\n'),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('team.abbrechen'))),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('mobile.koppeln'))),
+                  ],
+                ),
+              ) ??
+              false);
+      if (!ok) return;
       try {
         final paired = await redeemPairing(pairing);
         await _keepOthers(paired.others);
         await _connected(pairing.instance, paired.key);
+        // Asked for from inside the app: it stays in the organisation it was
+        // in, whichever the browser stands in.
+        final back = !ours || before == null
+            ? null
+            : _profiles.where((p) => p.sameAs(before) && p.key != paired.key).firstOrNull;
+        if (back != null) await _switch(back);
       } on ApiException catch (e) {
         messenger?.showSnackBar(
           SnackBar(content: Text(e.status == 401 ? t('mobile.koppelnFehler') : t('mobile.nichtErreichbar'))),
@@ -340,6 +353,42 @@ class _CoveyAppState extends State<CoveyApp> {
     }
   }
 
+  /// The one-time value of the pairing this app asked for, and until when it
+  /// is taken without another question.
+  ({String state, String host, DateTime until})? _asked;
+
+  /// Connects every organisation of the person at once (#897): one click on a
+  /// page of the instance, where the browser is signed in as a rule.
+  Future<void> _connectAll() async {
+    final api = _api;
+    final ctx = _nav.currentContext;
+    if (api == null || ctx == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(ctx);
+    final t = Strings.of(ctx).t;
+    try {
+      if (!await api.connectsApp()) {
+        messenger?.showSnackBar(SnackBar(content: Text(t('mobile.alleVerbindenAlt'))));
+        return;
+      }
+    } on ApiException {
+      messenger?.showSnackBar(SnackBar(content: Text(t('mobile.nichtErreichbar'))));
+      return;
+    }
+    final random = Random.secure();
+    final state = [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+    _asked = (state: state, host: api.base.authority, until: DateTime.now().add(const Duration(minutes: 10)));
+    await openBrowser(api.base.replace(path: '${api.base.path}/profile/app', queryParameters: {'state': state}));
+  }
+
+  /// Whether a pairing link is the answer to [_connectAll]: it carries the
+  /// value only this app and the page it opened know. Good for one use.
+  bool _answersUs(Uri uri, PairingCode pairing) {
+    final asked = _asked;
+    if (asked == null || uri.queryParameters['state'] != asked.state) return false;
+    _asked = null;
+    return pairing.instance.authority == asked.host && DateTime.now().isBefore(asked.until);
+  }
+
   /// Connects, and keeps the connection for the next start. A keychain that
   /// refuses the save does not stop the connection (#407): the app is then
   /// connected for this session, and the log says why it will ask again.
@@ -449,6 +498,7 @@ class _CoveyAppState extends State<CoveyApp> {
                 active: _active,
                 onSwitch: _switch,
                 onAddOrganisation: _addOrganisation,
+                onConnectAll: _connectAll,
               ),
       ),
     );

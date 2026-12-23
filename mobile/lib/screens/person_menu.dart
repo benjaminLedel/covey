@@ -9,9 +9,9 @@ import '../profile.dart';
 import '../theme.dart';
 import 'popover.dart';
 
-/// What was picked at the person: another organisation, one more to pair, or
-/// the settings.
-typedef PersonChoice = ({Profile? to, bool add, bool settings});
+/// What was picked at the person: another organisation, all that are missing
+/// (#897), one on another server, or the settings.
+typedef PersonChoice = ({Profile? to, bool all, bool add, bool settings});
 
 /// Who is signed in, and the organisations to switch between (#895), as the
 /// web's menu at the same place has it.
@@ -69,8 +69,9 @@ class _PersonMenuState extends State<_PersonMenu> {
       for (final p in widget.profiles)
         if (p.instance == here || host(p) == widget.api.base.host) p.orgId,
     };
-    void pick({Profile? to, bool add = false, bool settings = false}) =>
-        Navigator.pop(context, (to: to, add: add, settings: settings));
+    final missing = _seats.where((m) => !paired.contains(m.orgId));
+    void pick({Profile? to, bool all = false, bool add = false, bool settings = false}) =>
+        Navigator.pop(context, (to: to, all: all, add: add, settings: settings));
     final role = context.t('role.${me.role}');
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -118,16 +119,17 @@ class _PersonMenuState extends State<_PersonMenu> {
             detail: hosts ? host(p) : '',
             checked: isActive(p),
           ),
-        for (final m in _seats)
-          if (!paired.contains(m.orgId))
-            MenuRow(
-              key: ValueKey('org-open:${m.orgId}'),
-              AppIcons.organisation,
-              m.orgName,
-              () => pick(add: true),
-              detail: context.t('mobile.orgOffen'),
-            ),
-        MenuRow(key: const ValueKey('org-add'), AppIcons.add, context.t('mobile.orgKoppeln'), () => pick(add: true)),
+        if (missing.isNotEmpty)
+          MenuRow(
+            key: const ValueKey('org-all'),
+            AppIcons.link,
+            context.t('mobile.alleVerbinden'),
+            () => pick(all: true),
+            detail: missing.map((m) => m.orgName).join(', '),
+          ),
+        // One way at a time; another server stays in the settings.
+        if (missing.isEmpty)
+          MenuRow(key: const ValueKey('org-add'), AppIcons.add, context.t('mobile.orgKoppeln'), () => pick(add: true)),
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(height: 1)),
         MenuRow(
           key: const ValueKey('person-settings'),

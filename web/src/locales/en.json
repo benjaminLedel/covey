@@ -3437,9 +3437,9 @@
     "notizWaehlen": "Pick a note on the left, or start a new one.",
     "notizMenue": "More actions",
     "statusLeer": "No notes with this status.",
-    "orgOffen": "Not connected yet",
+    "alleVerbinden": "Connect all",
+    "alleVerbindenAlt": "This server has to be updated first. Until then each organisation can only be paired on its own.",
     "orgKoppeln": "Pair another organisation",
-    "orgNichtGekoppelt": "Not in the app yet. Pair it in the browser, in that organisation, under profile → mobile app.",
     "updatesSuchen": "Check for updates",
     "eingang": "Inbox",
     "eingangKollegen": "Colleagues waiting for you",
@@ -3475,6 +3475,13 @@
     "templatesExport": "Save bundle as a file"
   },
   "appLink": {
+    "connect": {
+      "title": "Connect the app",
+      "lead": "The covey app on this device gets access as {{name}} to:",
+      "go": "Connect",
+      "done": "The app takes over from here. You can close this window.",
+      "again": "Open the app again"
+    },
     "title": "Open in the covey app",
     "lead": "This link pairs the covey app with {{host}}. The app asks you to confirm before it connects.",
     "open": "Open in the app",

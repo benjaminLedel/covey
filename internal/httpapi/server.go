@@ -327,7 +327,12 @@ func (s *Server) Handler() http.Handler {
 	// footer of the UI shows it. Signed in, not public: which commit runs on an
 	// instance is nobody else's business.
 	mux.Handle("GET /api/v1/version", s.auth(func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, buildinfo.Get())
+		writeJSON(w, http.StatusOK, struct {
+			buildinfo.Info
+			// ConnectApp: /profile/app hands the app every organisation at once
+			// (#897). An app asks before it sends somebody there.
+			ConnectApp bool `json:"connect_app"`
+		}{buildinfo.Get(), true})
 	}))
 
 	// The public website's own question, without a session: does this

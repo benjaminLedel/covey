@@ -221,6 +221,10 @@ class CoveyApi {
       Membership.fromJson(m as Map<String, dynamic>),
   ];
 
+  /// Whether the instance has the page that connects the app to every
+  /// organisation at once (#897).
+  Future<bool> connectsApp() async => (await get('/version') as Map<String, dynamic>)['connect_app'] == true;
+
   Future<String> version() async {
     final v = await get('/version') as Map<String, dynamic>;
     return v['version'] as String? ?? '';

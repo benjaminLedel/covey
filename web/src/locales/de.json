@@ -3437,9 +3437,9 @@
     "notizWaehlen": "Wählen Sie links eine Notiz oder legen Sie eine neue an.",
     "notizMenue": "Weitere Aktionen",
     "statusLeer": "Keine Notizen mit diesem Status.",
-    "orgOffen": "Noch nicht verbunden",
+    "alleVerbinden": "Alle verbinden",
+    "alleVerbindenAlt": "Dieser Server muss dafür erst aktualisiert werden. Bis dahin lässt sich jede Organisation nur einzeln koppeln.",
     "orgKoppeln": "Weitere Organisation koppeln",
-    "orgNichtGekoppelt": "Noch nicht in der App. Im Browser in dieser Organisation unter Profil → Mobile App koppeln.",
     "updatesSuchen": "Nach Updates suchen",
     "eingang": "Eingang",
     "eingangKollegen": "Kollegen warten auf Sie",
@@ -3475,6 +3475,13 @@
     "templatesExport": "Bundle als Datei speichern"
   },
   "appLink": {
+    "connect": {
+      "title": "App verbinden",
+      "lead": "Die covey-App auf diesem Gerät erhält Zugang als {{name}} zu:",
+      "go": "Verbinden",
+      "done": "Die App übernimmt jetzt. Sie können dieses Fenster schließen.",
+      "again": "App noch einmal öffnen"
+    },
     "title": "In der covey-App öffnen",
     "lead": "Dieser Link koppelt die covey-App mit {{host}}. Die App fragt nach, bevor sie sich verbindet.",
     "open": "In der App öffnen",

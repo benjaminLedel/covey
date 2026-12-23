@@ -51,6 +51,7 @@ class SettingsScreen extends StatefulWidget {
     this.active,
     this.onSwitch,
     this.onAddOrganisation,
+    this.onConnectAll,
   });
 
   final CoveyApi api;
@@ -74,6 +75,7 @@ class SettingsScreen extends StatefulWidget {
   final Profile? active;
   final ValueChanged<Profile>? onSwitch;
   final VoidCallback? onAddOrganisation;
+  final VoidCallback? onConnectAll;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -559,6 +561,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   active: widget.active,
                   onSwitch: widget.onSwitch!,
                   onAdd: widget.onAddOrganisation,
+                  onConnectAll: widget.onConnectAll,
                 ),
               if (me.teamSurface && widget.onTour != null)
                 InsetGroup(
@@ -1000,9 +1003,8 @@ class _DictationTestScreenState extends State<DictationTestScreen> {
 }
 
 /// The organisations (#417): the ones paired on this device — the active one
-/// ticked, a tap switches — and the ones the person belongs to without a
-/// connection here, with where to pair them. A key cannot switch itself, so
-/// each organisation is paired once, from that organisation.
+/// ticked, a tap switches — and one line that connects those still missing, all
+/// at once (#897). A key cannot switch itself, so each has one of its own.
 class _Organisations extends StatefulWidget {
   const _Organisations({
     required this.api,
@@ -1010,6 +1012,7 @@ class _Organisations extends StatefulWidget {
     required this.active,
     required this.onSwitch,
     required this.onAdd,
+    required this.onConnectAll,
   });
 
   final CoveyApi api;
@@ -1017,6 +1020,7 @@ class _Organisations extends StatefulWidget {
   final Profile? active;
   final ValueChanged<Profile> onSwitch;
   final VoidCallback? onAdd;
+  final VoidCallback? onConnectAll;
 
   @override
   State<_Organisations> createState() => _OrganisationsState();
@@ -1064,12 +1068,12 @@ class _OrganisationsState extends State<_Organisations> {
                     : null,
                 onTap: () => widget.onSwitch(p),
               ),
-            for (final m in open)
+            if (open.isNotEmpty && widget.onConnectAll != null)
               GroupRow(
-                title: m.orgName,
-                subtitle: context.t('mobile.orgNichtGekoppelt'),
-                trailing: Icon(Icons.link_off_rounded, color: c.textMuted, size: 20),
-                onTap: widget.onAdd,
+                title: context.t('mobile.alleVerbinden'),
+                subtitle: open.map((m) => m.orgName).join(', '),
+                trailing: Icon(AppIcons.link.of(context), color: c.textAccent, size: 20),
+                onTap: widget.onConnectAll,
               ),
             if (widget.onAdd != null)
               GroupRow(

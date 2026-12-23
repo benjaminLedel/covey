@@ -14,6 +14,7 @@ import { useLevelChosen } from "./level";
 const AppShell = lazy(() => import("./AppShell"));
 const Team = lazy(() => import("./team/Team"));
 const NoOrganization = lazy(() => import("./pages/NoOrganization"));
+const ConnectApp = lazy(() => import("./pages/ConnectApp"));
 const PairLink = lazy(() => import("./pages/PairLink"));
 const FirstRun = lazy(() => import("./onboarding/FirstRun"));
 
@@ -213,6 +214,14 @@ export default function App() {
   /* Signed in again: back to the place where the session broke off. */
   const weiter = weiterZiel(location.search);
   if (weiter) return <Navigate to={weiter} replace />;
+  /* The app sent the person here to be connected (#897): that, and no shell. */
+  if (location.pathname === "/profile/app") {
+    return (
+      <Suspense fallback={null}>
+        <ConnectApp me={me.data!} />
+      </Suspense>
+    );
+  }
   /* The first sign-in asks once how much somebody wants to see (#864). Not on
      the onboarding, which asks it itself, and not on an address out of a mail:
      a link carrying a token is answered before anything else is asked. */

@@ -3437,9 +3437,9 @@
     "notizWaehlen": "在左侧选择笔记，或新建一条。",
     "notizMenue": "更多操作",
     "statusLeer": "没有此状态的笔记。",
-    "orgOffen": "尚未连接",
+    "alleVerbinden": "全部连接",
+    "alleVerbindenAlt": "需要先更新此服务器。在此之前，每个组织只能单独配对。",
     "orgKoppeln": "关联另一个组织",
-    "orgNichtGekoppelt": "尚未在应用中。请在浏览器中切换到该组织，在个人资料 → 移动应用中关联。",
     "updatesSuchen": "检查更新",
     "eingang": "收件箱",
     "eingangKollegen": "等您处理的同事",
@@ -3475,6 +3475,13 @@
     "templatesExport": "将配置包保存为文件"
   },
   "appLink": {
+    "connect": {
+      "title": "连接应用",
+      "lead": "此设备上的 covey 应用将以 {{name}} 的身份访问：",
+      "go": "连接",
+      "done": "接下来由应用继续。您可以关闭此窗口。",
+      "again": "再次打开应用"
+    },
     "title": "在 covey 应用中打开",
     "lead": "此链接会将 covey 应用与 {{host}} 配对。应用在连接前会请求确认。",
     "open": "在应用中打开",
