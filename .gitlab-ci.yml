@@ -57,7 +57,7 @@ stages:
 
 security:
   stage: test
-  image: golang:1.26
+  image: golang:1.27
   variables:
     GOPATH: $CI_PROJECT_DIR/.go
   cache:
@@ -75,7 +75,7 @@ security:
     # nobody reads.
     # (A finding in a module we only import but never call deliberately leaves
     # the job green -- otherwise it would be switched off after the first week.)
-    - go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+    - go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
     # gosec complements govulncheck: one knows known gaps in
     # DEPENDENCIES, the other looks for patterns in OUR OWN code.
     #
@@ -98,7 +98,7 @@ security:
     # .go/pkg/mod: 6167 files, 2.7M lines, 320 findings, none of them
     # in our own code, in exchange 15 minutes of runtime and exit 1. The same
     # trap that the gofmt line in test-go already wards itself off with `go list`.
-    - go run github.com/securego/gosec/v2/cmd/gosec@v2.22.9 -quiet -exclude-dir=.go -include=G101,G102,G106,G107,G112,G114,G201,G202,G203,G303,G305,G401,G402,G403,G404,G501,G502,G503,G504,G601 ./...
+    - go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -quiet -exclude-dir=.go -include=G101,G102,G106,G107,G112,G114,G201,G202,G203,G303,G305,G401,G402,G403,G404,G501,G502,G503,G504,G601 ./...
 
 build-web:
   stage: test
@@ -124,7 +124,7 @@ build-web:
 
 test-go:
   stage: test
-  image: golang:1.26
+  image: golang:1.27
   needs:
     - build-web
   # Postgres beside the job, so that the integration suite RUNS. Without it

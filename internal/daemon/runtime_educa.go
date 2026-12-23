@@ -158,8 +158,10 @@ func init() {
 			//
 			// API token first, as with the other engines: whoever holds both
 			// should spend money on purpose, not by accident.
+			// #nosec G101 — where the credential is kept and delivered, not the credential.
 			{Kind: CredAPIKey, Label: "API token",
 				Secret: "educa_api_token", EnvVar: "ANTHROPIC_AUTH_TOKEN"},
+			// #nosec G101 — where the credential is kept and delivered, not the credential.
 			{Kind: CredSubscription, Label: "Contract seat",
 				Secret: "educa_seat_token", EnvVar: "ANTHROPIC_AUTH_TOKEN"},
 		},

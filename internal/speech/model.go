@@ -85,6 +85,7 @@ func (m Model) File(name string) (File, bool) {
 // Whisper was offered before (#348) and left: Parakeet recognised better and
 // faster, and whisper.cpp could not run twice at once.
 var Models = map[string]Model{
+	// #nosec G101 — the checksums of public model files, not credentials.
 	"parakeet": {
 		Name:   "parakeet",
 		Engine: "parakeet",
@@ -98,6 +99,7 @@ var Models = map[string]Model{
 	},
 	// Not a speech model: the speaker-embedding model that tells the voices
 	// of a meeting apart (#367). Offered whenever speech is on.
+	// #nosec G101 — the checksums of public model files, not credentials.
 	SpeakerModel: {
 		Name:   SpeakerModel,
 		Engine: "speaker",
@@ -113,6 +115,7 @@ var Models = map[string]Model{
 	// tells a call's turns apart on the device (#494) — where the person
 	// stopped speaking, and whether they start while the agent speaks.
 	// Offered whenever speech is on.
+	// #nosec G101 — the checksums of public model files, not credentials.
 	VADModel: {
 		Name:   VADModel,
 		Engine: "vad",

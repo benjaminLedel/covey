@@ -24,7 +24,7 @@ For bug fixes and self-contained improvements, just open a pull request.
 
 ## Development setup
 
-You need Go 1.26+, Node 22+ and Docker (for the Postgres with `pgvector`).
+You need Go 1.27+, Node 22+ and Docker (for the Postgres with `pgvector`).
 
 ```bash
 make dev-db        # Postgres with pgvector on port 5433

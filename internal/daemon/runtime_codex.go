@@ -55,6 +55,7 @@ func init() {
 		Credentials: []RuntimeCredential{
 			// The API key is an environment variable and explicitly supported
 			// only in `codex exec` — exactly the injection point covey uses.
+			// #nosec G101 — where the credential is kept and delivered, not the credential.
 			{Kind: CredAPIKey, Label: "API key",
 				Secret: "openai_api_key", EnvVar: "CODEX_API_KEY"},
 			// The ChatGPT plan login is a FILE. This is the case that broke the
@@ -62,6 +63,7 @@ func init() {
 			// and the reason an engine declares its delivery form at all.
 			// Written for the run, removed after it — a credential left in the
 			// home would be a long-lived secret in the sandbox (spec/04).
+			// #nosec G101 — where the credential is kept and delivered, not the credential.
 			{Kind: CredSubscription, Label: "ChatGPT plan",
 				Secret: "codex_auth_json", Path: ".codex/auth.json"},
 		},
