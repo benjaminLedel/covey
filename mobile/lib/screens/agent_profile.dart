@@ -542,7 +542,11 @@ class _AgentProfileState extends State<AgentProfile> {
                   run();
                 },
         )
-      : SheetLink(label: context.t('conversation.remove'), onTap: () => setState(() => _removing = key));
+      : SheetIcon(
+          icon: AppIcons.delete,
+          label: context.t('conversation.remove'),
+          onTap: () => setState(() => _removing = key),
+        );
 
   Widget _brief(BuildContext context) {
     final c = context.colors;
@@ -552,8 +556,9 @@ class _AgentProfileState extends State<AgentProfile> {
     return SheetCard(
       title: context.t('team.profil.auftrag'),
       action: _may && !editing
-          ? SheetLink(
+          ? SheetIcon(
               key: const ValueKey('brief-change'),
+              icon: AppIcons.edit,
               label: context.t('team.profil.aendern'),
               onTap: () => _edit(_Editing.brief, soul),
             )
@@ -666,12 +671,12 @@ class _AgentProfileState extends State<AgentProfile> {
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SheetLink(
+                            SheetIcon(
                               key: ValueKey('way-change:${w.from}'),
+                              icon: AppIcons.edit,
                               label: context.t('team.profil.aendern'),
                               onTap: () => _edit(_Editing.way, sectionText(playbooks, w), w.title, w.from),
                             ),
-                            const SizedBox(width: 12),
                             _remove(
                               context,
                               'way:${w.from}',

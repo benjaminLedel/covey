@@ -599,17 +599,16 @@ class _SkillsState extends State<_Skills> with _Reads {
                   spacing: 16,
                   children: s.own
                       ? [
-                          SheetLink(
+                          SheetIcon(
                             key: ValueKey('skill-edit:${s.id}'),
+                            icon: AppIcons.edit,
                             label: context.t('skills.edit'),
-                            quiet: true,
                             onTap: busy ? null : () => _change(s),
                           ),
-                          SheetLink(
+                          SheetIcon(
                             key: ValueKey('skill-delete:${s.id}'),
+                            icon: AppIcons.delete,
                             label: context.t('skills.delete'),
-                            quiet: true,
-                            danger: true,
                             onTap: busy ? null : () => _remove(s),
                           ),
                         ]

@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Kies links een onderdeel.",
     "systemImBrowser": "Nog niet ingeschakeld voor de organisatie. Instellen kan in de browser, bij de agent.",
     "verbindenTitel": "Waar is uw covey?",
     "verbindenLead": "Het adres van uw covey-installatie en een API-sleutel om mee in te loggen.",

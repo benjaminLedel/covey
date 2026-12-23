@@ -413,11 +413,17 @@ class SpaceCapsule extends StatelessWidget {
       )..layout();
       final needed = 10 + spaces.length * 53 + 4 + 8 + text.width + 10 + 58;
       text.dispose();
-      return _row(context, labels && needed <= box.maxWidth);
+      final bare = 10 + spaces.length * 53 + 4 + 10 + 58;
+      return _row(
+        context,
+        labels && needed <= box.maxWidth,
+        // Four spaces in a narrow column (#884): the items move together.
+        tight: math.max(0, (bare - box.maxWidth) / (2 * spaces.length)),
+      );
     },
   );
 
-  Widget _row(BuildContext context, bool labels) {
+  Widget _row(BuildContext context, bool labels, {double tight = 0}) {
     final c = context.colors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -439,6 +445,7 @@ class SpaceCapsule extends StatelessWidget {
                         badge: i < badges.length ? badges[i] : null,
                         waiting: i == waiting,
                         named: labels,
+                        tight: tight,
                         onTap: () => onSelect(i),
                       ),
                     ),
@@ -482,8 +489,11 @@ class _CapsuleItem extends StatelessWidget {
     this.badge,
     this.waiting = false,
     this.named = true,
+    this.tight = 0,
   });
 
+  /// Taken off either side, where the column is narrow.
+  final double tight;
   final bool named;
   final IconData icon;
   final String label;
@@ -495,6 +505,9 @@ class _CapsuleItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // Without room to spare a name still folding away would push the row over
+    // its edge; there the change is a step.
+    final pace = tight > 0 ? Duration.zero : const Duration(milliseconds: 260);
     final fg = selected ? c.textPrimary : c.textMuted;
     // Only the chosen space carries its name (#748): with three spaces and
     // the plus, names on every item no longer fit a phone's width. The
@@ -522,16 +535,16 @@ class _CapsuleItem extends StatelessWidget {
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
+            duration: pace,
             curve: Curves.easeOutCubic,
             height: 48,
-            padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 16),
+            padding: EdgeInsets.symmetric(horizontal: (selected ? 18 : 16) - tight),
             decoration: BoxDecoration(
               color: selected ? c.fill2 : Colors.transparent,
               borderRadius: BorderRadius.circular(999),
             ),
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 260),
+              duration: pace,
               curve: Curves.easeOutCubic,
               child: Row(
                 mainAxisSize: MainAxisSize.min,

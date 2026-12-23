@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Choisissez une rubrique à gauche.",
     "systemImBrowser": "Pas encore activé pour l'organisation. La configuration se fait dans le navigateur, sur l'agent.",
     "verbindenTitel": "Où est votre covey ?",
     "verbindenLead": "L'adresse de votre installation covey et une clé API pour vous connecter.",

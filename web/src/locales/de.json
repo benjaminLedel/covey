@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Wählen Sie links einen Bereich.",
     "systemImBrowser": "Für die Organisation noch nicht eingeschaltet. Einrichten geht im Browser, am Agenten unter Tools & Skills.",
     "verbindenTitel": "Wo ist Ihr covey?",
     "verbindenLead": "Die Adresse Ihrer covey-Installation und ein API-Schlüssel, mit dem Sie sich anmelden.",

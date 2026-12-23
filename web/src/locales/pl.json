@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Wybierz obszar po lewej.",
     "systemImBrowser": "Jeszcze niewłączony dla organizacji. Konfiguracja odbywa się w przeglądarce, przy agencie.",
     "verbindenTitel": "Gdzie jest Państwa covey?",
     "verbindenLead": "Adres Państwa instalacji covey i klucz API do logowania.",

@@ -70,4 +70,17 @@ abstract final class AppIcons {
   static const info = AppIcon(Icons.info_outline_rounded, CupertinoIcons.info);
   static const layers = AppIcon(Icons.layers_outlined, CupertinoIcons.square_stack_3d_up);
   static const box = AppIcon(Icons.inventory_2_outlined, CupertinoIcons.cube_box);
+  static const flow = AppIcon(Icons.account_tree_outlined, CupertinoIcons.arrow_branch);
+  static const chart = AppIcon(Icons.bar_chart_rounded, CupertinoIcons.chart_bar);
+  static const book = AppIcon(Icons.menu_book_outlined, CupertinoIcons.book);
+  static const voice = AppIcon(Icons.graphic_eq_rounded, CupertinoIcons.waveform);
+  static const globe = AppIcon(Icons.public_rounded, CupertinoIcons.globe);
+  static const log = AppIcon(Icons.assignment_outlined, CupertinoIcons.doc_text);
+  static const traffic = AppIcon(Icons.swap_horiz_rounded, CupertinoIcons.arrow_right_arrow_left);
+  static const person = AppIcon(Icons.person_outline_rounded, CupertinoIcons.person);
+  static const gear = AppIcon(Icons.settings_outlined, CupertinoIcons.gear);
+  static const server = AppIcon(Icons.dns_outlined, CupertinoIcons.rectangle_stack);
+  static const sliders = AppIcon(Icons.tune_rounded, CupertinoIcons.slider_horizontal_3);
+  static const edit = AppIcon(Icons.edit_outlined, CupertinoIcons.pencil);
+  static const laptop = AppIcon(Icons.laptop_mac_rounded, CupertinoIcons.device_laptop);
 }

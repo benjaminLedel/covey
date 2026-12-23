@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../activity.dart';
+import '../admin/areas.dart';
 import '../anywhere.dart';
 import '../api.dart';
 import '../audio_file.dart';
@@ -66,6 +67,9 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// What can stand open beside a list, one of each kind.
+enum _Kind { thread, note, area }
+
 class _HomeScreenState extends State<HomeScreen> {
   /// How the notes are shown (#373); on a wide window the table and the
   /// board take the width.
@@ -99,6 +103,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// there; where it has none, it is a page pushed over the list (#869).
   Widget? _thread, _note;
 
+  /// The open place of the administration (#884).
+  AdminArea? _area;
+  Widget? _areaPage;
+
   /// The page that shows the detail where it has no pane, and what it shows.
   Route<void>? _page;
   Widget? _paged;
@@ -109,12 +117,36 @@ class _HomeScreenState extends State<HomeScreen> {
   /// (#869).
   final _threadSlot = GlobalKey(debugLabel: 'thread');
   final _noteSlot = GlobalKey(debugLabel: 'note');
+  final _areaSlot = GlobalKey(debugLabel: 'area');
   final _spacesSlot = GlobalKey(debugLabel: 'spaces');
 
   /// Where Notes stands among the spaces: last, after the inbox (#794) and
   /// Team. Without the team surface the app is the notetaker
   /// (#336): notes alone.
   int get _notesIndex => (_me?.teamSurface ?? false) ? 2 : 0;
+
+  /// Where the administration stands: last, with the team surface only — a
+  /// notetaker has nothing to administer.
+  int get _adminIndex => (_me?.teamSurface ?? false) ? 3 : -1;
+
+  _Kind get _kind => _space == _notesIndex ? _Kind.note : (_space == _adminIndex ? _Kind.area : _Kind.thread);
+
+  Widget? _opened(_Kind k) => switch (k) {
+    _Kind.note => _note,
+    _Kind.area => _areaPage,
+    _Kind.thread => _thread,
+  };
+
+  GlobalKey _slot(_Kind k) => switch (k) {
+    _Kind.note => _noteSlot,
+    _Kind.area => _areaSlot,
+    _Kind.thread => _threadSlot,
+  };
+
+  void _openArea(AdminArea a) => setState(() {
+    _area = a;
+    _areaPage = KeyedSubtree(key: ValueKey('area:${a.name}'), child: a.page((api: widget.api, me: _me!)));
+  });
 
   /// Where Team stands: after the inbox.
   static const _teamIndex = 1;
@@ -159,9 +191,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The open detail in its slot.
   Widget? get _placedDetail {
-    final note = _space == _notesIndex;
-    final d = note ? _note : _thread;
-    return d == null ? null : KeyedSubtree(key: note ? _noteSlot : _threadSlot, child: d);
+    final d = _opened(_kind);
+    return d == null ? null : KeyedSubtree(key: _slot(_kind), child: d);
   }
 
   /// Brings the page in step with the window: none where the detail has a
@@ -169,9 +200,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// route cannot be pushed while one is being built.
   void _settle() {
     if (!mounted) return;
-    final note = _space == _notesIndex;
-    final detail = note ? _note : _thread;
-    final pane = _hasPane(MediaQuery.sizeOf(context).width, note: note);
+    final kind = _kind;
+    final detail = _opened(kind);
+    final pane = _hasPane(MediaQuery.sizeOf(context).width, note: kind == _Kind.note);
     final nav = Navigator.of(context);
     if (pane || detail == null) {
       final page = _page;
@@ -185,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (_page != null && identical(_paged, detail)) return;
     final old = _page;
-    final slot = note ? _noteSlot : _threadSlot;
+    final slot = _slot(kind);
     final page = MaterialPageRoute<void>(
       builder: (_) => KeyedSubtree(key: slot, child: detail),
     );
@@ -200,6 +231,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _paged = null;
         if (identical(_note, detail)) _note = null;
         if (identical(_thread, detail)) _thread = null;
+        if (identical(_areaPage, detail)) {
+          _areaPage = null;
+          _area = null;
+        }
       });
     });
     if (old != null && old.isActive) nav.removeRoute(old);
@@ -347,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         _thread = detail;
         // A conversation opened from the notes belongs to Team.
-        if (_space == _notesIndex && (_me?.teamSurface ?? false)) _space = _teamIndex;
+        if (_space >= _notesIndex && (_me?.teamSurface ?? false)) _space = _teamIndex;
       }
     });
   }
@@ -582,16 +617,36 @@ class _HomeScreenState extends State<HomeScreen> {
           onViewChanged: (v) => setState(() => _notesView = v),
         ),
       ),
+      // What the web calls the administration (#884), last.
+      if (me.teamSurface)
+        (
+          icon: AppIcons.sliders.of(context),
+          label: context.t('team.verwaltung'),
+          body: AdminSpace(
+            api: widget.api,
+            me: me,
+            onOpen: _openArea,
+            open: isWide || isMedium ? _area : null,
+            actions: actions,
+            bottomClearance: isWide ? 24 : capsuleClearance,
+            compact: isWide,
+          ),
+        ),
     ];
     final space = _space.clamp(0, spaces.length - 1);
-    final notesIndex = spaces.length - 1;
+    final notesIndex = _notesIndex;
     final body = IndexedStack(key: _spacesSlot, index: space, children: [for (final s in spaces) s.body]);
     // While a page still shows the detail it is not also in a pane: one
     // place in the tree at a time.
     final detail = _page == null ? _placedDetail : null;
     final capsule = [for (final s in spaces) (icon: s.icon, label: s.label)];
     // What the tour points at (#402), in the order of `spaces`.
-    final anker = <String?>[if (me.teamSurface) 'inbox', if (me.teamSurface) 'team', 'notes'];
+    final anker = <String?>[
+      if (me.teamSurface) 'inbox',
+      if (me.teamSurface) 'team',
+      'notes',
+      if (me.teamSurface) 'admin',
+    ];
     final inboxIndex = me.teamSurface ? 0 : -1;
     final teamIndex = me.teamSurface ? _teamIndex : -1;
     // The inbox counts what waits (#794), Team what is unread (#393).
@@ -632,7 +687,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(child: _pane(body, last: detail == null)),
               if (detail != null) ...[const VerticalDivider(width: 0.6), SizedBox(width: beside, child: _pane(detail))],
             ] else
-              Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
+              Expanded(child: _pane(detail ?? _Nothing(kind: _kind))),
           ],
         ),
       );
@@ -656,7 +711,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _pane(body, last: false),
               ),
               const VerticalDivider(width: 0.6),
-              Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
+              Expanded(child: _pane(detail ?? _Nothing(kind: _kind))),
             ],
           ],
         ),
@@ -703,7 +758,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const VerticalDivider(width: 0.6),
-            Expanded(child: _pane(detail ?? _Nothing(note: space == notesIndex))),
+            Expanded(child: _pane(detail ?? _Nothing(kind: _kind))),
           ],
         ),
       );
@@ -726,10 +781,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// The pane with nothing open in it.
 class _Nothing extends StatelessWidget {
-  const _Nothing({this.note = false});
+  const _Nothing({required this.kind});
 
-  /// Whether the list beside it is the notes: the sentence names what to pick.
-  final bool note;
+  /// What the list beside it holds: the sentence names what to pick.
+  final _Kind kind;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -739,7 +794,11 @@ class _Nothing extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            context.t(note ? 'mobile.notizWaehlen' : 'mobile.waehlen'),
+            context.t(switch (kind) {
+              _Kind.note => 'mobile.notizWaehlen',
+              _Kind.area => 'mobile.bereichWaehlen',
+              _Kind.thread => 'mobile.waehlen',
+            }),
             textAlign: TextAlign.center,
             style: context.type.bodyLarge?.copyWith(color: context.colors.textMuted),
           ),

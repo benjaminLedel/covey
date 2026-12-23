@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Escolha uma área à esquerda.",
     "systemImBrowser": "Ainda não ativado para a organização. Configura-se no navegador, no agente.",
     "verbindenTitel": "Onde está o seu covey?",
     "verbindenLead": "O endereço da sua instalação covey e uma chave API para iniciar sessão.",

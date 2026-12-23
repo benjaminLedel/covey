@@ -428,7 +428,7 @@ void main() {
     testWidgets('opens on the inbox when something waits; its item carries the count', (tester) async {
       await home(tester, _full());
       final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
-      expect([for (final s in capsule.spaces) s.label], ['Eingang', 'Team', 'Notizen']);
+      expect([for (final s in capsule.spaces) s.label], ['Eingang', 'Team', 'Notizen', 'Verwaltung']);
       expect(capsule.selected, 0);
       expect(capsule.badges.first, same(inboxOpen));
       expect(inboxOpen.value, 6);

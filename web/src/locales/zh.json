@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "请在左侧选择一个区域。",
     "systemImBrowser": "尚未为组织启用。请在浏览器中该智能体的页面上进行设置。",
     "verbindenTitel": "你的 covey 在哪里？",
     "verbindenLead": "你的 covey 安装地址，以及用于登录的 API 密钥。",

@@ -410,8 +410,13 @@ function Blatt({
         {t("team.profil.wirklich")}
       </button>
     ) : (
-      <button className="tm-prof-link" onClick={() => setFort(key)}>
-        {t("conversation.remove")}
+      <button
+        className="tm-sekt-knopf"
+        aria-label={t("conversation.remove")}
+        title={t("conversation.remove")}
+        onClick={() => setFort(key)}
+      >
+        <NavIcon name="trash" />
       </button>
     );
   const knoepfe = (bereit: boolean, tun: () => void) => (
@@ -495,8 +500,13 @@ function Blatt({
             titel={t("team.profil.auftrag")}
             aktion={
               darf && offen !== "auftrag" ? (
-                <button className="tm-prof-link" onClick={() => oeffne("auftrag", soul)}>
-                  {t("team.profil.aendern")}
+                <button
+                  className="tm-sekt-knopf"
+                  aria-label={t("team.profil.aendern")}
+                  title={t("team.profil.aendern")}
+                  onClick={() => oeffne("auftrag", soul)}
+                >
+                  <NavIcon name="edit" />
                 </button>
               ) : null
             }
@@ -563,10 +573,12 @@ function Blatt({
                         </span>
                         {darf && (
                           <button
-                            className="tm-prof-link"
+                            className="tm-sekt-knopf"
+                            aria-label={t("team.profil.aendern")}
+                            title={t("team.profil.aendern")}
                             onClick={() => oeffne(`weg:${w.von}`, abschnittText(playbooks, w), w.titel)}
                           >
-                            {t("team.profil.aendern")}
+                            <NavIcon name="edit" />
                           </button>
                         )}
                         {darf && entfernen(`weg:${w.von}`, () => speichern.mutate({ "PLAYBOOKS.md": ohneAbschnitt(playbooks, w) }))}

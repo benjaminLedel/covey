@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Scelga un'area a sinistra.",
     "systemImBrowser": "Non ancora abilitato per l'organizzazione. Si configura nel browser, nella pagina dell'agente.",
     "verbindenTitel": "Dov'è il suo covey?",
     "verbindenLead": "L'indirizzo della sua installazione covey e una chiave API per accedere.",

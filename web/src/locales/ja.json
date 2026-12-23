@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "左側で項目を選んでください。",
     "systemImBrowser": "組織でまだ有効になっていません。設定はブラウザーのエージェント画面で行います。",
     "verbindenTitel": "あなたの covey はどこですか？",
     "verbindenLead": "covey インストールのアドレスと、サインインに使う API キー。",

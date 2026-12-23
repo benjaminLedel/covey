@@ -3186,6 +3186,7 @@
     }
   },
   "mobile": {
+    "bereichWaehlen": "Choose an area on the left.",
     "systemImBrowser": "Not enabled for the organisation yet. Set it up in the browser, on the agent under Tools & skills.",
     "verbindenTitel": "Where is your covey?",
     "verbindenLead": "The address of your covey installation, and an API key to sign in with.",

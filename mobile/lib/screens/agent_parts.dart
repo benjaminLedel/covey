@@ -102,6 +102,27 @@ class SheetLink extends StatelessWidget {
   }
 }
 
+/// The same as a mark, for what every line of a list offers: words on each of
+/// them drown the names. The word is what a pointer and a screen reader get.
+class SheetIcon extends StatelessWidget {
+  const SheetIcon({super.key, required this.icon, required this.label, required this.onTap});
+
+  final AppIcon icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onTap,
+    tooltip: label,
+    constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+    padding: EdgeInsets.zero,
+    style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    color: context.colors.textMuted,
+    icon: Icon(icon.of(context), size: 19),
+  );
+}
+
 class SheetHint extends StatelessWidget {
   const SheetHint(this.text, {super.key});
 
