@@ -423,13 +423,13 @@ func TestChatTriageSurvivesARestart(t *testing.T) {
 
 	/* Und sie hängt an der Nachricht: Der Verlauf zeigt das Gesagte und das
 	   Daraus-Gewordene als eine Zeile, nicht als zwei. */
-	var taskID *uuid.UUID
-	if err := s.pool.QueryRow(ctx, `SELECT task_id FROM conversation_messages WHERE id=$1`, id).Scan(&taskID); err != nil {
-		t.Fatal(err)
-	}
-	if taskID == nil {
-		t.Fatal("the caught-up message has to point at the task it became")
-	}
+	wartenAuf(t, "the caught-up message points at the task it became", func() bool {
+		var taskID *uuid.UUID
+		if err := s.pool.QueryRow(ctx, `SELECT task_id FROM conversation_messages WHERE id=$1`, id).Scan(&taskID); err != nil {
+			t.Fatal(err)
+		}
+		return taskID != nil
+	})
 }
 
 // wartenAuf pollt eine Bedingung, die eine Goroutine erfüllt. Zwei Sekunden
