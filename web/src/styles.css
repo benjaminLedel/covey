@@ -261,6 +261,9 @@ input, textarea, select {
   font-family: inherit;
   font-size: 13px;
 }
+/* A field nobody can change here must look like it: with a configuration from
+   a repository (#915) whole pages consist of them. */
+input:disabled, textarea:disabled, select:disabled { background: var(--tint); color: var(--text-secondary); cursor: not-allowed; }
 textarea.code { font-family: var(--mono); font-size: 12px; line-height: 1.55; }
 
 /* Die Eingabeaufforderung gehört zum Bild und nicht in den kopierten Text —
