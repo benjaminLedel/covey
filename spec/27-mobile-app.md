@@ -26,6 +26,8 @@ Five (#886), the same on a phone and in a wide window, some with several views s
 
 The app opens on Team. A wide window holds the places in a sidebar with the conversations under them, whichever place is open; the administration unfolds there instead. A seat without the team surface has its notes and nothing else.
 
+**The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. It finds colleagues by name, role and department, whoever waits first; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
+
 Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished` for the newest finished ones) and `GET /wiki/pages` (`?q=` searches title and content). Both ask the access to each agent as the agent's own routes do: an agent whose work the seat does not see is left out, and a task that came from somebody else's conversation comes without its words.
 
 ## What the app is
@@ -33,7 +35,7 @@ Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished`
 Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surface.md) defines what a conversation is):
 
 1. **The conversations.** This person's conversations, direct and group, newest first, with what is unread. What waits stands with the team as well (Live); it is decided in either. What waits for this person stands in the conversations as **decidable entries** — the agent's questions, the approvals a guard rail is holding ([`06-observability-control.md`](06-observability-control.md)), the open points of a review ([`21-operations-and-improvement.md`](21-operations-and-improvement.md)) — and a conversation holding one says so in the list.
-2. **The conversation.** Its members and its messages: what was handed over, what an agent answered, what it asked, what came out of a task opened here, and the entries waiting for a decision — with the decision where this person may take it, and the name of who decides where they may not. The compose box at the bottom does what the web's does: a message is handed to the agent, a reply answers the parked task. In a direct conversation the agent answers every message; in a group only when it is addressed — mentioned, or replied to on its own message. A notification opens the conversation it is about.
+2. **The conversation.** Its members and its messages: what was handed over, what an agent answered, what it asked, what came out of a task opened here, and the entries waiting for a decision — with the decision where this person may take it, and the name of who decides where they may not. The compose box at the bottom does what the web's does: a message is handed to the agent, a reply answers the parked task. In a direct conversation the agent answers every message; in a group only when it is addressed — mentioned, or replied to on its own message. Over the empty compose box stand messages that fit the moment and are sent with one tap (#928): how far a running task is, what a result comes to, how to begin. They are gone while something is being written, and where the agent offers answers of its own. A notification opens the conversation it is about.
 3. **The people and agents** this person may write to — the place a direct conversation is opened or a group started, not a surface of its own weight.
 
 ## What the app covers

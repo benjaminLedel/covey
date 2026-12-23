@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../activity.dart';
@@ -39,6 +40,7 @@ import 'person_menu.dart';
 import 'plus_menu.dart';
 import 'popover.dart';
 import 'review.dart';
+import 'search.dart';
 import 'suggestions.dart';
 import 'settings.dart';
 import 'inbox_space.dart';
@@ -331,6 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_searchKey);
     Prefs.instance.read(_foldedKey).then((v) {
       if (mounted && v == '1') setState(() => _folded = true);
     }, onError: (Object _) {});
@@ -386,6 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_searchKey);
     if (DictateAnywhere.supported) unawaited(DictateAnywhere.instance.detach());
     if (ActivityRecorder.supported) unawaited(ActivityRecorder.instance.detach());
     if (_team) _roster.dispose();
@@ -483,7 +487,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openThread(String agentId, String name, String slug, FaceState state) => _show(
+  void _openThread(String agentId, String name, String slug, FaceState state, {ThreadEntry? seek}) => _show(
     ThreadScreen(
       key: ValueKey('thread:$agentId'),
       api: widget.api,
@@ -492,9 +496,43 @@ class _HomeScreenState extends State<HomeScreen> {
       agentSlug: slug,
       faceState: state,
       me: _me!,
+      seek: seek,
     ),
     note: false,
   );
+
+  bool _searching = false;
+
+  /// The search over everything (#927), from the magnifier or the keyboard.
+  Future<void> _search() async {
+    if (_searching || !(_me?.teamSurface ?? false)) return;
+    _searching = true;
+    final found = await openSearch(context, api: widget.api, roster: _roster);
+    _searching = false;
+    if (found == null || !mounted) return;
+    final a = found.agent;
+    _openThread(
+      a.id,
+      a.displayName,
+      a.slug,
+      faceStateOf(killed: a.killed, status: a.status),
+      seek: found.line,
+    );
+  }
+
+  /// ⌘K (Ctrl+K) and the slash, as in the web; the slash not while typing.
+  bool _searchKey(KeyEvent e) {
+    if (e is! KeyDownEvent || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    if (_me == null || _setup != null || _first) return false;
+    final keys = HardwareKeyboard.instance;
+    final command = keys.isMetaPressed || keys.isControlPressed;
+    final typing = FocusManager.instance.primaryFocus?.context?.findAncestorStateOfType<EditableTextState>() != null;
+    if (!(command && e.logicalKey == LogicalKeyboardKey.keyK) && !(e.character == '/' && !command && !typing)) {
+      return false;
+    }
+    unawaited(_search());
+    return true;
+  }
 
   /// A conversation that is not an agent's thread (#440): a group, or a
   /// direct one with a colleague.
@@ -779,6 +817,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           ]
                         : [
                             if (me.teamSurface)
+                              IconButton(
+                                key: const ValueKey('search'),
+                                tooltip: context.t('team.suche'),
+                                icon: Icon(AppIcons.search.of(context), size: 23),
+                                onPressed: _search,
+                              ),
+                            if (me.teamSurface)
                               TourAnker(
                                 id: 'plus',
                                 child: Builder(
@@ -929,6 +974,7 @@ class _HomeScreenState extends State<HomeScreen> {
             selected: selected,
             onSelect: (i) => _select(places[i].place),
             onAdd: _capture,
+            onSearch: me.teamSurface ? _search : null,
             account: account,
             anker: anker,
             // As wide as the web's.
@@ -1174,6 +1220,7 @@ class _Sidebar extends StatelessWidget {
     required this.onSelect,
     required this.onAdd,
     required this.account,
+    this.onSearch,
     this.anker = const [],
     this.width,
     this.list,
@@ -1202,7 +1249,17 @@ class _Sidebar extends StatelessWidget {
 
   /// With the button it was pressed on: the menu opens there.
   final ValueChanged<BuildContext> onAdd;
+  final VoidCallback? onSearch;
   final Widget account;
+
+  Widget _search(BuildContext context, {required bool named}) => _RailItem(
+    key: const ValueKey('search'),
+    icon: AppIcons.search.of(context),
+    label: context.t('team.suche'),
+    selected: false,
+    named: named,
+    onTap: onSearch!,
+  );
 
   TourAnker _item(int i, {required bool named}) => TourAnker(
     id: (i < anker.length ? anker[i] : null) ?? 'space-$i',
@@ -1229,6 +1286,8 @@ class _Sidebar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _head(context),
+            if (onSearch != null)
+              Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _search(context, named: true)),
             for (var i = 0; i < spaces.length; i++)
               Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _item(i, named: true)),
             SizedBox(height: nested == null ? 8 : 0),
@@ -1351,6 +1410,8 @@ class _Sidebar extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
+                      if (onSearch != null)
+                        Padding(padding: const EdgeInsets.only(bottom: 6), child: _search(context, named: false)),
                       for (var i = 0; i < spaces.length; i++)
                         Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
                       const SizedBox(height: 6),
@@ -1373,6 +1434,7 @@ class _Sidebar extends StatelessWidget {
 /// and for screen readers, and a count where there is one.
 class _RailItem extends StatelessWidget {
   const _RailItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.selected,

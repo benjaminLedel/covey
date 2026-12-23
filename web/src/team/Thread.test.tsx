@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLevel } from "../level";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { einstiege } from "./Einstiege";
 import Thread from "./Thread";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
 
@@ -195,15 +196,33 @@ describe("Thread", () => {
     });
   });
 
-  it("bietet über dem Eingabefeld Vorschläge an, die das Feld füllen und nichts senden (#864)", async () => {
+  it("shows suggestions above the field and sends one with a click (#928)", async () => {
     mockFetch({
       [`/api/v1/agents/${AGENT}/thread`]: { entries: [], pending: false, tasks: [], marks: {} },
       [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping" },
+      [`POST /api/v1/agents/${AGENT}/messages`]: {},
     });
     const { container } = renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
-    fireEvent.click(await screen.findByText("Vorschläge"));
-    fireEvent.click(screen.getByRole("button", { name: "Wie ist der Stand?" }));
-    expect((container.querySelector(".tm-eingabe textarea") as HTMLTextAreaElement).value).toBe("Wie ist der Stand?");
-    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    const help = await screen.findByRole("button", { name: "Was kannst du für mich tun?" });
+    // Something of one's own takes their place, and gives it back.
+    const field = container.querySelector(".tm-eingabe textarea") as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: "Hallo" } });
+    expect(screen.queryByRole("group", { name: "Vorschläge" })).toBeNull();
+    fireEvent.change(field, { target: { value: "" } });
+    expect(help).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Was kannst du für mich tun?" }));
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([url, init]) => init?.method === "POST" && String(url).endsWith("/messages"))).toBe(true),
+    );
+    expect(field.value).toBe("");
   });
+
+  it("offers what fits the moment (#928)", () => {
+    const lage = { leer: false, laeuft: false, eigene: false };
+    expect(einstiege({ ...lage, laeuft: true, letzte: "message" })).toEqual(["progress"]);
+    expect(einstiege({ ...lage, letzte: "result" })).toEqual(["summary", "next"]);
+    expect(einstiege({ ...lage, letzte: "message" })).toEqual([]);
+    expect(einstiege({ ...lage, leer: true, eigene: true })).toEqual([]);
+  });
+
 });

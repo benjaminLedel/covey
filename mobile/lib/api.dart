@@ -304,6 +304,12 @@ class CoveyApi {
   Future<Thread> thread(String agentId) async =>
       Thread.fromJson(await get('/agents/$agentId/thread') as Map<String, dynamic>);
 
+  /// The lines of the conversation with an agent that hold [q], oldest first.
+  /// It looks further back than the thread itself.
+  Future<List<ThreadEntry>> searchThread(String agentId, String q) async => Thread.fromJson(
+    await get('/agents/$agentId/thread?q=${Uri.encodeQueryComponent(q)}') as Map<String, dynamic>,
+  ).entries;
+
   /// Per agent, what the person has not read yet (#378). An instance older
   /// than that answers 404, and the list simply shows no badges.
   Future<Map<String, ThreadState>> threads() async {

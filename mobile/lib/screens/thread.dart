@@ -29,6 +29,7 @@ import '../ui.dart';
 import 'agent_computer.dart';
 import 'agent_panel.dart';
 import 'decision_cards.dart';
+import 'openers.dart';
 
 /// One agent, the conversation with it — or, since #440, any conversation:
 /// a group, or a direct one with a colleague ([ThreadScreen.conversation]).
@@ -61,6 +62,7 @@ class ThreadScreen extends StatefulWidget {
     this.agentSlug = '',
     this.faceState = FaceState.working,
     this.pick,
+    this.seek,
   }) : conversation = null;
 
   const ThreadScreen.conversation({
@@ -72,7 +74,8 @@ class ThreadScreen extends StatefulWidget {
        agentName = '',
        agentSlug = '',
        faceState = FaceState.working,
-       pick = null;
+       pick = null,
+       seek = null;
 
   /// From this width on the agent's panel stands beside the conversation.
   /// The screen measures itself: a pane of a wide window counts as what it
@@ -84,6 +87,9 @@ class ThreadScreen extends StatefulWidget {
 
   /// Swapped in tests, so attaching needs no file dialog.
   final Future<List<Attachment>> Function(AttachSource source)? pick;
+
+  /// The line to stand at when it opens: one the search found (#927).
+  final ThreadEntry? seek;
 
   final CoveyApi api;
   final String agentId;
@@ -309,8 +315,53 @@ class _ThreadScreenState extends State<ThreadScreen> {
         }
       });
       unawaited(_readSteps(th));
+      _standAtSought(th);
     } catch (e) {
       if (mounted && read == _reads) setState(() => _error = e);
+    }
+  }
+
+  /// The line the search found, until it was shown once.
+  late ThreadEntry? _seek = widget.seek;
+  ThreadEntry? _sought;
+  final _soughtKey = GlobalKey();
+
+  @override
+  void didUpdateWidget(ThreadScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.seek == null || identical(widget.seek, old.seek)) return;
+    _seek = widget.seek;
+    if (_thread case final th?) _standAtSought(th);
+  }
+
+  /// Scrolls to the line sought and marks it. The search looks further back
+  /// than the thread is read: a line from before that is put in front of it,
+  /// so what was found can always be seen.
+  void _standAtSought(Thread th) {
+    final sought = _seek;
+    if (sought == null) return;
+    _seek = null;
+    setState(() {
+      _sought =
+          th.entries.where((e) => e.kind == sought.kind && e.at == sought.at && e.text == sought.text).firstOrNull ??
+          sought;
+    });
+    unawaited(_scrollToSought());
+  }
+
+  Future<void> _scrollToSought() async {
+    // The list builds only what is near: page back until the line is there.
+    for (var i = 0; i < 60; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      final line = _soughtKey.currentContext;
+      if (line != null && line.mounted) {
+        return Scrollable.ensureVisible(line, alignment: 0.5, duration: const Duration(milliseconds: 160));
+      }
+      if (!_scroll.hasClients) continue;
+      final p = _scroll.position;
+      if (p.pixels >= p.maxScrollExtent) return;
+      _scroll.jumpTo(math.min(p.pixels + p.viewportDimension * 0.8, p.maxScrollExtent));
     }
   }
 
@@ -583,7 +634,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final level = LevelPref.level.value;
     // Newest at the bottom, where the thumb and the compose box are: the list
     // is drawn reversed.
-    final entries = th?.entries.reversed.toList() ?? const <ThreadEntry>[];
+    final entries = th?.entries.reversed.toList() ?? <ThreadEntry>[];
+    if (_sought case final s? when th != null) {
+      final i = entries.indexWhere((e) => e.kind == s.kind && e.at == s.at && e.text == s.text);
+      if (i < 0) {
+        entries.add(s);
+      } else {
+        entries[i] = s;
+      }
+    }
     final open = ThreadEntry.openQuestions(th?.entries ?? const []);
     final conv = _conv;
     final meId = widget.me.id;
@@ -756,7 +815,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                 earlier.at != null &&
                                 e.at!.difference(earlier.at!) < const Duration(minutes: 5);
                             final (speaker, avatar) = _speakerOf(e);
-                            final Widget line = order
+                            Widget line = order
                                 ? _Order(entry: e, level: level)
                                 : _Entry(
                                     api: widget.api,
@@ -780,6 +839,13 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                         ? (s) => _send(quick: s)
                                         : null,
                                   );
+                            if (identical(e, _sought)) {
+                              line = DecoratedBox(
+                                key: _soughtKey,
+                                decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(14)),
+                                child: line,
+                              );
+                            }
                             final showSteps = steps != null && e.taskId != null && stepsAt.contains(e.id);
                             if (!taskLine && !showSteps && (!newDay || e.at == null)) return line;
                             return Column(
@@ -816,6 +882,20 @@ class _ThreadScreenState extends State<ThreadScreen> {
             // its buttons, above the input (#622).
             if (!_isConversation && widget.agentId.isNotEmpty)
               DecisionPanel(
+                // What fits the moment, sent with one tap (#928); gone while
+                // something of one's own is being written.
+                otherwise: switch (_openers(th, open)) {
+                  [] => null,
+                  final openers => ValueListenableBuilder(
+                    valueListenable: _text,
+                    builder: (context, text, _) => text.text.trim().isEmpty
+                        ? Openers(
+                            openers: openers,
+                            onSend: _sending ? null : (s) => _send(quick: s),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                },
                 api: widget.api,
                 me: widget.me,
                 agentId: widget.agentId,
@@ -869,6 +949,18 @@ class _ThreadScreenState extends State<ThreadScreen> {
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.keyC, meta: true, shift: true): _call},
       child: scaffold,
+    );
+  }
+
+  List<Opener> _openers(Thread? th, Set<ThreadEntry> open) {
+    if (th == null || _isConversation || !widget.me.teamSurface || _stopped || _files.isNotEmpty) return const [];
+    // The People department begins with a description of whom one needs.
+    if (_answering != null || widget.agentSlug == 'people') return const [];
+    final last = th.entries.lastOrNull;
+    return openersFor(
+      last: last,
+      running: th.pending || last?.taskState == 'in_progress' || (last?.kind == 'message' && last?.taskState == 'open'),
+      offered: open.isNotEmpty || (last?.suggestions.isNotEmpty ?? false),
     );
   }
 

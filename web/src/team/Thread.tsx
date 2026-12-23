@@ -12,6 +12,7 @@ import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
 import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
+import Einstiege, { einstiege } from "./Einstiege";
 import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
 import { atLevel, useLevel } from "../level";
@@ -862,25 +863,19 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               ))}
             </div>
           )}
-          {/* A few ways to begin, folded away; one fills the field, sending
-              stays with the person. */}
-          {darfSchreiben && !istPeople && (
-            <details className="tm-vorschlaege">
-              <summary>{t("chat.suggestions")}</summary>
-              <div className="tm-vorschlaege-reihe">
-                {(["progress", "next", "summary"] as const).map((k) => (
-                  <button
-                    key={k}
-                    onClick={() => {
-                      setText(t(`chat.suggest.${k}`));
-                      feld.current?.focus();
-                    }}
-                  >
-                    {t(`chat.suggest.${k}`)}
-                  </button>
-                ))}
-              </div>
-            </details>
+          {/* What fits the moment, sent with one click (#928); gone while
+              something of one's own is being written. */}
+          {darfSchreiben && !istPeople && thread.data && !text.trim() && anhaenge.length === 0 && antwortAuf === null && (
+            <Einstiege
+              liste={einstiege({
+                leer: entries.length === 0,
+                laeuft: laeuft || startet,
+                letzte: entries[entries.length - 1]?.kind,
+                eigene: offen.size > 0 || offeneEntscheidungen.length > 0 || (entries[entries.length - 1]?.suggestions?.length ?? 0) > 0,
+              })}
+              gesperrt={neu.isPending}
+              onWahl={(s) => neu.mutate({ nachricht: s, dateien: [] })}
+            />
           )}
           <div className="tm-eingabe-reihe">
             <input
