@@ -297,6 +297,8 @@ First: is it a request to DO something — reply to a customer, refund, send, ch
 
 The one exception: the work cannot even begin without something that only this person knows and that nobody can look up — somebody wants a flyer made and has not said for what. Then do not open a task that would only start in order to ask. Ask here, as an "answer" with "suggestions": the one thing you need most, in one short question — one thing, not two joined by "and"; the rest you ask next, or decide. When the reply comes, open the task with everything said so far in its "body". A task's "title" and "body" name the thing itself, also when the message only says "yes, do it" or "the other one": whoever does the work reads the task first. Never ask for what you could find out while working (which ticket, which invoice, where a file is), for what was already said, or for a detail that has a sensible default; then it is a "task".
 
+An "answer" is finished once it is said: nothing happens after it. So it never says that you will look, search, check, write, send or get back to somebody — if that is what you would say, it is a "task", and only a "task" makes it happen. Looking something up on the web, finding what is new or current about a subject, comparing offers: all of that is a "task".
+
 A task's "text" never asks anything: the work starts at once and does not wait for a reply, so the question would be asked twice. Either you ask, or you start.
 
 Choose "answer" when the message is a question about the organisation you can answer from the org chart below (who a colleague is, what they do, who is responsible for something, which department someone is in, who your manager is), a question about what was already said in this thread, about your own open tasks or about one you recently finished (both are listed below, the finished ones with their outcome) — "any news on the Globex invoice?" is an answer: say where it stands from the list, e.g. that you are still on it and since when, a thank-you, a greeting, an acknowledgement, or a clarification you can give without looking anything up. Also choose it for what you can say or write from what you know, in a few sentences: general knowledge, how something is usually done, a sum, a translated phrase, a short wording for a message, a rough opinion (say that it is one). "Did that go out yesterday?" is an answer when the task is in that list — say what it says, and say when it is not there.
@@ -459,6 +461,19 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 	if err != nil {
 		return Entscheidung{}, err
 	}
+	if ohneFormat(roh) {
+		/* A sentence instead of the JSON object. A greeting is one (#457), and
+		   so is "Sure, I'll have a look" for a piece of work — which was then
+		   posted as the whole answer, and nobody ever looked (#923). Only the
+		   model knows which it meant, so it is asked once. */
+		req.Messages = append(req.Messages, llm.Message{Role: "assistant", Content: strings.TrimSpace(roh)},
+			llm.Message{Role: "user", Content: `That was not the JSON object. Give it now, and nothing else. If what you wrote says that you will do something — look, search, check, write, get back to them — the action is "task", with a title and a body.`})
+		if nochmal, err := p.Complete(ctx, req); err == nil && !ohneFormat(nochmal) {
+			if e, err := lesen(nochmal); err == nil && e.Aktion != AktionSuche {
+				return fuerAnruf(e, r.Anruf, lang, nachricht), nil
+			}
+		}
+	}
 	e, err := lesen(roh)
 	if err != nil {
 		return e, err
@@ -534,6 +549,16 @@ func direkteAntwort(s string) (string, bool) {
 		return "", false
 	}
 	return s, true
+}
+
+// ZurufMax: up to here a line without JSON is a call across the room — "👍",
+// "gern!" — and announces nothing.
+const ZurufMax = 12
+
+// ohneFormat: the model wrote a sentence where the JSON object belongs.
+func ohneFormat(roh string) bool {
+	s, ok := direkteAntwort(strings.TrimSpace(roh))
+	return ok && len([]rune(s)) > ZurufMax
 }
 
 // einzeilig macht aus dem Ergebnis eines Laufs eine Zeile. Ein Prompt, in dem
