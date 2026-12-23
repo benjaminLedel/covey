@@ -178,14 +178,17 @@ type orgAccess struct {
 	PrivateAgentMax    int          `json:"private_agent_max"`
 	PrivateAgentBudget float64      `json:"private_agent_budget_usd"`
 	PrivateSharing     string       `json:"private_sharing"`
+	// PersonalComputers lets people have their agents work on their own
+	// computer (#885).
+	PersonalComputers bool `json:"personal_computers"`
 }
 
 func (s *Server) readOrgAccess(r *http.Request, orgID uuid.UUID) (orgAccess, error) {
 	var o orgAccess
 	var m string
 	err := s.Pool.QueryRow(r.Context(), `SELECT access_model, private_agents, private_agent_max,
-		private_agent_budget_usd::float8, private_sharing FROM organizations WHERE id=$1`, orgID).
-		Scan(&m, &o.PrivateAgents, &o.PrivateAgentMax, &o.PrivateAgentBudget, &o.PrivateSharing)
+		private_agent_budget_usd::float8, private_sharing, personal_computers FROM organizations WHERE id=$1`, orgID).
+		Scan(&m, &o.PrivateAgents, &o.PrivateAgentMax, &o.PrivateAgentBudget, &o.PrivateSharing, &o.PersonalComputers)
 	o.Model = access.Model(m)
 	return o, err
 }
@@ -209,6 +212,7 @@ func (s *Server) handlePutOrgAccess(w http.ResponseWriter, r *http.Request) {
 		PrivateAgentMax    *int          `json:"private_agent_max"`
 		PrivateAgentBudget *float64      `json:"private_agent_budget_usd"`
 		PrivateSharing     *string       `json:"private_sharing"`
+		PersonalComputers  *bool         `json:"personal_computers"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid request")
@@ -240,8 +244,9 @@ func (s *Server) handlePutOrgAccess(w http.ResponseWriter, r *http.Request) {
 		private_agents = coalesce($3, private_agents),
 		private_agent_max = coalesce($4, private_agent_max),
 		private_agent_budget_usd = coalesce($5, private_agent_budget_usd),
-		private_sharing = coalesce($6, private_sharing)
-		WHERE id=$1`, p.OrgID, model, in.PrivateAgents, in.PrivateAgentMax, in.PrivateAgentBudget, in.PrivateSharing); err != nil {
+		private_sharing = coalesce($6, private_sharing),
+		personal_computers = coalesce($7, personal_computers)
+		WHERE id=$1`, p.OrgID, model, in.PrivateAgents, in.PrivateAgentMax, in.PrivateAgentBudget, in.PrivateSharing, in.PersonalComputers); err != nil {
 		mapErr(w, err)
 		return
 	}

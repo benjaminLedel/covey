@@ -670,7 +670,7 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 		// the agent's configuration: what the image brings along only the image
 		// knows, and where the run starts only the daemon that starts it. See
 		// workplace.go and scratch.go.
-		SystemPrompt:    withScratch(withWorkplace(cfg.SystemPrompt), scratch),
+		SystemPrompt:    withScratch(withShares(withWorkplace(cfg.SystemPrompt), c.homeDir), scratch),
 		Model:           cfg.Model,
 		Effort:          cfg.Effort,
 		MemoryContext:   task.MemoryContext,

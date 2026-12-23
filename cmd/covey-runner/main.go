@@ -60,6 +60,10 @@ func main() {
 		err = runRegister(ctx, os.Args[2:], log)
 	case "run":
 		err = runRun(ctx, os.Args[2:], log)
+	case "desktop":
+		// Started by the desktop app and by nobody else, so it is not in the
+		// usage: it speaks JSON over stdin.
+		err = runDesktop(ctx, os.Stdin, os.Stdout, log)
 	case "install-service":
 		err = runInstallService(ctx, os.Args[2:], log)
 	case "remove-service":

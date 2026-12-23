@@ -464,7 +464,7 @@ The cold start is therefore no longer a question of switching agents but only of
 
 Deliberately simple, because no runner has to be "the right one" — only the cheapest:
 
-1. Candidates: the **connected** runners of the agent's **organisation** whose tags satisfy its `runner_tags`. The organisation comes first and is not a filter among others: a runner of a foreign tenant is not a worse candidate, it is none. And the tags are the **only** filter — see below.
+1. Candidates (for an agent placed on a person's computer there is only that one — see "A person's own computer"): the **connected** runners of the agent's **organisation** whose tags satisfy its `runner_tags`. The organisation comes first and is not a filter among others: a runner of a foreign tenant is not a worse candidate, it is none. And the tags are the **only** filter — see below.
 2. Of those, preferably the one the agent last ran on (`last_runner_id`) — its working copy is warm there.
 3. Then the one that already holds the image: a start that has nothing to fetch is the cheaper one.
 4. Otherwise the one with the fewest running sandboxes. No bin packing, no resource modelling.
@@ -654,6 +654,18 @@ From this follow hard rules:
 - **TLS is mandatory.** The control plane has to be reachable from foreign hosts; `COVEY_PUBLIC_URL` over plaintext HTTP would be the disclosure of every daemon token.
 - **Revocation and audit per runner.** A runner token is individually revocable; registration, connection, every sandbox assignment and every `home_op` are auditable events ([`06-observability-control.md`](06-observability-control.md)).
 
+## A person's own computer
+
+A runner can belong to a **person** instead of to the organisation (#885, `runners.owner_id`): the computer the desktop app runs on ([`27-mobile-app.md`](27-mobile-app.md)). It is there for one reason — the work lies on that computer and is not meant to leave it, or is too large to copy — and that turns three rules of the scheduling around:
+
+- **Nothing reaches it on its own.** It is no candidate for any agent. An agent works there only when it was placed there (`agents.host_runner_id`), only by the computer's owner, and only while that person is responsible for the agent. The app places it; nobody can place an agent on somebody else's computer.
+- **An agent placed there starts nowhere else.** Not on the built-in runner either: what it works with lies on that computer. While it is off, the task stays put and says so. Tags are not asked — the placement is the more specific word.
+- **The host has a say of its own.** It starts only agents its owner put there, whatever the control plane asks for, and which folders are mounted is known on the host alone.
+
+All of this is checked at each start and not only when the agent is placed: if the organisation switches it off, or the owner loses the responsibility, the agent stops starting there. It does not move by itself — that is a decision, with the folders in mind.
+
+**The trust boundary moves, so the organisation decides** (`organizations.personal_computers`, off by default). What is said above about a runner holds here for a private machine: whoever owns it can read everything the sandbox holds, the credentials brokered to the agent while it works included, and its runner token fetches blocks of the organisation's store by their hash. For an agent its owner is responsible for that is little more than the owner has already; it is more than nothing, which is why an administrator says yes to it once. Guard rails, approvals, recording and the egress allowlist apply as on any runner, the last one cooperatively, as on any host that has not chosen `network`.
+
 ## Egress with distributed runners
 
 Hard isolation mode (`network`) requires a proxy **in the sandbox's network segment** — that is, per runner, started and maintained by the runner. Three changes compared with today:
@@ -722,6 +734,10 @@ The store's fill level additionally belongs on the dashboard: total size, growth
 ## Optional Kubernetes provider
 
 Docker remains the default. A registered runner built with `-tags kubernetes` and configured with `COVEY_RUNNER_PROVIDER=kubernetes` can run each agent in a Pod with a single-writer home and isolated temporary services over the same protocol. See the [operator guide](../docs/en/operations/kubernetes-runner.md) for runtime, network and storage requirements.
+
+## Shared folders
+
+A folder shared with an agent is `~/shared/<name>` in its home, whichever way it gets there: mounted from the computer the agent works on, or a copy the desktop app keeps in step through the files interface (`GET /agents/{id}/files/tree`, the upload, download, move and delete the browser uses). The daemon names the folders in the prompt, with what the agent may do in them; a mounted folder is read-only by the mount and not by the sentence. A copy carries a note under `shared/.covey/` with a number that grows with each change, so that a home restored from an older state is recognised as one and does not undo what happened since. A mounted folder is not part of the home and never in a snapshot.
 
 ## Not in the first pass
 

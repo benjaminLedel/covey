@@ -1848,6 +1848,13 @@ func (o *Orchestrator) takeWarm(agentID uuid.UUID) *warmSession {
 	return ws
 }
 
+// Unpark ends an agent's idle warm sandbox, cleanly: where it works or what it
+// is given there has changed (#885), and the next task starts it anew. A run
+// that is going on finishes where it is.
+func (o *Orchestrator) Unpark(agentID uuid.UUID) {
+	o.nebenlaeufig(func() { o.evictWarm(o.base(), agentID, false) })
+}
+
 // evictWarm tears a parked warm sandbox down immediately (kill/disable).
 // kill=true sends TypeKill beforehand (immediate end), otherwise TypeSleep
 // (clean). No-op if the agent has no parked session.

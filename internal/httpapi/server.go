@@ -352,6 +352,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/auth/me/profile", s.auth(s.handleMyProfile))
 	// The profile photo (#377): set and removed by its person, seen by the
 	// organisation.
+	// One's own computer as a place for one's agents (#885).
+	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
+	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
+	mux.Handle("DELETE /api/v1/me/computers/{id}", s.auth(s.handleRemoveComputer))
 	mux.Handle("PUT /api/v1/me/photo", s.auth(s.handleSetPhoto))
 	mux.Handle("DELETE /api/v1/me/photo", s.auth(s.handleDeletePhoto))
 	mux.Handle("GET /api/v1/humans/{id}/photo", s.auth(s.handleHumanPhoto))
@@ -466,6 +470,9 @@ func (s *Server) Handler() http.Handler {
 	// lies with it. Writing stays with the administrators: a file in the home
 	// is configuration of the agent, not an audit action.
 	mux.Handle("GET /api/v1/agents/{id}/files", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleListFiles))
+	mux.Handle("GET /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Meta), s.handleAgentHost))
+	mux.Handle("PUT /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Own), s.handleSetAgentHost))
+	mux.Handle("GET /api/v1/agents/{id}/files/tree", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleFilesTree))
 	mux.Handle("GET /api/v1/agents/{id}/files/content", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleReadFile))
 	mux.Handle("GET /api/v1/agents/{id}/files/download", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleDownloadFile))
 	mux.Handle("GET /api/v1/agents/{id}/files/preview", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handlePreviewFile))
