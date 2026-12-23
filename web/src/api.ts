@@ -1256,6 +1256,8 @@ export type AgentSystem = {
   category?: string;
   enabled: boolean;
   access: boolean;
+  /** The agent's brief sounds as if it needed this one. */
+  suggested?: boolean;
   scopes?: string[];
   /** Tool allowlist of the agent (MCP only); empty = all. */
   tools?: string[];

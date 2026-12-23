@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../computer.dart';
 import '../face.dart';
-import '../format.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../models.dart';
@@ -125,32 +124,12 @@ Future<String?> moveToCloud(
   }
 }
 
-/// Brings an agent to this computer. Where the organisation has not allowed
-/// that yet, says so first, and lets an administrator allow it (#905). Returns
-/// what went wrong, or null.
+/// Brings an agent to this computer. Returns what went wrong, or null: also
+/// that the organisation has switched it off.
 Future<String?> bringHere(BuildContext context, String agentId) async {
   final pc = ThisComputer.instance;
+  if (!pc.allowed) return context.t('computer.keepOff');
   try {
-    if (!pc.allowed) {
-      final yes = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(context.t('computer.allowTitle')),
-          content: Text(pc.mayAllow ? context.t('computer.allowText') : context.t('computer.keepOff')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('modal.cancel'))),
-            if (pc.mayAllow)
-              FilledButton(
-                key: const ValueKey('computer-allow'),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(context.t('computer.allow')),
-              ),
-          ],
-        ),
-      );
-      if (yes != true) return null;
-      await pc.allow();
-    }
     await pc.bring(agentId);
     return null;
   } on Exception catch (e) {
@@ -440,12 +419,13 @@ class _HostLineState extends State<HostLine> with HostWatch {
 /// The folders of this computer an agent works with; elsewhere the word on
 /// where they are shared.
 class SharedFolders extends StatefulWidget {
-  const SharedFolders({super.key, required this.agent, this.pick});
+  const SharedFolders({super.key, required this.agent, this.pick, this.measure});
 
   final AgentDetail agent;
 
   /// Replaced in a test.
   final Future<String?> Function()? pick;
+  final Future<({int files, int bytes})> Function(String path)? measure;
 
   @override
   State<SharedFolders> createState() => _SharedFoldersState();
@@ -472,7 +452,9 @@ class _SharedFoldersState extends State<SharedFolders> {
     }
   }
 
-  Future<void> _share() => _do(() async {
+  /// Shares a folder at once, to read and write: where it lies, or as a [copy]
+  /// at covey. Either can be changed in the list.
+  Future<void> _share({required bool copy}) => _do(() async {
     final picked = await (widget.pick ?? FilePicker.getDirectoryPath)();
     if (picked == null || !mounted) return;
     final pc = ThisComputer.instance;
@@ -486,12 +468,15 @@ class _SharedFoldersState extends State<SharedFolders> {
       );
       return;
     }
-    final choice = await showDialog<({bool local, bool readOnly})>(
-      context: context,
-      builder: (_) => FolderDialog(path: at.path, name: _name, mayStay: pc.allowed),
-    );
-    if (choice == null) return;
-    await pc.share(agentId: _id, agentName: _name, path: at.path, readOnly: choice.readOnly, onComputer: choice.local);
+    if (copy) {
+      final size = await (widget.measure ?? measureFolder)(at.path);
+      if (!mounted) return;
+      if (size.files > maxSyncFiles || size.bytes > maxSyncBytes) {
+        setState(() => _error = context.t('computer.syncTooBig'));
+        return;
+      }
+    }
+    await pc.share(agentId: _id, agentName: _name, path: at.path, readOnly: false, onComputer: !copy);
   });
 
   String _state(BuildContext context, SharedFolder f) {
@@ -545,11 +530,22 @@ class _SharedFoldersState extends State<SharedFolders> {
                   ].join(' · '),
                   trailing: f.removed
                       ? null
-                      : SheetIcon(
-                          key: ValueKey('unshare:${f.name}'),
-                          icon: AppIcons.close,
-                          label: '${context.t('computer.unshare')}: ${f.name}',
-                          onTap: _busy ? null : () => _do(() => pc.unshare(f)),
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SheetIcon(
+                              key: ValueKey('write:${f.name}'),
+                              icon: f.readOnly ? AppIcons.edit : AppIcons.lock,
+                              label: '${context.t(f.readOnly ? 'computer.readWrite' : 'computer.readOnly')}: ${f.name}',
+                              onTap: _busy ? null : () => _do(() => pc.mayWrite(f, f.readOnly)),
+                            ),
+                            SheetIcon(
+                              key: ValueKey('unshare:${f.name}'),
+                              icon: AppIcons.close,
+                              label: '${context.t('computer.unshare')}: ${f.name}',
+                              onTap: _busy ? null : () => _do(() => pc.unshare(f)),
+                            ),
+                          ],
                         ),
                   below: _below(context, f),
                 ),
@@ -558,11 +554,18 @@ class _SharedFoldersState extends State<SharedFolders> {
               SheetError(context.t('computer.docker')),
             if (folders.any((f) => f.onComputer) && pc.computer.error.isNotEmpty) SheetError(pc.computer.error),
             if (_error != null) SheetError(_error!),
+            if (pc.allowed)
+              SheetLink(
+                key: const ValueKey('share-folder'),
+                label: context.t('computer.share'),
+                quiet: true,
+                onTap: _busy || !pc.ready ? null : () => _share(copy: false),
+              ),
             SheetLink(
-              key: const ValueKey('share-folder'),
-              label: context.t('computer.share'),
+              key: const ValueKey('sync-folder'),
+              label: context.t('computer.sync'),
               quiet: true,
-              onTap: _busy || !pc.ready ? null : _share,
+              onTap: _busy || !pc.ready ? null : () => _share(copy: true),
             ),
             if (folders.any((f) => f.onComputer)) SheetHint(context.t('computer.hintLocal', args: args)),
             if (folders.any((f) => !f.onComputer && !f.removed)) SheetHint(context.t('computer.hintSync', args: args)),
@@ -582,158 +585,6 @@ class _SharedFoldersState extends State<SharedFolders> {
           SheetHint(context.t('computer.conflicts', args: {'names': r.conflicts.take(3).join(', ')})),
         if (r.skipped > 0) SheetHint(context.t('computer.skipped', args: {'n': r.skipped})),
       ],
-    );
-  }
-}
-
-/// How a folder is shared: it stays here, or a copy is kept at covey; and
-/// whether the agent may write.
-class FolderDialog extends StatefulWidget {
-  const FolderDialog({super.key, required this.path, required this.name, required this.mayStay, this.measure});
-
-  final String path;
-  final String name;
-
-  /// The organisation allows agents on people's computers.
-  final bool mayStay;
-  final Future<({int files, int bytes})> Function(String path)? measure;
-
-  @override
-  State<FolderDialog> createState() => _FolderDialogState();
-}
-
-class _FolderDialogState extends State<FolderDialog> {
-  late bool _local = widget.mayStay;
-  ({int files, int bytes})? _size;
-
-  bool get _tooBig => (_size?.files ?? 0) > maxSyncFiles || (_size?.bytes ?? 0) > maxSyncBytes;
-
-  @override
-  void initState() {
-    super.initState();
-    (widget.measure ?? measureFolder)(widget.path).then((s) {
-      if (mounted) setState(() => _size = s);
-    }).ignore();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final args = {'name': widget.name};
-    final size = _size;
-    final ready = _local || !_tooBig;
-    return AlertDialog(
-      title: Text(widget.path.split('/').last),
-      content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (size != null)
-                Text(
-                  context.t('computer.size', args: {'size': fmtBytes(size.bytes), 'n': size.files}),
-                  style: context.type.bodySmall,
-                ),
-              const SizedBox(height: 12),
-              _Way(
-                key: const ValueKey('way-local'),
-                title: context.t('computer.keep'),
-                note: widget.mayStay ? context.t('computer.standard') : null,
-                text: widget.mayStay ? context.t('computer.keepText', args: args) : context.t('computer.keepOff'),
-                selected: _local,
-                onTap: widget.mayStay ? () => setState(() => _local = true) : null,
-              ),
-              const SizedBox(height: 8),
-              _Way(
-                key: const ValueKey('way-sync'),
-                title: context.t('computer.sync'),
-                text: _tooBig ? context.t('computer.syncTooBig') : context.t('computer.syncText', args: args),
-                selected: !_local,
-                onTap: _tooBig ? null : () => setState(() => _local = false),
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('modal.cancel'))),
-        TextButton(
-          key: const ValueKey('share-write'),
-          onPressed: ready ? () => Navigator.pop(context, (local: _local, readOnly: false)) : null,
-          child: Text(context.t('computer.readWrite')),
-        ),
-        FilledButton(
-          key: const ValueKey('share-read'),
-          onPressed: ready ? () => Navigator.pop(context, (local: _local, readOnly: true)) : null,
-          child: Text(context.t('computer.readOnly')),
-        ),
-      ],
-    );
-  }
-}
-
-class _Way extends StatelessWidget {
-  const _Way({
-    super.key,
-    required this.title,
-    required this.text,
-    required this.selected,
-    required this.onTap,
-    this.note,
-  });
-
-  final String title;
-  final String? note;
-  final String text;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: onTap != null,
-      child: Material(
-        color: selected ? c.fill2 : c.fill,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            title,
-                            style: context.type.titleSmall?.copyWith(
-                              color: onTap == null ? c.textMuted : c.textPrimary,
-                            ),
-                          ),
-                          if (note != null) SheetBadge(note!),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(text, style: context.type.bodySmall?.copyWith(color: c.textSecondary)),
-                    ],
-                  ),
-                ),
-                if (selected) ...[const SizedBox(width: 10), Icon(Icons.check_rounded, size: 20, color: c.textPrimary)],
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

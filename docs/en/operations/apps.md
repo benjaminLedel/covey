@@ -94,12 +94,12 @@ A few things begin in the browser, because the instance asks for a browser sessi
 
 ## Folders and agents on your own computer
 
-In the Mac app, an agent's **Files** tab has **Share a folder** for whoever is responsible for the agent. The folder appears to the agent as `~/shared/<name>`, to read or to read and write, in one of two ways:
+In the Mac app, an agent's **Files** tab offers two ways to share a folder, for whoever is responsible for the agent. The folder is shared as soon as it is chosen, to read and write; the lock beside it makes it read-only. The agent finds it as `~/shared/<name>`:
 
-- **Leave on this computer.** The agent works on this Mac from then on. The folder is not copied to covey; what the agent reads goes to its language model as always. It needs Docker on the Mac and works while the covey app is open; messages wait in between.
+- **Share a folder.** The agent works on this Mac from then on. The folder is not copied to covey; what the agent reads goes to its language model as always. It works while the covey app is open; messages wait in between. Docker is not needed: without it the agent runs in the sandbox of macOS and sees its own directory and the shared folders, nothing else of the Mac. In Docker, where it is running, it has more tools, a browser for example.
 - **Sync with covey.** The app keeps a copy in the agent's home in step, at most 20,000 files and 10 GB, 64 MB per file. The agent works with it whether the Mac is on or not. A file changed on both sides is kept twice, and what the agent deletes goes to the Mac's trash.
 
-The first way has to be allowed by an administrator: **Administration → Organization**, tab **Profile**, **Personal computers**. It is off at first, because the owner of a computer can read everything an agent holds there, its credentials while it works included.
+An administrator can switch the first way off: **Administration → Organization**, tab **Profile**, **Personal computers**. A reason to do so: the owner of a computer can read everything an agent holds there, its credentials while it works included.
 
 The agent's profile says whose computer it works on and moves it back to the cloud, in the app and in the web interface. How much memory and how many cores an agent may take of the Mac is set in the app's settings, on the technical level. The Mac App Store build cannot do any of this, and the Windows app does not yet.
 

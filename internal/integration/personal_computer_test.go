@@ -36,7 +36,8 @@ func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
 	admin := login(t, s, "admin@test.local", "admin-passwort")
 	ada, bo := login(t, s, "ada@example.org", "ada-passwort"), login(t, s, "bo@example.org", "bo-passwort")
 
-	// Off until an administrator allows it.
+	// On from the start (#922), and an administrator can switch it off.
+	admin.expect(http.MethodPut, "/api/v1/org/access", map[string]any{"personal_computers": false}, http.StatusOK)
 	ada.expect(http.MethodPost, "/api/v1/me/computers", map[string]string{"name": "Laptop"}, http.StatusForbidden)
 	admin.expect(http.MethodPut, "/api/v1/org/access", map[string]any{"personal_computers": true}, http.StatusOK)
 	made := ada.expect(http.MethodPost, "/api/v1/me/computers", map[string]string{"name": "Laptop"}, http.StatusCreated)

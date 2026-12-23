@@ -10,7 +10,7 @@ Both are fixed by the same move: **ask for the credential first, then let the cr
 
 ## Setup: one question per page, every one after the first skippable
 
-The setup is a flow of five pages — step dots at the top, one question in a reading column, *Back* and the step's one act at the foot — and not a wizard that holds the door shut. Every page after the first has a *Skip*, the way out (*Later*) stands at the top of every page, and that is defensible because everything the setup does can also be done by hand afterwards — the secrets and runtimes pages, the template library, the manual agent form. The existing onboarding checklist stays the thread back to whatever was left open; it reports facts about the organisation's state rather than tracking a tour ([`02-agent-model.md`](02-agent-model.md) has the same principle for the config lint: warnings with context, not prohibitions).
+The setup is a flow of five pages, six once there is an agent to connect — step dots at the top, one question in a reading column, *Back* and the step's one act at the foot — and not a wizard that holds the door shut. Every page after the first has a *Skip*, the way out (*Later*) stands at the top of every page, and that is defensible because everything the setup does can also be done by hand afterwards — the secrets and runtimes pages, the template library, the manual agent form. The existing onboarding checklist stays the thread back to whatever was left open; it reports facts about the organisation's state rather than tracking a tour ([`02-agent-model.md`](02-agent-model.md) has the same principle for the config lint: warnings with context, not prohibitions).
 
 | Page | Asks | Writes |
 |---|---|---|
@@ -18,7 +18,8 @@ The setup is a flow of five pages — step dots at the top, one question in a re
 | 2 — language model | the engine and its credential (card 1 below) | `POST /setup/engine` |
 | 3 — company | the organisation's name and what it does (card 2) | `POST /setup/org` |
 | 4 — first agent | the job in one's own words, on the sheet every new agent starts from (#906); under it the People department (card 3), or an agent from the template library. Described or from a template, it gets a rolled name | `POST /agents` and `PUT /agents/{id}/config`, `POST /setup/people`, or `POST /templates/{id}/instantiate` |
-| 5 — first task | a first message to that agent | `POST /agents/{id}/hire` while it is a draft, then the direct conversation and its first message; without the team surface a backlog task |
+| 5 — systems and place | what the first agent works with: what its role brings, what its brief suggests (`suggested` in the list: the systems the text names, then those that kind of work is usually done in), the rest behind a click; and where it runs (#917). A suggestion gives no access. Left out for the People department and where there is no agent | `GET /agents/{id}/systems`, the target system's assistant |
+| 6 — first task | a first message to that agent | `POST /agents/{id}/hire` while it is a draft, then the direct conversation and its first message; without the team surface a backlog task |
 
 The three questions about the organisation are still called cards below — they are the three facts the setup state reports (`engine_done`, `org_done`, `people_done`), and the progress at the top of the flow counts them.
 

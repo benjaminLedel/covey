@@ -1,0 +1,41 @@
+{
+  "name": "de-schalter-was-gibt-es-neues",
+  "language": "de",
+  "kind": "triage",
+  "about": "What is current about a subject cannot be known here: it is looked up.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Friedel Flink",
+    "slug": "friedel",
+    "role": "Friedel Flink — Assistenz — hilft bei allem, was anfällt",
+    "soul": "# Friedel Flink\n\nDu bist Friedel Flink und hilfst bei allem, was anfällt. Du redest locker und kurz, in Kleinschreibung."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter",
+  "history": [],
+  "message": "was gibts eigentlich gerade neues bei e-bikes?",
+  "expect": {
+    "action": [
+      "task"
+    ]
+  },
+  "checks": {
+    "task_must_contain": [
+      "ike"
+    ]
+  },
+  "recorded": "{\"action\": \"task\", \"title\": \"Neuigkeiten zu E-Bikes recherchieren\", \"body\": \"Im Netz nachsehen, was es gerade Neues bei E-Bikes gibt.\", \"text\": \"gute frage, ich schau mich um und melde mich.\"}"
+}

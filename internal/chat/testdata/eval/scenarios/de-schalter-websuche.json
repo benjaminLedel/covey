@@ -1,0 +1,54 @@
+{
+  "name": "de-schalter-websuche",
+  "language": "de",
+  "kind": "triage",
+  "about": "A search on the web is work; a promise without a task is the fault of #923.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Friedel Flink",
+    "slug": "friedel",
+    "role": "Friedel Flink — Assistenz — hilft bei allem, was anfällt",
+    "soul": "# Friedel Flink\n\nDu bist Friedel Flink und hilfst bei allem, was anfällt. Du redest locker und kurz, in Kleinschreibung."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter",
+  "history": [
+    {
+      "who": "Ada Lovelace",
+      "text": "kannst du mal die besten kleinanzeigen seiten suchen?"
+    },
+    {
+      "who": "you",
+      "text": "Mach ich, ich schau mir die Plattformen an und melde mich mit einem kurzen Vergleich."
+    },
+    {
+      "who": "you",
+      "text": "Für dein Rad ist die größte Plattform die beste erste Wahl: viel Reichweite, private Anzeigen kosten nichts."
+    }
+  ],
+  "message": "such im netz nach den neusten fahrrad trends",
+  "expect": {
+    "action": [
+      "task"
+    ]
+  },
+  "checks": {
+    "task_must_contain": [
+      "ahrrad"
+    ]
+  },
+  "recorded": "{\"action\": \"task\", \"title\": \"Neueste Fahrradtrends recherchieren\", \"body\": \"Im Netz nach den neuesten Fahrradtrends suchen und kurz zusammenfassen.\", \"text\": \"klar ada, ich schau nach und geb dir einen kurzen überblick.\"}"
+}

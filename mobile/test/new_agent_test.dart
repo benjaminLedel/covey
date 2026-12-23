@@ -86,6 +86,11 @@ CoveyApi _api(List<(String, Object?)> sent, {bool taken = false}) => CoveyApi(
                   'org secret zammad_token is missing on this instance',
                 ],
               }, 201),
+      'GET /agents/a9/systems' => _json([
+        {'name': 'zammad', 'label': 'Zammad', 'access': true, 'enabled': true},
+        {'name': 'email', 'label': 'Email (IMAP/SMTP)', 'access': false, 'enabled': true, 'suggested': true},
+        {'name': 'jira', 'label': 'Jira', 'access': false, 'enabled': false},
+      ]),
       'POST /agents' => _json(agent, 201),
       'POST /conversations' => _json({'id': 'c1', 'kind': 'direct', 'members': []}),
       'POST /conversations/c1/messages' => _json({
@@ -188,7 +193,14 @@ void main() {
 
       expect(find.textContaining('zammad_token'), findsOneWidget);
       expect(find.textContaining('created as a draft'), findsNothing);
+      // What the role brings and the brief suggests; the rest behind a tap (#917).
+      expect(find.text(_de.t('newAgent.accessGiven')), findsOneWidget);
+      expect(find.byKey(const ValueKey('connect:email')), findsOneWidget);
+      expect(find.text('Jira'), findsNothing);
       await _picture(tester, 'new-$name-3');
+      await _tap(tester, 'systems-all');
+      expect(find.text('Jira'), findsOneWidget);
+      await _tap(tester, 'new-agent-next');
       await _tap(tester, 'new-agent-task');
       await tester.enterText(find.byKey(const ValueKey('new-agent-task')), 'Fang an');
       await _settle(tester);

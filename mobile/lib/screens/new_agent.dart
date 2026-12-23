@@ -15,11 +15,12 @@ import '../setup.dart';
 import '../theme.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
+import 'agent_tools.dart';
 import 'bird_editor.dart';
 import 'job_brief.dart';
 import 'onboarding.dart' show OptionCard;
 
-enum _Step { role, who, start }
+enum _Step { role, who, access, start }
 
 /// A new colleague, in the manner of the first start (#889, the web's
 /// pages/NewAgent.tsx): what it is to do, who it is, the first task. The job in
@@ -132,6 +133,14 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     _go(_Step.who);
   }
 
+  /// The page before, where going there undoes nothing: the agent exists from
+  /// the third on.
+  _Step? get _back => switch (_step) {
+    _Step.who => _Step.role,
+    _Step.start => _Step.access,
+    _ => null,
+  };
+
   void _choose(String id) {
     if (id == _pick) return;
     if (id != _own) FocusManager.instance.primaryFocus?.unfocus();
@@ -180,7 +189,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
       _agent = made.agent;
       // That it is a draft is what the page says anyway.
       _missing = made.warnings.where((w) => !w.startsWith('the agent was created as a draft')).toList();
-      _go(_Step.start);
+      _go(_Step.access);
     });
   }
 
@@ -204,6 +213,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
         context.t(_busy ? 'setup.people.creating' : 'setup.agent.next'),
         _name.text.trim().isEmpty || _slug.text.trim().isEmpty ? null : _create,
       ),
+      _Step.access => (context.t('setup.next'), () => _go(_Step.start)),
       _Step.start => (context.t('setup.task.hireGo'), _task.text.trim().isEmpty ? null : _start),
     };
     final at = _step.index;
@@ -215,6 +225,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
         'name': switch (_step) {
           _Step.role => context.t('newAgent.stepRole'),
           _Step.who => context.t('newAgent.stepWho'),
+          _Step.access => context.t('newAgent.stepAccess'),
           _Step.start => context.t('newAgent.stepStart'),
         },
       },
@@ -225,7 +236,8 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
       canPop: _step == _Step.role,
       onPopInvokedWithResult: (popped, _) {
         if (popped || _busy) return;
-        _step == _Step.who ? _go(_Step.role) : _leave();
+        if (_back case final back?) return _go(back);
+        _leave();
       },
       child: Scaffold(
         body: SafeArea(
@@ -239,14 +251,14 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
                     child: Column(
                       children: [
                         Padding(
-                          padding: EdgeInsets.fromLTRB(_step == _Step.who ? 6 : 20, 8, 8, 0),
+                          padding: EdgeInsets.fromLTRB(_back == null ? 20 : 6, 8, 8, 0),
                           child: Row(
                             children: [
-                              if (_step == _Step.who)
+                              if (_back case final back?)
                                 IconButton(
                                   key: const ValueKey('new-agent-back'),
                                   tooltip: context.t('setup.back'),
-                                  onPressed: _busy ? null : () => _go(_Step.role),
+                                  onPressed: _busy ? null : () => _go(back),
                                   icon: RotatedBox(
                                     quarterTurns: 2,
                                     child: Icon(AppIcons.chevron.of(context), size: 18),
@@ -270,15 +282,23 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
                                   ],
                                 ),
                               ),
-                              const Spacer(),
-                              TextButton(
-                                key: const ValueKey('new-agent-leave'),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: c.textSecondary,
-                                  minimumSize: const Size(44, 44),
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: TextButton(
+                                    key: const ValueKey('new-agent-leave'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: c.textSecondary,
+                                      minimumSize: const Size(44, 44),
+                                    ),
+                                    onPressed: _busy ? null : _leave,
+                                    child: Text(
+                                      context.t(_agent == null ? 'modal.cancel' : 'newAgent.draft'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                 ),
-                                onPressed: _busy ? null : _leave,
-                                child: Text(context.t(_agent == null ? 'modal.cancel' : 'newAgent.draft')),
                               ),
                             ],
                           ),
@@ -292,6 +312,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
                               ...switch (_step) {
                                 _Step.role => _role(context),
                                 _Step.who => _who(context),
+                                _Step.access => _access(context),
                                 _Step.start => _first(context),
                               },
                             ],
@@ -443,17 +464,28 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: SheetHint(context.t('newAgent.whoLead'))),
   ];
 
-  List<Widget> _first(BuildContext context) {
+  List<Widget> _access(BuildContext context) {
     final agent = _agent!;
     return [
-      _title(context, context.t('setup.task.ready', args: {'agent': agent.displayName})),
-      BirdStage(slug: agent.slug, look: _look, size: 116),
+      _title(context, context.t('newAgent.access', args: {'name': agent.displayName})),
+      SheetHint(context.t('newAgent.accessLead')),
+      const SizedBox(height: 10),
+      SystemsPicker(api: _api, me: widget.admin.me, agentId: agent.id),
       const SizedBox(height: 18),
       if (_missing.isNotEmpty) ...[
         SheetCard(title: context.t('newAgent.missing'), children: [for (final w in _missing) SheetHint(w)]),
         const SizedBox(height: 18),
       ],
       WherePicker(api: _api, agent: agent),
+    ];
+  }
+
+  List<Widget> _first(BuildContext context) {
+    final agent = _agent!;
+    return [
+      _title(context, context.t('setup.task.ready', args: {'agent': agent.displayName})),
+      BirdStage(slug: agent.slug, look: _look, size: 116),
+      const SizedBox(height: 18),
       Text(context.t('setup.task.question'), style: context.type.titleMedium),
       const SizedBox(height: 10),
       for (final idea in [context.t('setup.task.other1'), context.t('setup.task.other2')])

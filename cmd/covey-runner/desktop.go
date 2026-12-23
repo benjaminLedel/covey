@@ -59,6 +59,8 @@ type deskComputer struct {
 	MaxSandboxes int         `json:"max_sandboxes"`
 	Memory       string      `json:"memory"`
 	CPUs         string      `json:"cpus"`
+	// NoDocker: run them without Docker even where it is there.
+	NoDocker bool `json:"no_docker"`
 }
 
 type deskShare struct {
@@ -79,6 +81,8 @@ type deskReport struct {
 	ID    string `json:"id,omitempty"`
 	State string `json:"state"`
 	Error string `json:"error,omitempty"`
+	// Way is how this computer runs its agents: docker | system (#922).
+	Way string `json:"way,omitempty"`
 
 	Files     int      `json:"files,omitempty"`
 	Bytes     int64    `json:"bytes,omitempty"`
@@ -231,7 +235,7 @@ func (d *desk) apply(ctx context.Context, cfg deskConfig) {
 	if c := cfg.Computer; c != nil {
 		// The agents and folders are looked up at each start and need no new
 		// connection.
-		key = keyOf(cfg.URL, cfg.StateDir, c.ID, c.OrgID, c.Token, c.MaxSandboxes, c.Memory, c.CPUs)
+		key = keyOf(cfg.URL, cfg.StateDir, c.ID, c.OrgID, c.Token, c.MaxSandboxes, c.Memory, c.CPUs, c.NoDocker)
 	}
 	if d.computer != nil && d.computer.key != key {
 		d.computer.end()
@@ -611,17 +615,24 @@ func (c *agentCopy) withdraw(ctx context.Context, f *foldersync.Folder) error {
 // --- This computer as a place for its owner's agents ---
 
 func (d *desk) carry(ctx context.Context, cfg deskConfig, c deskComputer) {
-	say := func(state string, err error) {
-		r := deskReport{Type: "computer", State: state}
-		if err != nil {
-			r.Error = err.Error()
-		}
-		d.report(r)
-	}
 	for {
-		err := d.carryOnce(ctx, cfg, c, say)
+		way := "docker"
+		if c.NoDocker || !dockerAnswers(ctx) {
+			way = "system"
+		}
+		say := func(state string, err error) {
+			r := deskReport{Type: "computer", State: state, Way: way}
+			if err != nil {
+				r.Error = err.Error()
+			}
+			d.report(r)
+		}
+		err := d.carryOnce(ctx, cfg, c, way, say)
 		if ctx.Err() != nil {
 			return
+		}
+		if errors.Is(err, errDockerGone) {
+			continue
 		}
 		if err != nil {
 			say("error", err)
@@ -632,13 +643,32 @@ func (d *desk) carry(ctx context.Context, cfg deskConfig, c deskComputer) {
 	}
 }
 
-func (d *desk) carryOnce(ctx context.Context, cfg deskConfig, c deskComputer, say func(string, error)) error {
-	check, cancel := context.WithTimeout(ctx, 20*time.Second)
-	err := exec.CommandContext(check, "docker", "version", "--format", "{{.Server.Version}}").Run()
-	cancel()
-	if err != nil {
-		say("no_docker", nil)
-		return nil
+var errDockerGone = errors.New("Docker no longer answers")
+
+// dockerAnswers asks briefly: a Docker that hangs is none.
+func dockerAnswers(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "docker", "version", "--format", "{{.Server.Version}}")
+	cmd.WaitDelay = time.Second
+	return cmd.Run() == nil
+}
+
+func (d *desk) carryOnce(parent context.Context, cfg deskConfig, c deskComputer, way string, say func(string, error)) error {
+	ctx, cancel := context.WithCancelCause(parent)
+	defer cancel(nil)
+	if way == "docker" {
+		// Somebody quits Docker, or it hangs: the agents go on without it.
+		go func() {
+			for missed := 0; pause(ctx, waitEvery); {
+				if missed++; dockerAnswers(ctx) {
+					missed = 0
+				}
+				if missed == 2 {
+					cancel(errDockerGone)
+				}
+			}
+		}()
 	}
 	say("connecting", nil)
 	if err := runner.CheckMemoryLimit(c.Memory); err != nil {
@@ -662,28 +692,57 @@ func (d *desk) carryOnce(ctx context.Context, cfg deskConfig, c deskComputer, sa
 		Engines:     engines.NewSource(engineCatalogURL(), engines.FileCacheFor(work), d.log),
 		EngineStore: &engines.Store{Dir: filepath.Join(work, "engines"), Log: d.log},
 	}
-	closeEgress, err := wireEgress(ctx, docker, config{URL: cfg.URL, Token: c.Token, WorkDir: work, Egress: defaultEgressSettings()}, false, d.log)
+	egress := defaultEgressSettings()
+	if way == "system" {
+		// Only this computer asks the proxy, and the daemon's own line to the
+		// control plane goes through it as well: there is no other way out.
+		egress.ListenAddr = "127.0.0.1:0"
+		if u, err := url.Parse(cfg.URL); err == nil {
+			egress.Allow = []string{u.Hostname()}
+		}
+	}
+	closeEgress, err := wireEgress(ctx, docker, config{URL: cfg.URL, Token: c.Token, WorkDir: work, Egress: egress}, false, d.log)
 	if err != nil {
 		return fmt.Errorf("egress: %w", err)
 	}
 	if closeEgress != nil {
 		defer closeEgress()
 	}
+	node := runner.NewNode(me.RunnerID, me.OrgID, docker, d.log)
+	node.MaxSandboxes = c.MaxSandboxes
+	node.Blobs = homestore.NewHTTPStore(cfg.URL, c.Token)
+	if way == "system" {
+		if err := node.UseNative(daemonProgram()); err != nil {
+			d.log.Warn("no agent runs here without Docker", "err", err)
+			say("no_docker", nil)
+			return nil
+		}
+	}
 	// Whoever quits the app expects the agents on this computer to stop with
 	// it; what they did is in their homes here and goes up at the next start.
 	defer func() {
 		stop, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
 		defer cancel()
-		found, _ := docker.Running(stop)
-		for _, sb := range found {
-			_ = docker.Stop(stop, sb.Container)
-		}
+		node.StopAll(stop)
 	}()
-	node := runner.NewNode(me.RunnerID, me.OrgID, docker, d.log)
-	node.MaxSandboxes = c.MaxSandboxes
-	node.Blobs = homestore.NewHTTPStore(cfg.URL, c.Token)
 	say("on", nil)
-	return runner.RunNode(ctx, node, cfg.URL, c.Token, 5*time.Second)
+	err = runner.RunNode(ctx, node, cfg.URL, c.Token, 5*time.Second)
+	if cause := context.Cause(ctx); errors.Is(cause, errDockerGone) {
+		return errDockerGone
+	}
+	return err
+}
+
+// daemonProgram is coveyd, which the app carries beside this program.
+func daemonProgram() string {
+	if p := os.Getenv("COVEYD_BIN"); p != "" {
+		return p
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(exe), "coveyd")
 }
 
 func (d *desk) takes(agent uuid.UUID) bool {

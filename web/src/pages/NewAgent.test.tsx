@@ -59,3 +59,39 @@ it("rolls the name for what the agent is to do, and again only when that changes
   await next();
   await waitFor(() => expect(asked()).toEqual(["Rechnungen", "Support-Triage Liest Tickets."]));
 });
+
+/* What the agent works with (#917): what is there, what fits the job, and the
+   rest only when asked for. */
+it("proposes the systems that fit before the first task", async () => {
+  mockFetch({
+    ...routes,
+    "/api/v1/agents/a9/systems": [
+        { name: "zammad", label: "Zammad", kind: "builtin", enabled: true, access: true },
+        { name: "email", label: "Email", kind: "builtin", enabled: true, access: false, suggested: true },
+        { name: "jira", label: "Jira", kind: "builtin", enabled: false, access: false },
+      ],
+    "/api/v1/targets/email/setup": {
+      name: "email", label: "Email", enabled: true, credentials: [], webhook: { supported: false }, probe: false, agents: [],
+    },
+  });
+  renderWithProviders(<NewAgent me={testPrincipal()} />);
+  await userEvent.type(screen.getByRole("textbox", { name: "Was ist sein Auftrag?" }), "Beantwortet E-Mails.");
+  await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+  await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Runa"));
+  await userEvent.click(screen.getByRole("button", { name: "Anlegen und weiter" }));
+
+  expect(await screen.findByRole("heading", { name: "Womit soll Runa arbeiten?" })).toBeInTheDocument();
+  expect(await screen.findByText("Hat Zugang")).toBeInTheDocument();
+  expect(screen.queryByText("Jira")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Weitere Systeme zeigen (1)" }));
+  expect(screen.getByText("Jira")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Email: Verbinden" }));
+  const dialog = await screen.findByRole("dialog");
+  // Its forms are its own: inside the page's they would send that one, too.
+  expect(dialog.closest("form")).toBeNull();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+  expect(await screen.findByText("Runa ist bereit.")).toBeInTheDocument();
+});

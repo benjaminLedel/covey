@@ -1255,6 +1255,7 @@ class AgentSystem {
     required this.name,
     required this.label,
     required this.access,
+    this.suggested = false,
     this.scopes = const [],
     this.description = '',
     this.enabled = true,
@@ -1266,6 +1267,7 @@ class AgentSystem {
     name: j['name'] as String? ?? '',
     label: j['label'] as String? ?? '',
     access: j['access'] as bool? ?? false,
+    suggested: j['suggested'] as bool? ?? false,
     scopes: [
       for (final s in (j['scopes'] as List? ?? const []))
         if (s is String) s,
@@ -1284,6 +1286,9 @@ class AgentSystem {
 
   /// Whether this agent reaches the system.
   final bool access;
+
+  /// Whether its brief sounds as if it needed this one (#917).
+  final bool suggested;
   final List<String> scopes;
   final String description;
 

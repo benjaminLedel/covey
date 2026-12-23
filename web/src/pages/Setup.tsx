@@ -23,6 +23,9 @@ import i18n from "../i18n";
 import { LEVELS, getLevel, levelChosen, setLevel, type Level } from "../level";
 import type { Look } from "../look";
 import { rollAgentName } from "../names";
+import { canSetUpTargets } from "./agent/roles";
+import { TargetSetupWizard } from "./targets/SetupWizard";
+import { AccessStep } from "../onboarding/AccessStep";
 import { maySetUp } from "../onboarding/maySetUp";
 import { JobBrief, createDescribed } from "../onboarding/JobBrief";
 import { Option } from "../onboarding/Option";
@@ -36,6 +39,8 @@ import "../onboarding.css";
  *   org     what this organisation does
  *   agent   the first colleague: described in one's own words (#906), the People
  *           department, or one from a template
+ *   access  the systems that colleague works with, and where it runs (#917);
+ *           only where there is a colleague that needs any
  *   task    a first message to that colleague, ending in the conversation
  *
  * The credential comes before the agent, not after it as in the draft: with
@@ -47,8 +52,8 @@ import "../onboarding.css";
  * Whoever may not set an organisation up (the setup routes answer the manage
  * roles only) gets the first step and nothing else. */
 
-type StepId = "you" | "model" | "org" | "agent" | "task";
-const ALL: StepId[] = ["you", "model", "org", "agent", "task"];
+type StepId = "you" | "model" | "org" | "agent" | "access" | "task";
+const ALL: StepId[] = ["you", "model", "org", "agent", "access", "task"];
 const PEOPLE = "people";
 const OWN = "own";
 
@@ -71,7 +76,6 @@ export default function Setup({ me }: { me: Principal }) {
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["setup"] });
   const st = state.data;
-  const steps: StepId[] = manage ? ALL : ["you"];
 
   /* Where somebody comes in: at the first question on a first visit, at the
      first open one when they return. Decided once, when the state is there —
@@ -161,6 +165,10 @@ export default function Setup({ me }: { me: Principal }) {
     enabled: !!st?.people_id && !created,
   });
   const agent: Agent | null = created ?? people.data ?? null;
+  /* The People department works in covey itself. */
+  const needsAccess = !!agent && agent.slug !== PEOPLE;
+  const steps: StepId[] = manage ? ALL.filter((s) => s !== "access" || needsAccess) : ["you"];
+  const [connecting, setConnecting] = useState<string | null>(null);
   const mayPeople = me.Role === "org_admin";
   const createAgent = useMutation({
     mutationFn: async () => {
@@ -235,7 +243,7 @@ export default function Setup({ me }: { me: Principal }) {
   if (at === null) return null;
   const step = steps[at];
   const done = st ? [st.engine_done, st.org_done, st.people_done].filter(Boolean).length : 0;
-  const stepName = t(`setup.steps.${step}`);
+  const stepName = t(step === "access" ? "newAgent.stepAccess" : `setup.steps.${step}`);
   const position = t("setup.step", { n: at + 1, total: steps.length, name: stepName });
 
   /* What the foot offers depends on the step: one primary act, and a way past
@@ -286,6 +294,8 @@ export default function Setup({ me }: { me: Principal }) {
       skip = () => setAt(4);
       error = createAgent.error;
     }
+  } else if (step === "access") {
+    primary = { label: t("setup.next"), run: () => setAt(at + 1) };
   } else {
     if (!agent) primary = { label: t("setup.finish"), run: ende };
     else {
@@ -543,6 +553,10 @@ export default function Setup({ me }: { me: Principal }) {
             </>
           )}
 
+          {step === "access" && agent && (
+            <AccessStep agent={agent} canSetUp={canSetUpTargets(me.Role)} onConnect={setConnecting} />
+          )}
+
           {step === "task" &&
             (agent ? (
               <>
@@ -603,6 +617,17 @@ export default function Setup({ me }: { me: Principal }) {
           </button>
         </footer>
       </form>
+      {connecting && agent && (
+        <TargetSetupWizard
+          name={connecting}
+          agent={agent.id}
+          mayAssign={canSetUpTargets(me.Role)}
+          onClose={() => {
+            setConnecting(null);
+            void qc.invalidateQueries({ queryKey: ["agent-systems", agent.id] });
+          }}
+        />
+      )}
     </div>
   );
 }

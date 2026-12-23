@@ -664,7 +664,21 @@ A runner can belong to a **person** instead of to the organisation (#885, `runne
 
 All of this is checked at each start and not only when the agent is placed: if the organisation switches it off, or the owner loses the responsibility, the agent stops starting there. It does not move by itself — that is a decision, with the folders in mind.
 
-**The trust boundary moves, so the organisation decides** (`organizations.personal_computers`, off by default). What is said above about a runner holds here for a private machine: whoever owns it can read everything the sandbox holds, the credentials brokered to the agent while it works included, and its runner token fetches blocks of the organisation's store by their hash. For an agent its owner is responsible for that is little more than the owner has already; it is more than nothing, which is why an administrator says yes to it once. Guard rails, approvals, recording and the egress allowlist apply as on any runner, the last one cooperatively, as on any host that has not chosen `network`.
+**The trust boundary moves, and the organisation has the last word** (`organizations.personal_computers`, on unless an administrator switches it off, #922). What is said above about a runner holds here for a private machine: whoever owns it can read everything the sandbox holds, the credentials brokered to the agent while it works included, and its runner token fetches blocks of the organisation's store by their hash. For an agent its owner is responsible for that is little more than the owner has already; it is more than nothing, and an organisation that does not want it says so once. Guard rails, approvals, recording and the egress allowlist apply as on any runner.
+
+### Without Docker
+
+A Mac needs no Docker for this (#922). Where Docker does not answer, or the owner has switched it off, the runner starts `coveyd` as a process of the computer in the sandbox macOS itself has (`internal/runner/native_darwin.go`, the profile in `seatbelt.go`). A Docker that stops answering is given up after a minute, and the agents go on this way. Same protocol, same home, same daemon; what differs:
+
+| | |
+|---|---|
+| **Files** | The agent reads and writes its home and a temporary directory, and of the person's files only the shared folders, a read-only one only to read. The system's programs and libraries are readable. Everything else is closed, `/tmp` and the keychain included. |
+| **Folders** | Links under `~/shared`, not mounts. They are taken back when the agent stops and never written to the store: they name places on the computer. |
+| **Network** | Only this computer is reachable, and on it the runner's egress proxy, which the daemon's own line to the control plane goes through as well. A program that ignores the proxy settings gets nothing out, so the allowlist holds here more firmly than in the cooperative mode with Docker. |
+| **Other programs** | No Apple events, no opening of apps, no Docker socket, no look at the arguments or environment of other processes. |
+| **Engine** | Claude Code from a release pinned by digest in `internal/engines/native-engines.json`, never the person's own installation. An engine of the catalogue that is a single file runs where its interpreter is there. Others need Docker, and the start says so. |
+
+It is less than a container in three respects, and they are the price: there is no workplace image, so no browser and only the tools the Mac has; there are no services beside the agent; and memory and cores are not limited. What listens on the computer's own loopback address is reachable for the agent, as `host.docker.internal` is from a container. This way exists for a person's own computer only. A runner of the organisation keeps to Docker or Kubernetes.
 
 ## Egress with distributed runners
 

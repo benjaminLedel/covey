@@ -578,7 +578,7 @@ func (n *Node) sync(ctx context.Context, t Transport, id string, req SyncHome) {
 	// anyone looking at the record in that time should find the process
 	// instead of a gap.
 	n.say(ctx, t, Progress{AgentID: req.AgentID, Phase: PhaseHomeSync})
-	res, err := homestore.SyncWatched(ctx, n.Blobs, req.OrgID, home, req.Excludes,
+	res, err := homestore.SyncWatched(ctx, n.Blobs, req.OrgID, home, n.excludes(home, req.Excludes),
 		n.ticker(ctx, t, req.AgentID, PhaseHomeSync, began, 0))
 	if err != nil {
 		n.Log.Error("home sync failed", "agent", req.AgentID, "path", home, "err", err)
@@ -678,7 +678,31 @@ func (n *Node) start(ctx context.Context, t Transport, id string, spec StartSand
 		n.reply(ctx, t, id, TypeSandboxFailed, SandboxResult{AgentID: spec.AgentID, Err: err.Error()})
 		return
 	}
+	if _, ok := n.provider.(imageless); ok {
+		// Nothing of the image the control plane named is running here.
+		spec.Image = ""
+	}
 	n.watchSandbox(ctx, t, id, spec, container, services, startedAt)
+}
+
+// StopAll ends every sandbox of this host. For a computer whose owner quits the
+// app that carries them.
+func (n *Node) StopAll(ctx context.Context) {
+	found, _ := n.provider.Running(ctx)
+	for _, sb := range found {
+		_ = n.provider.Stop(ctx, sb.Container)
+	}
+}
+
+// excludes adds what this host itself keeps out of a home that is written to
+// the store.
+func (n *Node) excludes(home string, given []string) []string {
+	if h, ok := n.provider.(interface {
+		homeExcludes(string) homestore.Excludes
+	}); ok {
+		return append(append([]string(nil), given...), h.homeExcludes(home)...)
+	}
+	return given
 }
 
 // copyPrevails decides whether the working copy on this host is a later state
@@ -746,7 +770,7 @@ func (n *Node) secureCopyBeforeStart(ctx context.Context, t Transport, spec Star
 	n.say(ctx, t, Progress{AgentID: spec.AgentID, Phase: PhaseHomeSync,
 		Detail: "the working copy on this host is newer than the snapshot — securing it first; " + why})
 	began := time.Now()
-	res, err := homestore.SyncWatched(ctx, n.Blobs, spec.OrgID, home, spec.Excludes,
+	res, err := homestore.SyncWatched(ctx, n.Blobs, spec.OrgID, home, n.excludes(home, spec.Excludes),
 		n.ticker(ctx, t, spec.AgentID, PhaseHomeSync, began, 0))
 	if err != nil {
 		n.Log.Error("securing the working copy failed — starting on it anyway, unsecured",

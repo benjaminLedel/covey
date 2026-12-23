@@ -34,87 +34,114 @@ type trade struct {
 	// word of up to four letters has to begin a word of the text, a longer one
 	// may stand anywhere in it: German joins its nouns.
 	words []string
+	// The target systems this work is usually done in, the likeliest first
+	// (systems.go).
+	systems []string
 }
 
 var trades = []trade{
 	// Hiring and the staff: who builds the nest.
 	{
-		de:    []string{"Nestler", "Vogelsang", "Schwalbe", "Amsel"},
-		en:    []string{"Nestor", "Partridge", "Birdsall", "Wingfield"},
-		words: []string{"bewerb", "recruit", "rekrut", "recrut", "reclut", "hiring", "einstellung neuer", "onboarding", "human resources", "personalab", "personalwes", "personalentw", "kandidat", "candidat", "採用", "招聘"},
+		de:      []string{"Nestler", "Vogelsang", "Schwalbe", "Amsel"},
+		en:      []string{"Nestor", "Partridge", "Birdsall", "Wingfield"},
+		words:   []string{"bewerb", "recruit", "rekrut", "recrut", "reclut", "hiring", "einstellung neuer", "onboarding", "human resources", "personalab", "personalwes", "personalentw", "kandidat", "candidat", "採用", "招聘"},
+		systems: []string{"email", "m365"},
 	},
 	// Customers: at home near people, and reliably back.
 	{
-		de:    []string{"Schwalbe", "Storch", "Amsel", "Sperling", "Schwanitz"},
-		en:    []string{"Swift", "Martin", "Partridge", "Fairweather", "Swann"},
-		words: []string{"support", "kunden", "customer", "ticket", "helpdesk", "hotline", "reklamation", "beschwerde", "complaint", "kundendienst", "clientes", "clienti", "klient", "klant", "soporte", "客户", "客服", "サポート", "顧客"},
+		de:      []string{"Schwalbe", "Storch", "Amsel", "Sperling", "Schwanitz"},
+		en:      []string{"Swift", "Martin", "Partridge", "Fairweather", "Swann"},
+		words:   []string{"support", "kunden", "customer", "ticket", "helpdesk", "hotline", "reklamation", "beschwerde", "complaint", "kundendienst", "clientes", "clienti", "klient", "klant", "soporte", "客户", "客服", "サポート", "顧客"},
+		systems: []string{"zendesk", "salesforce", "email", "teams"},
 	},
 	// The post: messengers.
 	{
-		de:    []string{"Taubert", "Schwalbe", "Storch", "Kranich"},
-		en:    []string{"Culver", "Swift", "Wingate", "Martin"},
-		words: []string{"mail", "posteingang", "postfach", "inbox", "briefpost", "correo", "courriel", "boîte de", "poczt", "メール", "邮件"},
+		de:      []string{"Taubert", "Schwalbe", "Storch", "Kranich"},
+		en:      []string{"Culver", "Swift", "Wingate", "Martin"},
+		words:   []string{"mail", "posteingang", "postfach", "inbox", "briefpost", "correo", "courriel", "boîte de", "poczt", "メール", "邮件"},
+		systems: []string{"email", "m365"},
 	},
 	// Knowledge, documents and the law: owls.
 	{
-		de:    []string{"Eulenberg", "Uhlenhorst", "Uhland"},
-		en:    []string{"Howlett", "Ravenscroft", "Merlin"},
-		words: []string{"wissensda", "wissensma", "knowledge", "wiki", "dokument", "document", "handbuch", "archiv", "vertrag", "verträge", "contract", "legal", "jurist", "rechtlich", "datenschutz", "compliance", "文档", "法務", "文書"},
+		de:      []string{"Eulenberg", "Uhlenhorst", "Uhland"},
+		en:      []string{"Howlett", "Ravenscroft", "Merlin"},
+		words:   []string{"wissensda", "wissensma", "knowledge", "wiki", "dokument", "document", "handbuch", "archiv", "vertrag", "verträge", "contract", "legal", "jurist", "rechtlich", "datenschutz", "compliance", "文档", "法務", "文書"},
+		systems: []string{"confluence", "sharepoint", "nextcloud"},
 	},
 	// Research and analysis: a sharp eye from above.
 	{
-		de:    []string{"Falk", "Milan", "Adler", "Falkenstein", "Sperber"},
-		en:    []string{"Falconer", "Kestrel", "Peregrine", "Hawkins", "Merlin"},
-		words: []string{"recherch", "research", "analys", "analyz", "analiz", "markt", "wettbewerb", "competit", "beobacht", "quellen", "investig", "ricerc", "onderzo", "pesquis", "badani", "daten", "data", "調査", "分析", "研究"},
+		de:      []string{"Falk", "Milan", "Adler", "Falkenstein", "Sperber"},
+		en:      []string{"Falconer", "Kestrel", "Peregrine", "Hawkins", "Merlin"},
+		words:   []string{"recherch", "research", "analys", "analyz", "analiz", "markt", "wettbewerb", "competit", "beobacht", "quellen", "investig", "ricerc", "onderzo", "pesquis", "badani", "daten", "data", "調査", "分析", "研究"},
+		systems: []string{"browser", "confluence", "sharepoint"},
 	},
 	// Development: the craftsmen among them.
 	{
-		de:    []string{"Specht", "Kleiber", "Weber", "Zeisler"},
-		en:    []string{"Weaver", "Wren", "Siskin", "Nuthall"},
-		words: []string{"entwickl", "develop", "code", "software", "programm", "engineer", "devops", "backend", "frontend", "deploy", "pull request", "merge request", "desarroll", "dévelop", "svilupp", "ontwikkel", "desenvolv", "開発", "开发"},
+		de:      []string{"Specht", "Kleiber", "Weber", "Zeisler"},
+		en:      []string{"Weaver", "Wren", "Siskin", "Nuthall"},
+		words:   []string{"entwickl", "develop", "code", "software", "programm", "engineer", "devops", "backend", "frontend", "deploy", "pull request", "merge request", "desarroll", "dévelop", "svilupp", "ontwikkel", "desenvolv", "開発", "开发"},
+		systems: []string{"github", "gitlab", "jira", "dev"},
 	},
 	// Testing and review: the one that looks over a shoulder.
 	{
-		de:    []string{"Kiebitz", "Sperber", "Habicht", "Reiher"},
-		en:    []string{"Kestrel", "Heron", "Linnet", "Plover"},
-		words: []string{"test", "qualität", "quality", "review", "prüft", "prüfung", "qa", "fehler", "bugs", "audit", "kontrolle", "calidad", "qualité", "qualità", "kwaliteit", "jakoś", "テスト", "測试", "测试", "品質"},
+		de:      []string{"Kiebitz", "Sperber", "Habicht", "Reiher"},
+		en:      []string{"Kestrel", "Heron", "Linnet", "Plover"},
+		words:   []string{"test", "qualität", "quality", "review", "prüft", "prüfung", "qa", "fehler", "bugs", "audit", "kontrolle", "calidad", "qualité", "qualità", "kwaliteit", "jakoś", "テスト", "測试", "测试", "品質"},
+		systems: []string{"browser", "jira", "gitlab", "github"},
 	},
 	// Money: gold, and those that lay in stores.
 	{
-		de:    []string{"Goldammer", "Goldhahn", "Kleiber", "Rabenau"},
-		en:    []string{"Goldcrest", "Goldfinch", "Drake", "Ravenscroft"},
-		words: []string{"rechnung", "buchhalt", "finanz", "financ", "invoice", "accounting", "kosten", "budget", "zahlung", "payment", "mahnung", "controlling", "factur", "fattur", "contabil", "comptab", "księgow", "会計", "財務", "财务", "请求書", "发票"},
+		de:      []string{"Goldammer", "Goldhahn", "Kleiber", "Rabenau"},
+		en:      []string{"Goldcrest", "Goldfinch", "Drake", "Ravenscroft"},
+		words:   []string{"rechnung", "buchhalt", "finanz", "financ", "invoice", "accounting", "kosten", "budget", "zahlung", "payment", "mahnung", "controlling", "factur", "fattur", "contabil", "comptab", "księgow", "会計", "財務", "财务", "请求書", "发票"},
+		systems: []string{"email", "sharepoint", "nextcloud", "m365"},
 	},
 	// Writing and marketing: the songbirds.
 	{
-		de:    []string{"Zeisig", "Lerche", "Pirol", "Stieglitz", "Girlitz", "Lerchenfeld"},
-		en:    []string{"Lark", "Nightingale", "Linnet", "Larkin", "Larkspur"},
-		words: []string{"text", "redaktion", "marketing", "content", "schreib", "writing", "writer", "copywrit", "blog", "social media", "presse", "kommunikation", "communication", "übersetz", "translat", "newsletter", "kampagne", "campaign", "redacc", "rédac", "redazion", "翻訳", "翻译", "写作"},
+		de:      []string{"Zeisig", "Lerche", "Pirol", "Stieglitz", "Girlitz", "Lerchenfeld"},
+		en:      []string{"Lark", "Nightingale", "Linnet", "Larkin", "Larkspur"},
+		words:   []string{"text", "redaktion", "marketing", "content", "schreib", "writing", "writer", "copywrit", "blog", "social media", "presse", "kommunikation", "communication", "übersetz", "translat", "newsletter", "kampagne", "campaign", "redacc", "rédac", "redazion", "翻訳", "翻译", "写作"},
+		systems: []string{"browser", "sharepoint", "searchconsole"},
 	},
 	// Sales: seen and heard from afar.
 	{
-		de:    []string{"Fink", "Finkenau", "Adler", "Falkenstein"},
-		en:    []string{"Finch", "Swann", "Drake", "Finchley"},
-		words: []string{"vertrieb", "sales", "angebot", "akquis", "verkauf", "ventas", "ventes", "vendit", "verkoop", "sprzeda", "vendas", "leads", "crm", "営業", "销售"},
+		de:      []string{"Fink", "Finkenau", "Adler", "Falkenstein"},
+		en:      []string{"Finch", "Swann", "Drake", "Finchley"},
+		words:   []string{"vertrieb", "sales", "angebot", "akquis", "verkauf", "ventas", "ventes", "vendit", "verkoop", "sprzeda", "vendas", "leads", "crm", "営業", "销售"},
+		systems: []string{"salesforce", "email", "m365"},
 	},
 	// Security and operations: the crane keeps watch.
 	{
-		de:    []string{"Kranich", "Habicht", "Adler", "Kranichfeld"},
-		en:    []string{"Crane", "Falconer", "Drake", "Cranford"},
-		words: []string{"sicherheit", "security", "überwach", "monitor", "infrastru", "betrieb", "operations", "server", "incident", "netzwerk", "network", "vulnerab", "schwachstell", "segurid", "sécurit", "sicurezz", "beveilig", "bezpiecz", "セキュリティ", "安全", "監視"},
+		de:      []string{"Kranich", "Habicht", "Adler", "Kranichfeld"},
+		en:      []string{"Crane", "Falconer", "Drake", "Cranford"},
+		words:   []string{"sicherheit", "security", "überwach", "monitor", "infrastru", "betrieb", "operations", "server", "incident", "netzwerk", "network", "vulnerab", "schwachstell", "segurid", "sécurit", "sicurezz", "beveilig", "bezpiecz", "セキュリティ", "安全", "監視"},
+		systems: []string{"dev", "gitlab", "github"},
 	},
 	// Planning and assistance: they travel in formation, and on time.
 	{
-		de:    []string{"Kranich", "Kranichfeld", "Storch", "Schwalbe"},
-		en:    []string{"Crane", "Cranford", "Heron", "Swanwick"},
-		words: []string{"termin", "kalender", "calendar", "projekt", "project", "planung", "planning", "assisten", "koordin", "coordin", "schedul", "reise", "travel", "besprechung", "meeting", "meilenstein", "milestone", "delivery", "agenda", "予定", "日程", "项目"},
+		de:      []string{"Kranich", "Kranichfeld", "Storch", "Schwalbe"},
+		en:      []string{"Crane", "Cranford", "Heron", "Swanwick"},
+		words:   []string{"termin", "kalender", "calendar", "projekt", "project", "planung", "planning", "assisten", "koordin", "coordin", "schedul", "reise", "travel", "besprechung", "meeting", "meilenstein", "milestone", "delivery", "agenda", "予定", "日程", "项目"},
+		systems: []string{"m365", "jira", "teams", "email"},
 	},
 }
 
 // fitting returns the surnames for the work a text describes, nil where it is
-// not recognised. The longer the words that were found, the surer the match, and
-// what stands first — a role's name, how somebody begins — counts twice.
+// not recognised.
 func fitting(work string, german bool) []string {
+	t := tradeOf(work)
+	switch {
+	case t == nil:
+		return nil
+	case german:
+		return t.de
+	}
+	return t.en
+}
+
+// tradeOf recognises the kind of work in a text, nil where it is none of these. The longer the words that were found, the surer the match, and
+// what stands first — a role's name, how somebody begins — counts twice.
+func tradeOf(work string) *trade {
 	work = strings.ToLower(work)
 	if rs := []rune(work); len(rs) > 40 {
 		work = string(rs[:40]) + "\n" + work
@@ -122,10 +149,10 @@ func fitting(work string, german bool) []string {
 	starts := " " + strings.Join(strings.FieldsFunc(work, func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}), " ")
-	best, names := 0, []string(nil)
-	for _, t := range trades {
+	best, found := 0, (*trade)(nil)
+	for i := range trades {
 		score := 0
-		for _, w := range t.words {
+		for _, w := range trades[i].words {
 			hits := strings.Count(work, w)
 			n := utf8.RuneCountInString(w)
 			ideographs := len(w) == 3*n
@@ -139,13 +166,10 @@ func fitting(work string, german bool) []string {
 			}
 		}
 		if score > best {
-			best, names = score, t.en
-			if german {
-				names = t.de
-			}
+			best, found = score, &trades[i]
 		}
 	}
-	return names
+	return found
 }
 
 var poolDE = namePool{

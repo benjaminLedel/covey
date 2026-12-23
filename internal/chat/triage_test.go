@@ -220,3 +220,48 @@ func TestTheTurnNamesTheLanguageOfTheMessage(t *testing.T) {
 		}
 	}
 }
+
+// reihum gives one answer after the other.
+type reihum struct {
+	antworten []string
+	gefragt   []llm.Request
+}
+
+func (m *reihum) Name() string { return "reihum" }
+func (m *reihum) Complete(_ context.Context, req llm.Request) (string, error) {
+	m.gefragt = append(m.gefragt, req)
+	a := m.antworten[0]
+	m.antworten = m.antworten[1:]
+	return a, nil
+}
+
+// "Sure, I'll have a look" without the JSON object was posted as the answer,
+// and no task existed (#923).
+func TestTriageAsksAgainForASentenceWithoutFormat(t *testing.T) {
+	const zusage = "Klar, Ada, ich schau mir das an und melde mich."
+	aufgabe := `{"action":"task","title":"Fahrradtrends suchen","body":"Neue Trends im Web suchen.","text":"Klar, ich schau nach."}`
+	frage := func(m *reihum) Entscheidung {
+		t.Helper()
+		e, err := Triagieren(context.Background(), m, Rahmen{}, "", nil, nil, nil, "such nach neuen Fahrradtrends", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	m := &reihum{antworten: []string{zusage, aufgabe}}
+	if e := frage(m); e.Aktion != AktionAufgabe || e.Titel == "" {
+		t.Errorf("the promise stayed an answer: %+v", e)
+	}
+	if n := m.gefragt[1].Messages; len(n) != 3 || n[1].Content != zusage || n[2].Role != "user" {
+		t.Errorf("the second question does not carry the first answer: %+v", n)
+	}
+	// It keeps to its sentence: then that is what it says.
+	if e := frage(&reihum{antworten: []string{zusage, zusage}}); e.Aktion != AktionAntwort || e.Text != zusage {
+		t.Errorf("got %+v", e)
+	}
+	// An emoji is not asked about.
+	m = &reihum{antworten: []string{"👍"}}
+	if e := frage(m); e.Aktion != AktionAntwort || len(m.gefragt) != 1 {
+		t.Errorf("got %+v after %d questions", e, len(m.gefragt))
+	}
+}

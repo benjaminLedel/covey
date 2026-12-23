@@ -105,6 +105,7 @@ describe("Einrichtung", () => {
       "POST /names/roll": { name: "Runa", slug: "runa" },
       "POST /agents": RUNA,
       "PUT /agents/a2/config": { ok: true },
+      "/agents/a2/systems": [],
     });
     renderWithProviders(<Setup me={testPrincipal()} />, { route: "/setup" });
     await screen.findByText("Schritt 4 von 5 · Erster Agent");
@@ -118,6 +119,9 @@ describe("Einrichtung", () => {
     await userEvent.click(job);
     const sent = vi.mocked(fetch).mock.calls;
     await userEvent.click(next);
+    // What it works with comes before its first task (#917).
+    await screen.findByText("Schritt 5 von 6 · Womit und wo");
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
     expect(await screen.findByText("Runa ist bereit.")).toBeInTheDocument();
     expect(calls.some((c) => c.includes("/instantiate"))).toBe(false);
     const brief = sent.find(([url]) => String(url).endsWith("/agents/a2/config"));

@@ -298,39 +298,6 @@ void main() {
       expect(tester.takeException(), isNull);
       pc.halt();
     });
-
-    testWidgets('how a folder is shared at $width', (tester) async {
-      Object? chosen;
-      Widget opener({required bool mayStay, required int files}) => Builder(
-        builder: (context) => TextButton(
-          onPressed: () async => chosen = await showDialog<Object>(
-            context: context,
-            builder: (_) => FolderDialog(
-              path: '/Users/ada/Offers',
-              name: 'Kim',
-              mayStay: mayStay,
-              measure: (_) async => (files: files, bytes: 10),
-            ),
-          ),
-          child: const Text('open'),
-        ),
-      );
-      await show(tester, opener(mayStay: true, files: 3), width);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      expect(find.text('Standard'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const ValueKey('share-read')));
-      await tester.pumpAndSettle();
-      expect(chosen, (local: true, readOnly: true));
-
-      // Neither way is open: too large to copy, and nothing may stay.
-      await show(tester, opener(mayStay: false, files: maxSyncFiles + 1), width);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('share-read'))).onPressed, isNull);
-      expect(find.textContaining('Zu groß zum Abgleichen'), findsOneWidget);
-    });
   }
 
   final kim = AgentDetail.fromJson(const {'id': 'a1', 'slug': 'kim', 'display_name': 'Kim'});
@@ -378,8 +345,10 @@ void main() {
     expect(pc.carries('a1'), isFalse);
   });
 
-  testWidgets('where it is not allowed, an administrator allows it and others learn who can (#905)', (tester) async {
-    final on = _Instance()..allowed = false;
+  testWidgets('where the organisation has switched it off, the app says so and asks nothing (#922)', (tester) async {
+    final on = _Instance()
+      ..allowed = false
+      ..role = 'org_admin';
     await attach(tester, on);
     await show(
       tester,
@@ -390,18 +359,58 @@ void main() {
     );
     await tap(tester, 'where-here');
     expect(find.text(strings.t('computer.keepOff')), findsOneWidget);
-    expect(find.byKey(const ValueKey('computer-allow')), findsNothing);
-    await tester.tap(find.text(strings.t('modal.cancel')));
-    await settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
     expect(on.placed, isEmpty);
+  });
 
-    on.role = 'org_admin';
-    await tester.runAsync(() => pc.attach(on.api, store));
+  testWidgets('a chosen folder is shared at once, to read and write (#922)', (tester) async {
+    final on = _Instance();
+    await attach(tester, on);
+    final folder = Directory('${dir.path}/Offers')..createSync();
+    var files = 3;
+    await show(
+      tester,
+      ListView(
+        children: [
+          SharedFolders(agent: kim, pick: () async => folder.path, measure: (_) async => (files: files, bytes: 10)),
+        ],
+      ),
+      402,
+    );
+    await tap(tester, 'share-folder');
+    expect(find.byType(AlertDialog), findsNothing);
+    final f = pc.of('a1').single;
+    expect((f.name, f.readOnly, f.onComputer), ('Offers', false, true));
+    expect(on.placed, ['c1', 'c1']);
+
+    await tap(tester, 'write:Offers');
+    expect(pc.of('a1').single.readOnly, isTrue);
+    expect(on.placed, hasLength(3), reason: 'the agent is started anew and then knows');
+    await tap(tester, 'write:Offers');
+    expect(pc.of('a1').single.readOnly, isFalse);
+
+    // A copy, and one that is too large.
+    await tester.runAsync(() => pc.unshare(pc.of('a1').single));
     await settle(tester);
-    await tap(tester, 'where-here');
-    await tap(tester, 'computer-allow');
-    expect(on.allowed, isTrue);
-    expect(on.placed, ['c1']);
+    files = maxSyncFiles + 1;
+    await tap(tester, 'sync-folder');
+    expect(find.textContaining('Zu groß zum Abgleichen'), findsOneWidget);
+    expect(pc.of('a1'), isEmpty);
+    files = 3;
+    await tap(tester, 'sync-folder');
+    expect(pc.of('a1').single.onComputer, isFalse);
+  });
+
+  testWidgets('without Docker, when its owner says so (#922)', (tester) async {
+    final on = _Instance();
+    await attach(tester, on);
+    await tester.runAsync(() async {
+      await pc.bring('a1');
+      await pc.limit(docker: false);
+    });
+    expect(helper.last['computer'], containsPair('no_docker', true));
+    await tester.runAsync(() => pc.attach(on.api, store));
+    expect(pc.docker, isFalse);
   });
 
   for (final width in [402.0, 900.0]) {
