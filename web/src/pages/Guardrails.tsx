@@ -14,7 +14,9 @@ import {
   type RecordingEvent,
 } from "../api";
 
-const canEdit = (role: string) => role === "org_admin" || role === "security";
+import { useConfigClosed } from "../components/ConfigSource";
+
+const mayEdit = (role: string) => role === "org_admin" || role === "security";
 
 /* Suggestions, not a list: the pattern is free, and what stands here is
    what someone means most often. `covey:*` covers the meta actions — what
@@ -44,6 +46,8 @@ const decisionClass: Record<string, string> = {
 
 export default function Guardrails({ me }: { me: Principal }) {
   const { t, i18n } = useTranslation();
+  const closed = useConfigClosed();
+  const canEdit = !closed && mayEdit(me.Role);
   const locale = i18n.language === "de" ? "de-DE" : "en-US";
   const qc = useQueryClient();
   const rails = useQuery({
@@ -78,7 +82,7 @@ export default function Guardrails({ me }: { me: Principal }) {
         {t("guardrails.desc")}
       </p>
 
-      {canEdit(me.Role) && <CreateRule agents={agents.data ?? []} />}
+      {canEdit && <CreateRule agents={agents.data ?? []} />}
 
       {list.map((r) => (
         <div key={r.id} className="card mb-2 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ padding: "11px 15px" }}>
@@ -101,7 +105,7 @@ export default function Guardrails({ me }: { me: Principal }) {
               : r.scope_level}
           </span>
           {!r.enabled && <span className="muted text-xs">{t("guardrails.paused")}</span>}
-          {canEdit(me.Role) && (
+          {canEdit && (
             <>
               <button
                 className="btn sm"

@@ -4037,5 +4037,16 @@
         "owner": "Its owner"
       }
     }
+  },
+  "configSource": {
+    "notice": "The configuration of this organization comes from a repository and is changed there:",
+    "title": "Configuration from a repository",
+    "since": "since {{date}}",
+    "desc": "Agents, departments, egress, guard rails, skills and workflows are closed here. Only the API key that applies the repository changes them. Hiring, stopping, tasks and secret values stay with you.",
+    "keyGone": "The API key that applies the repository no longer exists. Open the configuration, then apply the repository once with a new key.",
+    "keys": "API keys",
+    "open": "Open for editing here",
+    "openConfirm": "Everybody with the role for it can then change the configuration here again. The next apply from the repository closes it again and overwrites what differs from it.",
+    "proposal": "The configuration comes from a repository. Carry the change over there and reject it here."
   }
 }

@@ -159,6 +159,9 @@ func (w *writer) skill(dir string, s skills.Full) {
 
 func (l *live) org() Org {
 	o := Org{Kind: Kind, Version: Version}
+	if l.source.Managed {
+		o.ManagedBy = &l.source.Repository
+	}
 	if l.description != "" {
 		o.Description = &l.description
 	}
@@ -227,7 +230,7 @@ func given[T comparable](v T) *T {
 func (l *live) agentSpec(slug string, la liveAgent) AgentSpec {
 	a := l.agents[slug]
 	s := AgentSpec{
-		DisplayName: a.DisplayName, JobTitle: given(a.JobTitle),
+		DisplayName: a.DisplayName, JobTitle: given(a.JobTitle), Phone: given(a.Phone), Responsibilities: given(a.Responsibilities),
 		Runtime: given(a.Runtime), Model: given(a.Model), Effort: given(a.Effort),
 		MaxTurns: given(a.MaxTurns), BudgetUSD: given(a.BudgetUSD),
 		WarmSandbox: given(a.WarmSandbox), SandboxImage: given(a.SandboxImage),

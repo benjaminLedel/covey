@@ -256,6 +256,12 @@ func (s *Server) handleDecideImprovement(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	// Accepting writes the configuration. Where it comes from a repository
+	// (#915), the proposal is carried over there and rejected here.
+	if !s.configOpen(w, r) {
+		return
+	}
+
 	cur, err := s.Registry.CurrentConfig(r.Context(), item.AgentID)
 	if err != nil && !errors.Is(err, agents.ErrNotFound) {
 		mapErr(w, err)

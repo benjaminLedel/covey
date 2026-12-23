@@ -42,6 +42,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/agents"
+	"covey/internal/configsource"
 	"covey/internal/daemon"
 	"covey/internal/guardrails"
 	"covey/internal/observability"
@@ -231,6 +232,18 @@ func (o *Orchestrator) hiring(ctx context.Context, agent agents.Agent, taskID uu
 	if len(def.Scopes) > 0 && !o.mayUsecovey(ctx, agent, def.Scopes...) {
 		return fail("%s", "this agent has no access to the platform's own system "+
 			"(`- system: "+hiringSystem+" scope: "+strings.Join(def.Scopes, "` or `")+"` in ACCESS.md)")
+	}
+	// What a repository describes (#915) no agent changes either. Before the
+	// guard rails: nobody should be asked to approve what is refused anyway.
+	switch op {
+	case "create_agent", "set_agent_config", "enable_target", "add_egress_host":
+		src, err := configsource.Get(ctx, o.Pool, agent.OrgID)
+		if err != nil {
+			return fail("it cannot be checked where the configuration comes from — nothing was changed")
+		}
+		if src.ClosedTo(uuid.Nil) {
+			return fail("%s. Write down what you would have changed as the result of this task, so that a person can put it into the repository", src.Reason())
+		}
 	}
 	// Through the guard-rails, like create_task: what comes out of these actions
 	// is a colleague or an assessment of one, and that has to be governable

@@ -140,6 +140,12 @@ func (p *planner) newAgent(a *Agent) {
 	if len(a.Services) > 0 {
 		p.set(a, "services", http.MethodPatch, "/services", map[string]any{"services": a.Services})
 	}
+	if a.Phone != nil && *a.Phone != "" {
+		p.set(a, "phone", http.MethodPatch, "/profile", map[string]any{"phone": a.Phone})
+	}
+	if a.Responsibilities != nil && *a.Responsibilities != "" {
+		p.set(a, "responsibilities", http.MethodPatch, "/profile", map[string]any{"responsibilities": a.Responsibilities})
+	}
 	p.linkedSkills(a, uuid.Nil)
 	p.secrets(a, uuid.Nil)
 }
@@ -166,6 +172,12 @@ func differs[T comparable](want *T, have T) bool { return want != nil && *want !
 func (p *planner) masterData(ctx context.Context, a *Agent, cur agents.Agent) error {
 	if a.DisplayName != cur.DisplayName {
 		p.set(a, "display_name", http.MethodPatch, "/name", map[string]any{"display_name": a.DisplayName})
+	}
+	if differs(a.Phone, cur.Phone) {
+		p.set(a, "phone", http.MethodPatch, "/profile", map[string]any{"phone": a.Phone})
+	}
+	if differs(a.Responsibilities, cur.Responsibilities) {
+		p.set(a, "responsibilities", http.MethodPatch, "/profile", map[string]any{"responsibilities": a.Responsibilities})
 	}
 	if differs(a.JobTitle, cur.JobTitle) {
 		p.set(a, "job_title", http.MethodPatch, "/profile", map[string]any{"job_title": a.JobTitle})

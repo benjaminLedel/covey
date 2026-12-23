@@ -18,6 +18,11 @@ import (
 
 // live is what the instance says about the organisation, read once per plan.
 type live struct {
+	source struct {
+		Managed    bool   `json:"managed"`
+		Repository string `json:"repository"`
+		Mine       bool   `json:"mine"`
+	}
 	description string
 	humans      map[string]uuid.UUID // e-mail, lower case
 	targets     map[string]bool      // name → enabled
@@ -91,6 +96,8 @@ func readLive(ctx context.Context, c *Client) (*live, error) {
 		optional []int
 	}{
 		{"/org", &org, nil},
+		// Missing on an instance older than this binary.
+		{"/org/config-source", &l.source, []int{http.StatusNotFound}},
 		{"/org/chart", &chart, nil},
 		{"/targets", &targets, nil},
 		{"/egress", &base, nil},

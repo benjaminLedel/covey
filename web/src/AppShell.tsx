@@ -30,6 +30,7 @@ import {
 import i18n, { initialLang, ladeSprache } from "./i18n";
 import HelpDrawer from "./components/HelpDrawer";
 import { NavIcon } from "./components/navicons";
+import { ConfigSourceNotice } from "./components/ConfigSource";
 import Rail from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
@@ -413,6 +414,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
               called for. No placeholder: the frame already stands, and a
               spinner for two hundred milliseconds is a flicker, not a
               signal. */}
+          <ConfigSourceNotice />
           <Suspense fallback={null}>
           <Routes>
             <Route path="/agents" element={<Dashboard me={me} />} />

@@ -1663,6 +1663,17 @@ export class ApiError extends Error {
   }
 }
 
+/** Where the configuration comes from (#915): the interface or a repository. */
+export interface ConfigSource {
+  managed: boolean;
+  repository?: string;
+  since?: string;
+  /** The caller is the key that applies the repository. */
+  mine: boolean;
+  /** That key was deleted; nothing can be applied until the way is opened. */
+  key_gone: boolean;
+}
+
 /** A 404 from the API. On a detail page it means: not in the organisation this
  *  session works in — which a retry does not change (#263). */
 export const isNotFound = (err: unknown) => err instanceof ApiError && err.status === 404;

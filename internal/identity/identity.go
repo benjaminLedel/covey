@@ -55,6 +55,9 @@ type Principal struct {
 	// password itself. A leaked credential must not be able to entrench
 	// itself.
 	ViaAPIKey bool
+	// KeyID is that API key, uuid.Nil for a session. Not part of what the
+	// interface reads about itself.
+	KeyID uuid.UUID `json:"-"`
 }
 
 // HasOrg reports whether this session works from a seat. False means: signed

@@ -1,3 +1,4 @@
+import { useConfigClosed } from "../components/ConfigSource";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -9,6 +10,7 @@ export default function Templates({ me }: { me: Principal }) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const canManage = me.Role === "org_admin" || me.Role === "agent_owner";
+  const closed = useConfigClosed();
 
   const templates = useQuery({
     queryKey: ["templates", i18n.language],
@@ -51,6 +53,7 @@ export default function Templates({ me }: { me: Principal }) {
             key={tpl.id}
             template={tpl}
             canManage={canManage}
+            canUse={canManage && !closed}
             locale={locale}
             onPreview={() => setPreviewing(tpl)}
             onInstantiate={() => setInstantiating(tpl)}
@@ -64,7 +67,7 @@ export default function Templates({ me }: { me: Principal }) {
       {previewing && (
         <PreviewModal
           template={previewing}
-          canManage={canManage}
+          canManage={canManage && !closed}
           onClose={() => setPreviewing(null)}
           onUse={() => {
             const tpl = previewing;
@@ -92,6 +95,7 @@ export default function Templates({ me }: { me: Principal }) {
 function TemplateCard({
   template,
   canManage,
+  canUse,
   locale,
   onPreview,
   onInstantiate,
@@ -99,6 +103,7 @@ function TemplateCard({
 }: {
   template: AgentTemplate;
   canManage: boolean;
+  canUse: boolean;
   locale: string;
   onPreview: () => void;
   onInstantiate: () => void;
@@ -136,7 +141,7 @@ function TemplateCard({
           <button className="btn sm" onClick={onPreview}>
             {t("templates.preview")}
           </button>
-          {canManage && (
+          {canUse && (
             <button className="btn sm primary" onClick={onInstantiate}>
               {t("templates.use")}
             </button>

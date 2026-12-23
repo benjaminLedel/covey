@@ -4037,5 +4037,16 @@
         "owner": "O proprietário"
       }
     }
+  },
+  "configSource": {
+    "notice": "A configuração desta organização vem de um repositório e é alterada lá:",
+    "title": "Configuração a partir de um repositório",
+    "since": "desde {{date}}",
+    "desc": "Agentes, departamentos, egress, guard rails, skills e workflows estão bloqueados aqui. Só a chave de API que aplica o repositório os altera. Contratar, parar, tarefas e valores de segredos continuam consigo.",
+    "keyGone": "A chave de API que aplica o repositório já não existe. Abra a configuração e aplique o repositório uma vez com uma chave nova.",
+    "keys": "Chaves de API",
+    "open": "Abrir para editar aqui",
+    "openConfirm": "Depois, qualquer pessoa com a função adequada pode voltar a alterar a configuração aqui. A próxima aplicação a partir do repositório volta a bloqueá-la e substitui o que for diferente.",
+    "proposal": "A configuração vem de um repositório. Transporte a alteração para lá e rejeite-a aqui."
   }
 }

@@ -74,6 +74,8 @@ func TestLoadRefusesWhatCannotWork(t *testing.T) {
 		"no covey.yaml":         {map[string]string{"agents/ada/agent.yaml": "display_name: Ada"}, "covey.yaml"},
 		"other kind":            {map[string]string{"covey.yaml": "kind: something\nversion: 1\n"}, "expected kind"},
 		"misspelt key":          {agent("budget_us: 5\n"), "budget_us"},
+		"managed_by no address": {map[string]string{"covey.yaml": minimalOrg + "managed_by: javascript:alert(1)\n"}, "not the web address"},
+		"managed_by credential": {map[string]string{"covey.yaml": minimalOrg + "managed_by: https://u:p@git.example.org/x\n"}, "carries a credential"},
 		"no display name":       {map[string]string{"covey.yaml": minimalOrg, "agents/ada/agent.yaml": "job_title: X\n"}, "display_name is missing"},
 		"no agent.yaml":         {map[string]string{"covey.yaml": minimalOrg, "agents/ada/SOUL.md": "x"}, "agents/ada/agent.yaml"},
 		"folder is no slug":     {map[string]string{"covey.yaml": minimalOrg, "agents/Ada B/agent.yaml": "display_name: Ada"}, "slug"},

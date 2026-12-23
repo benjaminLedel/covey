@@ -11,6 +11,7 @@ import { GuidedCreate } from "./agents/GuidedCreate";
 import { Brief } from "./agents/Brief";
 import { Modal, ConfirmDialog } from "../components/Modal";
 import { Onboarding } from "../components/Onboarding";
+import { useConfigClosed } from "../components/ConfigSource";
 import { HireDialog } from "../components/HireDialog";
 import { HireSelected, HireSelectedResult, SelectAllApplications } from "../components/HireSelected";
 import { fmtBytes } from "../format";
@@ -95,6 +96,7 @@ const canSecurity = (role: string) => role === "org_admin" || role === "security
 export default function Dashboard({ me }: { me: Principal }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const closed = useConfigClosed();
   const agents = useQuery({ queryKey: ["agents"], queryFn: () => api<Agent[]>("/agents") });
   const departments = useQuery({ queryKey: ["departments"], queryFn: () => api<Department[]>("/departments") });
   const [sp, setSp] = useSearchParams();
@@ -232,7 +234,7 @@ export default function Dashboard({ me }: { me: Principal }) {
             )}
           </div>
         )}
-        {canManage(me.Role) && (
+        {canManage(me.Role) && !closed && (
           <button className="btn primary" onClick={() => setShowCreate(true)}>
             {t("dashboard.newAgent")}
           </button>

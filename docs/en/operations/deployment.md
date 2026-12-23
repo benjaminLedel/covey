@@ -7,6 +7,9 @@ description: 'Every push to main rolls covey out onto a target host: the one-off
 Every push to `main` rolls covey out onto a target host automatically. This
 runbook describes the one-off setup and what happens in ongoing operation.
 
+> This rolls out covey itself. To roll out agents and settings from a
+> repository see [Run covey from a repository](agents-repository.md).
+
 > For trying things out locally without CI see
 > [`quickstart-docker.md`](../getting-started/quickstart.md) instead.
 

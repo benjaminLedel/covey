@@ -55,6 +55,8 @@ service_images:
 	"agents/helper/skills/triage/SKILL.md": "---\nname: triage\ndescription: Sort tickets\n---\nSort.\n",
 	"agents/helper/agent.yaml": `display_name: Helper
 job_title: First level
+phone: "42"
+responsibilities: Tickets of the first level
 department: Support
 supervisor: lead
 max_turns: 40

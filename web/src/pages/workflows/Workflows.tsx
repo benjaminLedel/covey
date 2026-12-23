@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 import "./workflows.css";
 import { createWorkflow, listWorkflows, myWorkflowApprovals, type Principal, type Workflow } from "../../api";
 import { fmtDelta } from "../../format";
+import { useConfigClosed } from "../../components/ConfigSource";
 import { canManage } from "../agent/roles";
 import { BlockIcon } from "./canvas";
 import { example, toSource, type Mode } from "./model";
@@ -31,7 +32,7 @@ export default function Workflows({ me }: { me: Principal }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const manage = canManage(me.Role);
+  const manage = canManage(me.Role) && !useConfigClosed();
   const list = useQuery({ queryKey: ["workflows"], queryFn: listWorkflows, refetchInterval: 15_000 });
   const mine = useQuery({ queryKey: ["workflows-mine"], queryFn: myWorkflowApprovals, refetchInterval: 15_000 });
   const [query, setQuery] = useState("");

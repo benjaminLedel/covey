@@ -703,6 +703,10 @@ func (s *Server) Handler() http.Handler {
 	// The organisation's own master data: name and what this company does — the
 	// context every agent works in (spec/20).
 	mux.Handle("GET /api/v1/org", s.rbac(anyRole, s.handleGetOwnOrg))
+	// Where the configuration comes from: the interface or a repository (#915).
+	mux.Handle("GET /api/v1/org/config-source", s.rbac(anyRole, s.handleGetConfigSource))
+	mux.Handle("PUT /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleCloseConfig))
+	mux.Handle("DELETE /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleOpenConfig))
 	mux.Handle("PATCH /api/v1/org/description", s.rbac(manage, s.handleSetOwnOrgDescription))
 	mux.Handle("PATCH /api/v1/org/office", s.rbac(manage, s.handleSetOwnOrgOffice))
 	// Where the source code of this platform lies (spec/21). Master data like the
@@ -1294,6 +1298,9 @@ func (s *Server) rbac(roles []string, next http.HandlerFunc) http.Handler {
 		}
 		for _, role := range roles {
 			if p.Role == role {
+				if repositoryOwned[r.Pattern] && !s.configOpen(w, r) {
+					return
+				}
 				next(w, r)
 				return
 			}

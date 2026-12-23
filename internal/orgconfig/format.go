@@ -30,6 +30,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"covey/internal/agents"
+	"covey/internal/configsource"
 	"covey/internal/egress"
 	"covey/internal/guardrails"
 	"covey/internal/sandbox"
@@ -60,8 +61,12 @@ type Config struct {
 
 // Org is covey.yaml.
 type Org struct {
-	Kind        string       `yaml:"kind"`
-	Version     int          `yaml:"version"`
+	Kind    string `yaml:"kind"`
+	Version int    `yaml:"version"`
+	// ManagedBy is the web address of the repository this directory lives in.
+	// An apply then closes the instance's configuration to everybody except
+	// the key it runs with; an empty value opens it again.
+	ManagedBy   *string      `yaml:"managed_by,omitempty"`
 	Description *string      `yaml:"description,omitempty"`
 	Targets     []string     `yaml:"targets,omitempty"`
 	Departments []Department `yaml:"departments,omitempty"`
@@ -147,7 +152,10 @@ func canonicalJSON(raw json.RawMessage) string {
 type AgentSpec struct {
 	DisplayName string  `yaml:"display_name"`
 	JobTitle    *string `yaml:"job_title,omitempty"`
-	Department  *string `yaml:"department,omitempty"`
+	Phone       *string `yaml:"phone,omitempty"`
+	// Responsibilities is what the profile says the agent answers for.
+	Responsibilities *string `yaml:"responsibilities,omitempty"`
+	Department       *string `yaml:"department,omitempty"`
 	// Supervisor is an agent slug or, with an @, a person's e-mail address.
 	Supervisor *string `yaml:"supervisor,omitempty"`
 
@@ -247,6 +255,13 @@ func loadFS(fsys fs.FS) (*Config, error) {
 }
 
 func (o *Org) check(ps *problems) {
+	if o.ManagedBy != nil && *o.ManagedBy != "" {
+		repository, err := configsource.Validate(*o.ManagedBy)
+		if err != nil {
+			ps.add(orgFile, "managed_by: %w", err)
+		}
+		o.ManagedBy = &repository
+	}
 	unique(ps, orgFile, "target", o.Targets)
 	var names []string
 	for _, d := range o.Departments {

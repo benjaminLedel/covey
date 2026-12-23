@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, post, put, type Agent, type Principal, type Skill } from "../api";
 import { SkillEditor, type SkillDraft } from "../components/SkillEditor";
+import { useConfigClosed } from "../components/ConfigSource";
 import { SkillImport } from "../components/SkillImport";
 
 const canEdit = (role: string) => role === "org_admin" || role === "agent_owner";
@@ -18,7 +19,7 @@ export default function Skills({ me }: { me: Principal }) {
   const agents = useQuery({ queryKey: ["agents"], queryFn: () => api<Agent[]>("/agents") });
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
-  const editable = canEdit(me.Role);
+  const editable = canEdit(me.Role) && !useConfigClosed();
 
   const create = useMutation({
     mutationFn: (d: SkillDraft) => post<Skill>("/skills", d),

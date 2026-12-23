@@ -4037,5 +4037,16 @@
         "owner": "Son propriétaire"
       }
     }
+  },
+  "configSource": {
+    "notice": "La configuration de cette organisation provient d'un dépôt et se modifie là-bas :",
+    "title": "Configuration depuis un dépôt",
+    "since": "depuis le {{date}}",
+    "desc": "Les agents, services, egress, garde-fous, skills et workflows sont verrouillés ici. Seule la clé d'API qui applique le dépôt les modifie. L'embauche, l'arrêt, les tâches et les valeurs des secrets restent entre vos mains.",
+    "keyGone": "La clé d'API qui applique le dépôt n'existe plus. Ouvrez la configuration, puis appliquez le dépôt une fois avec une nouvelle clé.",
+    "keys": "Clés d'API",
+    "open": "Ouvrir pour modifier ici",
+    "openConfirm": "Toute personne ayant le rôle requis pourra ensuite modifier à nouveau la configuration ici. La prochaine application depuis le dépôt la verrouille à nouveau et écrase ce qui en diffère.",
+    "proposal": "La configuration provient d'un dépôt. Reportez la modification là-bas et refusez-la ici."
   }
 }

@@ -4037,5 +4037,16 @@
         "owner": "De eigenaar"
       }
     }
+  },
+  "configSource": {
+    "notice": "De configuratie van deze organisatie komt uit een repository en wordt daar gewijzigd:",
+    "title": "Configuratie uit een repository",
+    "since": "sinds {{date}}",
+    "desc": "Agents, afdelingen, egress, guard rails, skills en workflows zijn hier vergrendeld. Alleen de API-sleutel die de repository toepast, wijzigt ze. Aannemen, stoppen, taken en de waarden van secrets blijven bij u.",
+    "keyGone": "De API-sleutel die de repository toepast, bestaat niet meer. Open de configuratie en pas de repository eenmaal toe met een nieuwe sleutel.",
+    "keys": "API-sleutels",
+    "open": "Hier openen voor bewerking",
+    "openConfirm": "Daarna kan iedereen met de juiste rol de configuratie hier weer wijzigen. De volgende keer dat de repository wordt toegepast, wordt ze weer vergrendeld en wordt overschreven wat ervan afwijkt.",
+    "proposal": "De configuratie komt uit een repository. Neem de wijziging daar over en wijs haar hier af."
   }
 }

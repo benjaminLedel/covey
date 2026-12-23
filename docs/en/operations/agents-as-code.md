@@ -55,6 +55,7 @@ A working example is in
 ```yaml
 kind: covey.org-config
 version: 1
+managed_by: https://git.example/acme/covey-config   # closes the interface, see below
 description: We build bridges.
 targets: [github, zammad]        # switched on; the plugin has to be installed
 departments:
@@ -83,6 +84,8 @@ Only `display_name` is required.
 ```yaml
 display_name: Researcher
 job_title: Market research
+phone: "+49 30 1234"
+responsibilities: Market reports and the figures in them
 department: Research
 supervisor: team-lead            # an agent's slug or a person's e-mail
 runtime: claude-code
@@ -161,16 +164,12 @@ running it again continues.
 - The description of an existing department or egress template, which the API
   cannot change. The plan says so.
 
-## 6. In a pipeline
+## 6. One place to change things
 
-Check a pull request, and apply after the merge:
+With `managed_by` an apply closes the configuration on the instance: only the
+key it ran with changes it, and the interface points to the repository.
+Without the line, repository and interface both write, and the next apply
+overwrites what it finds different.
 
-```bash
-covey config validate .          # pull request: no key needed
-covey config plan .              # optional, with a key
-covey config apply -yes .        # main branch
-```
-
-Keep the key in the pipeline's secret store and let only the main branch read
-it. Whoever can change the main branch changes the organisation with the rights
-of that key, so protect the branch accordingly.
+How a company sets that up, with pipelines for GitHub and GitLab:
+[Run covey from a repository](agents-repository.md).

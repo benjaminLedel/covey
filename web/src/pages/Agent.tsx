@@ -6,6 +6,7 @@ import { api, post, isDraft, isNotFound, type Agent, type Principal } from "../a
 import { AgentFiles } from "../components/AgentFiles";
 import { PhaseBadge } from "../components/PhaseBadge";
 import { AgentHome } from "../components/AgentHome";
+import { useConfigClosed } from "../components/ConfigSource";
 import { HireDialog } from "../components/HireDialog";
 import { MetaOnlyNotice } from "../components/AgentAccess";
 import { atLeast, canFiles, canKill, canManage, canRecord, canSecrets, canWork } from "./agent/roles";
@@ -83,6 +84,7 @@ export default function AgentPage({ me }: { me: Principal }) {
     );
   const [recTask, setRecTask] = useState<{ id: string; title: string } | null>(null);
   const [hiring, setHiring] = useState(false);
+  const closed = useConfigClosed();
 
   // What you set up once lives under the settings; what belongs together
   // lives under one tab. Old links land at the new place instead of on the
@@ -262,7 +264,7 @@ export default function AgentPage({ me }: { me: Principal }) {
           agentId={a.id}
           phase={a.phase}
           canManage={canWork(me.Role, a.access)}
-          canEditBoard={canManage(me.Role, a.access)}
+          canEditBoard={!closed && canManage(me.Role, a.access)}
           onShowRecording={(id, title) => {
             setRecTask({ id, title });
             setTab("recording");
@@ -285,13 +287,14 @@ export default function AgentPage({ me }: { me: Principal }) {
       {tab === "werkzeuge" && (
         <AgentTooling
           agentId={a.id}
-          canManage={canManage(me.Role, a.access)}
-          canSecrets={canSecrets(me.Role, a.access, a.visibility)}
+          canManage={!closed && canManage(me.Role, a.access)}
+          canSecrets={!closed && canSecrets(me.Role, a.access, a.visibility)}
         />
       )}
       {tab === "einstellungen" && (
         <AgentSettings
           agent={a}
+          closed={closed}
           editable={canManage(me.Role, a.access)}
           canManage={canManage(me.Role, a.access)}
           canSecrets={canSecrets(me.Role, a.access, a.visibility)}

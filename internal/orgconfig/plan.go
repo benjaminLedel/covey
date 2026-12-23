@@ -96,6 +96,7 @@ func MakePlan(ctx context.Context, c *Client, cfg *Config, opt Options) (*Plan, 
 	// nothing that follows runs without them; an agent comes after everything
 	// it refers to; the org chart comes after all agents, because they refer
 	// to each other.
+	p.source()
 	p.organisation()
 	p.rails("guard rail", cfg.Org.Guardrails, l.globalRails(), nil)
 	p.targets()
@@ -164,6 +165,29 @@ func (p *planner) create(key, path string, body any) func(context.Context) error
 		}
 		p.ids[key] = made.ID
 		return nil
+	}
+}
+
+// source closes the configuration before anything else changes, so that nobody
+// edits in the interface what this apply is about to write.
+func (p *planner) source() {
+	const object = "configuration in the interface"
+	cur, want := p.live.source, p.cfg.Org.ManagedBy
+	if cur.Managed && !cur.Mine {
+		p.warn("the configuration is closed to this key: another one applies %s, and an apply with this one is refused", cur.Repository)
+		return
+	}
+	switch {
+	case want == nil && cur.Managed:
+		p.plan.Kept = append(p.plan.Kept, object+" closed: managed by "+cur.Repository)
+	case want == nil:
+	case *want == "":
+		if cur.Managed {
+			p.step(Update, object, "open to its roles again", p.send(http.MethodDelete, "/org/config-source", nil))
+		}
+	case *want != cur.Repository:
+		p.step(Update, object, "closed, managed by "+*want,
+			p.send(http.MethodPut, "/org/config-source", map[string]string{"repository": *want}))
 	}
 }
 

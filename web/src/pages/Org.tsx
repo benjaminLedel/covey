@@ -6,6 +6,7 @@ import {
   api, patch, buildInfo, OFFICE_FURNISHINGS,
   type Agent, type AgentSystem, type ChatTone, type OfficeFurnishing as Furnishing, type OrgChart, type Organization,
 } from "../api";
+import { useConfigClosed } from "../components/ConfigSource";
 import { ChatToneForm } from "../components/ChatToneForm";
 import { OrgChart as OrgChartView } from "../components/orgchart/OrgChart";
 
@@ -61,6 +62,7 @@ export function CompanyDescription({ variant = "card" }: { variant?: "card" | "h
   const qc = useQueryClient();
   const own = useQuery({ queryKey: ["own-org"], queryFn: () => api<Organization>("/org") });
   const [draft, setDraft] = useState<string | null>(null);
+  const closed = useConfigClosed();
 
   const save = useMutation({
     mutationFn: (description: string) => patch<{ ok: boolean }>("/org/description", { description }),
@@ -79,7 +81,7 @@ export function CompanyDescription({ variant = "card" }: { variant?: "card" | "h
       <div className="flex items-baseline gap-2 mb-1">
         <h2 className={variant === "head" ? "orgc-head-name" : "text-sm"} style={{ fontWeight: 600 }}>{own.data.name}</h2>
         <span className="muted text-xs">{t("org.company.label")}</span>
-        {!editing && (
+        {!editing && !closed && (
           <button className="btn sm ml-auto" style={{ border: "none" }} onClick={() => setDraft(text)}>
             {text ? t("org.company.edit") : t("org.company.add")}
           </button>
@@ -747,6 +749,7 @@ export default function Org({ me }: { me?: { Role: string } }) {
     queryFn: () => api<OrgChart>("/org/chart"),
   });
   const own = useQuery({ queryKey: ["own-org"], queryFn: () => api<Organization>("/org") });
+  const closed = useConfigClosed();
 
   if (chart.isError) return <p className="danger-text">{t("org.loadError")}</p>;
   /* Not isLoading: that is only the FIRST load. Between a failed attempt and
@@ -773,6 +776,7 @@ export default function Org({ me }: { me?: { Role: string } }) {
         chart={chart.data}
         orgName={own.data?.name ?? ""}
         head={<CompanyDescription variant="head" />}
+        closed={closed}
         canManage={!!me && (me.Role === "org_admin" || me.Role === "agent_owner")}
       />
     </div>
