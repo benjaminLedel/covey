@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -283,25 +284,33 @@ class _Features {
 
 /// One clock for every face: a list of fifty faces repaints fifty painters,
 /// it does not rebuild fifty widgets.
+///
+/// A timer and not a ticker (#914): a ticker asks for a frame at every refresh
+/// of the display, 120 a second, for a bird that breathes in and out in three.
 class _FaceClock extends ChangeNotifier {
-  _FaceClock._() {
-    _ticker = Ticker((d) {
-      seconds = d.inMicroseconds / 1e6;
-      notifyListeners();
-    });
-  }
+  _FaceClock._();
 
   static final instance = _FaceClock._();
-  late final Ticker _ticker;
+
+  static const _step = Duration(microseconds: 33333);
+  Timer? _timer;
   double seconds = 0;
   int _users = 0;
 
   void attach() {
-    if (_users++ == 0) _ticker.start();
+    if (_users++ > 0) return;
+    _timer = Timer.periodic(_step, (_) {
+      // Nobody sees it: a hidden window, a phone in a pocket.
+      if (!SchedulerBinding.instance.framesEnabled) return;
+      seconds += _step.inMicroseconds / 1e6;
+      notifyListeners();
+    });
   }
 
   void detach() {
-    if (--_users == 0) _ticker.stop();
+    if (--_users > 0) return;
+    _timer?.cancel();
+    _timer = null;
   }
 }
 
