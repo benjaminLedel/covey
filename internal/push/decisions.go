@@ -63,7 +63,7 @@ func (n *Notifier) claimDecisions(ctx context.Context, tx pgx.Tx, from, to time.
 	back := from.Add(-decisionLookback)
 	var evs []event
 
-	rows, err := tx.Query(ctx, `SELECT 'apr:' || ap.id, ap.org_id, ap.agent_id, ap.requested_at, ap.action,
+	rows, err := tx.Query(ctx, `SELECT 'apr:' || ap.id, ap.id, ap.org_id, ap.agent_id, ap.requested_at, ap.action,
 	       a.display_name, o.push_preview
 	  FROM approvals ap
 	  JOIN agents a ON a.id = ap.agent_id
@@ -76,7 +76,7 @@ func (n *Notifier) claimDecisions(ctx context.Context, tx pgx.Tx, from, to time.
 	for rows.Next() {
 		e := event{source: sourceApproval, kind: KindApproval, authorKind: "agent"}
 		var agent uuid.UUID
-		if err := rows.Scan(&e.key, &e.orgID, &agent, &e.at, &e.text, &e.name, &e.preview); err != nil {
+		if err := rows.Scan(&e.key, &e.subject, &e.orgID, &agent, &e.at, &e.text, &e.name, &e.preview); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -91,7 +91,7 @@ func (n *Notifier) claimDecisions(ctx context.Context, tx pgx.Tx, from, to time.
 	/* An open point; one drafted from a chat message (#491) is that
 	   conversation's config_proposal message too, which its members hear
 	   about already — the approvers outside it hear it from here. */
-	rows, err = tx.Query(ctx, `SELECT 'imp:' || i.id, i.org_id, i.agent_id, i.created_at, i.title,
+	rows, err = tx.Query(ctx, `SELECT 'imp:' || i.id, i.id, i.org_id, i.agent_id, i.created_at, i.title,
 	       a.display_name, o.push_preview, i.origin_message_id IS NOT NULL,
 	       (i.files ? 'ACCESS.md' OR i.files ? 'EGRESS.md'), m.conversation_id
 	  FROM improvement_items i
@@ -107,7 +107,7 @@ func (n *Notifier) claimDecisions(ctx context.Context, tx pgx.Tx, from, to time.
 		e := event{source: sourceItem, kind: KindReview, authorKind: "agent"}
 		var agent uuid.UUID
 		var fromChat bool
-		if err := rows.Scan(&e.key, &e.orgID, &agent, &e.at, &e.text, &e.name, &e.preview, &fromChat,
+		if err := rows.Scan(&e.key, &e.subject, &e.orgID, &agent, &e.at, &e.text, &e.name, &e.preview, &fromChat,
 			&e.restricted, &e.origin); err != nil {
 			rows.Close()
 			return nil, err
@@ -185,7 +185,10 @@ func (n *Notifier) claimWorkflowSteps(ctx context.Context, tx pgx.Tx, back, to t
 			defs[r.source] = def
 		}
 		e := event{key: key, source: sourceWorkflow, kind: KindDecision, authorKind: "system", orgID: r.org,
-			at: r.since, preview: r.preview}
+			at: r.since, preview: r.preview, step: r.step}
+		if id, err := uuid.Parse(r.id); err == nil {
+			e.subject = &id
+		}
 		if def != nil {
 			if s := def.Steps[r.step]; s != nil && s.Kind == workflow.KindApproval {
 				var vars map[string]map[string]string

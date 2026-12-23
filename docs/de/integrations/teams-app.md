@@ -33,7 +33,7 @@ organisation's Teams bot".
 
 ## 2. In covey: den Bot eintragen
 
-**Zielsysteme → Microsoft Teams → Bot einrichten** (Org-Administration):
+**Verbindungen → Microsoft Teams → Bot einrichten** (Org-Administration):
 Name, App-ID, Tenant-ID, Clientschlüssel. *Prüfen und speichern* fragt bei
 Microsoft, ob die drei zusammenpassen; ein Tippfehler scheitert hier, mit
 Microsofts Begründung. Das Secret wird versiegelt gespeichert und nie wieder

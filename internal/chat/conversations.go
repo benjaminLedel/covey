@@ -561,12 +561,15 @@ func (s *Store) Liegengeblieben(ctx context.Context, limit int) ([]Message, erro
 
 // MarkRead moves the person's point in the conversation to at — forward
 // only, and never past now. The reader sends the time of the newest message
-// it has shown, so one that arrives in between stays unread.
-func (s *Store) MarkRead(ctx context.Context, id, humanID uuid.UUID, at time.Time) error {
-	_, err := s.pool.Exec(ctx, `UPDATE conversation_members
+// it has shown, so one that arrives in between stays unread. Answers whether
+// the point moved: only that is news to the person's other devices (#930), and
+// an event for a repeated mark would have every open thread mark itself again.
+func (s *Store) MarkRead(ctx context.Context, id, humanID uuid.UUID, at time.Time) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE conversation_members
 		SET last_read_at = greatest(coalesce(last_read_at, '-infinity'), least($3::timestamptz, now())), changed_at = now()
-		WHERE conversation_id = $1 AND member_kind = 'human' AND member_id = $2`, id, humanID, at)
-	return err
+		WHERE conversation_id = $1 AND member_kind = 'human' AND member_id = $2
+		  AND (last_read_at IS NULL OR last_read_at < least($3::timestamptz, now()))`, id, humanID, at)
+	return err == nil && tag.RowsAffected() > 0, err
 }
 
 // SetMuted: a muted conversation is not pushed. It stays in the list and

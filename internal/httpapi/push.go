@@ -29,6 +29,9 @@ func (s *Server) handleRegisterDevice(w http.ResponseWriter, r *http.Request) {
 		Lang        string `json:"lang"`
 		// Sound: bot | schar | glas | system | none (#381); empty is bot.
 		Sound string `json:"sound"`
+		// Withdraws: the app takes notifications back on a silent message
+		// (#930).
+		Withdraws bool `json:"withdraws"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid request")
@@ -57,7 +60,7 @@ func (s *Server) handleRegisterDevice(w http.ResponseWriter, r *http.Request) {
 	if len(lang) > 2 {
 		lang = lang[:2]
 	}
-	if err := push.Register(r.Context(), s.Pool, p.ID, in.Token, in.Platform, in.Environment, lang, in.Sound); err != nil {
+	if err := push.Register(r.Context(), s.Pool, p.ID, in.Token, in.Platform, in.Environment, lang, in.Sound, in.Withdraws); err != nil {
 		mapErr(w, err)
 		return
 	}

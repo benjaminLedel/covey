@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 	"unicode/utf8"
 
 	"covey/internal/access"
@@ -37,7 +38,9 @@ type browserPage struct {
 }
 
 type browserAnswer struct {
-	// State: open | none | busy | asleep | unsupported | withheld.
+	// State: open | none | busy | asleep | unsupported | withheld | unequipped.
+	// With none, asleep, unsupported and unequipped the page and the picture
+	// are the last ones the agent had, taken at At; without them there was none.
 	State string       `json:"state"`
 	Page  *browserPage `json:"page,omitempty"`
 	// Image is a JPEG (base64), left out when it is the one the caller named
@@ -45,6 +48,10 @@ type browserAnswer struct {
 	Image []byte            `json:"image,omitempty"`
 	Rev   string            `json:"rev,omitempty"`
 	Steps []daemon.LiveStep `json:"steps"`
+	At    *time.Time        `json:"at,omitempty"`
+	// Enabled goes with unequipped: the organisation has the browser switched
+	// on, only this agent has no access to it.
+	Enabled bool `json:"enabled,omitempty"`
 	// Mode: agent | paused | taken, By who holds it, Mine whether that is the
 	// caller. MayAct: the caller may pause and take over.
 	Mode   string `json:"mode"`
@@ -96,20 +103,57 @@ func (s *Server) handleBrowser(w http.ResponseWriter, r *http.Request) {
 	if v.Steps != nil {
 		out.Steps = v.Steps
 	}
-	if v.State == daemon.BrowserOpen {
-		raw, _ := json.Marshal(v.Page)
-		var p browserPage
-		if json.Unmarshal(raw, &p) == nil {
-			out.Page = &p
-		}
-		h := fnv.New64a()
-		_, _ = h.Write(v.Image)
-		out.Rev = strconv.FormatUint(h.Sum64(), 36)
-		if r.URL.Query().Get("have") != out.Rev {
-			out.Image = v.Image
+	switch v.State {
+	case daemon.BrowserOpen:
+		out.show(r, v.Page, v.Image)
+	case daemon.BrowserBusy: // the caller keeps what it shows
+	default:
+		if err := s.browserLast(r, &out); err != nil {
+			mapErr(w, err)
+			return
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func (a *browserAnswer) show(r *http.Request, page map[string]any, image []byte) {
+	raw, _ := json.Marshal(page)
+	var p browserPage
+	if json.Unmarshal(raw, &p) == nil {
+		a.Page = &p
+	}
+	h := fnv.New64a()
+	_, _ = h.Write(image)
+	a.Rev = strconv.FormatUint(h.Sum64(), 36)
+	if r.URL.Query().Get("have") != a.Rev {
+		a.Image = image
+	}
+}
+
+// browserLast fills in the page the agent was on last (#929), and says so where
+// it could not have been on any.
+func (s *Server) browserLast(r *http.Request, out *browserAnswer) error {
+	ctx, agent := r.Context(), agentFrom(r)
+	last, err := s.Orch.LastPage(ctx, agent.ID)
+	if err != nil {
+		return err
+	}
+	if last != nil {
+		out.show(r, last.Page, last.Image)
+		out.Steps, out.At = last.Steps, &last.TakenAt
+	}
+	if _, err := s.Targets.Definition(ctx, agent.OrgID, "browser"); err != nil {
+		return nil // this build has no browser to give
+	}
+	granted, err := s.Registry.HasAccess(ctx, agent.ID, "browser", "")
+	if err != nil {
+		return err
+	}
+	_, off := s.Targets.System(ctx, agent.OrgID, "browser")
+	if !granted || off != nil {
+		out.State, out.Enabled = "unequipped", off == nil
+	}
+	return nil
 }
 
 func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {

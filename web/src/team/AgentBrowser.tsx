@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Agent } from "../api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, patch, put, type Agent, type ConfigVersion } from "../api";
 import Gesicht, { type Zustand } from "../components/Gesicht";
 import { NavIcon } from "../components/navicons";
 
@@ -13,11 +13,15 @@ import { NavIcon } from "../components/navicons";
 type Step = { action: string; target?: string; state: "run" | "ok" | "failed"; at: string };
 type Page = { url: string; title: string; width: number; height: number; back: boolean; forward: boolean; x?: number; y?: number };
 export type LiveBrowser = {
-  state: "open" | "none" | "busy" | "asleep" | "unsupported" | "withheld";
+  state: "open" | "none" | "busy" | "asleep" | "unsupported" | "withheld" | "unequipped";
   page?: Page;
   image?: string;
   rev?: string;
   steps: Step[];
+  /** When the picture was taken, where it is the last one and not the page as it is now (#929). */
+  at?: string;
+  /** With unequipped: the organisation has the browser switched on. */
+  enabled?: boolean;
   mode: "agent" | "paused" | "taken";
   by?: string;
   mine: boolean;
@@ -30,8 +34,20 @@ const KEYS = ["Enter", "Tab", "Backspace", "Delete", "Escape", "ArrowUp", "Arrow
 
 export const withScheme = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
 
-export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zustand: Zustand }) {
-  const { t } = useTranslation();
+export default function AgentBrowser({
+  agent: a,
+  zustand,
+  darfGeben = false,
+  darfFreischalten = false,
+}: {
+  agent: Agent;
+  zustand: Zustand;
+  /** May change what this agent has access to. */
+  darfGeben?: boolean;
+  /** May switch a system on for the organisation. */
+  darfFreischalten?: boolean;
+}) {
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef<{ image?: string; rev?: string; page?: Page }>({});
@@ -45,9 +61,9 @@ export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zust
     queryFn: async () => {
       const want = Math.ceil(((box.current?.clientWidth || 640) * Math.min(window.devicePixelRatio || 1, 2)) / 100) * 100;
       const v = await api<LiveBrowser>(`${base}?width=${want}&have=${shown.current.rev ?? ""}`);
-      if (v.state === "open") shown.current = { image: v.image ?? shown.current.image, rev: v.rev, page: v.page };
-      /* While the page is loading, the last picture stays. */
-      else if (v.state !== "busy") shown.current = {};
+      if (v.page) shown.current = { image: v.image ?? shown.current.image, rev: v.rev, page: v.page };
+      /* While the page is loading, and once the agent is done, the last picture stays. */
+      else if (v.state === "withheld") shown.current = {};
       return { ...v, page: shown.current.page, image: shown.current.image };
     },
     retry: false,
@@ -56,7 +72,8 @@ export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zust
   });
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: ["live-browser", a.id] }), [qc, a.id]);
 
-  const mine = data?.mode === "taken" && data.mine;
+  const live = data?.state === "open" || data?.state === "busy";
+  const mine = live && data?.mode === "taken" && data.mine;
 
   /* Whoever leaves the tab gives the browser back; the server's own end is for
      the window that was simply closed. */
@@ -136,11 +153,31 @@ export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zust
     if (mine && s) act({ type: "text", text: s });
   };
 
+  /* The one step to a browser: switched on for the organisation where it is
+     not yet, and the agent's line in ACCESS.md. */
+  const give = useMutation({
+    mutationFn: async () => {
+      if (!data?.enabled) await patch("/targets/browser", { enabled: true });
+      const cfg = await api<ConfigVersion>(`/agents/${a.id}/config`);
+      const before = (cfg.files["ACCESS.md"] ?? "").trimEnd();
+      await put(`/agents/${a.id}/config`, {
+        files: { ...cfg.files, "ACCESS.md": /^\s*-?\s*system:\s*browser(?=[\s,]|$)/m.test(before) ? before : `${before ? `${before}\n` : ""}- system: browser\n` },
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["config", a.id] });
+      void qc.invalidateQueries({ queryKey: ["agent-systems", a.id] });
+      void refresh();
+    },
+  });
+
   const name = a.display_name;
   const last = data?.steps[data.steps.length - 1];
   const doing = last ? t(`liveBrowser.step.${last.action}`, { defaultValue: last.action }) : t("liveBrowser.idle");
   const [who, what] = !data
     ? ["", ""]
+    : !live
+      ? [t("liveBrowser.last"), data.at ? new Date(data.at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" }) : ""]
     : data.mode === "agent"
       ? [t("liveBrowser.agentHas", { name }), doing]
       : data.mode === "paused"
@@ -153,7 +190,24 @@ export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zust
       <div className="lb" ref={box}>
         <div className="lb-leer" role="status">
           <Gesicht schluessel={a.slug} zustand={zustand} groesse={64} />
+          {state === "unequipped" && !failed ? (
+            <>
+              <h3>{t("liveBrowser.unequipped", { name })}</h3>
+              {darfGeben && (data?.enabled || darfFreischalten) ? (
+                <>
+                  <p>{t("liveBrowser.giveHint", { name })}</p>
+                  <button className="btn primary" disabled={give.isPending} onClick={() => give.mutate()}>
+                    {t("liveBrowser.give")}
+                  </button>
+                  {give.error && <p className="error">{give.error.message}</p>}
+                </>
+              ) : (
+                <p>{t("liveBrowser.giveAsk", { name })}</p>
+              )}
+            </>
+          ) : (
           <p>{failed ? failed.message : t(`liveBrowser.${state === "open" || state === "busy" ? "loading" : state}`, { name })}</p>
+          )}
         </div>
       </div>
     );
@@ -210,7 +264,7 @@ export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zust
           onPaste={pasted}
         >
           <img src={`data:image/jpeg;base64,${data.image}`} alt={t("liveBrowser.picture", { name })} draggable={false} />
-          {data.mode !== "taken" && page.x !== undefined && page.y !== undefined && (
+          {live && data.mode !== "taken" && page.x !== undefined && page.y !== undefined && (
             <div className="lb-zeiger" aria-hidden="true" style={{ left: `${(page.x / page.width) * 100}%`, top: `${(page.y / page.height) * 100}%` }}>
               <svg viewBox="0 0 16 16">
                 <path d="M2 1l11 7-5 1.2L5.5 14z" />
@@ -253,7 +307,7 @@ export default function AgentBrowser({ agent: a, zustand }: { agent: Agent; zust
           <small>{what}</small>
           {(error || failed) && <small className="error">{error || failed?.message}</small>}
         </div>
-        {data.may_act && data.mode !== "taken" && (
+        {live && data.may_act && data.mode !== "taken" && (
           <>
             <button
               className="lb-nav"

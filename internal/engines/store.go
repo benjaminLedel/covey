@@ -2,6 +2,7 @@ package engines
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -216,7 +217,7 @@ func (s *Store) ensurePinned(ctx context.Context, r Release, auth Auth, watch fu
 	say(Progress{Detail: r.engine + " " + r.Version})
 	var exe string
 	switch r.Kind {
-	case KindTarball:
+	case KindTarball, KindZip:
 		exe, err = s.installTarball(ctx, r, tmp, auth, say)
 	case KindFile:
 		exe, err = s.installFile(ctx, r, tmp, auth, say)
@@ -263,7 +264,7 @@ func (s *Store) ensurePinned(ctx context.Context, r Release, auth Auth, watch fu
 		Kind: r.Kind, InstalledAt: m.InstalledAt, Release: r}, nil
 }
 
-// installTarball fetches, verifies and unpacks a tar archive (.tar or .tgz).
+// installTarball fetches, verifies and unpacks an archive (.tar, .tgz or .zip).
 func (s *Store) installTarball(ctx context.Context, r Release, dst string, auth Auth, say func(Progress)) (string, error) {
 	body, err := fetchArtifact(ctx, s.HTTP, r, s.cap(), say, auth)
 	if err != nil {
@@ -272,7 +273,11 @@ func (s *Store) installTarball(ctx context.Context, r Release, dst string, auth 
 	if err := Verify(body, r.Integrity); err != nil {
 		return "", fmt.Errorf("engines: %s %s: %w", r.engine, r.Version, err)
 	}
-	if err := unpack(body, dst); err != nil {
+	open := unpack
+	if r.Kind == KindZip {
+		open = unpackZip
+	}
+	if err := open(body, dst); err != nil {
 		return "", fmt.Errorf("engines: %s %s: %w", r.engine, r.Version, err)
 	}
 	return r.innerExecutable(), nil
@@ -456,6 +461,62 @@ func safeSegment(s string) string {
 		return "_"
 	}
 	return out
+}
+
+// unpackZip is unpack for a zip archive: directories and files, written through
+// the root of the layer. A link or anything else is refused.
+func unpackZip(body []byte, dst string) error {
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(dst)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		return fmt.Errorf("not a readable zip archive: %w", err)
+	}
+	for _, e := range zr.File {
+		name := filepath.FromSlash(strings.TrimSuffix(e.Name, "/"))
+		if !filepath.IsLocal(name) {
+			return fmt.Errorf("archive entry %q would land outside the layer", e.Name)
+		}
+		if e.Mode().IsDir() {
+			if err := root.MkdirAll(name, 0o755); err != nil {
+				return fmt.Errorf("archive entry %q: %w", e.Name, err)
+			}
+			continue
+		}
+		if !e.Mode().IsRegular() {
+			return fmt.Errorf("archive entry %q is of an unsupported type", e.Name)
+		}
+		if err := writeZipped(root, name, e); err != nil {
+			return fmt.Errorf("archive entry %q: %w", e.Name, err)
+		}
+	}
+	return nil
+}
+
+func writeZipped(root *os.Root, name string, e *zip.File) error {
+	if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		return err
+	}
+	in, err := e.Open()
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := root.OpenFile(name, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, e.Mode().Perm()|0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil { // #nosec G110 -- the archive is pinned by its digest
+		out.Close()
+		return err
+	}
+	return out.Close()
 }
 
 // unpack lays a tar archive (optionally gzip-compressed) into dst. Every entry

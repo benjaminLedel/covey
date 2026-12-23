@@ -13,7 +13,9 @@ type seatbeltPaths struct {
 	Temp string // read and write
 	// Programs are read and run: the daemon, the engine.
 	Programs []string
-	Shares   []Share
+	// Browser is the program of the browser, where the agent has one.
+	Browser string
+	Shares  []Share
 }
 
 // seatbeltProfile writes the profile macOS holds the agent to, and everything
@@ -40,6 +42,12 @@ func seatbeltProfile(p seatbeltPaths) (string, error) {
 	if err := rule("file-read*", p.Programs...); err != nil {
 		return "", err
 	}
+	if p.Browser != "" {
+		if err := rule("file-read*", p.Browser); err != nil {
+			return "", err
+		}
+		b.WriteString(seatbeltBrowser)
+	}
 	for _, s := range p.Shares {
 		what := "file-read* file-write*"
 		if s.ReadOnly {
@@ -51,6 +59,11 @@ func seatbeltProfile(p seatbeltPaths) (string, error) {
 	}
 	return b.String(), nil
 }
+
+// seatbeltBrowser: the processes of a Chrome find each other under a name of
+// their own, and nothing else is added for it.
+const seatbeltBrowser = `(allow mach-register mach-lookup (global-name-prefix "org.chromium.Chromium.MachPortRendezvousServer."))
+`
 
 // seatbeltBase: the system itself, readable, and what a shell, git, Python and
 // the engine need of it to run at all. The arguments and environment of other

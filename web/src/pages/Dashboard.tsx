@@ -1,4 +1,4 @@
-import TeamAnsichten from "../components/TeamAnsichten";
+import PlaceViews from "../components/PlaceViews";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -184,7 +184,7 @@ export default function Dashboard({ me }: { me: Principal }) {
   return (
     <div>
       <div className={`flex items-center gap-3 mb-4 agenten-kopf${me.TeamSurface ? " team" : ""}`}>
-        {me.TeamSurface ? <TeamAnsichten aktuell="liste" /> : <h1 className="page-title">{t("dashboard.title")}</h1>}
+        {me.TeamSurface ? <PlaceViews place="team" view="list" /> : <h1 className="page-title">{t("dashboard.title")}</h1>}
         {/* The search at eye level with the heading, centred between it and
             the buttons: a row of its own below cost height for nothing. The
             count "2 in the organisation" stood beside it and answered a

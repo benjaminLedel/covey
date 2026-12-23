@@ -89,6 +89,11 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(null)
             }
+            "settle" -> {
+                val read = call.argument<List<String>>("read").orEmpty().toSet()
+                Notices.settle(this, read, call.argument<Number>("before")?.toLong() ?: 0L)
+                result.success(null)
+            }
             // Android has no number on the icon to set; the notification
             // carries it for launchers that show one.
             "badge" -> result.success(null)

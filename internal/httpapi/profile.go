@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -121,6 +122,29 @@ func (s *Server) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, h)
+}
+
+// handleSetLevel keeps how much of an agent's work the person wants to see
+// (#931). It changes what the web and the apps show, never what somebody may
+// do.
+func (s *Server) handleSetLevel(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Level string `json:"level"`
+	}
+	if err := readJSON(r, &in); err != nil || !slices.Contains([]string{"simple", "standard", "tech"}, in.Level) {
+		writeErr(w, http.StatusBadRequest, "level is one of simple, standard, tech")
+		return
+	}
+	tag, err := s.Pool.Exec(r.Context(), `UPDATE accounts SET level=$2 WHERE id=$1`, principalFrom(r).AccountID, in.Level)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		writeErr(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 type sessionInfo struct {

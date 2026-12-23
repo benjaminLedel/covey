@@ -15,7 +15,7 @@ faq:
 
 One Flutter app, built from [`mobile/`](../../../mobile/README.md), for the iPhone and iPad, Android, the Mac and Windows; a Linux build is scaffolded. It pairs with an instance, shows the agents and what waits for this person, carries a message to an agent and an answer back, and dictates on the device. It covers what the web interface covers, the administration included ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)); on a Mac it also shares folders with agents and lets them work on that computer.
 
-**Status: a prototype.** It signs in with an API key that the pairing hands it; the device-bound badge the specification asks for does not exist yet. Writing to an agent needs the organisation's team surface switched on (**Administration → Organization**, tab **Profile**, card **Team surface**); off, the app reads along and says why it cannot write.
+**Status: a prototype.** It signs in with an API key that the pairing hands it; the device-bound badge the specification asks for does not exist yet. Writing to an agent needs the organisation's team surface switched on (**Administration → Settings**, tab **Profile**, card **Team surface**); off, the app reads along and says why it cannot write.
 
 The app is the same for every installation: on its first start it asks which covey to work with.
 
@@ -82,7 +82,7 @@ A decision that waits is announced to the people who may take it: an approval or
 
 How the instance reaches Firebase — **directly** with a service account of its own, **through a relay** (by default `https://app.covey.work`, which holds the service account of the project's app builds), or **off** — is set by an installation administrator under **Administration → Platform**, tab **Push**. The [operations guide](operations.md#push-notifications) has the details, the environment variables and the settings keys.
 
-**What leaves the instance.** A notification carries the device's token, the agent's name and what it did ("Bea has a question", in the device's language), the unread count, the agent's id so that a tap opens its thread, and the chosen sound. Nothing of what was said is in it. An organisation can switch on a preview under **Administration → Organization**, tab **Profile**, card **Push notifications**; then the first line of what was said goes along too. Either way the notification passes through Google and, for an iPhone, Apple — and through the relay, where one is used.
+**What leaves the instance.** A notification carries the device's token, the agent's name and what it did ("Bea has a question", in the device's language), the unread count, the agent's id so that a tap opens its thread, and the chosen sound. Nothing of what was said is in it. An organisation can switch on a preview under **Administration → Settings**, tab **Profile**, card **Push notifications**; then the first line of what was said goes along too. Either way the notification passes through Google and, for an iPhone, Apple — and through the relay, where one is used.
 
 A notification opens the thread with the agent it is about. The app offers covey's own notification sounds, the system's sound, or none.
 
@@ -99,7 +99,7 @@ In the Mac app, an agent's **Files** tab offers two ways to share a folder, for 
 - **Share a folder.** The agent works on this Mac from then on. The folder is not copied to covey; what the agent reads goes to its language model as always. It works while the covey app is open; messages wait in between. Docker is not needed: without it the agent runs in the sandbox of macOS and sees its own directory and the shared folders, nothing else of the Mac. In Docker, where it is running, it has more tools, a browser for example.
 - **Sync with covey.** The app keeps a copy in the agent's home in step, at most 20,000 files and 10 GB, 64 MB per file. The agent works with it whether the Mac is on or not. A file changed on both sides is kept twice, and what the agent deletes goes to the Mac's trash.
 
-An administrator can switch the first way off: **Administration → Organization**, tab **Profile**, **Personal computers**. A reason to do so: the owner of a computer can read everything an agent holds there, its credentials while it works included.
+An administrator can switch the first way off: **Administration → Settings**, tab **Profile**, **Personal computers**. A reason to do so: the owner of a computer can read everything an agent holds there, its credentials while it works included.
 
 The agent's profile says whose computer it works on and moves it back to the cloud, in the app and in the web interface. How much memory and how many cores an agent may take of the Mac is set in the app's settings, on the technical level. The Mac App Store build cannot do any of this, and the Windows app does not yet.
 

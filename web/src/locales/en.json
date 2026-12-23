@@ -64,11 +64,7 @@
     "templates": "Templates",
     "org": "Org Chart",
     "costs": "Costs",
-    "setup": "Tools",
-    "control": "Security",
-    "guardrails": "Rules",
     "secrets": "Credentials",
-    "targets": "Connected systems",
     "egress": "Internet access",
     "platform": "Platform",
     "users": "Users",
@@ -79,18 +75,13 @@
     "profile": "Profile & Settings",
     "audit": "Activity log",
     "requests": "Traffic",
-    "skills": "Skills",
     "voices": "Voices",
     "setupPage": "Setup",
     "inbox": "Inbox",
-    "administrationSection": "Organization",
-    "administration": "Settings",
     "approvals": "Approvals",
-    "infrastructure": "Infrastructure",
     "apps": "covey app",
     "helpShort": "Help",
     "menu": "Menu",
-    "workflows": "Workflows",
     "members": "Members"
   },
   "costs": {
@@ -868,7 +859,7 @@
       "slugError": "Slug already taken",
       "slugHint": "Lowercase letters, digits, hyphens only. Must be unique.",
       "runtime": "Engine",
-      "runtimeHint": "Takes effect on the next task dispatch. Per-engine setup: Infrastructure → Engines.",
+      "runtimeHint": "Takes effect on the next task dispatch. Per-engine setup: Workplaces → Engines.",
       "model": "Model",
       "modelPlaceholder": "empty = engine default",
       "modelHint": "Model ID or alias, e.g. claude-opus-4-8 or sonnet.",
@@ -1139,7 +1130,6 @@
     "appliedAs": "Applied as version {{v}}"
   },
   "guardrails": {
-    "title": "Rules",
     "subtitle": "Limits that apply to every agent — and that they cannot get around",
     "desc": "Rules apply outside the runtime — at the broker and in the tool layer. A narrower scope can tighten rules; a global deny rule can never be loosened. Paused rules are preserved but don't apply.",
     "noneByDefault": "No rules defined — default is still fail-closed at the broker.",
@@ -1830,7 +1820,6 @@
     }
   },
   "skills": {
-    "title": "Skills",
     "subtitle": "Capabilities agents load on demand",
     "desc": "Agent config sits in the prompt of every single run. A skill inverts that: only its description is always visible, while the instructions and any extra files are read once the runtime pulls it. A skill from this library takes effect only after you link it to an agent — every description costs context in each of that agent's runs, so linking is explicit rather than automatic.",
     "new": "New skill",
@@ -1881,7 +1870,6 @@
     "importSkipped": "left out: {{what}}"
   },
   "targets": {
-    "title": "Connected systems",
     "subtitle": "What your agents work in — from the store, connected yourself, or shipped with covey",
     "desc": "Target systems are plugins. Most of them you get from the store: a catalogue you install from, without a deploy and without a new covey release. Only what genuinely needs code ships compiled in — protocols beyond REST, OAuth flows, work inside the sandbox. A REST system of your own you connect as a JSON manifest.",
     "noAccess": "Your role ({{role}}) can view target systems but not manage them.",
@@ -2544,10 +2532,8 @@
     "failed": "The brief failed."
   },
   "administration": {
-    "title": "Organization",
     "subtitle": "This organization",
     "tabProfile": "General",
-    "tabMembers": "Members",
     "tabUsage": "Usage",
     "profileDesc": "Who your organization is and how it works with its agents.",
     "usageDesc": "What this organization uses. The quotas these numbers will one day be checked against do not exist yet.",
@@ -2555,8 +2541,6 @@
     "agents": "Agents",
     "agentsActive": "of them busy",
     "cost30d": "Cost (30 days)",
-    "tabDiagnostics": "Diagnostics",
-    "tabSignIn": "Sign-in",
     "groupCompany": "Company",
     "groupWork": "Working together",
     "groupVoice": "Language and voice",
@@ -2938,7 +2922,6 @@
     "serviceImagesNote": "what for (optional)"
   },
   "infra": {
-    "title": "Infrastructure",
     "subtitle": "what an agent thinks with, works in, and runs on",
     "tabRuntimes": "Engines",
     "tabWorkplaces": "Workplaces",
@@ -3024,6 +3007,7 @@
     "working": "Working …",
     "suggestions": "Suggestions",
     "suggest": {
+      "help": "What can you do for me?",
       "progress": "How far along is this?",
       "next": "What comes next?",
       "summary": "A short summary for management, please."
@@ -3101,7 +3085,6 @@
     "gestopptHinweis": "{{name}} is stopped. While the kill switch is on, {{name}} takes no messages.",
     "zuletzt": "Recent",
     "ansicht": "View",
-    "ansichtLive": "Live",
     "ansichtListe": "List",
     "ruht": "At rest",
     "gestoppt": "Stopped",
@@ -3497,6 +3480,10 @@
     "missing": "This link carries no pairing code. Create a new one in covey under Profile & Settings → Mobile app."
   },
   "tour": {
+    "wissen": {
+      "titel": "Knowledge",
+      "text": "What the agents find out while working stands here as pages. Beside it are your own notes, for you alone, and the skills."
+    },
     "titel": "Introduction",
     "schritt": "{{n}} of {{m}}",
     "weiter": "Next",
@@ -3523,10 +3510,6 @@
       "titel": "When someone needs you",
       "text": "When a colleague cannot go on, they ask you. Everything waiting for you is on the Team page; the question also appears as a card above the conversation's input. As soon as you answer or decide, they carry on."
     },
-    "notizen": {
-      "titel": "Notes",
-      "text": "Your own notes, for you alone. covey can summarise a note; voice notes and meetings are recorded in the app."
-    },
     "suche": {
       "titel": "Search",
       "text": "Finds colleagues and, once you have marked one, passages in your conversation with them. Also with ⌘K or /."
@@ -3538,10 +3521,6 @@
     "teamApp": {
       "titel": "The team",
       "text": "Tap a colleague to talk to them. The number counts answers you have not read yet."
-    },
-    "notizenApp": {
-      "titel": "Notes",
-      "text": "Your own notes, for you alone, typed or dictated. Speech is recognised on the device."
     },
     "plus": {
       "titel": "Capture quickly",
@@ -4322,6 +4301,11 @@
     "tour": "Approvals and questions stand at the top of Team. Decide there or in the conversation itself."
   },
   "liveBrowser": {
+    "unequipped": "{{name}} has no browser yet.",
+    "give": "Give a browser",
+    "giveHint": "With a browser, {{name}} can open, read and use pages. Which addresses can be reached is up to the network rules.",
+    "giveAsk": "Whoever manages {{name}} can give it a browser.",
+    "last": "Last open",
     "tooOld": "This covey server is older than the app and does not show the browser yet. It appears here after the server's next update.",
     "tab": "Browser",
     "agentHas": "{{name}} is in control",

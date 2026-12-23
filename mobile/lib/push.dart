@@ -156,6 +156,9 @@ class PushNotices {
           environment: 'production',
           lang: _strings?.language ?? 'en',
           sound: await sound,
+          // This build takes a notification back on the instance's silent
+          // message (#930).
+          withdraws: true,
         );
         await Prefs.instance.write(_prefToken, token);
         diag('push', 'registered');
@@ -228,6 +231,21 @@ class PushNotices {
     } on MissingPluginException catch (_) {}
   }
 
+  /// Takes back the notifications of what has been read (#930): [read] are the
+  /// agents and `conversation:<id>`s with nothing unread, as the instance said
+  /// after [asked] — one that arrived since is newer than that answer and
+  /// stays. A decision that waits stays as well; reading does not settle it.
+  ///
+  /// The net under the instance's silent message, which the system may hold
+  /// back.
+  Future<void> settle(Iterable<String> read, DateTime asked) async {
+    if (!supported || read.isEmpty) return;
+    try {
+      await _channel.invokeMethod<void>('settle', {'read': read.toList(), 'before': asked.millisecondsSinceEpoch});
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
+  }
+
   /// The Mac's round: what has become unread since the last look is shown.
   ///
   /// "The last look" survives a start (#418): the newest entry seen of each
@@ -239,8 +257,13 @@ class PushNotices {
     final api = _api;
     if (api == null) return;
     try {
+      final asked = DateTime.now();
       final now = await api.threads();
       await badge(now.values.fold<int>(0, (n, t) => n + t.unread));
+      await settle([
+        for (final t in now.values)
+          if (t.unread == 0) t.agentId,
+      ], asked);
       if (_hushed) return;
       final seen = _seen ?? await _loadSeen(api);
       _seen = {for (final t in now.values) t.agentId: t.lastAt};

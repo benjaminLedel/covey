@@ -214,6 +214,9 @@ class CoveyApi {
 
   Future<Me> me() async => Me.fromJson(await get('/auth/me') as Map<String, dynamic>);
 
+  /// Keeps the level of detail with the account (#931).
+  Future<void> setLevel(String level) => put('/auth/me/level', {'level': level});
+
   /// The organisations the person belongs to (#417). A key may read them; it
   /// cannot switch itself to another (switch-org is for sessions only).
   Future<List<Membership>> memberships() async => [
@@ -303,6 +306,12 @@ class CoveyApi {
 
   Future<Thread> thread(String agentId) async =>
       Thread.fromJson(await get('/agents/$agentId/thread') as Map<String, dynamic>);
+
+  /// The lines of the conversation with an agent that hold [q], oldest first.
+  /// It looks further back than the thread itself.
+  Future<List<ThreadEntry>> searchThread(String agentId, String q) async => Thread.fromJson(
+    await get('/agents/$agentId/thread?q=${Uri.encodeQueryComponent(q)}') as Map<String, dynamic>,
+  ).entries;
 
   /// Per agent, what the person has not read yet (#378). An instance older
   /// than that answers 404, and the list simply shows no badges.
@@ -513,12 +522,14 @@ class CoveyApi {
     required String environment,
     required String lang,
     String sound = 'bot',
+    bool withdraws = false,
   }) => post('/me/push/devices', {
     'token': token,
     'platform': platform,
     'environment': environment,
     'lang': lang,
     'sound': sound,
+    'withdraws': withdraws,
   });
 
   Future<void> unregisterPushDevice(String token) => delete('/me/push/devices/${Uri.encodeComponent(token)}');

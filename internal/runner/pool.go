@@ -1790,6 +1790,7 @@ func (p *Pool) Start(ctx context.Context, spec orchestrator.SandboxSpec) (orches
 			// into nobody's store.
 			EngineAuth:        spec.EngineAuth,
 			EngineAuthMissing: spec.EngineAuthMissing,
+			Browser:           spec.Browser,
 			Services:          spec.Services,
 		}, timeout)
 		switch {

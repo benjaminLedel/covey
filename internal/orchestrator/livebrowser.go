@@ -18,8 +18,9 @@ import (
 // agent has open, holds the agent's browser still, or acts on the page
 // themselves. Who may is decided in httpapi before anything arrives here.
 //
-// Pictures are asked for one by one while somebody watches, passed on and
-// forgotten. What is kept is that somebody took the browser and gave it back.
+// Pictures are asked for one by one while somebody watches, and passed on. What
+// is kept is that somebody took the browser and gave it back, and the last page
+// the agent itself was on (lastpage.go).
 
 // The modes of an agent's browser.
 const (
@@ -207,6 +208,8 @@ type browserDesk struct {
 	// turns: holding, acting, renewing and giving back go one after the other
 	// per agent, so that a late renewal cannot arrive behind the release.
 	turns map[uuid.UUID]*sync.Mutex
+	// keeping: a picture is being kept for this agent; true = and another after it.
+	keeping map[uuid.UUID]bool
 }
 
 type sharedFrame struct {
@@ -219,7 +222,8 @@ type sharedFrame struct {
 
 func newBrowserDesk() *browserDesk {
 	return &browserDesk{taps: map[uuid.UUID]*browserTap{}, held: map[uuid.UUID]*browserHeld{},
-		frames: map[uuid.UUID]*sharedFrame{}, turns: map[uuid.UUID]*sync.Mutex{}}
+		frames: map[uuid.UUID]*sharedFrame{}, turns: map[uuid.UUID]*sync.Mutex{},
+		keeping: map[uuid.UUID]bool{}}
 }
 
 // turn waits for the agent's turn and returns its end.

@@ -17,6 +17,7 @@ import (
 
 	"covey/internal/backlog"
 	"covey/internal/daemon"
+	"covey/internal/observability"
 )
 
 // fakeBrowser stands in for the plugin's live view: a page and a list of what
@@ -202,6 +203,72 @@ func TestLiveBrowser(t *testing.T) {
 	})
 }
 
+// TestLastPageStays (#929): nobody watched, the sandbox is gone, and the page
+// the agent was on is still there — unless it is recorded at the minimal depth.
+func TestLastPageStays(t *testing.T) {
+	useBrowser(t, &fakeBrowser{open: true})
+	s := newStack(t)
+	ctx := context.Background()
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": true}, http.StatusOK)
+	agent, err := s.registry.Create(ctx, s.orgID, "reader", "Reader", "mock", &s.adminID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Reader", "ACCESS.md": "- system: browser scope: console"}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	page := "/api/v1/agents/" + agent.ID.String() + "/browser"
+	run := func() {
+		t.Helper()
+		task, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Look", "[mock:action browser/console {}] [mock:sleep 2s] [mock:result done]", "manual", 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, "asleep again", 25*time.Second, func() bool {
+			var status string
+			_ = s.pool.QueryRow(ctx, `SELECT status FROM agents WHERE id=$1`, agent.ID).Scan(&status)
+			return s.taskState(task.ID) == backlog.StateDone && status == "sleeping"
+		})
+	}
+	set := func(level string) {
+		t.Helper()
+		if _, err := s.pool.Exec(ctx, `UPDATE organizations SET recording_level=$2 WHERE id=$1`, s.orgID, level); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var before string
+	if err := s.pool.QueryRow(ctx, `SELECT recording_level FROM organizations WHERE id=$1`, s.orgID).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	set("minimal")
+	run()
+	set(before)
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["page"] != nil {
+		t.Fatalf("kept at the minimal depth: %v", got)
+	}
+	run()
+	got := admin.expect(http.MethodGet, page, nil, http.StatusOK)
+	if got["state"] == "open" || got["image"] == nil || got["at"] == nil || got["page"].(map[string]any)["title"] != "Prices" {
+		t.Fatalf("the last page: %v", got)
+	}
+	if again := admin.expect(http.MethodGet, page+"?have="+got["rev"].(string), nil, http.StatusOK); again["image"] != nil {
+		t.Fatal("the same picture was sent twice")
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE organizations SET recording_retention_days=1 WHERE id=$1`, s.orgID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE agent_last_pages SET taken_at=now()-interval '2 days'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := observability.NewStore(s.pool).CleanupRecordings(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["page"] != nil {
+		t.Fatal("the page outlived the retention")
+	}
+}
+
 // TestLiveBrowserUnsupported: a plugin without a live view says so.
 func TestLiveBrowserUnsupported(t *testing.T) {
 	useBrowser(t, nil)
@@ -212,10 +279,21 @@ func TestLiveBrowserUnsupported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	page := "/api/v1/agents/" + agent.ID.String() + "/browser"
+	// Neither switched on nor granted: the agent has none, and the tab says so.
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "unequipped" || got["enabled"] != nil {
+		t.Fatalf("without a browser: %v", got)
+	}
+	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": true}, http.StatusOK)
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "unequipped" || got["enabled"] != true {
+		t.Fatalf("switched on, not granted: %v", got)
+	}
+	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Old", "ACCESS.md": "- system: browser"}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Work", "[mock:sleep 4s] [mock:result done]", "manual", 3); err != nil {
 		t.Fatal(err)
 	}
-	page := "/api/v1/agents/" + agent.ID.String() + "/browser"
 	waitFor(t, "unsupported", 20*time.Second, func() bool {
 		return admin.expect(http.MethodGet, page, nil, http.StatusOK)["state"] == "unsupported"
 	})

@@ -141,7 +141,7 @@ class _WorkflowPageState extends State<WorkflowPage> {
         child: Scaffold(
           backgroundColor: context.colors.surface0,
           appBar: ChromeAppBar(
-            title: Text(doc?.name ?? context.t('nav.workflows'), maxLines: 1, overflow: TextOverflow.ellipsis),
+            title: Text(doc?.name ?? context.t('place.flows'), maxLines: 1, overflow: TextOverflow.ellipsis),
             actions: [
               if (_e.dirty && _e.manage)
                 TextButton(

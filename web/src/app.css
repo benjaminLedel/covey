@@ -3098,7 +3098,6 @@ a.tm-file:hover { background: var(--fill-2); }
 .notes-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
 .notes-ansicht { width: 34px; height: 34px; border: 0; background: var(--fill); color: var(--text-secondary); }
 .notes-ansicht:hover { color: var(--text-primary); background: var(--fill-2); }
-.notes-h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.022em; margin: 0; }
 .notes-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start; }
 .notes-list .notes-search { width: 100%; margin: 0 0 8px; }
 /* The way back from a note to the list, where the two take turns. */
@@ -5127,13 +5126,35 @@ button.tm-vorgang-titel { border: 0; background: none; padding: 0; font: inherit
 .tm-karte-tech { margin: 0 0 8px; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 
 /* A few ways to begin, folded above the composer. */
-.tm-vorschlaege { margin: 0 0 8px; padding: 0 6px; font-size: 13px; color: var(--text-muted); }
-.tm-vorschlaege summary { width: fit-content; cursor: pointer; list-style: none; }
-.tm-vorschlaege summary::-webkit-details-marker { display: none; }
-.tm-vorschlaege summary:hover { color: var(--text-primary); }
-.tm-vorschlaege-reihe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.tm-vorschlaege-reihe button { border: 0; border-radius: 999px; padding: 5px 12px; background: var(--fill); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
-.tm-vorschlaege-reihe button:hover { background: var(--fill-2); }
+.tm-einstiege { margin: 0 0 10px; max-width: none; }
+.nav-mehr { margin: 16px 0 8px; padding: 0 10px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer; }
+.nav-mehr:hover { color: var(--text-primary); }
+
+/* Tasks and pages of every agent (#926). */
+.ort { max-width: 1180px; }
+.ort-kopf { margin-bottom: 18px; }
+.ort-neu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ort-neu > .input:first-child { flex: 1 1 260px; }
+.ort-neu > select { flex: 0 1 200px; width: auto; }
+.ort-filter { padding: 0; margin-bottom: 8px; }
+.ort-liste { list-style: none; margin: 0; padding: 0; }
+.ort-liste > li + li { border-top: 0.5px solid var(--border); }
+.ort-zeile { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 9px 6px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ort-zeile:hover { background: var(--fill); }
+.ort-zeile:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
+.ort-punkt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+.ort-punkt.s-in_progress, .ort-punkt.s-done { background: var(--text-success); }
+.ort-punkt.s-blocked { background: var(--text-warning); }
+.ort-punkt.s-failed { background: var(--text-danger); }
+.ort-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ort-titel { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.ort-unten { font-size: 12.5px; color: var(--text-secondary); }
+.ort-wer { display: inline-flex; align-items: center; gap: 8px; flex: none; max-width: 40%; font-size: 13px; color: var(--text-secondary); }
+.ort-wer > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ort-mehr { padding: 0 6px 16px 29px; max-width: 760px; }
+.ort-seite { max-width: 760px; }
+.ort-seite h2 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+@media (max-width: 720px) { .ort-wer > span { display: none; } }
 
 @media (max-width: 900px) {
   .tm-panel-weit { display: none !important; }

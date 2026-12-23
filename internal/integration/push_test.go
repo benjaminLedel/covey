@@ -111,7 +111,7 @@ func TestAnAnswerReachesThePhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.MarkRead(ctx, conv, adminID(t, s), m.CreatedAt); err != nil {
+	if _, err := store.MarkRead(ctx, conv, adminID(t, s), m.CreatedAt); err != nil {
 		t.Fatal(err)
 	}
 	if got := round(); len(got) != 0 {

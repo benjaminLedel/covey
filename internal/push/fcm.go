@@ -176,12 +176,20 @@ func (f *FCM) Send(ctx context.Context, m Message) error {
 
 // fcmMessage is the message for the device's platform.
 func fcmMessage(m Message) map[string]any {
+	if len(m.Withdraw) > 0 {
+		return silentMessage(m)
+	}
+	decision := ""
+	if m.Decision {
+		decision = "1"
+	}
 	if m.Platform == "android" {
 		return map[string]any{
 			"token": m.Token,
 			"data": map[string]string{
 				"title": m.Title, "body": m.Body, "agent_id": m.AgentID, "conversation_id": m.ConversationID,
 				"sound": m.Sound, "badge": strconv.Itoa(m.Badge),
+				"id": m.ID, "decision": decision,
 			},
 			"android": map[string]any{"priority": "high"},
 		}
@@ -205,7 +213,10 @@ func fcmMessage(m Message) map[string]any {
 		"token": m.Token,
 		"apns": map[string]any{
 			"headers": map[string]string{"apns-priority": "10", "apns-push-type": "alert"},
-			"payload": map[string]any{"aps": aps, "agent_id": m.AgentID, "conversation_id": m.ConversationID},
+			"payload": map[string]any{
+				"aps": aps, "agent_id": m.AgentID, "conversation_id": m.ConversationID,
+				"id": m.ID, "decision": decision,
+			},
 		},
 	}
 }

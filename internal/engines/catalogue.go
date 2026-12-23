@@ -52,6 +52,7 @@ const (
 	KindTarball = "tarball"
 	KindNpm     = "npm"
 	KindFile    = "file"
+	KindZip     = "zip"
 )
 
 // Catalog is the document behind the URL.
@@ -79,8 +80,8 @@ type Release struct {
 	// directory the layer lands in and the figure a run is recorded against —
 	// which engine version produced an answer is part of the answer's evidence.
 	Version string `json:"version"`
-	// Kind selects the fetch: KindTarball and KindFile need URL+Integrity (the
-	// first is unpacked, the second written as it arrives), KindNpm needs
+	// Kind selects the fetch: KindTarball, KindZip and KindFile need
+	// URL+Integrity (archives are unpacked, a file is written as it arrives), KindNpm needs
 	// Package (+Version) and runs with lifecycle scripts disabled.
 	Kind string `json:"kind"`
 
@@ -166,7 +167,7 @@ func (r Release) Valid() error {
 		return fmt.Errorf("a release without a version cannot be pinned")
 	}
 	switch r.Kind {
-	case KindTarball, KindFile:
+	case KindTarball, KindZip, KindFile:
 		// Both are fetched by this process and pinned by a digest. The npm kind
 		// is installed by the package manager, which reads its own credentials —
 		// see its case below, where a header would be read by nothing.
@@ -215,7 +216,7 @@ func (r Release) Valid() error {
 			return fmt.Errorf("%s %s is installed by the package manager, so %s would be read by nothing", r.engine, r.Version, "auth_header")
 		}
 	default:
-		return fmt.Errorf("unknown kind %q (known: %s, %s, %s)", r.Kind, KindTarball, KindFile, KindNpm)
+		return fmt.Errorf("unknown kind %q (known: %s, %s, %s, %s)", r.Kind, KindTarball, KindZip, KindFile, KindNpm)
 	}
 	if r.Follow != nil {
 		if r.Kind == KindNpm {
@@ -323,7 +324,7 @@ func (r Release) Executable(root string) string {
 	b := strings.TrimSpace(r.Binary)
 	if b == "" {
 		name := r.Package
-		if r.Kind == KindTarball || name == "" {
+		if r.Kind == KindTarball || r.Kind == KindZip || name == "" {
 			name = r.engine
 		}
 		b = "bin/" + name

@@ -31,7 +31,7 @@ organisation's Teams bot".
 
 ## 2. In covey: enter the bot
 
-**Target systems → Microsoft Teams → Set up bot** (org admin): name, app ID,
+**Connections → Microsoft Teams → Set up bot** (org admin): name, app ID,
 tenant ID, client secret. *Check and save* asks Microsoft whether the three
 belong together; a typo fails here, with Microsoft's reason. The secret is
 stored sealed and never shown again. It takes effect at once.

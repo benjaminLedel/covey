@@ -68,7 +68,11 @@ class DecisionPanel extends StatefulWidget {
     required this.agentId,
     this.inThread = const {},
     this.onDecided,
+    this.otherwise,
   });
+
+  /// Stands here while nothing waits.
+  final Widget? otherwise;
 
   final CoveyApi api;
   final Me me;
@@ -126,7 +130,7 @@ class _DecisionPanelState extends State<DecisionPanel> {
     final shown = _open
         .where((e) => e.type != 'question' && showsEntry(widget.me, e) && !widget.inThread.contains(e.id))
         .toList();
-    if (shown.isEmpty) return const SizedBox.shrink();
+    if (shown.isEmpty) return widget.otherwise ?? const SizedBox.shrink();
     final c = context.colors;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),

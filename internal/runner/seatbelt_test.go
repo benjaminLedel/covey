@@ -27,6 +27,13 @@ func TestSeatbeltProfileNamesOnlyWhatIsGiven(t *testing.T) {
 			t.Errorf("the profile carries %s", not)
 		}
 	}
+	if strings.Contains(got, "MachPortRendezvous") {
+		t.Error("an agent without a browser gets what one needs")
+	}
+	with, err := seatbeltProfile(seatbeltPaths{Home: "/h/a", Temp: "/t", Browser: "/b"})
+	if err != nil || !strings.Contains(with, `(allow file-read* (subpath "/b"))`) || !strings.Contains(with, "MachPortRendezvous") {
+		t.Errorf("the browser cannot run: %v", err)
+	}
 	for _, bad := range []string{"", "/", "relative", "/a\nb"} {
 		if _, err := seatbeltProfile(seatbeltPaths{Home: bad, Temp: "/t"}); err == nil {
 			t.Errorf("home %q was taken", bad)

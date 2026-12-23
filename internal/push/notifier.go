@@ -80,9 +80,14 @@ type event struct {
 	restricted bool
 	origin     *uuid.UUID
 	who        string
+	// subject and step find the decision again, to see whether it was made
+	// (withdraw.go).
+	subject *uuid.UUID
+	step    string
 }
 
-// Round pushes what is new and answers how many notifications went out.
+// Round pushes what is new, takes back what was settled since (withdraw.go)
+// and answers how many messages went out.
 func (n *Notifier) Round(ctx context.Context) (int, error) {
 	sender := n.Sender
 	if n.Source != nil {
@@ -94,9 +99,18 @@ func (n *Notifier) Round(ctx context.Context) (int, error) {
 	evs, err := n.claim(ctx)
 	// With push off the entries are passed over, not kept: switching it on
 	// later must not deliver a backlog of old news at once.
-	if err != nil || len(evs) == 0 || sender == nil {
+	if err != nil || sender == nil {
 		return 0, err
 	}
+	sent, err := n.announce(ctx, sender, evs)
+	if err != nil {
+		return sent, err
+	}
+	back, err := n.withdraw(ctx, sender)
+	return sent + back, err
+}
+
+func (n *Notifier) announce(ctx context.Context, sender Sender, evs []event) (int, error) {
 	sent := 0
 	conversations := chat.New(n.Pool)
 	for _, ev := range evs {
@@ -121,24 +135,25 @@ func (n *Notifier) Round(ctx context.Context) (int, error) {
 				continue
 			}
 			badge, _ := conversations.Unread(ctx, h)
+			told := false
 			for _, d := range devices {
 				title, body := Compose(d.lang, ev.kind, ev.name, FirstLine(ev.text, MaxBody), ev.preview)
 				m := Message{
 					Token: d.token, Platform: d.platform, Environment: d.env, Title: title, Body: body, Badge: badge,
 					AgentID: ev.agentID, Sound: SoundFor(d.sound, soundKind(ev.kind)),
+					ID: NoticeID(ev.key), Decision: ev.source != "",
 				}
 				if ev.conversationID != uuid.Nil {
 					m.ConversationID = ev.conversationID.String()
 				}
-				switch err := sender.Send(ctx, m); {
-				case errors.Is(err, ErrGone):
-					_, _ = n.Pool.Exec(ctx, `DELETE FROM push_devices WHERE token=$1`, d.token)
-				case err != nil:
-					if n.Log != nil {
-						n.Log.Warn("push: not delivered", "kind", ev.kind, "err", err)
-					}
-				default:
+				if n.deliver(ctx, sender, m, ev.kind) {
 					sent++
+					told = told || d.withdraws
+				}
+			}
+			if told {
+				if err := n.remember(ctx, h, ev); err != nil && n.Log != nil {
+					n.Log.Warn("push: not remembered", "kind", ev.kind, "err", err)
 				}
 			}
 		}
@@ -246,6 +261,9 @@ func (n *Notifier) claim(ctx context.Context) ([]event, error) {
 		if _, err := tx.Exec(ctx, `DELETE FROM push_sent WHERE at < now() - interval '30 days'`); err != nil {
 			return nil, err
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM push_shown WHERE at < now() - interval '30 days'`); err != nil {
+			return nil, err
+		}
 		n.lastPurge = time.Now()
 	}
 	return evs, tx.Commit(ctx)
@@ -276,10 +294,14 @@ func (n *Notifier) recipients(ctx context.Context, ev event) ([]uuid.UUID, error
 	return out, rows.Err()
 }
 
-type device struct{ token, platform, env, lang, sound string }
+type device struct {
+	token, platform, env, lang, sound string
+	// withdraws: the app takes notifications back when told to.
+	withdraws bool
+}
 
 func (n *Notifier) devices(ctx context.Context, human uuid.UUID) ([]device, error) {
-	rows, err := n.Pool.Query(ctx, `SELECT token, platform, environment, lang, sound FROM push_devices WHERE human_id=$1`, human)
+	rows, err := n.Pool.Query(ctx, `SELECT token, platform, environment, lang, sound, withdraws FROM push_devices WHERE human_id=$1`, human)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +309,7 @@ func (n *Notifier) devices(ctx context.Context, human uuid.UUID) ([]device, erro
 	var out []device
 	for rows.Next() {
 		var d device
-		if err := rows.Scan(&d.token, &d.platform, &d.env, &d.lang, &d.sound); err != nil {
+		if err := rows.Scan(&d.token, &d.platform, &d.env, &d.lang, &d.sound, &d.withdraws); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
@@ -297,12 +319,13 @@ func (n *Notifier) devices(ctx context.Context, human uuid.UUID) ([]device, erro
 
 // Register keeps a device's token for the person; a token that moves to
 // another seat (a shared phone, somebody signed in anew) goes with it.
-func Register(ctx context.Context, pool *pgxpool.Pool, human uuid.UUID, token, platform, env, lang, sound string) error {
-	_, err := pool.Exec(ctx, `INSERT INTO push_devices (token, human_id, platform, environment, lang, sound)
-		VALUES ($1, $2, $3, $4, $5, $6)
+func Register(ctx context.Context, pool *pgxpool.Pool, human uuid.UUID, token, platform, env, lang, sound string, withdraws bool) error {
+	_, err := pool.Exec(ctx, `INSERT INTO push_devices (token, human_id, platform, environment, lang, sound, withdraws)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (token) DO UPDATE SET human_id = excluded.human_id, platform = excluded.platform,
-		    environment = excluded.environment, lang = excluded.lang, sound = excluded.sound, seen_at = now()`,
-		token, human, platform, env, lang, sound)
+		    environment = excluded.environment, lang = excluded.lang, sound = excluded.sound,
+		    withdraws = excluded.withdraws, seen_at = now()`,
+		token, human, platform, env, lang, sound, withdraws)
 	return err
 }
 

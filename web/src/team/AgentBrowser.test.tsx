@@ -40,6 +40,43 @@ beforeEach(() => useGerman());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AgentBrowser", () => {
+  it("keeps the last page once the agent is asleep, without a hand on it", async () => {
+    server({ state: "asleep", at: "2026-09-26T10:00:00Z" });
+    renderWithProviders(<AgentBrowser agent={agent} zustand="sleeping" />);
+    await screen.findByAltText("Die Seite, die Mira offen hat");
+    expect(screen.getByText("Zuletzt offen")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Übernehmen" })).not.toBeInTheDocument();
+  });
+
+  it("says that the agent has no browser, and gives one in a single step", async () => {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    let given = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        if (method !== "GET") calls.push({ method, url, body: JSON.parse(init!.body as string) });
+        if (method === "PUT") given = true;
+        if (url.endsWith("/config")) return new Response(JSON.stringify({ files: { "SOUL.md": "# Mira", "ACCESS.md": "- system: jira scope: read\n" } }), { status: 200 });
+        return new Response(JSON.stringify({ state: given ? "asleep" : "unequipped", steps: [], mode: "agent", mine: false, may_act: false }), { status: 200 });
+      }),
+    );
+    renderWithProviders(<AgentBrowser agent={agent} zustand="sleeping" darfGeben darfFreischalten />);
+    fireEvent.click(await screen.findByRole("button", { name: "Browser geben" }));
+    await screen.findByText(/Mira schläft/);
+    expect(calls).toEqual([
+      { method: "PATCH", url: "/api/v1/targets/browser", body: { enabled: true } },
+      { method: "PUT", url: "/api/v1/agents/a1/config", body: { files: { "SOUL.md": "# Mira", "ACCESS.md": "- system: jira scope: read\n- system: browser\n" } } },
+    ]);
+  });
+
+  it("offers no browser to whoever may not give one", async () => {
+    server({ state: "unequipped", page: undefined, image: undefined, enabled: false });
+    renderWithProviders(<AgentBrowser agent={agent} zustand="sleeping" darfGeben />);
+    await screen.findByText("Mira hat noch keinen Browser.");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("shows the page and what the agent does, without letting anyone act", async () => {
     const { sent } = server({ may_act: false });
     renderWithProviders(<AgentBrowser agent={agent} zustand="working" />);

@@ -24,7 +24,7 @@ wird nichts konfiguriert.
 
 ## 2. Pro Person: verbinden
 
-1. **Zielsysteme → Microsoft Teams als Person:** den Agenten wählen, **Mein
+1. **Verbindungen → Microsoft Teams als Person:** den Agenten wählen, **Mein
    Teams verbinden**, mit dem eigenen Microsoft-Konto anmelden – im selben
    Browser.
 2. *Microsoft Teams as a person* einschalten und in der `ACCESS.md` des

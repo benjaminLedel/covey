@@ -56,6 +56,59 @@ void main() {
     Prefs.instance.inMemory({'tour.team': '1', 'level': 'standard'});
   });
 
+  test('the account keeps the level, and the device follows it (#931)', () async {
+    final sent = <String>[];
+    var online = true;
+    final api = CoveyApi(
+      Uri.parse('http://instance.test'),
+      'key',
+      client: MockClient((r) async {
+        if (!online) throw http.ClientException('offline');
+        sent.add('${r.method} ${r.url.path} ${r.body}');
+        return http.Response('', 204);
+      }),
+    );
+    Me me(String? level) => Me.fromJson({'Role': 'member', 'Level': ?level});
+    Future<void> settled() => Future<void>.delayed(Duration.zero);
+
+    // Chosen elsewhere: it applies here, and nobody is asked.
+    Prefs.instance.inMemory();
+    await LevelPref.sync(api, me('tech'));
+    expect(LevelPref.level.value, Level.tech);
+    expect(await LevelPref.chosen(), isTrue);
+    expect(sent, isEmpty);
+
+    // Nobody chose anywhere: the question is still open.
+    Prefs.instance.inMemory();
+    await LevelPref.sync(api, me(''));
+    expect(await LevelPref.chosen(), isFalse);
+
+    // Chosen on this device before the account kept it: handed over.
+    Prefs.instance.inMemory({'level': 'simple'});
+    LevelPref.level.value = Level.standard;
+    await LevelPref.sync(api, me(''));
+    expect(sent.single, 'PUT /api/v1/auth/me/level {"level":"simple"}');
+
+    // Changed without a connection: not overwritten, and sent with the next.
+    sent.clear();
+    online = false;
+    await LevelPref.set(Level.tech);
+    await settled();
+    online = true;
+    await LevelPref.sync(api, me('simple'));
+    expect(LevelPref.level.value, Level.tech);
+    expect(sent.single, contains('"tech"'));
+    await LevelPref.sync(api, me('standard'));
+    expect(LevelPref.level.value, Level.standard, reason: 'the account has it now, and what it says applies again');
+
+    // An instance that does not know the level leaves it with the device.
+    sent.clear();
+    await LevelPref.sync(api, me(null));
+    await LevelPref.set(Level.simple);
+    await settled();
+    expect(sent, isEmpty);
+  });
+
   test('the level is standard until chosen, is kept on the device and tells its listeners', () async {
     Prefs.instance.inMemory();
     await LevelPref.load();

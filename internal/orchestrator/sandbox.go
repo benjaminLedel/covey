@@ -52,6 +52,9 @@ type SandboxSpec struct {
 	// EngineAuthMissing is why EngineAuth is empty when the entry names a
 	// secret (#443), for the refusal to say.
 	EngineAuthMissing string
+	// Browser: this agent has the browser granted. A host without a workplace
+	// image then brings one (spec/16); in the images it lies ready.
+	Browser bool
 	// EgressToken is the per-sandbox token the sandbox uses to identify itself
 	// as this agent to the egress proxy (Proxy-Authorization). Empty = no
 	// egress enforcement for this sandbox.

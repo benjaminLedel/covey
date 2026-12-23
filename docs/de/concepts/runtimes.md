@@ -15,14 +15,14 @@ faq:
 
 Die **Runtime** fährt die Modell-Schleife — sie sitzt zwischen Modell und Werkzeugaufruf und entscheidet den nächsten Schritt. covey tut das nicht selbst; es startet eine Runtime in der Sandbox und spricht mit ihr über einen dünnen Adapter im Daemon (`coveyd`). Die Oberfläche nennt so einen Adapter **Engine**. Jede Engine ist ein Plugin, das sich im Daemon selbst registriert, mit seiner Einrichtungsanleitung, den Zugängen, mit denen es laufen kann, und dem, was es kann und nicht kann; die Control Plane liest dieselbe Registry, es gibt also keine zweite Liste, die mitgezogen werden müsste.
 
-**Infrastruktur → Engines** zeigt die Engines, die dieser Build registriert, und das ⓘ neben jeder öffnet ihre Einrichtung Schritt für Schritt.
+**Plätze → Engines** zeigt die Engines, die dieser Build registriert, und das ⓘ neben jeder öffnet ihre Einrichtung Schritt für Schritt.
 
 ## Engine, Platz, Agent
 
 Drei Dinge, und sie sind mit Absicht getrennt:
 
 - Die **Engine** ist Code — der Adapter für eine CLI (`claude-code`, `codex`, `sevencode`, `educa-ai`, `mock`).
-- Ein **Platz** ist Konfiguration — eine Engine plus die Zugänge, die sie bezahlen, und optional ein Modell. Die Plätze stehen unter **Infrastruktur → Engines → Plätze**.
+- Ein **Platz** ist Konfiguration — eine Engine plus die Zugänge, die sie bezahlen, und optional ein Modell. Die Plätze stehen unter **Plätze → Engines → Plätze**.
 - Der **Agent** trägt den Namen seiner Engine und, getrennt davon, den Platz, auf dem er arbeitet.
 
 Im einfachen Fall ist nichts einzurichten: einen Zugang unter **Secrets** unter dem Namen hinterlegen, den die Engine nennt (Tabelle unten), einen Agenten anlegen, und der Platz entsteht von selbst. Wichtig wird der Platz ab dem zweiten Zugang. Mehrere Zugänge unter einem Platz werden in fester Reihenfolge verbraucht — ein Abo wird gefüllt, bevor etwas nach Verbrauch Abgerechnetes angefasst wird, ein Agent behält seinen Zugang, solange der gesund ist (die Engine cacht ihren Prompt je Zugang), und unter gleichwertigen gewinnt der am wenigsten ausgelastete. Jeder Zugang kann ein Limit in einem gleitenden Fenster tragen (Dollar bei einem API-Schlüssel, Tokens bei einem Abo) und lässt sich von Hand pausieren.

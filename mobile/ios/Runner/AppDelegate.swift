@@ -88,6 +88,10 @@ import UserNotifications
         AudioServicesPlayAlertSoundWithCompletion(id) { AudioServicesDisposeSystemSoundID(id) }
       }
       result(nil)
+    case "settle":
+      let args = call.arguments as? [String: Any] ?? [:]
+      settle(read: Set(args["read"] as? [String] ?? []), before: args["before"] as? Double ?? 0)
+      result(nil)
     case "badge":
       let n = call.arguments as? Int ?? 0
       UNUserNotificationCenter.current().setBadgeCount(n) { _ in }
@@ -126,6 +130,51 @@ import UserNotifications
     super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
   }
 
+  /// The instance's silent message (#930): what was read or decided elsewhere
+  /// leaves the notification centre, and the icon carries what is left. The
+  /// system decides when it wakes the app for it.
+  override func application(
+    _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    guard let named = userInfo["withdraw"] as? String else { return completionHandler(.noData) }
+    let ids = Set(named.split(separator: ",").map(String.init))
+    let center = UNUserNotificationCenter.current()
+    withdraw({ ids.contains($0.request.content.userInfo["id"] as? String ?? "") }) {
+      guard let unread = userInfo["unread"] as? Int else { return completionHandler(.newData) }
+      center.setBadgeCount(unread) { _ in completionHandler(.newData) }
+    }
+  }
+
+  /// Takes back the messages of what has been read. A decision that waits
+  /// stays, and so does what arrived after the instance was asked; one from
+  /// an instance that names no ID says neither and is left alone.
+  private func settle(read: Set<String>, before: Double) {
+    withdraw({ notification in
+      let info = notification.request.content.userInfo
+      guard let id = info["id"] as? String, !id.isEmpty, (info["decision"] as? String ?? "").isEmpty,
+        notification.date.timeIntervalSince1970 * 1000 < before
+      else { return false }
+      return read.contains(Self.target(info))
+    }) {}
+  }
+
+  private func withdraw(_ gone: @escaping (UNNotification) -> Bool, then: @escaping () -> Void) {
+    let center = UNUserNotificationCenter.current()
+    center.getDeliveredNotifications { shown in
+      center.removeDeliveredNotifications(withIdentifiers: shown.filter(gone).map(\.request.identifier))
+      DispatchQueue.main.async(execute: then)
+    }
+  }
+
+  /// The agent's thread, or a conversation that is none (#440): Dart reads
+  /// "conversation:<id>" as the latter.
+  private static func target(_ info: [AnyHashable: Any]) -> String {
+    let agent = info["agent_id"] as? String ?? ""
+    let conversation = info["conversation_id"] as? String ?? ""
+    return !agent.isEmpty ? agent : (!conversation.isEmpty ? "conversation:" + conversation : "")
+  }
+
   // In front, a notification still shows: the thread it is about may not be
   // the one on the screen.
   override func userNotificationCenter(
@@ -139,12 +188,7 @@ import UserNotifications
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    // The agent's thread, or a conversation that is none (#440): Dart reads
-    // "conversation:<id>" as the latter.
-    let info = response.notification.request.content.userInfo
-    let agent = info["agent_id"] as? String ?? ""
-    let conversation = info["conversation_id"] as? String ?? ""
-    let target = !agent.isEmpty ? agent : (!conversation.isEmpty ? "conversation:" + conversation : "")
+    let target = Self.target(response.notification.request.content.userInfo)
     if !target.isEmpty {
       if let push {
         push.invokeMethod("open", arguments: target)

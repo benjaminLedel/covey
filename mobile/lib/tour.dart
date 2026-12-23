@@ -31,7 +31,7 @@ const appTour = [
   TourSchritt('tour.teamApp.titel', 'tour.teamApp.text', 'talks'),
   TourSchritt('tour.gespraech.titel', 'tour.gespraech.text'),
   TourSchritt('tour.entscheiden.titel', 'place.tour', 'team'),
-  TourSchritt('tour.notizenApp.titel', 'tour.notizenApp.text', 'notes'),
+  TourSchritt('tour.wissen.titel', 'tour.wissen.text', 'notes'),
   TourSchritt('tour.plus.titel', 'tour.plus.text', 'plus'),
   TourSchritt('tour.personApp.titel', 'tour.personApp.text', 'person'),
 ];

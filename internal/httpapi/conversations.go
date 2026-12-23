@@ -418,9 +418,13 @@ func (s *Server) handleConversationRead(w http.ResponseWriter, r *http.Request, 
 		writeErr(w, http.StatusBadRequest, `expected {"at": <RFC 3339 time of the newest message shown>}`)
 		return
 	}
-	if err := s.Chat.MarkRead(r.Context(), c.ID, principalFrom(r).ID, in.At); err != nil {
+	moved, err := s.Chat.MarkRead(r.Context(), c.ID, principalFrom(r).ID, in.At)
+	if err != nil {
 		mapErr(w, err)
 		return
+	}
+	if moved {
+		s.chatEreignis(c.OrgID, uuid.Nil, c.ID, "read", nil)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

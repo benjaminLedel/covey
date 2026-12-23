@@ -1,4 +1,4 @@
-import TeamAnsichten from "../components/TeamAnsichten";
+import PlaceViews from "../components/PlaceViews";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -148,7 +148,7 @@ function RepoZugang({
     return (
       <p className="warn-text text-xs" style={{ maxWidth: 640 }}>
         {t("org.repo.stateDisabled", { system: eintrag.label || eintrag.name })}{" "}
-        <Link to="/targets">{t("nav.targets")}</Link>
+        <Link to="/targets">{t("place.connections")}</Link>
       </p>
     );
   }
@@ -394,7 +394,7 @@ export function TriageSettings() {
       {!triage.data.available && (
         <p className="muted text-xs mt-2 mb-0" style={{ maxWidth: 640 }}>
           {t("org.triage.noCredential")} <Link to="/secrets">{t("nav.secrets")}</Link> ·{" "}
-          <Link to="/infrastructure">{t("nav.infrastructure")}</Link>
+          <Link to="/infrastructure">{t("place.machines")}</Link>
         </p>
       )}
     </div>
@@ -721,7 +721,7 @@ export default function Org({ me }: { me?: { Role: string; TeamSurface?: boolean
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-2">
-        {me?.TeamSurface ? <TeamAnsichten aktuell="org" /> : <h1 className="page-title">{t("org.title")}</h1>}
+        {me?.TeamSurface ? <PlaceViews place="team" view="org" /> : <h1 className="page-title">{t("org.title")}</h1>}
         <span className="muted">{t("org.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>

@@ -13,7 +13,7 @@
    whoever never opens it, never. */
 
 import { maySetUp } from "./onboarding/maySetUp";
-import { Suspense, lazy, useEffect, useRef, useState, useCallback } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -33,6 +33,8 @@ import { ConfigSourceNotice, useConfigClosed } from "./components/ConfigSource";
 import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
+import { areaGroups, areaOf, hidesAreas } from "./places";
+import { setLevel, useLevel } from "./level";
 
 /* The look of the interface comes with it, not before it — see app.css. */
 import "./app.css";
@@ -43,6 +45,8 @@ const Inbox = lazy(() => import("./pages/Inbox"));
 const Workflows = lazy(() => import("./pages/workflows/Workflows"));
 const WorkflowPage = lazy(() => import("./pages/workflows/WorkflowPage"));
 const Notes = lazy(() => import("./pages/Notes"));
+const Tasks = lazy(() => import("./pages/Tasks"));
+const Knowledge = lazy(() => import("./pages/Knowledge"));
 const Guardrails = lazy(() => import("./pages/Guardrails"));
 const Secrets = lazy(() => import("./pages/Secrets"));
 const Skills = lazy(() => import("./pages/Skills"));
@@ -69,23 +73,23 @@ function NavItem({
   label,
   end,
   count,
-  except,
-  also,
+  active,
 }: {
   to: string;
   icon: string;
   label: string;
   end?: boolean;
   count?: number;
-  /** A sub-path with an entry of its own: there this one stays unmarked. */
-  except?: string;
-  /** Marked as well, where the address alone does not say so. */
-  also?: boolean;
+  /** Decided by the caller, where one address stands inside another. */
+  active?: boolean;
 }) {
-  const { pathname } = useLocation();
-  const elsewhere = except != null && (pathname === except || pathname.startsWith(except + "/"));
   return (
-    <NavLink to={to} end={end} className={({ isActive }) => `nav-item ${(isActive && !elsewhere) || also ? "active" : ""}`}>
+    <NavLink
+      to={to}
+      end={end}
+      aria-current={active === undefined ? undefined : active ? "page" : false}
+      className={({ isActive }) => `nav-item ${active ?? isActive ? "active" : ""}`}
+    >
       <NavIcon name={icon} />
       {label}
       {count != null && count > 0 && <span className="count">{count}</span>}
@@ -145,36 +149,26 @@ function BuildLine() {
    longest matching entry wins, so /agents/42 is still "Agents". */
 const PAGE_TITLES: [string, string][] = [
   ["/agents", "nav.agents"],
-  ["/workflows", "nav.workflows"],
+  ["/tasks", "place.tasks"],
+  ["/workflows", "place.flows"],
+  ["/knowledge", "place.pages"],
+  ["/skills", "place.skills"],
   ["/inbox", "nav.inbox"],
-  ["/costs", "nav.costs"],
   ["/org", "nav.org"],
-  ["/secrets", "nav.secrets"],
-  ["/targets", "nav.targets"],
-  ["/skills", "nav.skills"],
-  ["/voices", "nav.voices"],
-  ["/templates", "nav.templates"],
-  ["/infrastructure", "nav.infrastructure"],
-  ["/guardrails", "nav.guardrails"],
-  ["/egress", "nav.egress"],
-  ["/audit", "nav.audit"],
-  ["/requests", "nav.requests"],
-  ["/administration", "nav.administration"],
-  ["/administration/members", "nav.members"],
-  ["/platform", "nav.platform"],
   ["/people", "nav.profile"],
   ["/notes", "mobile.notizen"],
 ];
 
 function pageTitleKey(path: string): string {
-  const hit = PAGE_TITLES.filter(([p]) => path === p || path.startsWith(p + "/")).sort((a, b) => b[0].length - a[0].length)[0];
-  return hit ? hit[1] : "team.verwaltung";
+  const hit = PAGE_TITLES.find(([p]) => path === p || path.startsWith(p + "/"));
+  return hit?.[1] ?? areaOf(path)?.label ?? "team.verwaltung";
 }
 
 export default function AppShell({ me, onLogout }: { me: Principal; onLogout: () => void }) {
   const { t } = useTranslation();
   const location = useLocation();
   const closed = useConfigClosed();
+  const level = useLevel();
   const [helpOpen, setHelpOpen] = useState(false);
   /* Sitz, Organisationswechsel, Erscheinungsbild, Sprache und Abmelden liegen
      im Fuß (components/ShellFoot.tsx) — er ist in beiden Schalen derselbe. */
@@ -289,11 +283,18 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
     );
   }
 
-  /* Workflows are a place of their own in the rail (#560); their pages
-     need the width, and the console's navigation has nothing to say there. */
-  const inWorkflows = location.pathname === "/workflows" || location.pathname.startsWith("/workflows/");
+  /* Tasks and knowledge are places of their own in the rail (#560, #926);
+     their pages need the width, and the console's navigation has nothing to
+     say there. */
+  const unter = (...paths: string[]) => paths.some((p) => location.pathname === p || location.pathname.startsWith(p + "/"));
+  const inTasks = unter("/tasks", "/workflows");
+  const inKnowledge = unter("/knowledge", "/skills", "/notes");
+  const eigenerOrt = inTasks || inKnowledge;
+  // A person opened from the member list keeps the list marked.
+  const vonMitgliedern = unter("/people") && (location.state as { from?: string } | null)?.from === "members";
+  const hier = areaOf(vonMitgliedern ? "/administration/members" : location.pathname);
   /* With the team surface the agent list and the org chart are two views of
-     the team (components/TeamAnsichten.tsx): the sidebar marks Team there and
+     the team (components/PlaceViews.tsx): the sidebar marks Team there and
      keeps the console's navigation out of the way. */
   const teamAnsicht = !!me.TeamSurface && (location.pathname === "/agents" || location.pathname === "/org");
 
@@ -308,13 +309,13 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
       <div className="seite">
         <Rail
           me={me}
-          active={location.pathname === "/notes" ? "notes" : inWorkflows ? "workflows" : teamAnsicht ? "live" : "admin"}
+          active={inKnowledge ? "knowledge" : inTasks ? "tasks" : teamAnsicht ? "live" : "admin"}
           onLogout={onLogout}
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}
           toolsSlot={toolsSlot}
         >
-        {!inWorkflows && (
+        {!eigenerOrt && (
           <aside
             ref={menuPanel}
             id="konsole-nav"
@@ -327,76 +328,43 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
             <div className="tm-spalte-kopf">
               <h1 className="tm-spalte-titel">{t("team.verwaltung")}</h1>
             </div>
-            {/* Four groups, in the order they are needed (#743): the daily
-                work on top; the workforce's tools; what keeps it safe; the
-                organisation itself. The last group used to sit behind a toggle
-                that was closed by default — the member list three clicks deep. */}
-            <div className="nav-group">
-              {!me.TeamSurface && <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />}
-              {/* With the team surface, decisions are made in the conversation
-                  with the agent (#391); the inbox is for installations without it. */}
-              {!me.TeamSurface && <NavItem to="/inbox" icon="bell" label={t("nav.inbox")} count={pending} />}
-              {!me.TeamSurface && <NavItem to="/org" icon="sitemap" label={t("nav.org")} />}
-              <NavItem to="/costs" icon="chart" label={t("nav.costs")} />
-            </div>
-            <div className="nav-sec">{t("nav.setup")}</div>
-            <div className="nav-group">
-              <NavItem to="/targets" icon="plug" label={t("nav.targets")} />
-              <NavItem to="/secrets" icon="key" label={t("nav.secrets")} />
-              <NavItem to="/skills" icon="book" label={t("nav.skills")} />
-              <NavItem to="/voices" icon="chat" label={t("nav.voices")} />
-              <NavItem to="/templates" icon="copy" label={t("nav.templates")} />
-            </div>
-            <div className="nav-sec">{t("nav.control")}</div>
-            <div className="nav-group">
-              <NavItem to="/guardrails" icon="shield" label={t("nav.guardrails")} />
-              <NavItem to="/egress" icon="globe" label={t("nav.egress")} />
-              {/* The audit trail is for those who review it: org admin,
-                  security, auditor. Agent owners and controlling stand
-                  in it themselves. */}
-              {["org_admin", "security", "auditor"].includes(me.Role) && (
-                <NavItem to="/audit" icon="clipboard" label={t("nav.audit")} />
-              )}
-              {/* Only those who may fetch the request log should read it (the API
-                  lets `org_admin` and `security` through) — otherwise the menu
-                  showed a path that ends in a 403. */}
-              {(me.Role === "org_admin" || me.Role === "security") && (
-                <NavItem to="/requests" icon="exchange" label={t("nav.requests")} />
-              )}
-            </div>
-            {/* Two scopes, two levels that open them. Members and settings
-                manage THIS organisation, so they belong to the role the
-                organisation grants itself. The platform manages the
-                installation and hangs on the account, where no organisation can
-                hand it out (FR-003, finding F). Infrastructure — runtimes,
-                workplaces, runners — is the most technical page, so it moved
-                down here, open to everyone as before. */}
-            <div className="nav-sec">{t("nav.administrationSection")}</div>
-            <div className="nav-group">
-              {me.Role === "org_admin" && (
-                <>
-                  <NavItem
-                    to="/administration/members"
-                    icon="user"
-                    label={t("nav.members")}
-                    also={location.pathname.startsWith("/people/") && (location.state as { from?: string } | null)?.from === "members"}
-                  />
-                  <NavItem to="/administration" except="/administration/members" icon="cog" label={t("nav.administration")} />
-                </>
-              )}
-              <NavItem to="/infrastructure" icon="server" label={t("nav.infrastructure")} />
-              {istSystemAdmin(me) && <NavItem to="/platform" icon="box" label={t("nav.platform")} />}
-            </div>
+            {/* Without the team surface there is no other way to these. */}
+            {!me.TeamSurface && (
+              <div className="nav-group">
+                <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />
+                {/* With the team surface, decisions are made in the conversation
+                    with the agent (#391); the inbox is for installations without it. */}
+                <NavItem to="/inbox" icon="bell" label={t("nav.inbox")} count={pending} />
+                <NavItem to="/org" icon="sitemap" label={t("nav.org")} />
+              </div>
+            )}
+            {/* The apps' groups and names (#926), each area from the level of
+                detail it needs (places.ts). */}
+            {areaGroups(me, level, hier).map((g) => (
+              <Fragment key={g.title}>
+                <div className="nav-sec">{t(g.title)}</div>
+                <div className="nav-group">
+                  {g.areas.map((a) => (
+                    <NavItem key={a.to} to={a.to} icon={a.icon} label={t(a.label)} active={a === hier} />
+                  ))}
+                </div>
+              </Fragment>
+            ))}
+            {hidesAreas(me, level) && (
+              <button type="button" className="nav-mehr" onClick={() => setLevel("tech")}>
+                {t("place.moreAreas")}
+              </button>
+            )}
           </aside>
         )}
         </Rail>
       </div>
       <main className="flex-1 min-w-0 flex flex-col konsole-haupt">
-        {/* Workflows have no drawer, but on a phone they need the bar for
+        {/* Tasks and knowledge have no drawer, but on a phone they need the bar for
             search and the person like every page. */}
-        {narrow && (!inWorkflows || phone) && (
+        {narrow && (!eigenerOrt || phone) && (
           <div className="konsole-bar">
-            {!inWorkflows && (
+            {!eigenerOrt && (
               <button
                 ref={menuButton}
                 className="icon-btn konsole-bar-knopf"
@@ -428,6 +396,8 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
           <Routes>
             <Route path="/agents" element={<Dashboard me={me} />} />
             <Route path="/agents/:id" element={<AgentPage me={me} />} />
+            <Route path="/tasks" element={<Tasks me={me} />} />
+            <Route path="/knowledge" element={<Knowledge />} />
             <Route path="/workflows" element={<Workflows me={me} />} />
             <Route path="/workflows/:id" element={<WorkflowPage me={me} />} />
             <Route path="/templates" element={<Templates me={me} />} />

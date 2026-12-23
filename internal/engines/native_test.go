@@ -22,6 +22,12 @@ func TestNativeEnginesArePinned(t *testing.T) {
 			t.Errorf("the adapter would not find its program: %v", env)
 		}
 	}
+	for _, arch := range []string{"arm64", "amd64"} {
+		r, ok := Native("chrome-headless-shell", "darwin", arch)
+		if !ok || r.Valid() != nil || !strings.Contains(r.URL, r.Version) || r.BinaryEnv != "COVEY_BROWSER_CHROME_PATH" {
+			t.Errorf("no browser for darwin/%s: %+v %v", arch, r, r.Valid())
+		}
+	}
 	if _, ok := Native("codex", "darwin", "arm64"); ok {
 		t.Error("codex has no entry")
 	}

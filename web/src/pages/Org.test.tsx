@@ -161,7 +161,7 @@ describe("Antwort oder Aufgabe", () => {
 
     expect(await screen.findByText(/Control Plane hat keinen Modellzugang/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zugangsdaten" })).toHaveAttribute("href", "/secrets");
-    expect(screen.getByRole("link", { name: "Infrastruktur" })).toHaveAttribute("href", "/infrastructure");
+    expect(screen.getByRole("link", { name: "Plätze" })).toHaveAttribute("href", "/infrastructure");
     expect(screen.getByRole("combobox")).toBeDisabled();
   });
 

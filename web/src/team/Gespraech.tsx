@@ -357,7 +357,7 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
             {me.Role === "org_admin" ? (
               <>
                 {t("conversation.noTriageFix")} <Link to="/secrets">{t("nav.secrets")}</Link> ·{" "}
-                <Link to="/infrastructure">{t("nav.infrastructure")}</Link>
+                <Link to="/infrastructure">{t("place.machines")}</Link>
               </>
             ) : (
               t("conversation.noTriageAsk")

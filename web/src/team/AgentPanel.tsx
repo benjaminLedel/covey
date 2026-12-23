@@ -223,7 +223,7 @@ export default function AgentPanel({
               }}
             />
           )}
-          {offen === "browser" && <AgentBrowser agent={a} zustand={zustand} />}
+          {offen === "browser" && <AgentBrowser agent={a} zustand={zustand} darfGeben={canManage(me.Role, a.access)} darfFreischalten={canSetUpTargets(me.Role)} />}
           {offen === "dateien" && (
             <>
               <AgentFiles agent={a} canWrite={canManage(me.Role, a.access)} />

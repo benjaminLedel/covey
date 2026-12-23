@@ -224,7 +224,7 @@ There is no office view. The floor plan the surface once drew showed what the li
 
 A direct conversation with an agent has a panel at its right, and on a wide window the panel is open when the conversation opens. The head's panel button, the face and the name close and open it; the choice is kept in the browser, as is the panel's width, which a handle sets and a button switches between two sizes. On a narrow window the panel is closed until asked for and then takes the conversation's place. The open tab stands in the address (`?panel=`), an area opened inside a tab beside it (`sub=`).
 
-The tabs are profile, tasks, files, memory, tools and skills, and activity (recording and work record). There is no browser tab and no terminal tab: the product has no live view of either, and the recording's raw view is what comes nearest to a terminal.
+The tabs are profile, tasks, browser, files, memory, tools and skills, and activity (recording and work record). The browser tab shows the page the agent has open or had open last ([`06-observability-control.md`](06-observability-control.md)). There is no terminal tab on the web; the recording's raw view is what comes nearest.
 
 **The profile is one sheet in plain language**, not the settings page in a column. The bird, the name and the state; the task the agent is working on, as a button that leads to the tasks tab; then role, who answers for it, the language model, and the period's spend against its budget as a meter. Below that, each section is a view onto what configures the agent, and a change made there is a change to that file, saved as a new version of the configuration through the same endpoint and with the same right (own) as the settings:
 
@@ -242,7 +242,7 @@ The sheet ends with the configuration's version and with wake, hire, stop and re
 
 ### How much is shown: three levels
 
-How much of an agent's work a person sees is that person's choice, kept in the browser and made in the menu at the foot of the sidebar or with the account's settings: **simple**, **standard** (the default) or **technical**. A level changes what is shown, never what somebody may do. Approving, declining, answering and stopping are there on every level, and every access check is where it was.
+How much of an agent's work a person sees is that person's choice, kept with the account like its language (#931) and made in the menu at the foot of the sidebar or with the account's settings: **simple**, **standard** (the default) or **technical**. A level changes what is shown, never what somebody may do. Approving, declining, answering and stopping are there on every level, and every access check is where it was.
 
 | | simple | standard | technical |
 |---|---|---|---|

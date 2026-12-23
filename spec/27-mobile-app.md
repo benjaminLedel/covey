@@ -10,7 +10,7 @@ The cost of that is measurable in the object: a task in `blocked` costs nothing 
 
 So the app has exactly one job: **carry the question to the person and the answer back**. Everything else it does is in service of that.
 
-The web has the same split since #298: the team surface is its own shell there, not a page in the console — same surfaces, same rule about what belongs in neither. The app inherits that division: the administration is a place beside the others (#884).
+The web has the same places under the same names since #926 (`web/src/places.ts` beside `mobile/lib/admin/areas.dart`): what is learned in one is found in the other.
 
 ## The places
 
@@ -26,6 +26,8 @@ Five (#886), the same on a phone and in a wide window, some with several views s
 
 The app opens on Team. A wide window holds the places in a sidebar with the conversations under them, whichever place is open; the administration unfolds there instead. A seat without the team surface has its notes and nothing else.
 
+**The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. It finds colleagues by name, role and department, whoever waits first; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
+
 Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished` for the newest finished ones) and `GET /wiki/pages` (`?q=` searches title and content). Both ask the access to each agent as the agent's own routes do: an agent whose work the seat does not see is left out, and a task that came from somebody else's conversation comes without its words.
 
 ## What the app is
@@ -33,7 +35,7 @@ Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished`
 Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surface.md) defines what a conversation is):
 
 1. **The conversations.** This person's conversations, direct and group, newest first, with what is unread. What waits stands with the team as well (Live); it is decided in either. What waits for this person stands in the conversations as **decidable entries** — the agent's questions, the approvals a guard rail is holding ([`06-observability-control.md`](06-observability-control.md)), the open points of a review ([`21-operations-and-improvement.md`](21-operations-and-improvement.md)) — and a conversation holding one says so in the list.
-2. **The conversation.** Its members and its messages: what was handed over, what an agent answered, what it asked, what came out of a task opened here, and the entries waiting for a decision — with the decision where this person may take it, and the name of who decides where they may not. The compose box at the bottom does what the web's does: a message is handed to the agent, a reply answers the parked task. In a direct conversation the agent answers every message; in a group only when it is addressed — mentioned, or replied to on its own message. A notification opens the conversation it is about.
+2. **The conversation.** Its members and its messages: what was handed over, what an agent answered, what it asked, what came out of a task opened here, and the entries waiting for a decision — with the decision where this person may take it, and the name of who decides where they may not. The compose box at the bottom does what the web's does: a message is handed to the agent, a reply answers the parked task. In a direct conversation the agent answers every message; in a group only when it is addressed — mentioned, or replied to on its own message. Over the empty compose box stand messages that fit the moment and are sent with one tap (#928): how far a running task is, what a result comes to, how to begin. They are gone while something is being written, and where the agent offers answers of its own. A notification opens the conversation it is about.
 3. **The people and agents** this person may write to — the place a direct conversation is opened or a group started, not a surface of its own weight.
 
 ## What the app covers
@@ -190,6 +192,8 @@ Apple delivers to an app only for whoever holds the app's APNs key, and Google t
 The mode is an instance setting (`push.mode`). Unset, it follows what the instance has: an account — from the environment or uploaded on the page — means direct (#451), `COVEY_PUSH_RELAY=off` means off, an instance whose relay is its own address sends directly, anything else relays. A relay address that is the instance's own is refused, and the platform page and `covey doctor` name what keeps push from working: a relay to itself, direct without an account, relaying for others without one (#489).
 
 Whatever is chosen: **the notification carries no content.** Not the question, not the task title, not the agent's name. A lock screen is a public surface, and an agent's question can quote a customer. It says that something waits and how much; the app fetches the rest behind the lock. It goes to the conversation's members, except the author of the line and whoever muted the conversation.
+
+**A notification goes once it is settled, wherever that happened** (#930): the conversation was read past it or answered, or the decision it announced was made by anybody. The instance keeps what each person was told (`push_shown`, thirty days at most) and sends their devices a silent message that names the notifications to take back — by an ID that is a digest and says nothing — together with the number still unread. Only a device whose app says that it understands this gets one. The iPhone's system decides when it wakes an app for a silent message and does not wake one that was closed by force, so the app takes back what has been read by itself too, whenever it reads the unread markers. The Mac does the same at its own look. A decision that waits is not settled by reading the conversation.
 
 ## Offline, and the message typed in a tunnel
 

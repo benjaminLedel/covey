@@ -1,3 +1,4 @@
+import PlaceViews from "../components/PlaceViews";
 import { NavIcon } from "../components/navicons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -133,7 +134,7 @@ export default function Notes({ offen, onOffen }: { offen?: string | null; onOff
   return (
     <div className={`notes view-${view}${page ? " hat-notiz" : ""}`}>
       <header className="notes-head">
-        <h1 className="notes-h1">{t("mobile.notizen")}</h1>
+        <PlaceViews place="knowledge" view="notes" />
         <span className="flex-1" />
         {/* The other view, as one quiet button: how the notes are shown is a
             setting of the page, not a second title. */}

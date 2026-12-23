@@ -389,3 +389,38 @@ func TestDecisionsHaveWordsAndASound(t *testing.T) {
 		t.Fatal("a decision sounds like a question")
 	}
 }
+
+// TestAMessageThatTakesBackIsSilent (#930): Apple takes a background message
+// only without alert, badge and sound in aps and with priority 5; Android
+// gets the IDs as data. An ID is a digest, and nothing else is accepted.
+func TestAMessageThatTakesBackIsSilent(t *testing.T) {
+	id := NoticeID("msg:1")
+	m := Message{Token: "t", Platform: "ios", Environment: "production", Badge: 2, Withdraw: []string{id, NoticeID("msg:2")}}
+	if !m.Valid() {
+		t.Fatal("a silent message needs no title")
+	}
+	apns := fcmMessage(m)["apns"].(map[string]any)
+	head := apns["headers"].(map[string]string)
+	body := apns["payload"].(map[string]any)
+	aps := body["aps"].(map[string]any)
+	if head["apns-priority"] != "5" || head["apns-push-type"] != "background" || len(aps) != 1 || aps["content-available"] != 1 {
+		t.Fatalf("not a background message: %v %v", head, aps)
+	}
+	if body["withdraw"] != id+","+NoticeID("msg:2") || body["unread"] != 2 {
+		t.Fatalf("payload: %v", body)
+	}
+	m.Platform = "android"
+	if data := fcmMessage(m)["data"].(map[string]string); data["withdraw"] != id+","+NoticeID("msg:2") || data["title"] != "" {
+		t.Fatalf("data: %v", data)
+	}
+	for _, bad := range [][]string{{"msg:1"}, {""}, make([]string, MaxWithdraw+1)} {
+		m.Withdraw = bad
+		if m.Valid() {
+			t.Fatalf("accepted: %q", bad)
+		}
+	}
+	shown := Message{Token: "t", Platform: "ios", Environment: "production", Title: "x", ID: id, Decision: true}
+	if p := fcmMessage(shown)["apns"].(map[string]any)["payload"].(map[string]any); p["id"] != id || p["decision"] != "1" {
+		t.Fatalf("a notification carries its ID: %v", p)
+	}
+}
