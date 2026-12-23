@@ -631,4 +631,39 @@ void main() {
     ], reason: 'what the form does not show goes back as it came');
     await tester.pumpWidget(const SizedBox());
   });
+
+  // The iPhone Duo's displays and the edges the system keeps on them, as the
+  // simulator gives them: outer, inner on its side, inner upright.
+  const duo = [
+    (Size(466, 678), FakeViewPadding(right: 84, bottom: 34)),
+    (Size(951, 669), FakeViewPadding(right: 84, bottom: 34)),
+    (Size(669, 951), FakeViewPadding(top: 82, bottom: 34)),
+  ];
+  for (final (size, edges) in duo) {
+    testWidgets('every tab fits the iPhone Duo at ${size.width.toInt()} x ${size.height.toInt()}', (tester) async {
+      final tab = await _pump(tester, _api(), AgentPanelTab.profile);
+      tester.view.physicalSize = size;
+      tester.view.padding = edges;
+      tester.view.viewPadding = edges;
+      for (final t in AgentPanelTab.values) {
+        tab.value = t;
+        await _settle(tester);
+        expect(tester.takeException(), isNull, reason: t.name);
+        // The open capsule and the content keep clear of the edge the system
+        // takes at the side.
+        final capsule = tester.getRect(find.byKey(ValueKey('panel-tab:${t.name}')));
+        expect(capsule.left, greaterThanOrEqualTo(0), reason: t.name);
+        expect(capsule.right, lessThanOrEqualTo(size.width - edges.right), reason: t.name);
+        final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+        final list = tester.getRect(page);
+        expect(list.right, lessThanOrEqualTo(size.width - edges.right), reason: t.name);
+        // The last line comes to rest above the home indicator.
+        final scroll = tester.state<ScrollableState>(page);
+        scroll.position.jumpTo(scroll.position.maxScrollExtent);
+        await _settle(tester);
+        expect(tester.takeException(), isNull, reason: '${t.name}, at its end');
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }
