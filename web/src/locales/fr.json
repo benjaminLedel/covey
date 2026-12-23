@@ -3101,10 +3101,6 @@
       "breiter": "Panneau latéral plus large",
       "schmaler": "Panneau latéral plus étroit"
     },
-    "listeSuchen": "Rechercher dans les conversations",
-    "filterAlle": "Toutes",
-    "filterWartet": "En attente de vous",
-    "filterAktiv": "Actives",
     "profil": {
       "zurueck": "Profil",
       "zustaendig": "Responsable",

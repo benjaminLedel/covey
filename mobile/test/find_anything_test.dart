@@ -77,6 +77,22 @@ class _Server {
           'entries': [for (var i = 0; i < 60; i++) _line(i, i == 2 ? 'Storno Nummer 2' : 'Zeile $i')],
         });
       }
+      if (p.endsWith('/conversations')) {
+        return json({
+          'conversations': [
+            {
+              'id': 'g1',
+              'kind': 'group',
+              'title': 'Angebotsrunde',
+              'members': [
+                {'kind': 'human', 'id': 'h1', 'name': 'Ada'},
+                {'kind': 'human', 'id': 'h2', 'name': 'Grace'},
+                {'kind': 'agent', 'id': 'bea', 'name': 'Bea'},
+              ],
+            },
+          ],
+        });
+      }
       if (p.endsWith('/thread')) return json({'entries': <Object>[]});
       if (p.endsWith('/inbox')) return json({'items': <Object>[], 'pending': 0});
       if (p.endsWith('/me/threads')) return json({'threads': <Object>[]});
@@ -110,6 +126,21 @@ void main() {
   setUpAll(() => initializeDateFormatting());
 
   for (final (name, size) in [('wide', const Size(1400, 900)), ('a phone', const Size(390, 844))]) {
+    testWidgets('$name: one magnifier, and a group is found by a member (#936)', (tester) async {
+      await _show(tester, HomeScreen(api: _Server().api, onDisconnect: () {}), size);
+      expect(find.byKey(const ValueKey('search')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('search')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('found:g1')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('search-field')), 'grace');
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('found:g1')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('search-field')), findsNothing);
+      expect(find.text('Angebotsrunde'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('$name: a colleague by department, then a line of the conversation, and it stands there', (
       tester,
     ) async {
@@ -191,7 +222,11 @@ void main() {
     ThreadEntry last(String kind) => ThreadEntry.fromJson({'kind': kind, 'id': 'x'});
     expect(openersFor(last: null, running: false, offered: false), [Opener.help]);
     expect(openersFor(last: last('message'), running: true, offered: false), [Opener.progress]);
-    expect(openersFor(last: last('result'), running: false, offered: false), isEmpty, reason: 'written for it, or none (#933)');
+    expect(
+      openersFor(last: last('result'), running: false, offered: false),
+      isEmpty,
+      reason: 'written for it, or none (#933)',
+    );
     expect(openersFor(last: last('answer'), running: false, offered: true), isEmpty);
     expect(openersFor(last: last('question'), running: false, offered: false), isEmpty);
   });

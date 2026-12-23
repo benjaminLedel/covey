@@ -2749,6 +2749,8 @@ a.tm-file:hover { background: var(--fill-2); }
    mitspringt, flackert. */
 .suche-zeile.on { background: var(--tint); }
 .suche-wer { min-width: 0; flex: 1; }
+.suche-runde { width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--fill-2); color: var(--text-secondary); }
+.suche-runde .ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .suche-name { display: block; font-size: 14px; color: var(--text-primary); }
 .suche-rolle {
   display: block;
@@ -4902,22 +4904,17 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
    sidebar the field takes the place of the column's title; on a phone the
    title stays and the field has a row of its own. */
 .tm-spalte-kopf { flex-wrap: wrap; }
-.tm-spalte-suche { order: 3; flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 10px; background: var(--fill); color: var(--text-muted); }
-.tm-spalte-suche .ic { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tm-spalte-suche input::placeholder { color: var(--text-muted); text-overflow: ellipsis; }
-.tm-spalte-suche input { flex: 1; min-width: 0; min-height: 0; height: 32px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; font-size: 14px; color: var(--text-primary); }
-.tm-spalte-suche input::-webkit-search-cancel-button { -webkit-appearance: none; }
-.tm-spalte-suche:focus-within { box-shadow: 0 0 0 2px var(--border-strong); }
-.tm-spalte-filter { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 6px 8px 8px; }
+.tm-spalte-filter { order: 3; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px; }
 .tm-spalte-filter button { min-height: 24px; padding: 2px 10px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 12px; font-weight: 500; color: var(--text-secondary); cursor: pointer; }
 .tm-spalte-filter button:hover { color: var(--text-primary); }
 .tm-spalte-filter button.on { background: var(--fill-2); color: var(--text-primary); }
 @media (min-width: 901px) {
-  .seite .tm-sidebar .tm-spalte-titel { display: none; }
-  .seite .tm-sidebar .tm-spalte-suche { order: 0; flex: 1 1 0; }
+  .seite .tm-sidebar .tm-spalte-titel { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); padding-left: 2px; }
   .seite .tm-sidebar .tm-spalte-kopf { gap: 4px; }
-  .seite .tm-sidebar .tm-spalte-suche { padding: 0 8px; gap: 6px; }
-  .seite .tm-sidebar .tm-spalte-suche input { font-size: 13px; }
+  .seite .tm-sidebar .tm-spalte-filter button { padding: 2px 8px; }
+  /* Where no list is below, the magnifier stands beside the mark. */
+  .seite .tm-rail { position: relative; }
+  .seite .tm-rail-item.tm-rail-lupe { position: absolute; top: 0; right: 0; width: 34px; padding: 0; justify-content: center; }
   .seite .tm-sidebar .tm-spalte-plus { width: 28px; height: 28px; background: none; color: var(--text-secondary); box-shadow: none; }
   .seite .tm-sidebar .tm-spalte-plus:hover { background: var(--fill); color: var(--text-primary); }
 }

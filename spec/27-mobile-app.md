@@ -26,7 +26,7 @@ Five (#886), the same on a phone and in a wide window, some with several views s
 
 The app opens on Team. A wide window holds the places in a sidebar with the conversations under them, whichever place is open; the administration unfolds there instead. A seat without the team surface has its notes and nothing else.
 
-**The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. It finds colleagues by name, role and department, whoever waits first; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
+**The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. The magnifier stands once (#936): at the head of the conversations where they are in the sidebar, otherwise at the top. It finds colleagues by name, role and department, whoever waits first, and groups and conversations between people by name and member; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
 
 Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished` for the newest finished ones) and `GET /wiki/pages` (`?q=` searches title and content). Both ask the access to each agent as the agent's own routes do: an agent whose work the seat does not see is left out, and a task that came from somebody else's conversation comes without its words.
 

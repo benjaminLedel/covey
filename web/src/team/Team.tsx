@@ -14,7 +14,7 @@ import Gesicht, { federfarbe } from "../components/Gesicht";
 import Suche, { SucheProvider, useSucheKuerzel } from "../components/Suche";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
-import { gespraechName } from "./Gespraech";
+import { gespraechName, unterLeuten } from "./conversationName";
 
 /* Die Stilvorlage der angemeldeten Oberfläche. Sie hing bisher allein an der
    Konsole; seit es zwei Schalen gibt, braucht jede sie — wer über die Wurzel
@@ -130,14 +130,13 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
     refetchInterval: 20_000,
     retry: false,
   });
-  const andere = (gespraeche.data ?? []).filter((c) => c.kind === "group" || !c.members.some((m) => m.kind === "agent"));
+  const andere = (gespraeche.data ?? []).filter(unterLeuten);
   const [neuOffen, setNeuOffen] = useState(false);
 
   /* Suchen. Ein Feld links oben war ein Möbelstück — immer da, selten
      benutzt, und es nahm der Liste die Zeile, die sie zum Atmen braucht.
      Jetzt: die Lupe neben der Wortmarke, ⌘K und der Schrägstrich. */
   const [sucheOffen, setSucheOffen] = useState(false);
-  const [listeQ, setListeQ] = useState("");
   const [listeFilter, setListeFilter] = useState<"alle" | "wartet" | "aktiv">("alle");
   /* Der markierte Kollege. Er liegt in der Schale und nicht in der
      Überblendung, weil die Überblendung nicht gerendert wird, solange sie zu
@@ -285,22 +284,18 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
     );
   };
 
-  /* The column's own filter, as the draft has it: a field that narrows the
-     list by name or last line, and three words for whom to show. While either
-     is set the list is flat — a search result has no departments. */
-  const q = listeQ.trim().toLowerCase();
-  const gefiltert = q !== "" || listeFilter !== "alle";
-  const passtText = (...teile: (string | undefined)[]) => q === "" || teile.some((x) => x?.toLowerCase().includes(q));
+  /* The column's own filter: three words for whom to show. While one is set
+     the list is flat — a result has no departments. Names are looked for in
+     the one search (#936), whose magnifier stands at the column's head. */
+  const gefiltert = listeFilter !== "alle";
   const trefferAgenten = liste
     .filter((a) => {
       const wartet = wartetBei.has(a.id);
       if (listeFilter === "wartet" && !wartet) return false;
       if (listeFilter === "aktiv" && zustandVon(a, wartet) !== "working") return false;
-      return passtText(a.display_name, a.job_title, verlauf.get(a.id)?.last_text);
+      return true;
     })
     .sort((x, y) => (Date.parse(verlauf.get(y.id)?.last_at ?? "") || 0) - (Date.parse(verlauf.get(x.id)?.last_at ?? "") || 0));
-  const trefferGespraeche =
-    listeFilter === "alle" ? andere.filter((c) => passtText(gespraechName(c, me.ID), c.last?.text)) : [];
 
   const pfad = useLocation().pathname;
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
@@ -328,6 +323,10 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
      of conversations, in a bar of their own on the other pages, and nowhere
      while a conversation is open. */
   const phone = useNarrow(PHONE);
+  /* The magnifier stands at the head of the conversations wherever they are
+     on screen; a phone has it in the bar at the top (#936). */
+  const breit = !useNarrow();
+  const lupeInListe = !phone && !notizenOffen && (breit || !live);
   const weiterZu = nurListe && !phone ? oberstes() : "";
   const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
 
@@ -354,6 +353,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}
           toolsSlot={toolsSlot}
+          searchBelow={lupeInListe}
         >
         {/* The list stands under the areas on every page but the notes, which
             bring a list of their own. On the team page it shows only where the
@@ -363,16 +363,30 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           <>
           <div className="tm-spalte-kopf">
             <h1 className="tm-spalte-titel">{t("conversation.title")}</h1>
-            <label className="tm-spalte-suche">
-              <NavIcon name="search" />
-              <input
-                type="search"
-                value={listeQ}
-                onChange={(e) => setListeQ(e.target.value)}
-                placeholder={t("team.listeSuchen")}
-                aria-label={t("team.listeSuchen")}
-              />
-            </label>
+            <div className="tm-spalte-filter" role="group" aria-label={t("conversation.title")}>
+              {(["alle", "wartet", "aktiv"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={listeFilter === f ? "on" : ""}
+                  aria-pressed={listeFilter === f}
+                  onClick={() => setListeFilter(f)}
+                >
+                  {t(f === "alle" ? "place.all" : f === "wartet" ? "place.waiting" : "place.active")}
+                </button>
+              ))}
+            </div>
+            {lupeInListe && (
+              <button
+                className="tm-spalte-plus tm-spalte-neu tm-spalte-lupe"
+                data-tour="search"
+                onClick={() => sucheOeffnen()}
+                title={`${t("team.suche")} (⌘K)`}
+                aria-label={t("team.suche")}
+              >
+                <NavIcon name="search" />
+              </button>
+            )}
             {/* Hiring is the column's "+" (#395), as a new note is the notes'
                 — the conversation with the People department, who drafts;
                 her draft page while she is one; or setup without her. */}
@@ -397,25 +411,11 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             )}
             {phone && nurListe && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>
-          <div className="tm-spalte-filter" role="group" aria-label={t("conversation.title")}>
-            {(["alle", "wartet", "aktiv"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={listeFilter === f ? "on" : ""}
-                aria-pressed={listeFilter === f}
-                onClick={() => setListeFilter(f)}
-              >
-                {t(f === "alle" ? "team.filterAlle" : f === "wartet" ? "team.filterWartet" : "team.filterAktiv")}
-              </button>
-            ))}
-          </div>
           <nav className="tm-liste" aria-label={t("team.kollegen")}>
             {gefiltert && (
               <section className="tm-gruppe">
                 {trefferAgenten.map((a) => kollegeZeile(a, true))}
-                {trefferGespraeche.map(gespraechZeile)}
-                {trefferAgenten.length + trefferGespraeche.length === 0 && (
+                {trefferAgenten.length === 0 && (
                   <p className="tm-leise">{t("team.nichtsGefunden")}</p>
                 )}
               </section>
@@ -467,6 +467,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
       </main>
 
       <Suche
+        me={me}
         offen={sucheOffen}
         onClose={() => setSucheOffen(false)}
         agents={liste}

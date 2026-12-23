@@ -10,61 +10,69 @@ import '../i18n.dart';
 import '../icons.dart';
 import '../live.dart';
 import '../models.dart';
+import '../photo.dart';
 import '../roster.dart';
 import '../theme.dart';
 import '../ui.dart';
 
-/// What was picked: a colleague, or a line of the conversation with them.
-typedef Found = ({Agent agent, ThreadEntry? line});
+/// What was picked: a colleague, a line of the conversation with them, or a
+/// conversation between people.
+typedef Found = ({Agent? agent, ThreadEntry? line, Conversation? conversation});
 
 /// The search over everything (#927), as the web has it: colleagues by name,
 /// role and department, whoever waits first; and with a colleague marked, the
-/// conversation with them. Over the window where it is wide, the whole screen
+/// conversation with them. Groups and conversations between people are found
+/// too, by name and by member (#936). Over the window where it is wide, the whole screen
 /// on a phone.
-Future<Found?> openSearch(BuildContext context, {required CoveyApi api, required Roster roster}) =>
-    showGeneralDialog<Found>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: context.t('modal.cancel'),
-      barrierColor: Colors.black26,
-      transitionDuration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-          ? Duration.zero
-          : const Duration(milliseconds: 140),
-      transitionBuilder: (context, a, _, child) => FadeTransition(opacity: a, child: child),
-      pageBuilder: (context, _, _) => LayoutBuilder(
-        builder: (context, box) {
-          final search = _Search(api: api, roster: roster, whole: box.maxWidth < 600);
-          if (box.maxWidth < 600) {
-            return Material(
-              color: context.colors.surface0,
-              child: SafeArea(
-                child: Padding(padding: MediaQuery.viewInsetsOf(context), child: search),
-              ),
-            );
-          }
-          return SafeArea(
-            minimum: const EdgeInsets.all(16),
-            child: Align(
-              alignment: const Alignment(0, -0.6),
-              child: Material(
-                color: context.colors.surface0,
-                elevation: 12,
-                shadowColor: context.colors.shadow,
-                borderRadius: BorderRadius.circular(20),
-                clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620, maxHeight: 520), child: search),
-              ),
-            ),
-          );
-        },
-      ),
-    );
+Future<Found?> openSearch(
+  BuildContext context, {
+  required CoveyApi api,
+  required Roster roster,
+  required String meId,
+}) => showGeneralDialog<Found>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: context.t('modal.cancel'),
+  barrierColor: Colors.black26,
+  transitionDuration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+      ? Duration.zero
+      : const Duration(milliseconds: 140),
+  transitionBuilder: (context, a, _, child) => FadeTransition(opacity: a, child: child),
+  pageBuilder: (context, _, _) => LayoutBuilder(
+    builder: (context, box) {
+      final search = _Search(api: api, roster: roster, meId: meId, whole: box.maxWidth < 600);
+      if (box.maxWidth < 600) {
+        return Material(
+          color: context.colors.surface0,
+          child: SafeArea(
+            child: Padding(padding: MediaQuery.viewInsetsOf(context), child: search),
+          ),
+        );
+      }
+      return SafeArea(
+        minimum: const EdgeInsets.all(16),
+        child: Align(
+          alignment: const Alignment(0, -0.6),
+          child: Material(
+            color: context.colors.surface0,
+            elevation: 12,
+            shadowColor: context.colors.shadow,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620, maxHeight: 520), child: search),
+          ),
+        ),
+      );
+    },
+  ),
+);
 
 class _Search extends StatefulWidget {
-  const _Search({required this.api, required this.roster, required this.whole});
+  const _Search({required this.api, required this.roster, required this.meId, required this.whole});
 
   final CoveyApi api;
   final Roster roster;
+  final String meId;
 
   /// Over the whole screen, where a button has to close it.
   final bool whole;
@@ -86,7 +94,35 @@ class _SearchState extends State<_Search> {
   String? _error;
   int _chosen = 0;
 
+  /// Those that are not an agent's thread.
+  List<Conversation> _talks = const [];
+
   String get _query => _text.text.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_readTalks());
+  }
+
+  Future<void> _readTalks() async {
+    try {
+      final all = await widget.api.conversations(delta: true) ?? const <Conversation>[];
+      if (mounted) setState(() => _talks = [...all.where((c) => c.directAgent == null)]);
+    } catch (_) {
+      // The colleagues are found without them.
+    }
+  }
+
+  /// Below the colleagues, and only once something is typed.
+  List<Conversation> get _found {
+    final q = _query.toLowerCase();
+    if (q.isEmpty) return const [];
+    return [
+      for (final c in _talks)
+        if ([c.name(widget.meId), ...c.active.map((m) => m.name)].any((n) => n.toLowerCase().contains(q))) c,
+    ];
+  }
 
   @override
   void dispose() {
@@ -154,12 +190,20 @@ class _SearchState extends State<_Search> {
     _focus.requestFocus();
   }
 
-  int get _count => _marked == null ? _agents.length : (_lines?.length ?? 0);
+  int get _count => _marked == null ? _agents.length + _found.length : (_lines?.length ?? 0);
 
   void _pick(int i) {
     if (i < 0 || i >= _count) return;
     final marked = _marked;
-    Navigator.pop<Found>(context, marked == null ? (agent: _agents[i], line: null) : (agent: marked, line: _lines![i]));
+    final agents = _agents;
+    Navigator.pop<Found>(
+      context,
+      marked != null
+          ? (agent: marked, line: _lines![i], conversation: null)
+          : i < agents.length
+          ? (agent: agents[i], line: null, conversation: null)
+          : (agent: null, line: null, conversation: _found[i - agents.length]),
+    );
   }
 
   void _move(int by) {
@@ -178,7 +222,7 @@ class _SearchState extends State<_Search> {
       _move(1);
     } else if (key == LogicalKeyboardKey.arrowUp) {
       _move(-1);
-    } else if (key == LogicalKeyboardKey.tab && _marked == null && _chosen < _count) {
+    } else if (key == LogicalKeyboardKey.tab && _marked == null && _chosen < _agents.length) {
       _mark(_agents[_chosen]);
     } else if (key == LogicalKeyboardKey.backspace && _marked != null && _text.text.isEmpty) {
       _mark(null);
@@ -272,7 +316,11 @@ class _SearchState extends State<_Search> {
                 key: _rowKeys[i] ??= GlobalKey(),
                 color: i == _chosen ? c.fill2 : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
-                child: marked == null ? _colleague(context, _agents[i], i) : _line(context, _lines![i], i),
+                child: marked != null
+                    ? _line(context, _lines![i], i)
+                    : i < _agents.length
+                    ? _colleague(context, _agents[i], i)
+                    : _talk(context, _found[i - _agents.length], i),
               ),
             ),
           ),
@@ -319,6 +367,46 @@ class _SearchState extends State<_Search> {
               tooltip: context.t('team.imGespraechSuchen', args: {'name': a.displayName}),
               icon: Icon(AppIcons.search.of(context), size: 18, color: c.textMuted),
               onPressed: () => _mark(a),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _talk(BuildContext context, Conversation t, int i) {
+    final c = context.colors;
+    final other = t.other(widget.meId);
+    return InkWell(
+      key: ValueKey('found:${t.id}'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _pick(i),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+        child: Row(
+          children: [
+            t.group || other == null
+                ? const GroupMark(size: 34)
+                : PersonPhoto(api: widget.api, humanId: other.id, photoId: null, name: other.name, size: 34),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.name(widget.meId),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.titleSmall,
+                  ),
+                  Text(
+                    t.group ? t.active.map((m) => m.name).join(', ') : context.t('conversation.title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.bodySmall?.copyWith(color: c.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

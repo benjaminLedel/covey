@@ -85,12 +85,16 @@ void main() {
     final bea = find.byKey(const ValueKey('talk:a1'));
     expect(bea, findsOneWidget);
 
-    await tester.enterText(find.byType(SearchField).first, 'qualit');
+    // One search (#936): the magnifier, and no field beside it.
+    expect(find.byType(SearchField), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('search')));
     await _settle(tester);
-    expect(find.text('Otto'), findsOneWidget, reason: 'found by department');
-    expect(bea, findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('search-field')), 'qualit');
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('found:a2')), findsOneWidget, reason: 'found by department');
+    expect(find.byKey(const ValueKey('found:a1')), findsNothing);
 
-    await tester.enterText(find.byType(SearchField).first, 'niemand');
+    await tester.enterText(find.byKey(const ValueKey('search-field')), 'niemand');
     await _settle(tester);
     expect(find.text('Nichts gefunden.'), findsOneWidget);
   });

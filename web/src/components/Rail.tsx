@@ -37,6 +37,7 @@ export default function Rail({
   onHelp,
   onSearch,
   toolsSlot,
+  searchBelow = false,
   children,
 }: {
   me: Principal;
@@ -47,6 +48,8 @@ export default function Rail({
   /** Where search and the person go on a phone. Without one, no top bar is
       on screen (an open conversation). */
   toolsSlot?: HTMLElement | null;
+  /** The column below has the magnifier at its head; it is not shown twice (#936). */
+  searchBelow?: boolean;
   /** The area's own column: conversations, notes or the console's pages. */
   children?: ReactNode;
 }) {
@@ -108,14 +111,14 @@ export default function Rail({
 
   const search = (
     <button
-      className={phone ? "icon-btn kopf-suche" : "tm-rail-item"}
+      className={phone ? "icon-btn kopf-suche" : `tm-rail-item${wide ? " tm-rail-lupe" : ""}`}
       data-tour="search"
       onClick={onSearch}
       title={`${t("team.suche")} (⌘K)`}
       aria-label={t("team.suche")}
     >
       <NavIcon name="search" />
-      {!phone && <span className="tm-rail-wort">{t("team.suche")}</span>}
+      {!phone && !wide && <span className="tm-rail-wort">{t("team.suche")}</span>}
     </button>
   );
   const person = (
@@ -129,7 +132,7 @@ export default function Rail({
           <Marke size={24} />
           <span className="tm-rail-name">covey</span>
         </Link>
-        {wide && search}
+        {wide && !searchBelow && search}
         {setupOpen && (
           <Link to="/setup" className="tm-rail-item tm-rail-setup" title={t("nav.setupPage")} aria-label={t("nav.setupPage")}>
             <NavIcon name="compass" />
@@ -149,7 +152,7 @@ export default function Rail({
         {!wide && !phone && (
           <>
             <span className="tm-rail-luft" />
-            {search}
+            {!searchBelow && search}
             {person}
           </>
         )}

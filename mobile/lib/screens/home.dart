@@ -527,10 +527,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _search() async {
     if (_searching || !(_me?.teamSurface ?? false)) return;
     _searching = true;
-    final found = await openSearch(context, api: widget.api, roster: _roster);
+    final found = await openSearch(context, api: widget.api, roster: _roster, meId: _me!.id);
     _searching = false;
     if (found == null || !mounted) return;
-    final a = found.agent;
+    final c = found.conversation;
+    if (c != null) return _openConversation(c);
+    final a = found.agent!;
     _openThread(
       a.id,
       a.displayName,
@@ -717,6 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
       open: hasPane && _place == Place.talks ? _thread?.key : null,
       bottomClearance: clearance,
       compact: true,
+      onSearch: isRoomy ? _search : null,
     );
     // A page of the administration that stands as a view: clear of the
     // floating capsule.
@@ -995,6 +998,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onSelect: (i) => _select(places[i].place),
             onAdd: _capture,
             onSearch: me.teamSurface ? _search : null,
+            searchBelow: isRoomy && _place != Place.admin,
             account: account,
             anker: anker,
             // As wide as the web's.
@@ -1241,6 +1245,7 @@ class _Sidebar extends StatelessWidget {
     required this.onAdd,
     required this.account,
     this.onSearch,
+    this.searchBelow = false,
     this.anker = const [],
     this.width,
     this.list,
@@ -1270,14 +1275,18 @@ class _Sidebar extends StatelessWidget {
   /// With the button it was pressed on: the menu opens there.
   final ValueChanged<BuildContext> onAdd;
   final VoidCallback? onSearch;
+
+  /// The conversations have the magnifier at their head; it is not shown
+  /// twice (#936).
+  final bool searchBelow;
   final Widget account;
 
-  Widget _search(BuildContext context, {required bool named}) => _RailItem(
+  Widget _search(BuildContext context, {double size = 44}) => _RailItem(
     key: const ValueKey('search'),
     icon: AppIcons.search.of(context),
     label: context.t('team.suche'),
     selected: false,
-    named: named,
+    size: size,
     onTap: onSearch!,
   );
 
@@ -1306,8 +1315,6 @@ class _Sidebar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _head(context),
-            if (onSearch != null)
-              Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _search(context, named: true)),
             for (var i = 0; i < spaces.length; i++)
               Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _item(i, named: true)),
             SizedBox(height: nested == null ? 8 : 0),
@@ -1367,6 +1374,7 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
         ),
+        if (onSearch != null && !searchBelow) _search(context, size: 40),
         if (onFold != null) _foldButton(context, folded: false),
         TourAnker(id: 'plus', child: _plus(context, size: 40)),
       ],
@@ -1430,8 +1438,7 @@ class _Sidebar extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      if (onSearch != null)
-                        Padding(padding: const EdgeInsets.only(bottom: 6), child: _search(context, named: false)),
+                      if (onSearch != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: _search(context)),
                       for (var i = 0; i < spaces.length; i++)
                         Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
                       const SizedBox(height: 6),
