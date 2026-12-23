@@ -549,6 +549,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/applications/hire", s.rbac(manage, s.handleHireApplications))
 	mux.Handle("POST /api/v1/applications/reject", s.rbac(manage, s.handleRejectApplications))
 	mux.Handle("GET /api/v1/names/roll", s.rbac(manage, s.handleRollName))
+	mux.Handle("POST /api/v1/names/roll", s.rbac(manage, s.handleRollName))
 	// The brief: the agent form ends in an assignment to the People department
 	// (hiring.go, spec/20).
 	mux.Handle("POST /api/v1/hiring/brief", s.rbac(manage, s.handleHiringBrief))

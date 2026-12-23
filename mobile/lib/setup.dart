@@ -88,6 +88,9 @@ class AgentTemplate {
   /// The bird its bundle brings; null where it leaves that to the slug.
   final BirdLook? look;
 
+  /// What it is for, in its own words.
+  String get work => '$name $description';
+
   /// What its bird is drawn from: a template is no colleague yet.
   String get bird => slug.isNotEmpty ? slug : name;
 }
@@ -125,9 +128,9 @@ extension Setup on CoveyApi {
   /// A draft from [template], under a rolled name: a template names a role,
   /// not a person.
   Future<AgentDetail> draftFrom(AgentTemplate template, String language) async {
-    final rolled = await get('/names/roll?lang=$language') as Map<String, dynamic>;
+    final rolled = await rollName(language, work: template.work);
     final out =
-        await post('/templates/${template.id}/instantiate', {'slug': rolled['slug'], 'display_name': rolled['name']})
+        await post('/templates/${template.id}/instantiate', {'slug': rolled.slug, 'display_name': rolled.name})
             as Map<String, dynamic>;
     return AgentDetail.fromJson(out['agent'] as Map<String, dynamic>);
   }
@@ -157,8 +160,17 @@ extension Setup on CoveyApi {
     return (agent: agent, warnings: const <String>[]);
   }
 
-  Future<({String name, String slug})> rollName(String language) async {
-    final j = await get('/names/roll?lang=$language') as Map<String, dynamic>;
+  /// A proposed name whose bird fits [work], a role or a description (#901).
+  /// An instance older than that draws one without it.
+  Future<({String name, String slug})> rollName(String language, {String work = ''}) async {
+    Object? answer;
+    try {
+      answer = await post('/names/roll?lang=$language', {'for': work});
+    } on ApiException catch (e) {
+      if (e.status != 404 && e.status != 405) rethrow;
+      answer = await get('/names/roll?lang=$language');
+    }
+    final j = answer as Map<String, dynamic>;
     return (name: _s(j['name']), slug: _s(j['slug']));
   }
 

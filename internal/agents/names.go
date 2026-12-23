@@ -19,11 +19,134 @@ import (
 	"math/rand"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // A bird that is also a word for a person in the language — the fool, the odd
 // one, the thief — is left out of the surnames.
 type namePool struct{ firstNames, surnames []string }
+
+// A trade is a kind of work and the birds that go with it (#901).
+type trade struct {
+	de, en []string
+	// What a job is recognised by, in lower case and in several languages. A
+	// word of up to four letters has to begin a word of the text, a longer one
+	// may stand anywhere in it: German joins its nouns.
+	words []string
+}
+
+var trades = []trade{
+	// Hiring and the staff: who builds the nest.
+	{
+		de:    []string{"Nestler", "Vogelsang", "Schwalbe", "Amsel"},
+		en:    []string{"Nestor", "Partridge", "Birdsall", "Wingfield"},
+		words: []string{"bewerb", "recruit", "rekrut", "recrut", "reclut", "hiring", "einstellung neuer", "onboarding", "human resources", "personalab", "personalwes", "personalentw", "kandidat", "candidat", "採用", "招聘"},
+	},
+	// Customers: at home near people, and reliably back.
+	{
+		de:    []string{"Schwalbe", "Storch", "Amsel", "Sperling", "Schwanitz"},
+		en:    []string{"Swift", "Martin", "Partridge", "Fairweather", "Swann"},
+		words: []string{"support", "kunden", "customer", "ticket", "helpdesk", "hotline", "reklamation", "beschwerde", "complaint", "kundendienst", "clientes", "clienti", "klient", "klant", "soporte", "客户", "客服", "サポート", "顧客"},
+	},
+	// The post: messengers.
+	{
+		de:    []string{"Taubert", "Schwalbe", "Storch", "Kranich"},
+		en:    []string{"Culver", "Swift", "Wingate", "Martin"},
+		words: []string{"mail", "posteingang", "postfach", "inbox", "briefpost", "correo", "courriel", "boîte de", "poczt", "メール", "邮件"},
+	},
+	// Knowledge, documents and the law: owls.
+	{
+		de:    []string{"Eulenberg", "Uhlenhorst", "Uhland"},
+		en:    []string{"Howlett", "Ravenscroft", "Merlin"},
+		words: []string{"wissensda", "wissensma", "knowledge", "wiki", "dokument", "document", "handbuch", "archiv", "vertrag", "verträge", "contract", "legal", "jurist", "rechtlich", "datenschutz", "compliance", "文档", "法務", "文書"},
+	},
+	// Research and analysis: a sharp eye from above.
+	{
+		de:    []string{"Falk", "Milan", "Adler", "Falkenstein", "Sperber"},
+		en:    []string{"Falconer", "Kestrel", "Peregrine", "Hawkins", "Merlin"},
+		words: []string{"recherch", "research", "analys", "analyz", "analiz", "markt", "wettbewerb", "competit", "beobacht", "quellen", "investig", "ricerc", "onderzo", "pesquis", "badani", "daten", "data", "調査", "分析", "研究"},
+	},
+	// Development: the craftsmen among them.
+	{
+		de:    []string{"Specht", "Kleiber", "Weber", "Zeisler"},
+		en:    []string{"Weaver", "Wren", "Siskin", "Nuthall"},
+		words: []string{"entwickl", "develop", "code", "software", "programm", "engineer", "devops", "backend", "frontend", "deploy", "pull request", "merge request", "desarroll", "dévelop", "svilupp", "ontwikkel", "desenvolv", "開発", "开发"},
+	},
+	// Testing and review: the one that looks over a shoulder.
+	{
+		de:    []string{"Kiebitz", "Sperber", "Habicht", "Reiher"},
+		en:    []string{"Kestrel", "Heron", "Linnet", "Plover"},
+		words: []string{"test", "qualität", "quality", "review", "prüft", "prüfung", "qa", "fehler", "bugs", "audit", "kontrolle", "calidad", "qualité", "qualità", "kwaliteit", "jakoś", "テスト", "測试", "测试", "品質"},
+	},
+	// Money: gold, and those that lay in stores.
+	{
+		de:    []string{"Goldammer", "Goldhahn", "Kleiber", "Rabenau"},
+		en:    []string{"Goldcrest", "Goldfinch", "Drake", "Ravenscroft"},
+		words: []string{"rechnung", "buchhalt", "finanz", "financ", "invoice", "accounting", "kosten", "budget", "zahlung", "payment", "mahnung", "controlling", "factur", "fattur", "contabil", "comptab", "księgow", "会計", "財務", "财务", "请求書", "发票"},
+	},
+	// Writing and marketing: the songbirds.
+	{
+		de:    []string{"Zeisig", "Lerche", "Pirol", "Stieglitz", "Girlitz", "Lerchenfeld"},
+		en:    []string{"Lark", "Nightingale", "Linnet", "Larkin", "Larkspur"},
+		words: []string{"text", "redaktion", "marketing", "content", "schreib", "writing", "writer", "copywrit", "blog", "social media", "presse", "kommunikation", "communication", "übersetz", "translat", "newsletter", "kampagne", "campaign", "redacc", "rédac", "redazion", "翻訳", "翻译", "写作"},
+	},
+	// Sales: seen and heard from afar.
+	{
+		de:    []string{"Fink", "Finkenau", "Adler", "Falkenstein"},
+		en:    []string{"Finch", "Swann", "Drake", "Finchley"},
+		words: []string{"vertrieb", "sales", "angebot", "akquis", "verkauf", "ventas", "ventes", "vendit", "verkoop", "sprzeda", "vendas", "leads", "crm", "営業", "销售"},
+	},
+	// Security and operations: the crane keeps watch.
+	{
+		de:    []string{"Kranich", "Habicht", "Adler", "Kranichfeld"},
+		en:    []string{"Crane", "Falconer", "Drake", "Cranford"},
+		words: []string{"sicherheit", "security", "überwach", "monitor", "infrastru", "betrieb", "operations", "server", "incident", "netzwerk", "network", "vulnerab", "schwachstell", "segurid", "sécurit", "sicurezz", "beveilig", "bezpiecz", "セキュリティ", "安全", "監視"},
+	},
+	// Planning and assistance: they travel in formation, and on time.
+	{
+		de:    []string{"Kranich", "Kranichfeld", "Storch", "Schwalbe"},
+		en:    []string{"Crane", "Cranford", "Heron", "Swanwick"},
+		words: []string{"termin", "kalender", "calendar", "projekt", "project", "planung", "planning", "assisten", "koordin", "coordin", "schedul", "reise", "travel", "besprechung", "meeting", "meilenstein", "milestone", "delivery", "agenda", "予定", "日程", "项目"},
+	},
+}
+
+// fitting returns the surnames for the work a text describes, nil where it is
+// not recognised. The longer the words that were found, the surer the match, and
+// what stands first — a role's name, how somebody begins — counts twice.
+func fitting(work string, german bool) []string {
+	work = strings.ToLower(work)
+	if rs := []rune(work); len(rs) > 40 {
+		work = string(rs[:40]) + "\n" + work
+	}
+	starts := " " + strings.Join(strings.FieldsFunc(work, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}), " ")
+	best, names := 0, []string(nil)
+	for _, t := range trades {
+		score := 0
+		for _, w := range t.words {
+			hits := strings.Count(work, w)
+			n := utf8.RuneCountInString(w)
+			ideographs := len(w) == 3*n
+			if ideographs {
+				score += 3 * n * min(hits, 2)
+			} else {
+				if n <= 4 {
+					hits = strings.Count(starts, " "+w)
+				}
+				score += n * min(hits, 2)
+			}
+		}
+		if score > best {
+			best, names = score, t.en
+			if german {
+				names = t.de
+			}
+		}
+	}
+	return names
+}
 
 var poolDE = namePool{
 	firstNames: []string{
@@ -68,11 +191,13 @@ var poolEN = namePool{
 // poolFor: German names for a German interface, the English ones for every
 // other language.
 func poolFor(lang string) namePool {
-	if strings.HasPrefix(strings.ToLower(lang), "de") {
+	if isGerman(lang) {
 		return poolDE
 	}
 	return poolEN
 }
+
+func isGerman(lang string) bool { return strings.HasPrefix(strings.ToLower(lang), "de") }
 
 // #nosec G404 — a name, not a secret (see the note at the import).
 func pick(list []string) string { return list[rand.Intn(len(list))] }
@@ -83,10 +208,12 @@ type RolledName struct {
 	Slug string `json:"slug"`
 }
 
-// RollName proposes an agent name for the given language. taken are the display
+// RollName proposes an agent name for the given language. work says what the
+// agent is for, in whatever words there are; the surname fits it where it is
+// recognised, and is any of them where it is not. taken are the display
 // names in use: many places show the first name alone, so one that is already
 // there is not proposed again while others are left.
-func RollName(lang string, taken ...string) RolledName {
+func RollName(lang, work string, taken ...string) RolledName {
 	p := poolFor(lang)
 	used := make(map[string]bool, len(taken))
 	for _, name := range taken {
@@ -103,7 +230,11 @@ func RollName(lang string, taken ...string) RolledName {
 	if len(free) == 0 {
 		free = p.firstNames
 	}
-	name := pick(free) + " " + pick(p.surnames)
+	surnames := fitting(work, isGerman(lang))
+	if surnames == nil {
+		surnames = p.surnames
+	}
+	name := pick(free) + " " + pick(surnames)
 	return RolledName{Name: name, Slug: Slugify(name)}
 }
 

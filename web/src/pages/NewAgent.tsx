@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -66,16 +66,22 @@ export default function NewAgent({ me }: { me: Principal }) {
   const [ownLook, setOwnLook] = useState<Look>(look);
   /* A name that arrives late must not overwrite one that was typed. */
   const typed = useRef(false);
+  /* What the agent is for decides the bird (#901): the name is rolled when that
+     is known, and again only when it changed. */
+  const role = roles.find((v) => v.id === pick);
+  const work = role ? `${role.name} ${role.description}` : job.trim();
+  const rolledFor = useRef<string | null>(null);
   const roll = async () => {
-    const g = await rollAgentName();
+    rolledFor.current = work;
+    const g = await rollAgentName(work);
     if (typed.current) return;
     setName(g.name);
     setSlug(g.slug);
   };
-  useEffect(() => {
-    roll().catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const toWho = () => {
+    setAt(1);
+    if (!typed.current && rolledFor.current !== work) roll().catch(() => {});
+  };
 
   const [made, setMade] = useState<{ agent: Agent; warnings: string[] } | null>(null);
   const create = useMutation({
@@ -131,7 +137,7 @@ export default function NewAgent({ me }: { me: Principal }) {
   const busy = create.isPending || start.isPending;
   const error = step === "who" ? create.error : step === "start" ? start.error : null;
   const primary = {
-    role: { label: t("setup.next"), off: pick === OWN && !job.trim(), run: () => setAt(1) },
+    role: { label: t("setup.next"), off: pick === OWN && !job.trim(), run: toWho },
     who: {
       label: create.isPending ? t("setup.people.creating") : t("setup.agent.next"),
       off: !name.trim() || !slug.trim(),

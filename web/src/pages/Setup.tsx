@@ -162,7 +162,8 @@ export default function Setup({ me }: { me: Principal }) {
       }
       /* A template names a role, not a person: the name is rolled, as
          everywhere an agent comes into being. */
-      const rolled = await rollAgentName();
+      const role = (templates.data ?? []).find((v) => v.id === pick);
+      const rolled = await rollAgentName(role ? `${role.name} ${role.description}` : "");
       const res = await post<{ agent: Agent; warnings: string[] }>(`/templates/${pick}/instantiate`, {
         slug: rolled.slug,
         display_name: rolled.name,

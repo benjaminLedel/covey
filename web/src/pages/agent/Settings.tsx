@@ -300,7 +300,7 @@ function AgentSettingsGeneral({ agent, editable }: { agent: Agent; editable: boo
               className="btn sm"
               title={t("agent.settings.rollDice")}
               disabled={setName.isPending}
-              onClick={async () => setName.mutate((await rollAgentName()).name)}
+              onClick={async () => setName.mutate((await rollAgentName(agent.job_title ?? "")).name)}
             >
               <Zeichen name="dice" />
             </button>

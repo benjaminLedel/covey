@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../admin/kit.dart' show Admin;
@@ -66,7 +68,6 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loadRoles();
-      _roll();
     });
   }
 
@@ -100,17 +101,33 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     }
   }
 
-  /// A name to start from. One that was typed meanwhile stays.
+  /// What the agent is for: the role's words, or one's own.
+  String get _work => _roles?.where((t) => t.id == _pick).firstOrNull?.work ?? _job.text.trim();
+
+  /// The last name proposed, and for which work.
+  String _rolled = '';
+  String? _rolledFor;
+
+  /// A name to start from, whose bird fits the work (#901). One that was typed
+  /// meanwhile stays.
   Future<void> _roll() async {
     final before = _name.text;
+    final work = _rolledFor = _work;
     try {
-      final n = await _api.rollName(_language);
+      final n = await _api.rollName(_language, work: work);
       if (!mounted || _name.text != before) return;
+      _rolled = n.name;
       _name.text = n.name;
       _slug.text = n.slug;
     } on ApiException {
       // Then the name is typed.
     }
+  }
+
+  /// On to the name: a new one where the work changed and nobody typed one.
+  void _toWho() {
+    if (_name.text == _rolled && _rolledFor != _work) unawaited(_roll());
+    _go(_Step.who);
   }
 
   void _choose(String id) {
@@ -180,7 +197,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (String label, VoidCallback? act) = switch (_step) {
-      _Step.role => (context.t('setup.next'), _pick == _own && _job.text.trim().isEmpty ? null : () => _go(_Step.who)),
+      _Step.role => (context.t('setup.next'), _pick == _own && _job.text.trim().isEmpty ? null : _toWho),
       _Step.who => (
         context.t(_busy ? 'setup.people.creating' : 'setup.agent.next'),
         _name.text.trim().isEmpty || _slug.text.trim().isEmpty ? null : _create,

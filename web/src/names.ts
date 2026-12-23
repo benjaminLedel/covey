@@ -6,7 +6,7 @@
 // stays here is the roll call — and `slugify`, because the field runs live
 // while typing and may not query the network for that.
 
-import { api } from "./api";
+import { post } from "./api";
 import i18n from "./i18n";
 
 export type RolledName = { name: string; slug: string };
@@ -15,9 +15,10 @@ export type RolledName = { name: string; slug: string };
  * Rolls an agent name in the current UI language.
  * a short first name and a surname from the world of birds (`Runa Zeisig` /
  * "Silas Wren"), with a first name no colleague carries yet.
+ * `work` is what the agent is for, a role or a description: the bird fits it.
  */
-export function rollAgentName(lang: string = i18n.language ?? "de"): Promise<RolledName> {
-  return api<RolledName>(`/names/roll?lang=${encodeURIComponent(lang)}`);
+export function rollAgentName(work = "", lang: string = i18n.language ?? "de"): Promise<RolledName> {
+  return post<RolledName>(`/names/roll?lang=${encodeURIComponent(lang)}`, { for: work });
 }
 
 // Must match agents.Slugify in the binary — the server rolls the slug to the

@@ -40,6 +40,8 @@ CoveyApi _api({String role = 'org_admin', bool closed = false, bool refuse = fal
           engine = true;
         case 'POST /setup/org':
           org = true;
+        case 'POST /names/roll':
+          return _json({'name': 'Runa', 'slug': 'runa'});
         case 'POST /templates/v1/instantiate':
           return _json({'agent': agent});
         case 'POST /conversations':
@@ -85,7 +87,6 @@ CoveyApi _api({String role = 'org_admin', bool closed = false, bool refuse = fal
             },
           },
         ]),
-        '/names/roll' => _json({'name': 'Runa', 'slug': 'runa'}),
         '/inbox' => _json({'items': [], 'pending': 0}),
         '/agents' || '/departments' || '/conversations' => _json([]),
         '/agents/a9' => _json({...agent, 'hired_at': '2026-03-02T09:00:00Z'}),
@@ -207,6 +208,10 @@ void main() {
         [
           'POST /setup/org',
           {'name': 'Beispiel', 'description': 'Wir prüfen Rechnungen.'},
+        ],
+        [
+          'POST /names/roll',
+          {'for': 'Recherche Sucht und fasst zusammen'},
         ],
         [
           'POST /templates/v1/instantiate',

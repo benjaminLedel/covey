@@ -59,16 +59,23 @@ const _templates = [
   },
 ];
 
+/// What the names were asked for (#901).
+final _rolledFor = <String>[];
+
 CoveyApi _api(List<(String, Object?)> sent, {bool taken = false}) => CoveyApi(
   Uri.parse('https://c.example'),
   'k',
   client: MockClient((req) async {
     final p = '${req.method} ${req.url.path.replaceFirst('/api/v1', '')}';
-    if (req.method != 'GET') sent.add((p, req.body.isEmpty ? null : jsonDecode(req.body)));
+    if (p == 'POST /names/roll') {
+      _rolledFor.add((jsonDecode(req.body) as Map)['for'] as String);
+    } else if (req.method != 'GET') {
+      sent.add((p, req.body.isEmpty ? null : jsonDecode(req.body)));
+    }
     const agent = {'id': 'a9', 'slug': 'runa', 'display_name': 'Runa', 'runtime': 'claude-code'};
     return switch (p) {
       'GET /templates' => _json(_templates),
-      'GET /names/roll' => _json({'name': 'Runa', 'slug': 'runa'}),
+      'POST /names/roll' => _json({'name': 'Runa', 'slug': 'runa'}),
       'POST /templates/t1/instantiate' =>
         taken
             ? _json({'error': 'slug runa already exists'}, 409)
@@ -207,6 +214,7 @@ void main() {
     await _tap(tester, 'new-agent-job');
     await _tap(tester, 'new-agent-next');
     await _tap(tester, 'new-agent-next');
+    expect(_rolledFor.last, 'Du sortierst Rechnungen.', reason: 'the bird fits the work');
     expect([for (final s in sent) s.$1], ['POST /agents', 'PUT /agents/a9/config']);
     expect(jsonEncode(sent.last.$2), contains('Du sortierst Rechnungen.'));
   });
