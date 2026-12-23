@@ -50,59 +50,83 @@ class LivePlace extends StatelessWidget {
       }
       VoidCallback? open(Agent a) => me.canChat ? () => onOpen(a.id, a.displayName, a.slug, _state(a)) : null;
       String line(Agent a) => roster.workOf(a.id)?.title ?? '';
-      Widget group(String title, List<Agent> who, {required bool busy}) => SliverToBoxAdapter(
-        child: LayoutBuilder(
-          builder: (context, box) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (box.maxWidth >= 600)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 22, 18, 0), child: Divider(height: 0.6)),
-              SectionTitle(title),
-              if (box.maxWidth >= 600)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Wrap(
-                    spacing: 14,
-                    runSpacing: 4,
-                    children: [for (final a in who) _Bird(agent: a, line: line(a), onTap: open(a))],
-                  ),
-                )
-              // In one column who works has a card each, with what it is at;
-              // the others perch together.
-              else if (busy)
-                for (final a in who)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: InsetGroup(
-                      children: [
-                        GroupRow(
-                          key: ValueKey('bird:${a.id}'),
-                          leading: Face(slug: a.slug, state: _state(a), size: 46),
-                          title: a.displayName,
-                          subtitle: line(a).isEmpty ? a.jobTitle : line(a),
-                          onTap: open(a),
-                        ),
-                      ],
-                    ),
-                  )
-              else
-                InsetGroup(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: Wrap(
-                          children: [for (final a in who) _Perched(agent: a, onTap: open(a))],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
+      Widget wide(List<Agent> who) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Wrap(
+          spacing: 14,
+          runSpacing: 4,
+          children: [for (final a in who) _Bird(agent: a, line: line(a), onTap: open(a))],
         ),
       );
+      Widget perched(List<Agent> who) => Wrap(
+        children: [for (final a in who) _Perched(agent: a, onTap: open(a))],
+      );
+      Widget group(String title, List<Agent> who, {required bool busy, bool departments = false}) {
+        // Who rests stands by department (#898), once there is one in use.
+        final byDepartment = departments ? roster.byDepartment(who) : const <(String, List<Agent>)>[];
+        final parts = byDepartment.any((g) => g.$1.isNotEmpty) ? byDepartment : [('', who)];
+        final named = parts.length > 1 || parts.first.$1.isNotEmpty;
+        Widget name(String of) => Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+          child: Semantics(
+            header: true,
+            child: Text(of.isEmpty ? context.t('team.ohneAbteilung') : of, style: context.type.titleSmall),
+          ),
+        );
+        return SliverToBoxAdapter(
+          child: LayoutBuilder(
+            builder: (context, box) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (box.maxWidth >= 600)
+                  const Padding(padding: EdgeInsets.fromLTRB(18, 22, 18, 0), child: Divider(height: 0.6)),
+                SectionTitle(title),
+                if (box.maxWidth >= 600)
+                  for (final (of, members) in parts) ...[
+                    if (named) Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: name(of)),
+                    wide(members),
+                    if (named) const SizedBox(height: 8),
+                  ]
+                // In one column who works has a card each, with what it is at;
+                // the others perch together.
+                else if (busy)
+                  for (final a in who)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: InsetGroup(
+                        children: [
+                          GroupRow(
+                            key: ValueKey('bird:${a.id}'),
+                            leading: Face(slug: a.slug, state: _state(a), size: 46),
+                            title: a.displayName,
+                            subtitle: line(a).isEmpty ? a.jobTitle : line(a),
+                            onTap: open(a),
+                          ),
+                        ],
+                      ),
+                    )
+                else
+                  InsetGroup(
+                    children: [
+                      for (final (of, members) in parts)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [if (named) name(of), perched(members)],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        );
+      }
+
       return InboxSpace(
         api: api,
         me: me,
@@ -120,7 +144,7 @@ class LivePlace extends StatelessWidget {
           else if (all.isEmpty)
             SliverToBoxAdapter(child: EmptyNote(context.t('chat.noAgents'))),
           if (work.isNotEmpty) group(context.t('place.atWork'), work, busy: true),
-          if (rest.isNotEmpty) group(context.t('place.resting'), rest, busy: false),
+          if (rest.isNotEmpty) group(context.t('place.resting'), rest, busy: false, departments: true),
           if (stopped.isNotEmpty) group(context.t('place.stopped'), stopped, busy: false),
         ],
       );
@@ -250,10 +274,7 @@ class _TeamListState extends State<TeamList> {
         for (final a in r.agents ?? const <Agent>[])
           if (q.isEmpty || '${a.displayName} ${a.slug} ${a.jobTitle} ${r.department(a)}'.toLowerCase().contains(q)) a,
       ];
-      final groups = [
-        for (final d in r.departments) (d.name, found.where((a) => a.departmentId == d.id).toList()),
-        (context.t('team.ohneAbteilung'), found.where((a) => r.department(a).isEmpty).toList()),
-      ].where((g) => g.$2.isNotEmpty);
+      final groups = r.byDepartment(found);
       return SpaceScroll(
         title: context.t('place.list'),
         bottomClearance: widget.bottomClearance,
@@ -272,7 +293,7 @@ class _TeamListState extends State<TeamList> {
           else if (found.isEmpty)
             SliverToBoxAdapter(child: EmptyNote(context.t(q.isEmpty ? 'chat.noAgents' : 'team.nichtsGefunden'))),
           for (final (name, who) in groups) ...[
-            SliverToBoxAdapter(child: SectionTitle(name)),
+            SliverToBoxAdapter(child: SectionTitle(name.isEmpty ? context.t('team.ohneAbteilung') : name)),
             SliverToBoxAdapter(
               child: InsetGroup(
                 children: [

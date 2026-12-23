@@ -2565,6 +2565,9 @@ a.tm-file:hover { background: var(--fill-2); }
 .tm-band { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 20px 0 24px; border-top: 0.5px solid var(--border); }
 .tm-ueberblick-kopf + .tm-band { border-top: 0; padding-top: 4px; }
 .tm-band h2 { width: 100%; margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
+/* A department among those at rest: its name over its people. */
+.tm-abteilung { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; padding-top: 8px; }
+.tm-abteilung h3 { width: 100%; margin: 0; padding-left: 10px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--text-primary); }
 .tm-peer {
   display: flex;
   align-items: center;

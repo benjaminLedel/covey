@@ -35,6 +35,13 @@ class Roster extends ChangeNotifier {
 
   String department(Agent a) => departments.where((d) => d.id == a.departmentId).firstOrNull?.name ?? '';
 
+  /// These agents by department, in the departments' order; whoever has none
+  /// comes last, under an empty name.
+  List<(String, List<Agent>)> byDepartment(List<Agent> who) => [
+    for (final d in departments) (d.name, who.where((a) => a.departmentId == d.id).toList()),
+    ('', who.where((a) => !departments.any((d) => d.id == a.departmentId)).toList()),
+  ].where((g) => g.$2.isNotEmpty).toList();
+
   /// What an agent is working on right now.
   AgentTask? workOf(String agentId) =>
       tasks?.where((t) => t.agentId == agentId && t.state == 'in_progress' && !t.redacted).firstOrNull;

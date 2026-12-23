@@ -2,7 +2,7 @@ import TeamAnsichten from "../components/TeamAnsichten";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { api, inbox, isColleague, type Agent, type InboxEntry, type Laufend, type Principal } from "../api";
+import { api, inbox, isColleague, type Agent, type Department, type InboxEntry, type Laufend, type Principal } from "../api";
 import Gesicht, { type Zustand } from "../components/Gesicht";
 import Dauer from "../components/Dauer";
 import { EntryCard } from "../pages/Inbox";
@@ -44,6 +44,13 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
     refetchInterval: 10_000,
   });
 
+  /* The shell reads the departments too; the order is the server's. */
+  const abteilungen = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => api<Department[] | null>("/departments"),
+    staleTime: 300_000,
+  });
+
   const items = (offen.data?.items ?? []).slice(0, KARTEN);
   const alle = (agents.data ?? []).filter(isColleague);
   const laeuft = laufend.data ?? [];
@@ -68,6 +75,15 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
   const ruhend = uebrige.filter((a) => !a.killed && a.status === "sleeping");
   const gestoppt = uebrige.filter((a) => a.killed);
 
+  /* Who rests stands by department (#898), whoever has none at the end.
+     Waiting and working stay ungrouped: there the order is what needs
+     somebody. */
+  const bekannt = abteilungen.data ?? [];
+  const ruhendNach = [
+    ...bekannt.map((d) => ({ id: d.id, name: d.name, wer: ruhend.filter((a) => a.department_id === d.id) })),
+    { id: "", name: t("team.ohneAbteilung"), wer: ruhend.filter((a) => !bekannt.some((d) => d.id === a.department_id)) },
+  ].filter((g) => g.wer.length > 0);
+  const gegliedert = ruhendNach.some((g) => g.id !== "");
 
   const kollege = (a: Agent, zustand: Zustand, zeile?: string) => (
     <Link key={a.id} to={`/team/${a.id}`} className="tm-peer">
@@ -172,7 +188,14 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
           {ruhend.length > 0 && (
             <section className="tm-band">
               <h2>{t("team.ruht")}</h2>
-              {ruhend.map((a) => kollege(a, "sleeping"))}
+              {gegliedert
+                ? ruhendNach.map((g) => (
+                    <div key={g.id} className="tm-abteilung" role="group" aria-label={g.name}>
+                      <h3>{g.name}</h3>
+                      {g.wer.map((a) => kollege(a, "sleeping"))}
+                    </div>
+                  ))
+                : ruhend.map((a) => kollege(a, "sleeping"))}
             </section>
           )}
 
