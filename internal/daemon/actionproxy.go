@@ -106,6 +106,14 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 		return p.controlPlane(ctx, action, params)
 	}
 
+	// A person has the browser (#887): the agent waits. Before the decision,
+	// so that an approval is not spent on an action that did not run.
+	if system == "browser" && !p.client.browser.wait(ctx, holdPatience) {
+		return map[string]string{"status": "held", "reason": "A person is using or has paused your browser. " +
+			"Nothing was done. Try the same action again; if it stays held, go on with other work " +
+			"or say in your result what is left. When you get the browser back, look at the page first: it may have changed."}
+	}
+
 	subject := p.actionSubject(ctx, system, action, params)
 
 	dec, err := p.client.checkPluginAction(ctx, p.taskID, subject, action, params)
@@ -138,7 +146,12 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 	// context so it applies to this action only.
 	ctx = reqlog.WithSink(ctx, p.httpSink(system))
 
+	stepDone := func(bool) {}
+	if system == "browser" {
+		stepDone = p.client.browser.begin(action, params)
+	}
 	data, substituted, err := p.execute(ctx, system, action, params)
+	stepDone(err == nil)
 	// A value substituted for {{secret:<key>}} goes into the action, not back
 	// into the model: a command that prints it (echo, a curl that reflects
 	// the request) would otherwise hand it to the conversation and the

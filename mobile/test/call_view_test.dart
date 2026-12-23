@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,20 +16,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'call_fakes.dart';
+import 'system_font.dart';
 
 // The call view (#494): the face large in the middle, what it is doing in
 // words under it, the last lines, mute and hang up.
-
-Future<void> _loadFonts() async {
-  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
-  for (final f in manifest.cast<Map<String, dynamic>>()) {
-    final loader = FontLoader(f['family'] as String);
-    for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
-      loader.addFont(rootBundle.load(a['asset'] as String));
-    }
-    await loader.load();
-  }
-}
 
 final _shot = GlobalKey();
 
@@ -69,7 +58,7 @@ String _state(WidgetTester tester) => tester.widget<Text>(find.byKey(const Value
 
 void main() {
   setUpAll(() async {
-    await _loadFonts();
+    await loadFontsForPictures();
     _strings = await Strings.load(const Locale('de'));
   });
 

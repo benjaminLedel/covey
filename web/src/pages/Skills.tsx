@@ -32,7 +32,7 @@ export default function Skills({ me }: { me: Principal }) {
   if (skills.isError) {
     return (
       <div>
-        <h1 className="text-[22px] mb-3">{t("skills.title")}</h1>
+        <h1 className="page-title mb-3">{t("skills.title")}</h1>
         <p className="muted">{(skills.error as Error).message}</p>
       </div>
     );
@@ -40,24 +40,23 @@ export default function Skills({ me }: { me: Principal }) {
 
   return (
     <div>
-      <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="text-[22px]">{t("skills.title")}</h1>
+      <div className="flex items-baseline gap-3 flex-wrap mb-2">
+        <h1 className="page-title">{t("skills.title")}</h1>
         <span className="muted">{t("skills.subtitle")}</span>
+        {editable && (
+          <div className="flex gap-2 ml-auto self-center">
+            <button className="btn primary sm" onClick={() => setCreating(true)}>
+              {t("skills.new")}
+            </button>
+            <button className="btn sm" onClick={() => setImporting(true)}>
+              {t("skills.import")}
+            </button>
+          </div>
+        )}
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 680 }}>
         {t("skills.desc")}
       </p>
-
-      {editable && (
-        <div className="flex gap-2 mb-4">
-          <button className="btn primary sm" onClick={() => setCreating(true)}>
-            {t("skills.new")}
-          </button>
-          <button className="btn sm" onClick={() => setImporting(true)}>
-            {t("skills.import")}
-          </button>
-        </div>
-      )}
 
       {(skills.data ?? []).map((s) => (
         <SkillCard key={s.id} skill={s} agents={agents.data ?? []} editable={editable} />

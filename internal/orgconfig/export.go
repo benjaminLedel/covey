@@ -231,6 +231,7 @@ func (l *live) agentSpec(slug string, la liveAgent) AgentSpec {
 	a := l.agents[slug]
 	s := AgentSpec{
 		DisplayName: a.DisplayName, JobTitle: given(a.JobTitle), Phone: given(a.Phone), Responsibilities: given(a.Responsibilities),
+		Look:    given(Look(a.Look)),
 		Runtime: given(a.Runtime), Model: given(a.Model), Effort: given(a.Effort),
 		MaxTurns: given(a.MaxTurns), BudgetUSD: given(a.BudgetUSD),
 		WarmSandbox: given(a.WarmSandbox), SandboxImage: given(a.SandboxImage),

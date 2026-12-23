@@ -5,13 +5,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// One connection: an instance, the key paired from one seat there, and the
 /// organisation that seat is in (#417).
 class Profile {
-  const Profile({required this.instance, required this.key, this.orgId = '', this.label = ''});
+  const Profile({required this.instance, required this.key, this.orgId = '', this.label = '', this.account = ''});
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
     instance: j['instance'] as String? ?? '',
     key: j['key'] as String? ?? '',
     orgId: j['org_id'] as String? ?? '',
     label: j['label'] as String? ?? '',
+    account: j['account'] as String? ?? '',
   );
 
   final String instance;
@@ -24,11 +25,25 @@ class Profile {
   /// The organisation's name, as the list shows it.
   final String label;
 
+  /// The login behind the seat, the same in all its organisations (#895);
+  /// empty for a connection saved before.
+  final String account;
+
+  /// Whether both belong to one login on one instance, and so are left
+  /// together.
+  bool sameLogin(Profile o) => instance == o.instance && account.isNotEmpty && account == o.account;
+
   /// Two connections are the same when they reach the same organisation on
   /// the same instance; a new pairing there replaces the key.
   bool sameAs(Profile o) => instance == o.instance && orgId == o.orgId;
 
-  Map<String, String> toJson() => {'instance': instance, 'key': key, 'org_id': orgId, 'label': label};
+  Map<String, String> toJson() => {
+    'instance': instance,
+    'key': key,
+    'org_id': orgId,
+    'label': label,
+    'account': account,
+  };
 }
 
 /// Where the app keeps the instances it is connected to.
@@ -39,8 +54,8 @@ class Profile {
 ///
 /// Several connections side by side (#417): an API key belongs to one seat in
 /// one organisation, on purpose — it cannot switch itself (switch-org is for
-/// browser sessions only). A person in several organisations pairs each, and
-/// the app switches between the connections. read/write/clear act on the
+/// browser sessions only). A pairing hands over a key for each organisation of
+/// the person (#895), and the app switches between the connections. read/write/clear act on the
 /// active one.
 ///
 /// On the Mac the login keychain, not the data protection keychain the
@@ -99,8 +114,8 @@ class ProfileStore {
   /// Saves a connection and makes it the active one. One to the same
   /// organisation on the same instance is replaced, and so is one saved
   /// before the organisation was known.
-  Future<void> write(String instance, String key, {String orgId = '', String label = ''}) async {
-    final neu = Profile(instance: instance, key: key, orgId: orgId, label: label);
+  Future<void> write(String instance, String key, {String orgId = '', String label = '', String account = ''}) async {
+    final neu = Profile(instance: instance, key: key, orgId: orgId, label: label, account: account);
     final list = await all();
     var i = list.indexWhere((p) => p.sameAs(neu) || (p.instance == instance && p.orgId.isEmpty));
     if (i < 0) {
@@ -119,12 +134,14 @@ class ProfileStore {
     if (i >= 0) await schreiben(_active, '$i');
   }
 
-  /// Removes the active connection; the first of the others becomes active.
+  /// Removes the active connection and the others of the same login (#895);
+  /// the first of what is left becomes active.
   Future<void> clear() async {
     final list = await all();
     if (list.isNotEmpty) {
       final i = (int.tryParse(await lesen(_active) ?? '') ?? 0).clamp(0, list.length - 1);
-      list.removeAt(i);
+      final gone = list.removeAt(i);
+      list.removeWhere(gone.sameLogin);
     }
     await _save(list, 0);
   }

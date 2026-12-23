@@ -1,3 +1,4 @@
+import { Zeichen } from "../../components/navicons";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -121,12 +122,12 @@ export function GuidedCreate({ onBack, onDone }: { onBack: () => void; onDone: (
                   className="btn"
                   title={t("dashboard.rollDice")}
                   onClick={async () => {
-                    const g = await rollAgentName();
+                    const g = await rollAgentName(`${role} ${remit}`);
                     setName(g.name);
                     setSlug(g.slug);
                   }}
                 >
-                  🎲
+                  <Zeichen name="dice" />
                 </button>
               </div>
             </Field>

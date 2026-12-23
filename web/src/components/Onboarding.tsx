@@ -58,7 +58,7 @@ export function Onboarding({ me }: { me: Principal }) {
   return (
     <div className="card mb-4 onboarding">
       <div className="flex items-center gap-3 mb-1 flex-wrap">
-        <h2 className="text-sm" style={{ fontWeight: 600 }}>
+        <h2 style={{ fontSize: 17 }}>
           {t("onboarding.title")}
         </h2>
         <span className="muted text-xs">
@@ -67,7 +67,6 @@ export function Onboarding({ me }: { me: Principal }) {
         <span className="ml-auto" />
         <button
           className="btn sm"
-          style={{ border: "none" }}
           onClick={() => {
             localStorage.setItem(DISMISS_KEY, "1");
             setDismissed(true);

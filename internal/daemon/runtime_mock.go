@@ -160,6 +160,9 @@ func (Mock) Run(ctx context.Context, spec RunSpec, onEvent func(kind string, pay
 			res.Status = "blocked"
 			res.CorrelationKey = mockKV(arg, "key")
 			res.Question = mockKV(arg, "question")
+			if s := mockKV(arg, "suggest"); s != "" {
+				res.Suggestions = strings.Split(s, ",")
+			}
 			return res, nil
 		case "fail":
 			res.Status = "failed"

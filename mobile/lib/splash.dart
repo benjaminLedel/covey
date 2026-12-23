@@ -6,9 +6,9 @@ import 'theme.dart';
 /// The start of the app (#332): the mark assembles itself while the app
 /// loads its catalogue and reads the Keychain, and then hands over.
 ///
-///   0.00–0.30  the clay tile springs in
-///   0.20–0.65  the three birds draw, one after another
-///   0.55–1.00  they fly — rise a little, beat their wings
+///   0.00–0.30  the ink tile springs in
+///   0.20–0.65  the seven dots arrive, one after another
+///   0.55–1.00  the flock drifts — rises a little and settles
 ///   0.60–0.85  the word "covey" arrives
 ///
 /// It covers the loading time rather than adding to it: [ready] is when the
@@ -78,7 +78,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                   child: CustomPaint(
                     painter: MarkPainter(
                       tile: _span(t, 0.0, 0.30, Curves.easeOutBack),
-                      birds: [_span(t, 0.20, 0.45), _span(t, 0.30, 0.55), _span(t, 0.40, 0.65)],
+                      dots: [for (var i = 0; i < MarkPainter.count; i++) _span(t, 0.20 + 0.05 * i, 0.35 + 0.05 * i)],
                       flight: _span(t, 0.55, 1.0, Curves.easeInOut),
                     ),
                   ),

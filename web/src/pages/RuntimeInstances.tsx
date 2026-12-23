@@ -571,7 +571,7 @@ function CredentialRow({
       {/* Reported number first, when there is one: it comes from the provider. */}
       {reported && (
         <div className="flex items-center gap-2 mt-1">
-          <div style={{ flex: 1, height: 5, background: "var(--border)", borderRadius: 3 }}>
+          <div style={{ flex: 1, height: 5, background: "var(--fill)", borderRadius: 3 }}>
             <div
               style={{
                 width: `${Math.min(100, reported.window_percent)}%`,
@@ -579,10 +579,10 @@ function CredentialRow({
                 borderRadius: 3,
                 background:
                   reported.window_percent >= 90
-                    ? "var(--danger, #b91c1c)"
+                    ? "var(--text-danger)"
                     : reported.window_percent >= 70
-                      ? "var(--warning, #b45309)"
-                      : "var(--accent, #2563eb)",
+                      ? "var(--text-warning)"
+                      : "var(--accent-solid)",
               }}
             />
           </div>
@@ -599,7 +599,7 @@ function CredentialRow({
       <div className="flex items-center gap-2 mt-1">
         {c.limit.window_secs > 0 ? (
           <>
-            <div style={{ flex: 1, height: 5, background: "var(--border)", borderRadius: 3 }}>
+            <div style={{ flex: 1, height: 5, background: "var(--fill)", borderRadius: 3 }}>
               <div
                 style={{
                   width: `${share * 100}%`,
@@ -607,10 +607,10 @@ function CredentialRow({
                   borderRadius: 3,
                   background:
                     share >= 1
-                      ? "var(--danger, #b91c1c)"
+                      ? "var(--text-danger)"
                       : share > 0.8
-                        ? "var(--warning, #b45309)"
-                        : "var(--accent, #2563eb)",
+                        ? "var(--text-warning)"
+                        : "var(--accent-solid)",
                 }}
               />
             </div>
@@ -636,7 +636,7 @@ function CredentialRow({
       {/* What the money number means hangs on the capacity kind — that stands
           there, instead of leaving it to the reader (spec/17). */}
       {!c.metered && c.usage.usd > 0 && (
-        <p className="muted m-0 mt-1" style={{ fontSize: 11 }}>
+        <p className="muted m-0 mt-1" style={{ fontSize: 12 }}>
           {t("runtimes.instances.notionalHint")}
         </p>
       )}

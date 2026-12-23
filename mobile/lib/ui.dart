@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'chrome.dart';
 import 'icons.dart';
 import 'mark.dart';
+import 'place.dart';
 import 'theme.dart';
 import 'tour.dart';
 
@@ -72,11 +74,38 @@ class _SpaceScrollState extends State<SpaceScroll> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final top = MediaQuery.paddingOf(context).top;
+    return LayoutBuilder(builder: (context, box) => _build(context, c, top, box.maxWidth));
+  }
+
+  /// A line of text is read, not scanned: where the pane is wider than this,
+  /// the content keeps to a column in its middle (#869) — the inbox on a
+  /// wide window.
+  static const _column = 760.0;
+
+  Widget _build(BuildContext context, CoveyColors c, double top, double width) {
+    final side = width > _column ? (width - _column) / 2 : 0.0;
+    // The edges the system keeps at the sides: a phone on its side, and a
+    // foldable's outer display, whose status bar stands at the right (#869).
+    // The bar above keeps clear of them by itself; the content has to be
+    // told.
+    final safe = MediaQuery.paddingOf(context);
+    // In a place (#886) the content starts under the place's title instead,
+    // and may be wider: birds and cards stand beside each other there.
+    final placed = PlaceHead.of(context);
+    final left = placed ? safe.left : math.max(side, safe.left);
+    final right = math.max(placed ? width - 1100 : side, safe.right);
+    Widget inColumn(Widget sliver) => left == 0 && right == 0
+        ? sliver
+        : SliverPadding(
+            padding: EdgeInsets.only(left: left, right: right),
+            sliver: sliver,
+          );
+    final named = InSidebar.of(context) || placed;
     final scroll = CustomScrollView(
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       slivers: [
-        if (!widget.compact)
+        if (!widget.compact && !placed)
           SliverAppBar(
             pinned: true,
             // On macOS the bar is the window's title bar (#356): as tall as
@@ -109,24 +138,31 @@ class _SpaceScrollState extends State<SpaceScroll> {
               ),
             ),
           ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, widget.compact ? top + 18 : 2, 16, 0),
-            child: Text(widget.title, style: context.type.headlineMedium),
+        if (!named)
+          inColumn(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, widget.compact ? top + 18 : 2, 16, 0),
+                child: Text(widget.title, style: context.type.headlineMedium),
+              ),
+            ),
           ),
-        ),
-        if (widget.subtitle != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Text(widget.subtitle!, style: context.type.bodyLarge?.copyWith(color: c.textMuted)),
+        if (widget.subtitle != null && (placed || !named))
+          inColumn(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, placed ? 0 : 6, 16, 0),
+                child: Text(widget.subtitle!, style: context.type.bodyLarge?.copyWith(color: c.textMuted)),
+              ),
             ),
           ),
         if (widget.search != null)
-          SliverToBoxAdapter(
-            child: Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: widget.search),
+          inColumn(
+            SliverToBoxAdapter(
+              child: Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: widget.search),
+            ),
           ),
-        ...widget.slivers,
+        for (final sliver in widget.slivers) inColumn(sliver),
         SliverToBoxAdapter(child: SizedBox(height: widget.bottomClearance)),
       ],
     );
@@ -134,6 +170,52 @@ class _SpaceScrollState extends State<SpaceScroll> {
         ? scroll
         : RefreshIndicator(onRefresh: widget.onRefresh!, edgeOffset: top + 44, child: scroll);
   }
+}
+
+/// The body of a page that stands on its own - the settings, a list opened from
+/// them: clear of the edges the system takes at the sides (a foldable's status
+/// bar stands at the right), and a column where the window is wide.
+class PageColumn extends StatelessWidget {
+  const PageColumn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: child),
+    ),
+  );
+}
+
+/// A count drawn from others, and whether it is of things waiting for the
+/// person: those are orange, what is merely unread is ink.
+class DerivedCount extends ChangeNotifier implements ValueListenable<int> {
+  DerivedCount(List<Listenable> sources, this._value, this._waits) {
+    Listenable.merge(sources).addListener(notifyListeners);
+  }
+
+  final int Function() _value;
+  final bool Function() _waits;
+
+  @override
+  int get value => _value();
+  bool get waits => _waits();
+}
+
+/// Around a space that stands in the sidebar, under the places: the sidebar
+/// names the place already, so the space leaves its title out, and its groups
+/// reach nearer to the sidebar's edge.
+class InSidebar extends InheritedWidget {
+  const InSidebar({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<InSidebar>() != null;
+
+  @override
+  bool updateShouldNotify(InSidebar oldWidget) => false;
 }
 
 /// A section title inside a space: more room above than below, so it
@@ -150,26 +232,34 @@ class SectionTitle extends StatelessWidget {
   final bool oneLine;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),
-    child: Row(
-      children: [
-        Expanded(
-          child: oneLine
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(text, style: context.type.titleLarge, maxLines: 1, softWrap: false),
-                )
-              : Text(text, style: context.type.titleLarge),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    // Under the places in the sidebar a title is a label, not a heading.
+    // In a place (#886) the large word is the place's own.
+    final small = InSidebar.of(context) || PlaceHead.of(context);
+    final style = small
+        ? context.type.labelLarge?.copyWith(color: context.colors.textMuted, fontWeight: FontWeight.w600)
+        : context.type.titleLarge;
+    return Padding(
+      padding: small ? const EdgeInsets.fromLTRB(18, 18, 16, 6) : const EdgeInsets.fromLTRB(16, 26, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: oneLine
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(text, style: style, maxLines: 1, softWrap: false),
+                  )
+                : Text(text, style: style),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
 }
 
-/// An inset group: white rows on the neutral sheet, one rounded body,
+/// An inset group: softly filled rows on the white page, one rounded body,
 /// hairlines between the rows that start where the text starts.
 class InsetGroup extends StatelessWidget {
   const InsetGroup({super.key, required this.children, this.dividerIndent = 64});
@@ -181,7 +271,7 @@ class InsetGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: InSidebar.of(context) ? 8 : 16),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: ColoredBox(
@@ -262,8 +352,8 @@ class GroupRow extends StatelessWidget {
 }
 
 /// Frosted glass, only on controls that float over content moving under them
-/// — the capsule, the +, the composer, the dictation button. The effect says
-/// "above", not "pretty".
+/// — the capsule, the +, the dictation button. The effect says "above", not
+/// "pretty". No rim: the shadow and the fill tell it from the page.
 class Glass extends StatelessWidget {
   const Glass({super.key, required this.child, this.radius = 999});
 
@@ -283,11 +373,7 @@ class Glass extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.glass,
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: c.hairline, width: 0.8),
-            ),
+            decoration: BoxDecoration(color: c.glass, borderRadius: BorderRadius.circular(radius)),
             child: child,
           ),
         ),
@@ -305,13 +391,23 @@ class SpaceCapsule extends StatelessWidget {
     required this.spaces,
     required this.selected,
     required this.onSelect,
-    required this.onAdd,
-    required this.addLabel,
+    this.onAdd,
+    this.addLabel = '',
     this.anker = const [],
     this.badges = const [],
+    this.waiting = const {},
+    this.labels = true,
   });
 
+  /// Whether the chosen space carries its name. In a column beside a detail
+  /// (#869) there is no room for it; the title above says where one is.
+  final bool labels;
+
   final List<({IconData icon, String label})> spaces;
+
+  /// The space whose count is of things waiting for the person; its badge is
+  /// the one orange. Every other count is ink.
+  final Set<int> waiting;
 
   /// A count per space, by index (#748); null or zero: none.
   final List<ValueListenable<int>?> badges;
@@ -320,11 +416,22 @@ class SpaceCapsule extends StatelessWidget {
   final List<String?> anker;
   final int selected;
   final ValueChanged<int> onSelect;
-  final VoidCallback onAdd;
+
+  /// The plus beside the capsule; null where the place's bar has it.
+  final VoidCallback? onAdd;
   final String addLabel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final n = math.max(1, spaces.length);
+      // The capsule's padding, and the plus with its gap where there is one.
+      final room = math.max(0.0, box.maxWidth - 10 - (onAdd == null ? 0 : 68));
+      return _row(context, math.min(room / n, labels ? 78 : 56));
+    },
+  );
+
+  Widget _row(BuildContext context, double each) {
     final c = context.colors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -344,6 +451,9 @@ class SpaceCapsule extends StatelessWidget {
                         label: spaces[i].label,
                         selected: i == selected,
                         badge: i < badges.length ? badges[i] : null,
+                        waiting: waiting.contains(i),
+                        named: labels,
+                        width: each,
                         onTap: () => onSelect(i),
                       ),
                     ),
@@ -351,25 +461,26 @@ class SpaceCapsule extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          if (onAdd != null) const SizedBox(width: 10),
         ],
-        TourAnker(
-          id: 'plus',
-          child: Semantics(
-            button: true,
-            label: addLabel,
-            child: Glass(
-              child: SizedBox.square(
-                dimension: 58,
-                child: IconButton(
-                  onPressed: onAdd,
-                  tooltip: addLabel,
-                  icon: Icon(AppIcons.add.of(context), size: 30, color: c.textAccent),
+        if (onAdd != null)
+          TourAnker(
+            id: 'plus',
+            child: Semantics(
+              button: true,
+              label: addLabel,
+              child: Glass(
+                child: SizedBox.square(
+                  dimension: 58,
+                  child: IconButton(
+                    onPressed: onAdd,
+                    tooltip: addLabel,
+                    icon: Icon(AppIcons.add.of(context), size: 30, color: c.textAccent),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -384,22 +495,28 @@ class _CapsuleItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    required this.width,
     this.badge,
+    this.waiting = false,
+    this.named = true,
   });
 
+  final double width;
+
+  /// The name under the icon, as in a system tab bar. In a column beside a
+  /// detail there is no room for five; the bar above says where one is.
+  final bool named;
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final ValueListenable<int>? badge;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final fg = selected ? c.textPrimary : c.textMuted;
-    // Only the chosen space carries its name (#748): with three spaces and
-    // the plus, names on every item no longer fit a phone's width. The
-    // others keep theirs for screen readers and as a tooltip.
     final glyph = badge == null
         ? Icon(icon, size: 21, color: fg)
         : ValueListenableBuilder<int>(
@@ -407,8 +524,10 @@ class _CapsuleItem extends StatelessWidget {
             builder: (context, n, _) => Badge(
               isLabelVisible: n > 0,
               label: Text(n > 99 ? '99+' : '$n'),
-              backgroundColor: c.textPrimary,
-              textColor: c.surface2,
+              backgroundColor: (badge is DerivedCount ? (badge! as DerivedCount).waits : waiting)
+                  ? c.fillWait
+                  : c.accentSolid,
+              textColor: (badge is DerivedCount ? (badge! as DerivedCount).waits : waiting) ? c.onWait : c.onAccent,
               child: Icon(icon, size: 21, color: fg),
             ),
           );
@@ -418,29 +537,44 @@ class _CapsuleItem extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Tooltip(
-        message: selected ? '' : label,
+        message: named ? '' : label,
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            height: 48,
-            padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 16),
-            decoration: BoxDecoration(
-              color: selected ? c.textPrimary.withValues(alpha: 0.08) : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 260),
+          // The width follows the window at once; only the colour glides.
+          child: SizedBox(
+            width: width,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              height: named ? 52 : 48,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: selected ? c.fill2 : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   glyph,
-                  if (selected) ...[
-                    const SizedBox(width: 8),
-                    Text(label, style: context.type.labelLarge?.copyWith(color: fg)),
+                  if (named) ...[
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      // A tab bar's labels keep their size, as the system's do;
+                      // the name is read out and stands in the bar above.
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        textScaler: TextScaler.noScaling,
+                        style: context.type.labelSmall?.copyWith(
+                          color: fg,
+                          fontSize: 10.5,
+                          height: 1.1,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -501,7 +635,7 @@ class _SearchFieldState extends State<SearchField> {
         isDense: true,
         hintText: widget.hint,
         filled: true,
-        fillColor: c.textPrimary.withValues(alpha: 0.06),
+        fillColor: c.fill,
         prefixIcon: Icon(AppIcons.search.of(context), size: 20, color: c.textMuted),
         suffixIcon: _text.text.isEmpty
             ? null
@@ -534,11 +668,7 @@ class GroupMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: c.surface0,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.hairline),
-      ),
+      decoration: BoxDecoration(color: c.fill2, shape: BoxShape.circle),
       child: Icon(AppIcons.kindMeeting.of(context), size: size * 0.52, color: c.textSecondary),
     );
   }

@@ -136,8 +136,8 @@ function CostChart({
           return (
             <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
               <rect x={padL + i * slot} y={padT} width={slot} height={plotH} fill="transparent" />
-              <rect x={x0} y={inY} width={barW} height={inH} rx={2} fill="var(--text-accent)" opacity={active ? 1 : 0.85} />
-              <rect x={x0} y={outY} width={barW} height={outH} rx={2} fill="var(--clay)" opacity={active ? 1 : 0.85} />
+              <rect x={x0} y={inY} width={barW} height={inH} rx={2} fill="var(--serie-leise)" opacity={active ? 1 : 0.85} />
+              <rect x={x0} y={outY} width={barW} height={outH} rx={2} fill="var(--text-primary)" opacity={active ? 1 : 0.85} />
             </g>
           );
         })}
@@ -166,34 +166,33 @@ function CostChart({
             top: padT + 4,
             pointerEvents: "none",
             background: "var(--surface-2)",
-            border: "0.5px solid var(--border-strong)",
-            borderRadius: 8,
+            borderRadius: 12,
             padding: "8px 10px",
             fontSize: 12,
-            boxShadow: "0 4px 16px var(--shadow-md)",
+            boxShadow: "0 0 0 0.5px var(--border), 0 8px 24px var(--shadow-md)",
             minWidth: 150,
           }}
         >
-          <div className="muted" style={{ fontSize: 11, marginBottom: 4 }}>{fmtPeriod(hb.period, bucket, locale)}</div>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>{fmtPeriod(hb.period, bucket, locale)}</div>
           {metric === "cost" ? (
             <>
               <div style={{ fontWeight: 600 }}>{fmtUSD(hb.total_usd)}</div>
-              <div className="muted" style={{ fontSize: 11 }}>{t("costs.runs")}: {hb.entries}</div>
+              <div className="muted" style={{ fontSize: 12 }}>{t("costs.runs")}: {hb.entries}</div>
             </>
           ) : (
             <>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <span style={{ color: "var(--text-accent)" }}>■ {t("costs.input")}</span>
+                <span><span style={{ color: "var(--serie-leise)" }}>■</span> {t("costs.input")}</span>
                 <span style={{ fontWeight: 600 }} title={exact(totalInput(hb))}>{fmtCount(totalInput(hb))}</span>
               </div>
-              <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 11 }}>
+              <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12 }}>
                 <span>{t("costs.ofWhichCached")}</span>
                 <span title={exact(hb.cache_read_tokens + hb.cache_creation_tokens)}>
                   {fmtCount(hb.cache_read_tokens + hb.cache_creation_tokens)}
                 </span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <span style={{ color: "var(--clay)" }}>■ {t("costs.output")}</span>
+                <span><span style={{ color: "var(--text-primary)" }}>■</span> {t("costs.output")}</span>
                 <span style={{ fontWeight: 600 }} title={exact(hb.output_tokens)}>{fmtCount(hb.output_tokens)}</span>
               </div>
             </>
@@ -230,31 +229,17 @@ function Seg<T extends string | number>({
   return (
     /* One option per agent grows past any width with a large fleet: the
        control scrolls inside itself rather than widening the page (#463). */
-    <div style={{ display: "inline-flex", gap: 2, maxWidth: "100%", overflowX: "auto", scrollbarWidth: "thin", background: "var(--surface-1)", border: "0.5px solid var(--border)", borderRadius: 8, padding: 2 }}>
-      {options.map((o) => {
-        const active = o.v === value;
-        return (
-          <button
-            key={String(o.v)}
-            onClick={() => onChange(o.v)}
-            style={{
-              border: "none",
-              flexShrink: 0,
-              whiteSpace: "nowrap",
-              borderRadius: 6,
-              padding: "5px 12px",
-              fontSize: 13,
-              cursor: "pointer",
-              background: active ? "var(--surface-2)" : "transparent",
-              color: active ? "var(--text-primary)" : "var(--text-secondary)",
-              fontWeight: active ? 600 : 400,
-              boxShadow: active ? "0 1px 3px var(--shadow-xs)" : "none",
-            }}
-          >
-            {o.label}
-          </button>
-        );
-      })}
+    <div className="seg scrolls">
+      {options.map((o) => (
+        <button
+          key={String(o.v)}
+          className={o.v === value ? "active" : ""}
+          aria-pressed={o.v === value}
+          onClick={() => onChange(o.v)}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -295,10 +280,10 @@ const RANGES: { v: number; bucket: string }[] = [
 function TokenMix({ tokens, locale }: { tokens: Tokens; locale: string }) {
   const { t } = useTranslation();
   const parts = [
-    { key: "cacheRead", value: tokens.cache_read_tokens, color: "var(--text-accent)" },
-    { key: "cacheWrite", value: tokens.cache_creation_tokens, color: "var(--sage, #7a9)" },
-    { key: "inputFresh", value: tokens.input_tokens, color: "var(--muted, #999)" },
-    { key: "output", value: tokens.output_tokens, color: "var(--clay)" },
+    { key: "cacheRead", value: tokens.cache_read_tokens, color: "var(--text-primary)" },
+    { key: "cacheWrite", value: tokens.cache_creation_tokens, color: "color-mix(in srgb, var(--text-primary) 62%, transparent)" },
+    { key: "inputFresh", value: tokens.input_tokens, color: "var(--serie-leise)" },
+    { key: "output", value: tokens.output_tokens, color: "color-mix(in srgb, var(--text-primary) 18%, transparent)" },
   ];
   const sum = parts.reduce((a, p) => a + p.value, 0);
   if (sum === 0) return <div className="muted text-sm">{t("costs.empty")}</div>;
@@ -486,7 +471,7 @@ export default function Costs() {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-1">
-        <h1 className="text-[22px]">{t("costs.title")}</h1>
+        <h1 className="page-title">{t("costs.title")}</h1>
         <span className="muted">{scopeName}</span>
       </div>
       <p className="muted text-sm mb-4" style={{ maxWidth: 620 }}>{t("costs.subtitle")}</p>
@@ -537,8 +522,8 @@ export default function Costs() {
           <div className="flex items-center gap-3">
             {metric === "tokens" && (
               <div className="flex items-center gap-3 text-xs muted">
-                <span><span style={{ color: "var(--text-accent)" }}>■</span> {t("costs.input")}</span>
-                <span><span style={{ color: "var(--clay)" }}>■</span> {t("costs.output")}</span>
+                <span><span style={{ color: "var(--serie-leise)" }}>■</span> {t("costs.input")}</span>
+                <span><span style={{ color: "var(--text-primary)" }}>■</span> {t("costs.output")}</span>
               </div>
             )}
             <Seg

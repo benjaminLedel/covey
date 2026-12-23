@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, patch, post, put, type ConfigVersion } from "../../api";
@@ -42,7 +42,21 @@ type ProbeResult = { ok: boolean; identity?: string; error?: string; expires_at?
 
 type StepKey = "activate" | "credentials" | "access" | "webhook" | "probe";
 
-export function TargetSetupWizard({ name, onClose }: { name: string; onClose: () => void }) {
+export function TargetSetupWizard({
+  name,
+  agent: forAgent,
+  mayAssign = true,
+  onClose,
+}: {
+  name: string;
+  /** Opened from an agent (#882): it is chosen already, and what is set up
+      is skipped. */
+  agent?: string;
+  /** Whether the person may hand out the organisation's keys. Without it the
+      access is written and the key left to somebody who may. */
+  mayAssign?: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [agentId, setAgentId] = useState("");
@@ -96,6 +110,21 @@ export function TargetSetupWizard({ name, onClose }: { name: string; onClose: ()
   // belongs to an employee the test would otherwise not see and would report
   // an error that does not exist (#189). Without a chosen agent it stays the
   // org-wide check.
+  const chooseAgent = (id: string) => {
+    setAgentId(id);
+    const a = s?.agents.find((x) => x.id === id);
+    setScopes(a?.scopes?.length ? a.scopes : (s?.scopes ?? []).slice(0, 2));
+  };
+  const loaded = !!s;
+  useEffect(() => {
+    if (!loaded || !forAgent) return;
+    chooseAgent(forAgent);
+    const first = steps.findIndex((k) => k === "access" || ((k === "activate" || k === "credentials") && !done(k)));
+    setStep(Math.max(0, first));
+    // Once, when the state has arrived: afterwards the person moves the steps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, forAgent]);
+
   const probe = useMutation({
     mutationFn: () =>
       post<ProbeResult>(
@@ -191,13 +220,14 @@ export function TargetSetupWizard({ name, onClose }: { name: string; onClose: ()
             available={s.scopes ?? []}
             agentId={agentId}
             scopes={scopes}
-            onAgent={(id) => {
-              setAgentId(id);
-              const a = s.agents.find((x) => x.id === id);
-              setScopes(a?.scopes?.length ? a.scopes : (s.scopes ?? []).slice(0, 2));
-            }}
+            mayAssign={mayAssign}
+            onAgent={chooseAgent}
             onScopes={setScopes}
-            onSaved={() => qc.invalidateQueries({ queryKey: ["target-setup", name] })}
+            onSaved={() => {
+              qc.invalidateQueries({ queryKey: ["target-setup", name] });
+              qc.invalidateQueries({ queryKey: ["agent-systems", agentId] });
+              qc.invalidateQueries({ queryKey: ["config", agentId] });
+            }}
           />
         )}
 
@@ -317,6 +347,7 @@ function AccessStep({
   available,
   agentId,
   scopes,
+  mayAssign,
   onAgent,
   onScopes,
   onSaved,
@@ -327,6 +358,7 @@ function AccessStep({
   available: string[];
   agentId: string;
   scopes: string[];
+  mayAssign: boolean;
   onAgent: (id: string) => void;
   onScopes: (s: string[]) => void;
   onSaved: () => void;
@@ -335,7 +367,7 @@ function AccessStep({
   const line = `- system: ${system}${scopes.length ? ` scope: ${scopes.join(",")}` : ""}`;
 
   const cfg = useQuery({
-    queryKey: ["agent-config", agentId],
+    queryKey: ["config", agentId],
     queryFn: () => api<ConfigVersion>(`/agents/${agentId}/config`),
     enabled: !!agentId,
   });
@@ -361,7 +393,7 @@ function AccessStep({
       await put(`/agents/${agentId}/config`, {
         files: { ...(cfg.data?.files ?? {}), "ACCESS.md": after },
       });
-      for (const c of credentials.filter((c) => c.stored)) {
+      for (const c of credentials.filter((c) => mayAssign && c.stored)) {
         await put(`/secrets/${encodeURIComponent(c.key)}/agents/${agentId}`, {});
       }
     },
@@ -400,10 +432,15 @@ function AccessStep({
 
       {agentId && (
         <>
-          <button className="btn sm primary" disabled={save.isPending} onClick={() => save.mutate()}>
+          <button className="btn sm primary" disabled={save.isPending || !cfg.data} onClick={() => save.mutate()}>
             {save.isPending ? t("targets.wizard.saving") : t("targets.wizard.writeAccess")}
           </button>
-          {save.isSuccess && <p className="text-xs ok-text">{t("targets.wizard.accessGiven")}</p>}
+          {save.isSuccess && (
+            <p className="text-xs ok-text">
+              {t(mayAssign || !credentials.some((c) => c.stored) ? "targets.wizard.accessGiven" : "targets.wizard.accessNoKey")}
+            </p>
+          )}
+          {save.isError && <p className="text-xs danger-text">{(save.error as Error).message}</p>}
           {/* The file stays one click away — config as code, not hidden. */}
           <details className="tgt-diff">
             <summary className="text-xs muted">{t("targets.wizard.showFile")}</summary>

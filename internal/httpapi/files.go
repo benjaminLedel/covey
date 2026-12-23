@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"covey/internal/daemon/sharedir"
 	"covey/internal/orchestrator"
 	"covey/internal/sandboxfs"
 )
@@ -88,7 +89,11 @@ func (s *Server) handleWriteFile(w http.ResponseWriter, r *http.Request) {
 		writeFSErr(w, err)
 		return
 	}
-	s.recordFileOp(r, agentID, "write", e.Path, e.Size)
+	// The note beside a shared folder (#885) is bookkeeping of the step the
+	// upload already recorded.
+	if !strings.HasPrefix(e.Path, sharedir.NotesDir+"/") {
+		s.recordFileOp(r, agentID, "write", e.Path, e.Size)
+	}
 	writeJSON(w, http.StatusOK, e)
 }
 
@@ -225,6 +230,11 @@ func (s *Server) handleUploadFiles(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "not a multipart upload")
 		return
 	}
+	// A folder kept in step (#885) uploads by the hundred. The recording gets
+	// one line per batch, naming the folder; a line per file would bury what
+	// the agent did.
+	inStep := r.URL.Query().Get("in_step") == "1"
+	var total int64
 	uploaded := []sandboxfs.Entry{}
 	for {
 		part, err := mr.NextPart()
@@ -246,12 +256,19 @@ func (s *Server) handleUploadFiles(w http.ResponseWriter, r *http.Request) {
 			writeFSErr(w, err)
 			return
 		}
-		s.recordFileOp(r, agentID, "upload", e.Path, e.Size)
+		if inStep {
+			total += e.Size
+		} else {
+			s.recordFileOp(r, agentID, "upload", e.Path, e.Size)
+		}
 		uploaded = append(uploaded, e)
 	}
 	if len(uploaded) == 0 {
 		writeErr(w, http.StatusBadRequest, "no file in the upload")
 		return
+	}
+	if inStep {
+		s.recordFileOp(r, agentID, "upload", strings.Trim(path.Clean("/"+dir), "/"), total)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"uploaded": uploaded})
 }

@@ -422,6 +422,40 @@ func (s *Store) ListByAgent(ctx context.Context, agentID uuid.UUID, includeArchi
 	return out, rows.Err()
 }
 
+// ListMax caps a list over several agents.
+const ListMax = 200
+
+// ListByAgents returns the tasks of several agents as one list: the open ones,
+// what is being worked on first and what waits for somebody after it, or the
+// finished ones, newest first. The archive is left out. The caller decides
+// which agents; the limit counts after that choice, so a reader who may see
+// few agents still gets their tasks.
+func (s *Store) ListByAgents(ctx context.Context, agentIDs []uuid.UUID, finished bool, limit int) ([]Task, error) {
+	if limit <= 0 || limit > ListMax {
+		limit = ListMax
+	}
+	filter := `state NOT IN ('done','failed','cancelled')
+		ORDER BY (state = 'in_progress') DESC, (state = 'blocked') DESC, priority, created_at`
+	if finished {
+		filter = `state IN ('done','failed','cancelled') ORDER BY updated_at DESC`
+	}
+	rows, err := s.pool.Query(ctx, "SELECT "+taskCols+` FROM backlog_tasks
+		WHERE agent_id = ANY($1) AND archived_at IS NULL AND `+filter+` LIMIT $2`, agentIDs, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
 // SearchMaxResults caps what a search hands out. A search is a look, not an
 // export: whoever needs everything takes the archive view.
 const SearchMaxResults = 50
@@ -657,9 +691,15 @@ func (s *Store) transitionFrom(ctx context.Context, id uuid.UUID, from, to, note
 //
 // This clears daemon_retries: the run got far enough to ask a question, so
 // whatever connection losses came before it were not a series.
-func (s *Store) Block(ctx context.Context, id uuid.UUID, correlationKey, sessionID, question string) (Task, error) {
+//
+// The suggestions are the short answers offered beside the question (#903);
+// they belong to this question, so parking again without any clears them.
+func (s *Store) Block(ctx context.Context, id uuid.UUID, correlationKey, sessionID, question string, suggestions ...string) (Task, error) {
+	if suggestions == nil {
+		suggestions = []string{}
+	}
 	return s.transition(ctx, id, StateBlocked, "blocked: "+question,
-		"correlation_key=$3, runtime_session_id=$4, resume_input=NULL, daemon_retries=0", correlationKey, sessionID)
+		"correlation_key=$3, runtime_session_id=$4, resume_input=NULL, daemon_retries=0, question_suggestions=$5", correlationKey, sessionID, suggestions)
 }
 
 // Complete finishes the task (done) or fails it (failed).

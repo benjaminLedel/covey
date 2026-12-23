@@ -44,7 +44,7 @@ export default function Voices({ me }: { me: Principal }) {
   if (voices.isError) {
     return (
       <div>
-        <h1 className="text-[22px] mb-3">{t("voices.title")}</h1>
+        <h1 className="page-title mb-3">{t("voices.title")}</h1>
         <p className="muted">{(voices.error as Error).message}</p>
       </div>
     );
@@ -54,7 +54,7 @@ export default function Voices({ me }: { me: Principal }) {
   return (
     <div className="vl-page">
       <div className="flex items-baseline gap-3 mb-1 flex-wrap">
-        <h1 className="text-[22px]">{t("voices.title")}</h1>
+        <h1 className="page-title">{t("voices.title")}</h1>
         <span className="muted">{t("voices.subtitle")}</span>
         {editable && !creating && (
           <button className="btn sm primary ml-auto" onClick={startNew}>

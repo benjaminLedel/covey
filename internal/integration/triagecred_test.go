@@ -12,6 +12,20 @@ import (
 	"covey/internal/daemon"
 )
 
+// TestANewOrganisationLetsTheAgentDecide is #908: the switch is on unless
+// somebody turned it off.
+func TestANewOrganisationLetsTheAgentDecide(t *testing.T) {
+	s := newStack(t)
+	var mode string
+	if err := s.pool.QueryRow(context.Background(),
+		"INSERT INTO organizations (id, name) VALUES (gen_random_uuid(), 'New Org') RETURNING chat_triage").Scan(&mode); err != nil {
+		t.Fatal(err)
+	}
+	if mode != "on" {
+		t.Fatalf("a new organisation starts with chat_triage = %q", mode)
+	}
+}
+
 // TestTriageFindsTheSeatCredential is #483: an organisation whose engine access
 // sits on a Claude Code seat under a name of its own — not under
 // anthropic_api_key or claude_code_oauth_token — has agents that run, and has

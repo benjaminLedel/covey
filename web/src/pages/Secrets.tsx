@@ -46,7 +46,7 @@ export default function Secrets({ me }: { me: Principal }) {
   if (keys.isError) {
     return (
       <div>
-        <h1 className="text-[22px] mb-3">{t("secrets.title")}</h1>
+        <h1 className="page-title mb-3">{t("secrets.title")}</h1>
         <p className="muted">{t("secrets.noAccess", { role: me.Role })}</p>
       </div>
     );
@@ -55,7 +55,7 @@ export default function Secrets({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="text-[22px]">{t("secrets.title")}</h1>
+        <h1 className="page-title">{t("secrets.title")}</h1>
         <span className="muted">{t("secrets.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>

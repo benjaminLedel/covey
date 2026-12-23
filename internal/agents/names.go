@@ -1,204 +1,206 @@
 package agents
 
-// The name generator: funny but human-sounding agent names, language-dependent
-// (de/en). Two worlds, mixed — down-to-earth (first name + a diligent or
-// bureaucratic surname: "Renate Büroklammer" / "Reg of Clipboard") and made-up
-// names assembled from syllables ("Wuselbert Wibbelzahn" / "Bumblewick
-// Snickerpip"). Several patterns (double-barrelled, title, middle initial,
-// nobility gag) add variance on top.
+// The name generator. A covey is a small flock of birds, and its agents are
+// named after that: a short, uncommon first name and a surname from the world
+// of birds — "Runa Zeisig", "Silas Wren". A name a person could have, in front
+// of customers as well as colleagues, and still recognisably covey's (#900).
 //
 // It used to live in the frontend only. Setup and the People department need it
 // server-side now (spec/20), and a second generator would drift from the first
 // — so it lives here and the interface asks for a roll.
 //
 // Names are rolled rather than derived: an agent called `support-agent-2` is an
-// artefact of a process, an agent called Renate Büroklammer is a colleague.
+// artefact of a process, an agent called Runa Zeisig is a colleague.
 
-// math/rand and not crypto/rand, deliberately, and the four #nosec G404 below
-// say so at each site: nothing here guards anything. The dice decide whether an
-// agent is called Renate Büroklammer or Wuselbert Wibbelzahn. Two identical
-// rolls are a coincidence somebody smiles at and renames, not a collision that
-// costs something — what has to be unique is the slug, and that is the
-// database's job, not the dice's.
+// math/rand and not crypto/rand, deliberately, and the #nosec G404 below says
+// so: nothing here guards anything. What has to be unique is the slug, and that
+// is the database's job, not the dice's.
 import (
 	"math/rand"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-type namePool struct {
-	firstNames     []string
-	virtueSurnames []string // the diligent tone
-	officeSurnames []string // the silly note
-	titles         []string
-	noble          string // nobility particle: "von" / "of"
-	// Made-up syllables: prefix/suffix for invented first and last names.
-	fFirstPre, fFirstSuf []string
-	fSurPre, fSurSuf     []string
+// A bird that is also a word for a person in the language — the fool, the odd
+// one, the thief — is left out of the surnames.
+type namePool struct{ firstNames, surnames []string }
+
+// A trade is a kind of work and the birds that go with it (#901).
+type trade struct {
+	de, en []string
+	// What a job is recognised by, in lower case and in several languages. A
+	// word of up to four letters has to begin a word of the text, a longer one
+	// may stand anywhere in it: German joins its nouns.
+	words []string
+}
+
+var trades = []trade{
+	// Hiring and the staff: who builds the nest.
+	{
+		de:    []string{"Nestler", "Vogelsang", "Schwalbe", "Amsel"},
+		en:    []string{"Nestor", "Partridge", "Birdsall", "Wingfield"},
+		words: []string{"bewerb", "recruit", "rekrut", "recrut", "reclut", "hiring", "einstellung neuer", "onboarding", "human resources", "personalab", "personalwes", "personalentw", "kandidat", "candidat", "採用", "招聘"},
+	},
+	// Customers: at home near people, and reliably back.
+	{
+		de:    []string{"Schwalbe", "Storch", "Amsel", "Sperling", "Schwanitz"},
+		en:    []string{"Swift", "Martin", "Partridge", "Fairweather", "Swann"},
+		words: []string{"support", "kunden", "customer", "ticket", "helpdesk", "hotline", "reklamation", "beschwerde", "complaint", "kundendienst", "clientes", "clienti", "klient", "klant", "soporte", "客户", "客服", "サポート", "顧客"},
+	},
+	// The post: messengers.
+	{
+		de:    []string{"Taubert", "Schwalbe", "Storch", "Kranich"},
+		en:    []string{"Culver", "Swift", "Wingate", "Martin"},
+		words: []string{"mail", "posteingang", "postfach", "inbox", "briefpost", "correo", "courriel", "boîte de", "poczt", "メール", "邮件"},
+	},
+	// Knowledge, documents and the law: owls.
+	{
+		de:    []string{"Eulenberg", "Uhlenhorst", "Uhland"},
+		en:    []string{"Howlett", "Ravenscroft", "Merlin"},
+		words: []string{"wissensda", "wissensma", "knowledge", "wiki", "dokument", "document", "handbuch", "archiv", "vertrag", "verträge", "contract", "legal", "jurist", "rechtlich", "datenschutz", "compliance", "文档", "法務", "文書"},
+	},
+	// Research and analysis: a sharp eye from above.
+	{
+		de:    []string{"Falk", "Milan", "Adler", "Falkenstein", "Sperber"},
+		en:    []string{"Falconer", "Kestrel", "Peregrine", "Hawkins", "Merlin"},
+		words: []string{"recherch", "research", "analys", "analyz", "analiz", "markt", "wettbewerb", "competit", "beobacht", "quellen", "investig", "ricerc", "onderzo", "pesquis", "badani", "daten", "data", "調査", "分析", "研究"},
+	},
+	// Development: the craftsmen among them.
+	{
+		de:    []string{"Specht", "Kleiber", "Weber", "Zeisler"},
+		en:    []string{"Weaver", "Wren", "Siskin", "Nuthall"},
+		words: []string{"entwickl", "develop", "code", "software", "programm", "engineer", "devops", "backend", "frontend", "deploy", "pull request", "merge request", "desarroll", "dévelop", "svilupp", "ontwikkel", "desenvolv", "開発", "开发"},
+	},
+	// Testing and review: the one that looks over a shoulder.
+	{
+		de:    []string{"Kiebitz", "Sperber", "Habicht", "Reiher"},
+		en:    []string{"Kestrel", "Heron", "Linnet", "Plover"},
+		words: []string{"test", "qualität", "quality", "review", "prüft", "prüfung", "qa", "fehler", "bugs", "audit", "kontrolle", "calidad", "qualité", "qualità", "kwaliteit", "jakoś", "テスト", "測试", "测试", "品質"},
+	},
+	// Money: gold, and those that lay in stores.
+	{
+		de:    []string{"Goldammer", "Goldhahn", "Kleiber", "Rabenau"},
+		en:    []string{"Goldcrest", "Goldfinch", "Drake", "Ravenscroft"},
+		words: []string{"rechnung", "buchhalt", "finanz", "financ", "invoice", "accounting", "kosten", "budget", "zahlung", "payment", "mahnung", "controlling", "factur", "fattur", "contabil", "comptab", "księgow", "会計", "財務", "财务", "请求書", "发票"},
+	},
+	// Writing and marketing: the songbirds.
+	{
+		de:    []string{"Zeisig", "Lerche", "Pirol", "Stieglitz", "Girlitz", "Lerchenfeld"},
+		en:    []string{"Lark", "Nightingale", "Linnet", "Larkin", "Larkspur"},
+		words: []string{"text", "redaktion", "marketing", "content", "schreib", "writing", "writer", "copywrit", "blog", "social media", "presse", "kommunikation", "communication", "übersetz", "translat", "newsletter", "kampagne", "campaign", "redacc", "rédac", "redazion", "翻訳", "翻译", "写作"},
+	},
+	// Sales: seen and heard from afar.
+	{
+		de:    []string{"Fink", "Finkenau", "Adler", "Falkenstein"},
+		en:    []string{"Finch", "Swann", "Drake", "Finchley"},
+		words: []string{"vertrieb", "sales", "angebot", "akquis", "verkauf", "ventas", "ventes", "vendit", "verkoop", "sprzeda", "vendas", "leads", "crm", "営業", "销售"},
+	},
+	// Security and operations: the crane keeps watch.
+	{
+		de:    []string{"Kranich", "Habicht", "Adler", "Kranichfeld"},
+		en:    []string{"Crane", "Falconer", "Drake", "Cranford"},
+		words: []string{"sicherheit", "security", "überwach", "monitor", "infrastru", "betrieb", "operations", "server", "incident", "netzwerk", "network", "vulnerab", "schwachstell", "segurid", "sécurit", "sicurezz", "beveilig", "bezpiecz", "セキュリティ", "安全", "監視"},
+	},
+	// Planning and assistance: they travel in formation, and on time.
+	{
+		de:    []string{"Kranich", "Kranichfeld", "Storch", "Schwalbe"},
+		en:    []string{"Crane", "Cranford", "Heron", "Swanwick"},
+		words: []string{"termin", "kalender", "calendar", "projekt", "project", "planung", "planning", "assisten", "koordin", "coordin", "schedul", "reise", "travel", "besprechung", "meeting", "meilenstein", "milestone", "delivery", "agenda", "予定", "日程", "项目"},
+	},
+}
+
+// fitting returns the surnames for the work a text describes, nil where it is
+// not recognised. The longer the words that were found, the surer the match, and
+// what stands first — a role's name, how somebody begins — counts twice.
+func fitting(work string, german bool) []string {
+	work = strings.ToLower(work)
+	if rs := []rune(work); len(rs) > 40 {
+		work = string(rs[:40]) + "\n" + work
+	}
+	starts := " " + strings.Join(strings.FieldsFunc(work, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}), " ")
+	best, names := 0, []string(nil)
+	for _, t := range trades {
+		score := 0
+		for _, w := range t.words {
+			hits := strings.Count(work, w)
+			n := utf8.RuneCountInString(w)
+			ideographs := len(w) == 3*n
+			if ideographs {
+				score += 3 * n * min(hits, 2)
+			} else {
+				if n <= 4 {
+					hits = strings.Count(starts, " "+w)
+				}
+				score += n * min(hits, 2)
+			}
+		}
+		if score > best {
+			best, names = score, t.en
+			if german {
+				names = t.de
+			}
+		}
+	}
+	return names
 }
 
 var poolDE = namePool{
 	firstNames: []string{
-		"Bernd", "Uschi", "Detlef", "Heike", "Klaus-Dieter", "Ingrid",
-		"Waltraud", "Horst", "Renate", "Günther", "Sieglinde", "Hubert",
-		"Edeltraud", "Manfred", "Roswitha", "Egon", "Hannelore", "Norbert",
-		"Gisela", "Jürgen", "Lieselotte", "Rüdiger", "Erika", "Karl-Heinz",
-		"Frieda", "Achim", "Brunhilde", "Ottfried", "Hildegard", "Volker",
-		"Gerlinde", "Reinhold", "Traudl", "Dieter", "Helga", "Wolfgang",
-		"Marlies", "Bruno", "Elfriede", "Hartmut", "Käthe", "Lothar",
-		"Ursel", "Friedhelm", "Gudrun", "Werner", "Irmgard", "Siegfried",
-		"Annegret", "Eberhard", "Meinhard", "Waldtraut", "Kunibert", "Adelheid",
-		"Gottfried", "Hertha", "Bodo", "Liesel", "Willibald", "Ottilie",
-		"Reinhard", "Gertrud", "Ewald", "Cordula", "Alfons", "Doris",
-		"Gunter", "Rosemarie", "Hans-Peter", "Bärbel", "Fiete", "Elke",
-		"Knut", "Roswita", "Heinz-Rüdiger", "Mechthild", "Olaf", "Ute",
+		"Runa", "Jonte", "Mira", "Tomke", "Enno", "Fenja", "Levin", "Juna",
+		"Bente", "Arvid", "Malea", "Keno", "Smilla", "Joris", "Tilda", "Henrik",
+		"Liv", "Mattis", "Romy", "Silas", "Alma", "Bosse", "Ronja", "Eske",
+		"Nela", "Thore", "Ylva", "Carlo", "Edda", "Lasse", "Marit", "Veit",
+		"Svea", "Kilian", "Tamme", "Leni", "Jorin", "Hedda", "Milo", "Wiebke",
+		"Anton", "Selma", "Rune", "Greta", "Tjark", "Nuria", "Emil", "Janne",
+		"Orla", "Vico", "Maja", "Leif", "Isa", "Matteo", "Femke", "Till",
+		"Rieke", "Aaron", "Noemi", "Lunis",
 	},
-	virtueSurnames: []string{
-		"Fleißig", "Emsig", "Hurtig", "Wacker", "Redlich", "Munter",
-		"Flink", "Tüchtig", "Unverzagt", "Pünktlich", "Gründlich", "Beflissen",
-		"Sonnig", "Freundlich", "Rastlos", "Schaffig", "Eifrig", "Tatkräftig",
-		"Zuverlässig", "Bienenfleißig", "Sorgfältig", "Rührig", "Betriebsam",
-		"Umtriebig", "Hilfsbereit", "Gewissenhaft", "Aufgeweckt", "Strebsam",
-		"Findig", "Geflissentlich", "Behände", "Wohlgemut", "Unermüdlich",
-		"Dienstbeflissen", "Vorbildlich", "Beherzt", "Wieselflink",
+	surnames: []string{
+		"Zeisig", "Sperling", "Falk", "Kranich", "Stieglitz", "Pirol", "Habicht", "Lerche",
+		"Amsel", "Fink", "Specht", "Storch", "Reiher", "Wachtel", "Milan", "Kiebitz",
+		"Sperber", "Kleiber", "Adler", "Schwalbe", "Girlitz", "Goldammer", "Eisvogel", "Vogelsang",
+		"Federspiel", "Birkenfeld", "Lindenhain", "Morgenflug", "Nestler", "Auerhahn", "Falkenstein", "Kranichfeld",
+		"Finkenau", "Lerchenfeld", "Sperlingsberg", "Rabenau", "Adlerfeld", "Schwanitz", "Zeisler", "Amselgrund",
 	},
-	officeSurnames: []string{
-		"Klemmbrett", "Büroklammer", "Tackernagel", "Aktendeckel", "Stempelkissen",
-		"Umlaufmappe", "Ablagekorb", "Frankiermeister", "Lochermann", "Heftstreifen",
-		"Registerreiter", "Trennblatt", "Posteingang", "Terminkalender", "Klebezettel",
-		"Textmarker", "Radiergummi", "Bleistiftspitzer", "Aktenordner", "Sichthülle",
-		"Karteikasten", "Pendelmappe", "Kaffeeküche", "Umlaufbeschluss", "Sammelmappe",
-		"Notizblock", "Faxgerät", "Wählscheibe", "Vorzimmer", "Konferenzkeks",
-		"Sitzungsprotokoll", "Dienstsiegel", "Poststelle", "Hängeregister", "Bürostuhl",
-		"Kabelbinder", "Gummiband", "Eddingstift", "Locherstärke", "Rollcontainer",
-		"Tischkalender", "Prospekthülle", "Aktenschrank", "Büroklammerich", "Ringbuch",
-		"Serienbrief", "Wartemarke", "Kopiervorlage", "Stehordner", "Dienstweg",
-	},
-	titles:    []string{"Dr.", "Prof.", "Dipl.-Ing.", "Mag.", "Dr. Dr."},
-	noble:     "von",
-	fFirstPre: []string{"Wusel", "Knuff", "Schnuffel", "Plörr", "Grummel", "Flausch", "Knuddel", "Wibbel", "Zwuckel", "Möppel", "Brummel", "Schlonz", "Muckel", "Fussel", "Tröt", "Quassel", "Schnatter", "Kringel", "Pömpel", "Nöhl", "Wubbel", "Purzel", "Bibber", "Schrubbel"},
-	fFirstSuf: []string{"bert", "hilde", "fried", "traud", "mund", "gunde", "olf", "rich", "inchen", "bald", "hard", "linde", "fix", "wupp", "dolf", "gard"},
-	fSurPre:   []string{"Wibbel", "Schnatter", "Tapp", "Schlonz", "Kringel", "Pömpel", "Nöhl", "Rumpel", "Klöter", "Schrubb", "Bibber", "Fizzel", "Knatter", "Wupp", "Möpp", "Schlick", "Trödel", "Purzel", "Zwirbel", "Bommel", "Nuckel", "Quietsch"},
-	fSurSuf:   []string{"zahn", "schnut", "bommel", "wupp", "strunz", "knopf", "docht", "pömpel", "zwick", "fuß", "näschen", "brömmel", "datsch", "pütz", "kötter", "schwupp"},
 }
 
 var poolEN = namePool{
 	firstNames: []string{
-		"Barbara", "Nigel", "Doris", "Keith", "Brenda", "Colin",
-		"Gladys", "Trevor", "Mildred", "Derek", "Norma", "Reg",
-		"Ethel", "Clive", "Beryl", "Gordon", "Deirdre", "Malcolm",
-		"Sheila", "Roy", "Maureen", "Cyril", "Edna", "Bernard",
-		"Pam", "Stan", "Glenda", "Harold", "Vera", "Alan",
-		"Sandra", "Ronald", "Pauline", "Terry", "Marjorie", "Dennis",
-		"Susan", "Neville", "Carol", "Kenneth", "Enid", "Graham",
-		"Sylvia", "Leonard", "Hilda", "Wendy", "Bert", "Agnes",
-		"Frank", "Doreen", "Herbert", "Joyce", "Percy", "Iris", "Mavis",
+		"Juno", "Silas", "Mira", "Otis", "Willa", "Ezra", "Nola", "Felix",
+		"Isla", "Hugo", "Maeve", "Jonah", "Thea", "Amos", "Lena", "Caleb",
+		"Ada", "Miles", "Freya", "Arlo", "Nora", "Jasper", "Elsie", "Rowan",
+		"Iris", "Theo", "Della", "Asher", "Marlo", "Clara", "Emmett", "Vera",
+		"Leo", "Hazel", "Rufus", "Ines", "Milo", "Greta", "Owen", "Ione",
+		"Tessa", "Nico", "Alma", "Reid", "Cleo", "Ellis", "Runa", "Dara",
+		"Louis", "Pia", "Tobin", "Selma", "Hollis", "Esme", "Lowell", "Anya",
+		"Cormac", "Liv", "Desmond", "Orla",
 	},
-	virtueSurnames: []string{
-		"Diligent", "Chipper", "Nimble", "Tireless", "Prompt", "Thorough",
-		"Steadfast", "Trusty", "Earnest", "Zealous", "Sprightly", "Dutiful",
-		"Chirpy", "Sunny", "Keen", "Sturdy", "Plucky", "Brisk",
-		"Cheerful", "Hearty", "Willing", "Spry", "Bustling", "Industrious",
-		"Eager", "Reliable", "Meticulous", "Nifty", "Perky", "Dapper",
-		"Wholesome", "Bright-Eyed", "Can-Do", "Unflagging",
+	surnames: []string{
+		"Finch", "Wren", "Sparrow", "Starling", "Swift", "Heron", "Lark", "Crane",
+		"Kestrel", "Linnet", "Partridge", "Nightingale", "Merlin", "Teal", "Plover", "Peregrine",
+		"Drake", "Avocet", "Goldcrest", "Siskin", "Martin", "Swann", "Falconer", "Birdsall",
+		"Featherstone", "Fairweather", "Larkin", "Ravenscroft", "Hawkins", "Finchley", "Cranford", "Wingfield",
+		"Larkspur", "Nestor", "Hawthorne", "Kingfisher", "Wingate", "Swanwick", "Herondale", "Birdwood",
 	},
-	officeSurnames: []string{
-		"Paperclip", "Stapler", "Clipboard", "Binder", "Highlighter", "Hole-Punch",
-		"Lanyard", "Spreadsheet", "Filofax", "Foolscap", "Letterhead", "Envelope",
-		"Postbag", "Rubber-Stamp", "Treasury-Tag", "Bulldog-Clip", "Sticky-Note",
-		"Whiteboard", "Pigeonhole", "Inbox", "Memo", "Franking-Machine", "Guillotine",
-		"Ledger", "Ring-Binder", "Photocopier", "Watercooler", "Teabag", "Biscuit-Tin",
-		"Swivel-Chair", "Fax-Machine", "Rolodex", "Index-Card", "Drawing-Pin",
-		"Manila-Folder", "Desk-Tidy", "Correction-Fluid", "Ballpoint", "Minutes",
-		"Agenda", "Cubicle", "Kettle", "Lever-Arch", "Flip-Chart", "Name-Badge",
-		"Jiffy-Bag", "Comb-Binding", "Hot-Desk", "Tea-Trolley", "Suggestion-Box",
-		// More neutral / US office terms, for less of a UK slant:
-		"Post-It", "Sharpie", "Legal-Pad", "Scotch-Tape", "Push-Pin", "Thumbtack",
-		"Cork-Board", "Dry-Erase", "Mouse-Pad", "File-Cabinet", "Paper-Shredder",
-		"Toner-Cartridge", "Notepad", "Cubicle-Wall", "Break-Room", "Standing-Desk",
-		"Coffee-Mug", "Desk-Calendar", "Time-Card", "Vending-Machine", "Wite-Out",
-		"Dictaphone", "Intercom", "Expense-Report", "Org-Chart", "Water-Cooler",
-		"Cubicle-Farm", "Trapper-Keeper", "Paper-Tray", "Rubber-Band", "Copy-Machine",
-	},
-	titles:    []string{"Dr.", "Prof.", "Sir", "Dame", "Rev."},
-	noble:     "of",
-	fFirstPre: []string{"Bumble", "Snuggle", "Wobble", "Fizz", "Snicker", "Bramble", "Pomple", "Wiggle", "Grumble", "Fuddle", "Noodle", "Doodle", "Boffle", "Muddle", "Toddle", "Higgle", "Wuzzle", "Crumple", "Snoodle", "Pockle", "Jangle", "Wimple"},
-	fFirstSuf: []string{"wick", "ory", "bert", "ora", "pip", "kins", "dorf", "boodle", "snout", "wump", "dora", "fizzle", "bottom", "willow", "monk", "ington"},
-	fSurPre:   []string{"Snicker", "Fluffer", "Wiggle", "Bumble", "Pickle", "Noodle", "Wobble", "Snuffle", "Cringle", "Higgle", "Squabble", "Doodle", "Puddle", "Grumble", "Twiddle", "Fiddle", "Muddle", "Bimble", "Wonker", "Plimp", "Gobble", "Whiffle"},
-	fSurSuf:   []string{"pip", "nutter", "snort", "bottom", "doodle", "wump", "sniff", "puff", "knocker", "bee", "whistle", "mop", "pop", "dinkle", "wobble", "britches"},
 }
 
+// poolFor: German names for a German interface, the English ones for every
+// other language.
 func poolFor(lang string) namePool {
-	if strings.HasPrefix(strings.ToLower(lang), "en") {
-		return poolEN
+	if isGerman(lang) {
+		return poolDE
 	}
-	return poolDE
+	return poolEN
 }
 
-var nameInitials = strings.Split("ABCDEFGHIJKLMNOPRSTUVW", "")
+func isGerman(lang string) bool { return strings.HasPrefix(strings.ToLower(lang), "de") }
 
 // #nosec G404 — a name, not a secret (see the note at the import).
 func pick(list []string) string { return list[rand.Intn(len(list))] }
-
-// surname: the office objects (the joke) a little more often.
-// #nosec G404 — a name, not a secret (see the note at the import).
-func (p namePool) surname() string {
-	if rand.Float64() < 0.55 {
-		return pick(p.officeSurnames)
-	}
-	return pick(p.virtueSurnames)
-}
-
-func twoSurnames(sur func() string) (string, string) {
-	a := sur()
-	b := sur()
-	for guard := 0; b == a && guard < 5; guard++ {
-		b = sur()
-	}
-	return a, b
-}
-
-// collapse shortens three identical letters at the seam ("Knuff"+"fix") to a
-// double. By hand over the runes rather than with a regexp: Go's has no
-// backreference, so `(.)\1{2,}` — the frontend's expression — has no equivalent.
-func collapse(s string) string {
-	rs := []rune(s)
-	out := make([]rune, 0, len(rs))
-	run := 0
-	for i, r := range rs {
-		if i > 0 && r == rs[i-1] {
-			run++
-		} else {
-			run = 0
-		}
-		if run < 2 {
-			out = append(out, r)
-		}
-	}
-	return string(out)
-}
-
-func (p namePool) fantasyFirst() string   { return collapse(pick(p.fFirstPre) + pick(p.fFirstSuf)) }
-func (p namePool) fantasySurname() string { return collapse(pick(p.fSurPre) + pick(p.fSurSuf)) }
-
-// baseName applies the shared patterns (double-barrelled, title, initial,
-// nobility gag) to a given first name and a surname generator.
-// #nosec G404 — a name, not a secret (see the note at the import).
-func (p namePool) baseName(first string, sur func() string) string {
-	switch r := rand.Float64(); {
-	case r < 0.6:
-		return first + " " + sur()
-	case r < 0.74:
-		a, b := twoSurnames(sur)
-		return first + " " + a + "-" + b
-	case r < 0.86:
-		return pick(p.titles) + " " + first + " " + sur()
-	case r < 0.94:
-		return first + " " + pick(nameInitials) + ". " + sur()
-	default:
-		return first + " " + p.noble + " " + sur()
-	}
-}
 
 // RolledName is one roll: the display name and the slug derived from it.
 type RolledName struct {
@@ -206,19 +208,33 @@ type RolledName struct {
 	Slug string `json:"slug"`
 }
 
-// RollName generates an agent name for the given language ("de"/"en", anything
-// else falls back to German). ~40% made-up names, otherwise down-to-earth ones.
-// #nosec G404 — a name, not a secret (see the note at the import).
-func RollName(lang string) RolledName {
+// RollName proposes an agent name for the given language. work says what the
+// agent is for, in whatever words there are; the surname fits it where it is
+// recognised, and is any of them where it is not. taken are the display
+// names in use: many places show the first name alone, so one that is already
+// there is not proposed again while others are left.
+func RollName(lang, work string, taken ...string) RolledName {
 	p := poolFor(lang)
-	fantasy := rand.Float64() < 0.4
-	first := pick(p.firstNames)
-	sur := p.surname
-	if fantasy {
-		first = p.fantasyFirst()
-		sur = p.fantasySurname
+	used := make(map[string]bool, len(taken))
+	for _, name := range taken {
+		if f := strings.Fields(strings.ToLower(name)); len(f) > 0 {
+			used[f[0]] = true
+		}
 	}
-	name := p.baseName(first, sur)
+	free := make([]string, 0, len(p.firstNames))
+	for _, first := range p.firstNames {
+		if !used[strings.ToLower(first)] {
+			free = append(free, first)
+		}
+	}
+	if len(free) == 0 {
+		free = p.firstNames
+	}
+	surnames := fitting(work, isGerman(lang))
+	if surnames == nil {
+		surnames = p.surnames
+	}
+	name := pick(free) + " " + pick(surnames)
 	return RolledName{Name: name, Slug: Slugify(name)}
 }
 

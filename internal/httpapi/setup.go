@@ -230,7 +230,7 @@ func (s *Server) handleSetupPeople(w http.ResponseWriter, r *http.Request) {
 
 	name := strings.TrimSpace(in.DisplayName)
 	if name == "" {
-		name = agents.RollName(langFrom(r)).Name
+		name = s.rollName(r, "recruiting").Name
 	}
 	slug := strings.TrimSpace(in.Slug)
 	if slug == "" {

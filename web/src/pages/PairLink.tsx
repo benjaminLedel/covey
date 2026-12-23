@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { BirdMark } from "../components/BirdMark";
+import { Blatt } from "../public/chrome";
 import { appLink } from "../components/MobilePairing";
 
 /* Where the pairing link lands when no app took it (#333).
@@ -18,25 +18,25 @@ export default function PairLink() {
   const host = window.location.host;
 
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ padding: 16, background: "var(--surface-0)" }}>
-      <div className="card" style={{ maxWidth: 420, width: "100%", padding: 28 }}>
-        <div className="flex items-center gap-3 mb-4">
-          <BirdMark size={36} />
-          <span style={{ fontSize: 20, fontWeight: 600 }}>covey</span>
-        </div>
-        <h1 style={{ fontSize: 22, fontWeight: 600, margin: "0 0 8px" }}>{t("appLink.title")}</h1>
-        {valid ? (
-          <>
-            <p className="muted text-sm mt-0 mb-4">{t("appLink.lead", { host })}</p>
-            <a className="btn primary" href={appLink(window.location.origin, code)} style={{ display: "inline-block" }}>
-              {t("appLink.open")}
-            </a>
-            <p className="muted text-xs mt-4 mb-0">{t("appLink.noApp")}</p>
-          </>
-        ) : (
-          <p className="muted text-sm mt-0 mb-0">{t("appLink.missing")}</p>
-        )}
-      </div>
+    <div className="pub-shell">
+      <main className="pub-main">
+        <Blatt>
+          <div className="pub-form">
+            <h2 className="pub-title">{t("appLink.title")}</h2>
+            {valid ? (
+              <>
+                <p className="pub-lead">{t("appLink.lead", { host })}</p>
+                <a className="btn primary pub-go" href={appLink(window.location.origin, code)}>
+                  {t("appLink.open")}
+                </a>
+                <p className="pub-hint">{t("appLink.noApp")}</p>
+              </>
+            ) : (
+              <p className="pub-lead">{t("appLink.missing")}</p>
+            )}
+          </div>
+        </Blatt>
+      </main>
     </div>
   );
 }

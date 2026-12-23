@@ -57,6 +57,7 @@ service_images:
 job_title: First level
 phone: "42"
 responsibilities: Tickets of the first level
+look: { plumage: blue }
 department: Support
 supervisor: lead
 max_turns: 40

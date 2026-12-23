@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useLooks } from "../look";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ErwaehnungsListe, useErwaehnung, type Kandidat } from "./Erwaehnung";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -22,6 +23,7 @@ import {
 import { Markdown } from "../components/Markdown";
 import { chatVoice, levelText } from "../pages/voices/occasions";
 import { Avatar } from "../components/person";
+import { federfarbe } from "../components/Gesicht";
 import { NavIcon } from "../components/navicons";
 import Kopf, { Stapel } from "./Kopf";
 import Vorschlag from "./Vorschlag";
@@ -122,6 +124,17 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   });
   const vonMir = (m: ConversationMessage) => m.author_kind === "human" && m.author_id === me.ID;
 
+  /* The conversation is tinted by its agent's plumage, where exactly one
+     agent is in it. */
+  useLooks();
+  const agenten = aktive.filter((m) => m.kind === "agent");
+  const feder = agenten.length === 1 && agenten[0].slug ? federfarbe(agenten[0].slug) : undefined;
+  /* The photo at a person's message, from the org chart. */
+  const foto = (m: ConversationMessage) => {
+    const h = m.author_kind === "human" ? chart.data?.humans?.find((x) => x.id === m.author_id) : undefined;
+    return h ? photoUrl(h.id, h.photo_id) : undefined;
+  };
+
   /* "@" in a group: the other members, agents first — they are the ones a
      mention wakes. A person is addressed by first name. */
   const feld = useRef<HTMLTextAreaElement>(null);
@@ -173,7 +186,7 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   };
 
   return (
-    <div className="tm-thread">
+    <div className="tm-thread" style={feder ? ({ "--feder": feder } as CSSProperties) : undefined}>
       <Kopf
         verlauf={verlaufRef}
         zeichen={
@@ -191,7 +204,7 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
               </Stapel>
             </button>
           ) : anderer ? (
-            <Avatar name={anderer.name} human={anderer.kind === "human"} slug={anderer.slug} photo={andererFoto} size={42} />
+            <Avatar name={anderer.name} human={anderer.kind === "human"} slug={anderer.slug} photo={andererFoto} size={46} />
           ) : null
         }
         titel={
@@ -277,15 +290,15 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
             <Fragment key={m.id}>
               {neuerTag && <div className="tm-tag">{new Date(m.created_at).toLocaleDateString(i18n.language)}</div>}
               <article className={`tm-blase ${vonMir(m) ? "ich" : "er"} k-${m.kind === "text" ? "message" : m.kind}${folgt ? " folgt" : ""}`}>
-                {!vonMir(m) && (
-                  <span className="tm-blase-wer" aria-hidden="true">
-                    {!folgt && <Avatar name={m.author_name || "?"} human={m.author_kind === "human"} slug={autor?.slug} size={26} />}
-                  </span>
-                )}
+                <span className="tm-blase-wer" aria-hidden="true">
+                  {!folgt && (
+                    <Avatar name={m.author_name || "?"} human={m.author_kind === "human"} slug={autor?.slug} photo={foto(m)} size={36} />
+                  )}
+                </span>
                 <div className="tm-blase-inhalt">
                   {!folgt && (
                     <div className="tm-blase-kopf">
-                      {!vonMir(m) && <span className="tm-blase-name">{m.author_name}</span>}
+                      <span className="tm-blase-name">{m.author_name}</span>
                       {(m.kind === "question" || m.kind === "error") && (
                         <span className={`tm-blase-art a-${m.kind}`}>{t(`chat.kind.${m.kind}`)}</span>
                       )}

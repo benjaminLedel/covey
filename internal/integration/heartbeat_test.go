@@ -341,15 +341,16 @@ func TestHeartbeatSignatureAdvancesAfterASuccessfulRun(t *testing.T) {
 		return false
 	})
 
-	var got string
-	if err := s.pool.QueryRow(ctx,
-		"SELECT last_work_sig FROM agent_heartbeats WHERE agent_id=$1 AND name='Abnahme'",
-		agent.ID).Scan(&got); err != nil {
-		t.Fatal(err)
-	}
-	if got != "issue15!23@42" {
-		t.Fatalf("successful run must advance the handled watermark, got %q", got)
-	}
+	// Written right after the task's last transition, not with it.
+	waitFor(t, "the handled watermark to advance after a successful run", 10*time.Second, func() bool {
+		var got string
+		if err := s.pool.QueryRow(ctx,
+			"SELECT last_work_sig FROM agent_heartbeats WHERE agent_id=$1 AND name='Abnahme'",
+			agent.ID).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got == "issue15!23@42"
+	})
 }
 
 // The counterpart to the advance: a run that wrote NOTHING in the target system

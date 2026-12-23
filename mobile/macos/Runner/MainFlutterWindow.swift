@@ -18,12 +18,27 @@ class MainFlutterWindow: NSWindow {
   private var notices: LocalNotices?
   private var voice: SpeechVoice?
   private var audioFiles: AudioFileDecoder?
+  private var pdf: PdfPages?
+  private var corner: CornerBirds?
+
+  /// The name the window's frame is kept under in the user defaults.
+  private static let frameName = "covey.main"
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+    // The window opens where and as large as it was left. On a first start
+    // it is large enough for the sidebar, the list, a conversation and the
+    // agent's sheet beside it - the 800 x 600 of the template shows three of
+    // the four - and no larger than the screen it opens on.
+    self.minSize = NSSize(width: 380, height: 480)
+    if !self.setFrameUsingName(MainFlutterWindow.frameName) {
+      let screen = (self.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+      let size = NSSize(width: min(1180, screen.width), height: min(780, screen.height))
+      let origin = NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2)
+      self.setFrame(NSRect(origin: origin, size: size), display: true)
+    }
+    self.setFrameAutosaveName(MainFlutterWindow.frameName)
     // Closing the window hides it: the app keeps answering the dictation
     // shortcut (#355), and the Dock icon brings it back.
     self.isReleasedWhenClosed = false
@@ -81,6 +96,15 @@ class MainFlutterWindow: NSWindow {
     // An audio file transcribed into a note (#634): decoded here, recognised
     // in Dart like a meeting (mobile/darwin/AudioFileDecoder.swift).
     audioFiles = AudioFileDecoder(messenger: flutterViewController.engine.binaryMessenger)
+
+    // A PDF's pages as pictures (#874, mobile/darwin/PdfPages.swift).
+    pdf = PdfPages(messenger: flutterViewController.engine.binaryMessenger)
+
+    // The birds in a corner of the screen (#913).
+    corner = CornerBirds(messenger: flutterViewController.engine.binaryMessenger) { [weak self] in
+      NSApp.activate(ignoringOtherApps: true)
+      self?.makeKeyAndOrderFront(nil)
+    }
 
     // The profile photo (#377): the Mac has no system camera screen to
     // borrow, so the app opens a small camera sheet of its own.
@@ -1791,5 +1815,197 @@ final class StreamDecoder {
     if let ch = pcm.floatChannelData?[0], pcm.frameLength > 0 {
       out.append(contentsOf: UnsafeBufferPointer(start: ch, count: Int(pcm.frameLength)))
     }
+  }
+}
+
+/// A panel that takes the keyboard without bringing its app forward.
+final class CornerPanelWindow: NSPanel {
+  /// Only while a conversation is open: a click on a bird alone leaves the
+  /// keyboard where it is.
+  var takesKeys = false
+  override var canBecomeKey: Bool { takesKeys }
+  override var canBecomeMain: Bool { false }
+}
+
+/// The birds in a corner of the screen (#913): a clear panel above other
+/// windows, drawn by a Flutter engine of its own (`cornerMain`). It lives
+/// apart from the app's window, which may be closed meanwhile, and carries no
+/// plugins. The engine starts when the birds are switched on and ends with
+/// them; the connection it speaks through stays in this process.
+final class CornerBirds: NSObject {
+  private let app: FlutterMethodChannel
+  /// Brings the app forward, for "open in covey".
+  private let activate: () -> Void
+  private var engine: FlutterEngine?
+  private var panel: CornerPanelWindow?
+  private var channel: FlutterMethodChannel?
+  private var config: [String: Any]?
+  private var size = NSSize.zero
+  /// Where the panel and the pointer were when a drag began.
+  private var grip: (origin: NSPoint, pointer: NSPoint)?
+
+  private static let cornerKey = "covey.corner"
+  /// `left`, `top` or both; right below unless it was dragged elsewhere.
+  private var left = UserDefaults.standard.string(forKey: CornerBirds.cornerKey)?.contains("left") ?? false
+  private var top = UserDefaults.standard.string(forKey: CornerBirds.cornerKey)?.contains("top") ?? false
+
+  init(messenger: FlutterBinaryMessenger, activate: @escaping () -> Void) {
+    app = FlutterMethodChannel(name: "covey/corner", binaryMessenger: messenger)
+    self.activate = activate
+    super.init()
+    app.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "show":
+        self?.show(call.arguments as? [String: Any] ?? [:])
+        result(nil)
+      case "hide":
+        self?.hide()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(place), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+  }
+
+  private func show(_ next: [String: Any]) {
+    config = next
+    if engine != nil {
+      channel?.invokeMethod("config", arguments: next)
+      return
+    }
+    let engine = FlutterEngine(name: "corner", project: nil, allowHeadlessExecution: true)
+    let controller = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
+    controller.backgroundColor = .clear
+    // The panel is hardly ever the key window, and the birds answer the pointer
+    // all the same.
+    controller.mouseTrackingMode = .always
+    let channel = FlutterMethodChannel(name: "covey/corner-panel", binaryMessenger: engine.binaryMessenger)
+    channel.setMethodCallHandler { [weak self] call, result in self?.handle(call, result) }
+
+    let panel = CornerPanelWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1, height: 1), styleMask: [.nonactivatingPanel, .borderless],
+      backing: .buffered, defer: false)
+    panel.isFloatingPanel = true
+    panel.level = .floating
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+    panel.hidesOnDeactivate = false
+    panel.isReleasedWhenClosed = false
+    panel.isOpaque = false
+    panel.backgroundColor = .clear
+    // The birds and the conversation draw their own.
+    panel.hasShadow = false
+    panel.animationBehavior = .none
+
+    self.engine = engine
+    self.channel = channel
+    self.panel = panel
+    // Before the view appears, which would start the app's own `main`.
+    engine.run(withEntrypoint: "cornerMain")
+    panel.contentViewController = controller
+  }
+
+  private func hide() {
+    config = nil
+    grip = nil
+    channel?.setMethodCallHandler(nil)
+    channel = nil
+    panel?.orderOut(nil)
+    panel?.contentViewController = nil
+    panel = nil
+    engine?.shutDownEngine()
+    engine = nil
+    size = .zero
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    switch call.method {
+    case "config":
+      result(config)
+    case "corner":
+      result(["left": left, "top": top])
+    case "size":
+      let args = call.arguments as? [String: Double] ?? [:]
+      size = NSSize(width: args["width"] ?? 0, height: args["height"] ?? 0)
+      place()
+      result(nil)
+    case "drag":
+      // Moved from here and not with performDrag: that takes the button's
+      // release for itself, and Flutter, which never hears of it, then takes no
+      // further click.
+      drag(call.arguments as? String ?? "")
+      result(nil)
+    case "focus":
+      focus(call.arguments as? Bool == true)
+      result(nil)
+    case "open":
+      activate()
+      app.invokeMethod("open", arguments: call.arguments)
+      result(nil)
+    case "read":
+      app.invokeMethod("read", arguments: nil)
+      result(nil)
+    case "off":
+      result(nil)
+      // The app writes it down and answers with `hide`, which ends the engine
+      // this call came from: not from inside its own message.
+      DispatchQueue.main.async { self.app.invokeMethod("off", arguments: nil) }
+    case "browse":
+      // A link an agent wrote: the web and nothing else.
+      guard let url = URL(string: call.arguments as? String ?? ""), ["https", "http"].contains(url.scheme?.lowercased())
+      else { return result(false) }
+      result(NSWorkspace.shared.open(url))
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Puts the panel into its corner, at its size.
+  @objc private func place() {
+    guard let panel, grip == nil else { return }
+    guard size.width > 0, size.height > 0 else { return panel.orderOut(nil) }
+    guard let area = (panel.isVisible ? panel.screen : nil)?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+    let origin = NSPoint(
+      x: left ? area.minX : area.maxX - size.width, y: top ? area.maxY - size.height : area.minY)
+    panel.setFrame(NSRect(origin: origin, size: size), display: true)
+    if !panel.isVisible { panel.orderFrontRegardless() }
+  }
+
+  private func focus(_ on: Bool) {
+    guard let panel else { return }
+    panel.takesKeys = on
+    if on { return panel.makeKey() }
+    guard panel.isKeyWindow else { return }
+    // Taken away and put back, the keyboard goes to the window in front.
+    panel.orderOut(nil)
+    panel.orderFrontRegardless()
+  }
+
+  private func drag(_ phase: String) {
+    guard let panel else { return }
+    let pointer = NSEvent.mouseLocation
+    switch phase {
+    case "start":
+      grip = (panel.frame.origin, pointer)
+    case "move":
+      guard let grip else { return }
+      panel.setFrameOrigin(
+        NSPoint(x: grip.origin.x + pointer.x - grip.pointer.x, y: grip.origin.y + pointer.y - grip.pointer.y))
+    default:
+      guard grip != nil else { return }
+      grip = nil
+      settle()
+    }
+  }
+
+  /// Let go, it goes to the corner it is nearest to.
+  private func settle() {
+    guard let panel, let area = panel.screen?.visibleFrame else { return }
+    left = panel.frame.midX < area.midX
+    top = panel.frame.midY > area.midY
+    UserDefaults.standard.set([left ? "left" : "right", top ? "top" : "bottom"].joined(separator: " "), forKey: Self.cornerKey)
+    channel?.invokeMethod("corner", arguments: ["left": left, "top": top])
+    place()
   }
 }

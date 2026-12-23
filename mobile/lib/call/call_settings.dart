@@ -155,172 +155,174 @@ class _CallSettingsScreenState extends State<CallSettingsScreen> {
     final recorded = _recorded;
     return Scaffold(
       appBar: ChromeAppBar(title: Text(context.t('call.settingsTitle'))),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 40),
-        children: [
-          SectionTitle(context.t('call.turns')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('call.pause'),
-                subtitle: _seconds(context, CallSettings.pause.value.inMilliseconds),
-                tabularSubtitle: true,
-                onTap: () => _pick(
-                  context.t('call.pause'),
-                  _pauses,
-                  CallSettings.pause.value.inMilliseconds,
-                  CallSettings.setPause,
-                ),
-              ),
-              GroupRow(
-                title: context.t('call.bargeIn'),
-                subtitle: _seconds(context, CallSettings.bargeIn.value.inMilliseconds),
-                tabularSubtitle: true,
-                onTap: () => _pick(
-                  context.t('call.bargeIn'),
-                  _bargeIns,
-                  CallSettings.bargeIn.value.inMilliseconds,
-                  CallSettings.setBargeIn,
-                ),
-              ),
-              GroupRow(
-                title: context.t('call.window'),
-                subtitle: _seconds(context, CallSettings.window.value.inMilliseconds),
-                tabularSubtitle: true,
-                onTap: () => _pick(
-                  context.t('call.window'),
-                  _windows,
-                  CallSettings.window.value.inMilliseconds,
-                  CallSettings.setWindow,
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(context.t('call.turnsHint'), style: small),
-          ),
-
-          SectionTitle(context.t('call.sounds')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('call.soundsSwitch'),
-                trailing: ValueListenableBuilder<bool>(
-                  valueListenable: CallSettings.sounds,
-                  builder: (context, on, _) => Switch.adaptive(
-                    value: on,
-                    onChanged: (v) async {
-                      await CallSettings.setSounds(v);
-                      if (mounted) setState(() {});
-                    },
+      body: PageColumn(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 40),
+          children: [
+            SectionTitle(context.t('call.turns')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('call.pause'),
+                  subtitle: _seconds(context, CallSettings.pause.value.inMilliseconds),
+                  tabularSubtitle: true,
+                  onTap: () => _pick(
+                    context.t('call.pause'),
+                    _pauses,
+                    CallSettings.pause.value.inMilliseconds,
+                    CallSettings.setPause,
                   ),
                 ),
-              ),
-              GroupRow(
-                title: context.t('call.volume'),
-                subtitle: _volumeWord(context, CallSettings.volume.value),
-                onTap: CallSettings.sounds.value ? _pickVolume : null,
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(context.t('call.soundsHint'), style: small),
-          ),
-
-          SectionTitle(context.t('call.greeting')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('call.greetingSwitch'),
-                trailing: ValueListenableBuilder<bool>(
-                  valueListenable: CallSettings.greeting,
-                  builder: (context, on, _) => Switch.adaptive(
-                    key: const ValueKey('call-greeting-switch'),
-                    value: on,
-                    onChanged: (v) async {
-                      await CallSettings.setGreeting(v);
-                      if (mounted) setState(() {});
-                    },
+                GroupRow(
+                  title: context.t('call.bargeIn'),
+                  subtitle: _seconds(context, CallSettings.bargeIn.value.inMilliseconds),
+                  tabularSubtitle: true,
+                  onTap: () => _pick(
+                    context.t('call.bargeIn'),
+                    _bargeIns,
+                    CallSettings.bargeIn.value.inMilliseconds,
+                    CallSettings.setBargeIn,
                   ),
                 ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(context.t('call.greetingHint'), style: small),
-          ),
-
-          SectionTitle(context.t('call.goodbye')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('call.hangUpSwitch'),
-                trailing: ValueListenableBuilder<bool>(
-                  valueListenable: CallSettings.hangUp,
-                  builder: (context, on, _) => Switch.adaptive(
-                    key: const ValueKey('call-hang-up-switch'),
-                    value: on,
-                    onChanged: (v) async {
-                      await CallSettings.setHangUp(v);
-                      if (mounted) setState(() {});
-                    },
+                GroupRow(
+                  title: context.t('call.window'),
+                  subtitle: _seconds(context, CallSettings.window.value.inMilliseconds),
+                  tabularSubtitle: true,
+                  onTap: () => _pick(
+                    context.t('call.window'),
+                    _windows,
+                    CallSettings.window.value.inMilliseconds,
+                    CallSettings.setWindow,
                   ),
                 ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(context.t('call.hangUpHint'), style: small),
-          ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('call.turnsHint'), style: small),
+            ),
 
-          SectionTitle(context.t('call.diagnostics')),
-          InsetGroup(
-            dividerIndent: 14,
-            children: [
-              GroupRow(
-                title: context.t('call.record'),
-                trailing: ValueListenableBuilder<bool>(
-                  valueListenable: CallSettings.record,
-                  builder: (context, on, _) => Switch.adaptive(
-                    value: on,
-                    onChanged: (v) async {
-                      await CallSettings.setRecord(v);
-                      await _measure();
-                    },
+            SectionTitle(context.t('call.sounds')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('call.soundsSwitch'),
+                  trailing: ValueListenableBuilder<bool>(
+                    valueListenable: CallSettings.sounds,
+                    builder: (context, on, _) => Switch.adaptive(
+                      value: on,
+                      onChanged: (v) async {
+                        await CallSettings.setSounds(v);
+                        if (mounted) setState(() {});
+                      },
+                    ),
                   ),
                 ),
-              ),
-              GroupRow(
-                title: context.t('call.recordDelete'),
-                subtitle: recorded == null
-                    ? null
-                    : context.t(
-                        'call.recordSize',
-                        args: {'turns': recorded.$2, 'mb': (recorded.$1 / 1000000).toStringAsFixed(1)},
-                      ),
-                tabularSubtitle: true,
-                onTap: (recorded?.$1 ?? 0) > 0
-                    ? () async {
-                        await CallRecording.deleteAll();
+                GroupRow(
+                  title: context.t('call.volume'),
+                  subtitle: _volumeWord(context, CallSettings.volume.value),
+                  onTap: CallSettings.sounds.value ? _pickVolume : null,
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('call.soundsHint'), style: small),
+            ),
+
+            SectionTitle(context.t('call.greeting')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('call.greetingSwitch'),
+                  trailing: ValueListenableBuilder<bool>(
+                    valueListenable: CallSettings.greeting,
+                    builder: (context, on, _) => Switch.adaptive(
+                      key: const ValueKey('call-greeting-switch'),
+                      value: on,
+                      onChanged: (v) async {
+                        await CallSettings.setGreeting(v);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('call.greetingHint'), style: small),
+            ),
+
+            SectionTitle(context.t('call.goodbye')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('call.hangUpSwitch'),
+                  trailing: ValueListenableBuilder<bool>(
+                    valueListenable: CallSettings.hangUp,
+                    builder: (context, on, _) => Switch.adaptive(
+                      key: const ValueKey('call-hang-up-switch'),
+                      value: on,
+                      onChanged: (v) async {
+                        await CallSettings.setHangUp(v);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('call.hangUpHint'), style: small),
+            ),
+
+            SectionTitle(context.t('call.diagnostics')),
+            InsetGroup(
+              dividerIndent: 14,
+              children: [
+                GroupRow(
+                  title: context.t('call.record'),
+                  trailing: ValueListenableBuilder<bool>(
+                    valueListenable: CallSettings.record,
+                    builder: (context, on, _) => Switch.adaptive(
+                      value: on,
+                      onChanged: (v) async {
+                        await CallSettings.setRecord(v);
                         await _measure();
-                      }
-                    : null,
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-            child: Text(context.t('call.recordHint'), style: small),
-          ),
-        ],
+                      },
+                    ),
+                  ),
+                ),
+                GroupRow(
+                  title: context.t('call.recordDelete'),
+                  subtitle: recorded == null
+                      ? null
+                      : context.t(
+                          'call.recordSize',
+                          args: {'turns': recorded.$2, 'mb': (recorded.$1 / 1000000).toStringAsFixed(1)},
+                        ),
+                  tabularSubtitle: true,
+                  onTap: (recorded?.$1 ?? 0) > 0
+                      ? () async {
+                          await CallRecording.deleteAll();
+                          await _measure();
+                        }
+                      : null,
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(context.t('call.recordHint'), style: small),
+            ),
+          ],
+        ),
       ),
     );
   }

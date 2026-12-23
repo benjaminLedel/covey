@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/theme.dart';
@@ -10,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'places.dart';
 
 Future<Widget> _app(Widget home) async {
   final strings = await Strings.load(const Locale('de'));
@@ -41,7 +44,7 @@ void main() {
     );
     expect(find.text('QR-Code scannen'), findsNothing);
     expect(find.textContaining('„In der App öffnen“'), findsOneWidget);
-    expect(find.text('app.covey.work'), findsOneWidget, reason: 'the address fields stand open on a desktop');
+    expect(find.byKey(const ValueKey('signin-password')), findsOneWidget);
   });
 
   testWidgets('a wide window shows the list and the thread side by side (#334)', (tester) async {
@@ -90,27 +93,25 @@ void main() {
 
     // A sidebar instead of the floating capsule.
     expect(find.byType(SpaceCapsule), findsNothing);
-    // A rail of icons with their names as tooltips (#393).
-    expect(find.byTooltip('Notizen'), findsOneWidget);
-    expect(find.textContaining('Wählen Sie links'), findsOneWidget);
-
-    await tester.tap(find.text('Bea'));
+    // The places by name (#878).
+    expect(find.text('Aufgaben'), findsOneWidget);
+    await goTo(tester, AppIcons.chat);
     await _settle(tester);
 
-    // Beside the list, not on a pushed route: the list is still there.
+    // The conversation on top opens by itself (#890). Beside the list, not on
+    // a pushed route: the list is still there.
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);
     expect(find.text('Bea'), findsWidgets);
-    expect(find.textContaining('Wählen Sie links'), findsNothing);
+    expect(find.textContaining('Wähle links'), findsNothing);
 
     // Notes has its own pane (#403): the conversation stays with Team and
     // does not stand beside the notes.
-    await tester.tap(find.byTooltip('Notizen'));
-    await _settle(tester);
+    await goTo(tester, AppIcons.book);
+    await look(tester, 'notes');
     expect(find.text('Die Rechnung ist geprüft.'), findsNothing);
-    expect(find.textContaining('Wählen Sie links'), findsOneWidget);
-    // Back in Team it is still open.
-    await tester.tap(find.byTooltip('Team'));
-    await _settle(tester);
+    expect(find.textContaining('Wähle links'), findsOneWidget);
+    // Back in the conversations it is still open.
+    await goTo(tester, AppIcons.chat);
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

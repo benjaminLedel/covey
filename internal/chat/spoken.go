@@ -282,9 +282,14 @@ func fuerAnruf(e Entscheidung, anruf bool, lang, nachricht string) Entscheidung 
 
 // AnswerMeta is the meta of the message a decision says in the
 // conversation: the voice (Meta) and, in a call, the spoken form.
-// With the closing of a call (#517) it carries MetaEndCall.
+// With the closing of a call (#517) it carries MetaEndCall, and an answer
+// that asks the short answers it offers (#903).
 func (e Entscheidung) AnswerMeta() map[string]string {
-	return WithEndCall(WithSpoken(e.Meta, e.Gesprochen, e.DetailsImChat), e.Schluss)
+	meta := WithEndCall(WithSpoken(e.Meta, e.Gesprochen, e.DetailsImChat), e.Schluss)
+	if e.Aktion == AktionAntwort {
+		meta = WithSuggestions(meta, e.Vorschlaege)
+	}
+	return meta
 }
 
 // WithEndCall is meta marked as the goodbye that ends a call (#517): a copy,

@@ -1,280 +1,63 @@
-import { useEffect, useRef } from "react";
+import { BirdMark } from "../components/BirdMark";
+import Gesicht, { type Zustand } from "../components/Gesicht";
 
-/* Shared building blocks: the wordmark, the background of the sign-in area and
-   the symbols of the interface.
+/* The shared frame of the pages that stand on their own: sign-in, sign-up,
+   password reset, address confirmation, "no organisation" and the pairing
+   link. No card: the page itself is the sheet — the flock that greets, a large
+   line, and what the page has to say. */
 
-   Up to #130 this was the furniture of a website — hero org chart, rotating
-   word, scroll reveals. What of it belonged to the pages moved with them into
-   the own repository of the website; here stands what the application itself
-   still needs. */
+export { BirdMark };
 
-/* The mark comes from the shared component — up to #131 this area drew
-   its own version with its own colour gradient. */
-export { BirdMark } from "../components/BirdMark";
+/* The flock that greets, as the 2027 draft draws it: four birds of different
+   size and mood, standing shoulder to shoulder. */
+const TRUPP: { wer: string; zustand: Zustand; groesse: number }[] = [
+  // The keys are chosen for their plumage (Gesicht hashes the key): coral,
+  // green, blue and yellow, the four the draft shows.
+  { wer: "gruss-runa-3", zustand: "sleeping", groesse: 54 },
+  { wer: "gruss-egon-6", zustand: "working", groesse: 76 },
+  { wer: "gruss-ada-2", zustand: "waiting", groesse: 90 },
+  { wer: "gruss-mira-6", zustand: "thinking", groesse: 68 },
+];
 
-/* A single bird glyph for the background swarm. */
-export function Bird({
-  top,
-  left,
-  size,
-  delay,
+/* The same four, wide awake and a size larger: the page that asks how much
+   somebody wants to see (the first sign-in) is theirs alone. */
+const TRUPP_WACH: typeof TRUPP = [
+  { wer: "gruss-runa-3", zustand: "working", groesse: 60 },
+  { wer: "gruss-egon-6", zustand: "thinking", groesse: 84 },
+  { wer: "gruss-ada-2", zustand: "waiting", groesse: 100 },
+  { wer: "gruss-mira-6", zustand: "working", groesse: 76 },
+];
+
+export function Trupp({
+  zustand,
+  wach = false,
 }: {
-  top: string;
-  left: string;
-  size: number;
-  delay: string;
+  /** Set where the page has one thing to say about its own state (a link
+   *  being checked, nothing to do yet): then the tallest bird shows it. */
+  zustand?: Zustand;
+  /** The awake, larger flock of the first-run page. */
+  wach?: boolean;
 }) {
   return (
-    <svg
-      viewBox="0 0 18 6"
-      width={size}
-      height={size / 3}
-      style={{ top, left, animationDelay: delay }}
-    >
-      <path d="M1 5 Q4.5 0.5 8 5 Q11.5 0.5 15 5" />
-    </svg>
+    <div className="pub-trupp" aria-hidden="true">
+      {(wach ? TRUPP_WACH : TRUPP).map((v, i) => (
+        <Gesicht key={v.wer} schluessel={v.wer} zustand={i === 2 && zustand ? zustand : v.zustand} groesse={v.groesse} />
+      ))}
+    </div>
   );
 }
 
-/* Living swarm (boids) on canvas: cohesion, alignment, distance —
-   and soft yielding to the mouse pointer. Does not run at
-   prefers-reduced-motion. */
-// Since React 19 the ref type carries the null from useRef(null) — the body
-// checks it anyway before it goes to the canvas.
-export function useBoids(ref: React.RefObject<HTMLCanvasElement | null>) {
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const DPR = Math.min(window.devicePixelRatio || 1, 2);
-    let w = 0;
-    let h = 0;
-    const resize = () => {
-      w = canvas.width = window.innerWidth * DPR;
-      h = canvas.height = window.innerHeight * DPR;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const N = window.innerWidth < 700 ? 55 : 110;
-    const boids = Array.from({ length: N }, () => ({
-      x: Math.random() * window.innerWidth * DPR,
-      y: Math.random() * window.innerHeight * DPR,
-      vx: (Math.random() - 0.5) * 2 * DPR,
-      vy: (Math.random() - 0.5) * 2 * DPR,
-    }));
-    const mouse = { x: -1e9, y: -1e9 };
-    const onMove = (e: PointerEvent) => {
-      mouse.x = e.clientX * DPR;
-      mouse.y = e.clientY * DPR;
-    };
-    const onLeave = () => {
-      mouse.x = -1e9;
-      mouse.y = -1e9;
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerleave", onLeave);
-
-    const SEE = (85 * DPR) ** 2;
-    const NEAR = (24 * DPR) ** 2;
-    let raf = 0;
-    const step = () => {
-      ctx.clearRect(0, 0, w, h);
-      for (const b of boids) {
-        let cx = 0, cy = 0, ax = 0, ay = 0, sx = 0, sy = 0, n = 0;
-        for (const o of boids) {
-          if (o === b) continue;
-          const dx = o.x - b.x;
-          const dy = o.y - b.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < SEE) {
-            cx += o.x; cy += o.y; ax += o.vx; ay += o.vy; n++;
-            if (d2 < NEAR) { sx -= dx; sy -= dy; }
-          }
-        }
-        if (n) {
-          b.vx += (cx / n - b.x) * 0.0004 + (ax / n - b.vx) * 0.045 + sx * 0.004;
-          b.vy += (cy / n - b.y) * 0.0004 + (ay / n - b.vy) * 0.045 + sy * 0.004;
-        }
-        const mdx = b.x - mouse.x;
-        const mdy = b.y - mouse.y;
-        const md2 = mdx * mdx + mdy * mdy;
-        if (md2 < (150 * DPR) ** 2) {
-          const md = Math.sqrt(md2) || 1;
-          b.vx += (mdx / md) * 0.5 * DPR;
-          b.vy += (mdy / md) * 0.5 * DPR;
-        }
-        const sp = Math.hypot(b.vx, b.vy) || 1;
-        const max = 1.7 * DPR;
-        const min = 0.6 * DPR;
-        if (sp > max) { b.vx = (b.vx / sp) * max; b.vy = (b.vy / sp) * max; }
-        else if (sp < min) { b.vx = (b.vx / sp) * min; b.vy = (b.vy / sp) * min; }
-        b.x += b.vx;
-        b.y += b.vy;
-        const m = 24 * DPR;
-        if (b.x < -m) b.x = w + m;
-        if (b.x > w + m) b.x = -m;
-        if (b.y < -m) b.y = h + m;
-        if (b.y > h + m) b.y = -m;
-
-        const ang = Math.atan2(b.vy, b.vx);
-        const s = 3.4 * DPR;
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(ang);
-        ctx.strokeStyle = "rgba(178, 95, 65, 0.30)";
-        ctx.lineWidth = 1.1 * DPR;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-s, -s * 0.65);
-        ctx.lineTo(0, 0);
-        ctx.lineTo(-s, s * 0.65);
-        ctx.stroke();
-        ctx.restore();
-      }
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerleave", onLeave);
-    };
-  }, [ref]);
-}
-
-/* Fixed background for all public pages: aurora + boid swarm +
-   resting bird glyphs. Mounted once in PublicSite, across all pages. */
-export function PublicBackground() {
-  const boidsRef = useRef<HTMLCanvasElement>(null);
-  useBoids(boidsRef);
+export function Blatt({
+  zustand,
+  children,
+}: {
+  zustand?: Zustand;
+  children: React.ReactNode;
+}) {
   return (
-    <>
-      <div className="aurora" aria-hidden="true">
-        <i /><i /><i />
-      </div>
-      <canvas ref={boidsRef} className="boids" aria-hidden="true" />
-      <div className="login-flock" aria-hidden="true">
-        <Bird top="10%" left="12%" size={44} delay="0s" />
-        <Bird top="18%" left="78%" size={62} delay="1.4s" />
-        <Bird top="42%" left="6%" size={54} delay="0.7s" />
-        <Bird top="52%" left="88%" size={38} delay="2.1s" />
-        <Bird top="30%" left="92%" size={30} delay="1.1s" />
-      </div>
-    </>
+    <div className="pub-sheet">
+      <Trupp zustand={zustand} />
+      {children}
+    </div>
   );
 }
-
-export const icons: Record<string, React.JSX.Element> = {
-  sitemap: (
-    <>
-      <rect x="9" y="3" width="6" height="5" rx="1" />
-      <rect x="3" y="16" width="6" height="5" rx="1" />
-      <rect x="15" y="16" width="6" height="5" rx="1" />
-      <path d="M12 8v4M6 16v-2h12v2M12 12v2" />
-    </>
-  ),
-  box: (
-    <>
-      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
-      <path d="M4 7.5l8 4.5l8-4.5M12 12v9" />
-    </>
-  ),
-  key: (
-    <>
-      <circle cx="8" cy="8" r="3.5" />
-      <path d="M10.5 10.5L20 20M17 17l2-2M14 14l2 2" />
-    </>
-  ),
-  shield: <path d="M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6z" />,
-  list: (
-    <>
-      <path d="M9 6h11M9 12h11M9 18h11" />
-      <path d="M4 6h.01M4 12h.01M4 18h.01" />
-    </>
-  ),
-  eye: (
-    <>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  plug: (
-    <>
-      <path d="M9 3v5M15 3v5" />
-      <path d="M7 8h10v3a5 5 0 0 1-10 0z" />
-      <path d="M12 16v5" />
-    </>
-  ),
-  brain: (
-    <>
-      <path d="M12 5a3 3 0 0 0-6 0 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 0z" />
-      <path d="M12 5a3 3 0 0 1 6 0 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 0" />
-      <path d="M12 5v14" />
-    </>
-  ),
-  mail: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M4 7l8 6 8-6" />
-    </>
-  ),
-  mic: (
-    <>
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" />
-    </>
-  ),
-  chart: (
-    <>
-      <path d="M4 20V4M4 20h16" />
-      <path d="M8 20v-6M13 20V8M18 20v-9" />
-    </>
-  ),
-  coins: (
-    <>
-      <ellipse cx="12" cy="6" rx="7" ry="3" />
-      <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
-    </>
-  ),
-  net: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18" />
-    </>
-  ),
-  spark: (
-    <>
-      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
-      <path d="M6.5 6.5l2.5 2.5M15 15l2.5 2.5M17.5 6.5L15 9M9 15l-2.5 2.5" />
-    </>
-  ),
-  bolt: <path d="M13 2 4 14h6l-1 8 9-12h-6z" />,
-  users: (
-    <>
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
-      <path d="M16 5.5a3 3 0 0 1 0 5.8M17 20a5.5 5.5 0 0 0-3-4.9" />
-    </>
-  ),
-  git: (
-    <>
-      <circle cx="6" cy="6" r="2.4" />
-      <circle cx="6" cy="18" r="2.4" />
-      <circle cx="17" cy="9" r="2.4" />
-      <path d="M6 8.4v7.2M6 12h6a3 3 0 0 0 3-3" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect x="4.5" y="10" width="15" height="10" rx="2" />
-      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-      <circle cx="12" cy="15" r="1.3" />
-    </>
-  ),
-};

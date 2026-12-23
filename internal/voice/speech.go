@@ -8,7 +8,7 @@ import (
 
 /* Speech is how an agent carrying the voice sounds when a call speaks its
  * words (#497). There is one source of covey's voices: the organisation's
- * voice provider, an OpenAI-compatible speech server (educa AI by default).
+ * voice provider, an OpenAI-compatible speech server (Seven AI by default).
  * So this is what that server is told — which of its voices, a short style
  * hint, and the speed. The spoken voice belongs to how the agent speaks, so
  * it sits on the voice, next to the chat tone, and follows the same
@@ -29,7 +29,7 @@ type Speech struct {
 }
 
 // Bounds of the speed: the range an OpenAI-compatible provider honours
-// (educa AI clamps to it); faster than that is not understood in a call.
+// (Seven AI clamps to it); faster than that is not understood in a call.
 const (
 	MinSpeed = 0.7
 	MaxSpeed = 1.3

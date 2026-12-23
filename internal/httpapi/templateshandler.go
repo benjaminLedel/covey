@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"covey/internal/agents"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -144,6 +145,8 @@ func (s *Server) handleInstantiateTemplate(w http.ResponseWriter, r *http.Reques
 	var in struct {
 		Slug        string `json:"slug"`
 		DisplayName string `json:"display_name"`
+		// Look, when chosen, stands in for the template's.
+		Look *agents.Look `json:"look"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "body not readable")
@@ -174,6 +177,9 @@ func (s *Server) handleInstantiateTemplate(w http.ResponseWriter, r *http.Reques
 	b.Agent.Slug = in.Slug
 	if in.DisplayName != "" {
 		b.Agent.DisplayName = in.DisplayName
+	}
+	if in.Look != nil {
+		b.Agent.Look = *in.Look
 	}
 	// Do not enable the webhook automatically — the token would be new, no gain.
 	b.Agent.WebhookEnabled = false

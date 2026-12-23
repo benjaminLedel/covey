@@ -75,7 +75,7 @@ abstract class StreamDecoding {
 
 /// The organisation's voice provider speaking [voice] (#497): the one
 /// source of covey's voices. The instance calls the provider — an
-/// OpenAI-compatible `/v1/audio/speech`, educa AI by default — with the
+/// OpenAI-compatible `/v1/audio/speech`, Seven AI by default — with the
 /// organisation's key and passes its MP3 through as it comes, so the first
 /// sentence plays while the rest is still being synthesised. The key never
 /// reaches the app.

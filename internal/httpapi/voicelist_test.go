@@ -13,7 +13,7 @@ import (
 	"covey/internal/agents"
 )
 
-// educaVoices is the shape educa AI answers GET /api/tts/voices with.
+// educaVoices is the shape Seven AI answers GET /api/tts/voices with.
 const educaVoices = `{"default":{"language":"de","name":"thorsten"},"fetched_at":"2026-09-30T10:00:00Z","voices":[
  {"display_name":"Bernd","language":"de","name":"bernd"},
  {"display_name":"Erika","language":"de","name":"erika"},

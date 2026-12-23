@@ -1,304 +1,631 @@
-import { useState } from "react";
-import { BirdMark } from "../components/BirdMark";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { api, post, type Agent, type RuntimeInfo, type SetupState } from "../api";
+import {
+  api,
+  hireAgent,
+  isDraft,
+  openDirect,
+  patch,
+  post,
+  postConversationMessage,
+  type Agent,
+  type AgentTemplate,
+  type Principal,
+  type RuntimeInfo,
+  type SetupState,
+} from "../api";
+import { randomLook } from "../components/BirdEditor";
+import { BirdMark } from "../components/BirdMark";
+import Gesicht from "../components/Gesicht";
 import i18n from "../i18n";
+import { LEVELS, getLevel, levelChosen, setLevel, type Level } from "../level";
+import type { Look } from "../look";
+import { rollAgentName } from "../names";
+import { maySetUp } from "../onboarding/maySetUp";
+import { JobBrief, createDescribed } from "../onboarding/JobBrief";
+import { Option } from "../onboarding/Option";
+import "../onboarding.css";
 
-/* Setup: the access first, then the access may work.
+/* The onboarding: one question per page, in the order the product needs the
+ * answers (spec/20).
  *
- * Three cards, each skippable. That is defensible because everything here also
- * goes by hand — the secrets/runtime pages, the template library, the
- * creation form. The cards buy no exclusivity, but the order: without a
- * credential none of what the surface offers can run, and with one most
- * things can be done FOR someone
- * instead OF by them.
+ *   you     the name and how much somebody wants to see — everybody
+ *   model   the engine and its credential; checked before it is stored
+ *   org     what this organisation does
+ *   agent   the first colleague: described in one's own words (#906), the People
+ *           department, or one from a template
+ *   task    a first message to that colleague, ending in the conversation
  *
- * Done cards stay visible and ticked. Whoever comes back should see what
- * stands — not guess whether they were here before. spec/20. */
-export default function Setup() {
+ * The credential comes before the agent, not after it as in the draft: with
+ * it the People department is written for this company, without it she comes
+ * from the base bundle. Every step after the first can be skipped, because
+ * everything here also goes by hand — the secrets and runtime pages, the
+ * template library, the creation form. What the flow buys is the order.
+ *
+ * Whoever may not set an organisation up (the setup routes answer the manage
+ * roles only) gets the first step and nothing else. */
+
+type StepId = "you" | "model" | "org" | "agent" | "task";
+const ALL: StepId[] = ["you", "model", "org", "agent", "task"];
+const PEOPLE = "people";
+const OWN = "own";
+
+const fehler = (e: unknown) => String((e as Error)?.message ?? e);
+
+/* The chosen colleague introduces itself under the cards; with a long list of
+   templates that is below the fold, so it is brought into view. */
+const zeigen = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+
+export default function Setup({ me }: { me: Principal }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const state = useQuery({ queryKey: ["setup"], queryFn: () => api<SetupState>("/setup/state") });
+  const navigate = useNavigate();
+  const manage = maySetUp(me);
+  const state = useQuery({
+    queryKey: ["setup"],
+    queryFn: () => api<SetupState>("/setup/state"),
+    enabled: manage,
+    retry: false,
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: ["setup"] });
-
-  if (!state.data) return null;
   const st = state.data;
-  const done = [st.engine_done, st.org_done, st.people_done].filter(Boolean).length;
+  const steps: StepId[] = manage ? ALL : ["you"];
 
-  return (
-    <div className="setup-page">
-      {/* The header sits on the same column as the cards: the mark stands over
-          their left edge, the exit over the right. Before it ran the full
-          width, and the button floated far right without reference to
-          anything. */}
-      <header className="setup-head">
-        <div className="setup-head-in">
-          <span className="brand">
-            <BirdMark size={26} />
-            covey
-          </span>
-          <span className="ml-auto" />
-          <span className="secondary text-xs">{t("setup.progress", { done, total: 3 })}</span>
-          {/* The way out, always visible: skippable means that you
-              see it — not that you have to guess it. */}
-          <Link className="btn sm" to="/agents">
-            {done === 3 ? t("setup.finish") : t("setup.later")}
-          </Link>
-          {/* Finish as it stands (#394): a card one does without should not
-              keep setup at the top of the navigation for ever. */}
-          {done < 3 && !st.closed && <CloseSetup />}
-        </div>
-      </header>
-      {st.closed && done < 3 && <ReopenSetup />}
+  /* Where somebody comes in: at the first question on a first visit, at the
+     first open one when they return. Decided once, when the state is there —
+     a step that ticks itself off must not move the page under the person. */
+  const [at, setAt] = useState<number | null>(manage ? null : 0);
+  useEffect(() => {
+    if (at !== null || !st) return;
+    const open = !st.engine_done ? 1 : !st.org_done ? 2 : !st.people_done ? 3 : 0;
+    setAt(levelChosen() ? open : 0);
+  }, [at, st]);
 
-      <div className="setup-body">
-        <div className="flex items-baseline gap-3 mb-2">
-          <h1 className="text-[22px]">{t("setup.title")}</h1>
-          <span className="secondary">{t("setup.subtitle")}</span>
-        </div>
-        <p className="secondary text-xs mb-4">{t("setup.lead")}</p>
+  // --- you ---------------------------------------------------------------
+  const [name, setName] = useState(me.DisplayName ?? "");
+  const [level, setLevelChoice] = useState<Level>(getLevel());
+  /* The level is kept the moment the step is left, by whichever door: the
+     first sign-in sends people here while none is chosen, and a way out that
+     stored nothing would send them straight back. */
+  const keepLevel = () => setLevel(level);
+  const saveYou = useMutation({
+    mutationFn: async () => {
+      const n = name.trim();
+      if (n && n !== me.DisplayName) await patch("/auth/me", { display_name: n });
+    },
+    onSuccess: () => {
+      keepLevel();
+      void qc.invalidateQueries({ queryKey: ["me"] });
+      if (manage) setAt(1);
+      else navigate("/");
+    },
+  });
 
-        <EngineCard state={st} onDone={refresh} />
-        <OrgCard state={st} onDone={refresh} />
-        <PeopleCard state={st} onDone={refresh} />
-      </div>
-    </div>
-  );
-}
-
-function Card({
-  n,
-  title,
-  hint,
-  done,
-  children,
-}: {
-  n: number;
-  title: string;
-  hint: string;
-  done: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="card mb-3">
-      <div className="flex items-baseline gap-2 mb-1">
-        <span className={`setup-n${done ? " done" : ""}`}>{done ? "✓" : n}</span>
-        <h2 className="text-sm" style={{ fontWeight: 600 }}>{title}</h2>
-      </div>
-      <p className="muted text-xs mb-3" style={{ marginLeft: 28 }}>{hint}</p>
-      <div style={{ marginLeft: 28 }}>{children}</div>
-    </div>
-  );
-}
-
-// --- Card 1: engine and access -------------------------------------------
-//
-// The fields come from the engine declaration, not from a list here:
-// a new engine brings its own setup step.
-
-function EngineCard({ state, onDone }: { state: SetupState; onDone: () => void }) {
-  const { t } = useTranslation();
-  const engines = state.engines.filter(e => (e.credentials ?? []).length > 0);
-  const [engine, setEngine] = useState(engines[0]?.name ?? "claude-code");
+  // --- model ---------------------------------------------------------------
+  const engines = (st?.engines ?? []).filter((e) => (e.credentials ?? []).length > 0);
+  const [engine, setEngine] = useState("");
   const [kind, setKind] = useState("");
   const [value, setValue] = useState("");
-
-  const chosen: RuntimeInfo | undefined = engines.find(e => e.name === engine);
+  const chosen: RuntimeInfo | undefined = engines.find((e) => e.name === engine) ?? engines[0];
   const creds = chosen?.credentials ?? [];
-  const activeKind = kind || creds[0]?.kind || "";
-  const cred = creds.find(c => c.kind === activeKind);
-
-  const save = useMutation({
-    mutationFn: () => post<{ ok: boolean }>("/setup/engine", { engine, kind: activeKind, value }),
+  const cred = creds.find((c) => c.kind === kind) ?? creds[0];
+  const saveModel = useMutation({
+    mutationFn: () =>
+      post<{ ok: boolean }>("/setup/engine", { engine: chosen?.name ?? "", kind: cred?.kind ?? "", value }),
     onSuccess: () => {
       setValue("");
-      onDone();
+      void refresh();
+      setAt(2);
     },
   });
 
-  if (state.engine_done) {
-    return (
-      <Card n={1} title={t("setup.engine.title")} hint={t("setup.engine.hint")} done>
-        <p className="text-xs">{t("setup.engine.done")}</p>
-      </Card>
-    );
-  }
-
-  return (
-    <Card n={1} title={t("setup.engine.title")} hint={t("setup.engine.hint")} done={false}>
-      <form
-        onSubmit={e => { e.preventDefault(); save.mutate(); }}
-        style={{ display: "grid", gap: 10 }}
-      >
-        <div>
-          <label>{t("setup.engine.engine")}</label>
-          <select value={engine} onChange={e => { setEngine(e.target.value); setKind(""); }}>
-            {engines.map(e => (
-              <option key={e.name} value={e.name}>{e.label || e.name}</option>
-            ))}
-          </select>
-        </div>
-        {creds.length > 1 && (
-          <div>
-            <label>{t("setup.engine.kind")}</label>
-            <select value={activeKind} onChange={e => setKind(e.target.value)}>
-              {creds.map(c => (
-                <option key={c.kind} value={c.kind}>{c.label}</option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div>
-          <label>{cred?.label ?? t("setup.engine.value")}</label>
-          <input
-            type="password"
-            value={value}
-            autoFocus
-            onChange={e => setValue(e.target.value)}
-            placeholder={cred?.secret}
-            className="mono"
-          />
-          <div className="muted text-xs" style={{ marginTop: 3 }}>
-            {t("setup.engine.valueHint", { key: cred?.secret ?? "" })}
-          </div>
-        </div>
-        {save.isError && (
-          <div className="danger-text text-xs">{String((save.error as Error)?.message ?? save.error)}</div>
-        )}
-        <div>
-          <button className="btn primary" disabled={!value.trim() || save.isPending}>
-            {save.isPending ? t("setup.engine.checking") : t("setup.engine.save")}
-          </button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-// --- Card 2: what this organisation does ---------------------------------
-
-function OrgCard({ state, onDone }: { state: SetupState; onDone: () => void }) {
-  const { t } = useTranslation();
-  const [name, setName] = useState(state.org_name);
-  const [description, setDescription] = useState(state.org_description);
-
-  const save = useMutation({
-    mutationFn: () => post<{ ok: boolean }>("/setup/org", { name, description }),
-    onSuccess: onDone,
+  // --- org -------------------------------------------------------------------
+  const [orgName, setOrgName] = useState<string | null>(null);
+  const [orgText, setOrgText] = useState<string | null>(null);
+  const saveOrg = useMutation({
+    mutationFn: () =>
+      post<{ ok: boolean }>("/setup/org", {
+        name: orgName ?? st?.org_name ?? "",
+        description: orgText ?? st?.org_description ?? "",
+      }),
+    onSuccess: () => {
+      void refresh();
+      setAt(3);
+    },
   });
 
-  return (
-    <Card n={2} title={t("setup.org.title")} hint={t("setup.org.hint")} done={state.org_done}>
-      <form
-        onSubmit={e => { e.preventDefault(); save.mutate(); }}
-        style={{ display: "grid", gap: 10 }}
-      >
-        <div>
-          <label>{t("setup.org.name")}</label>
-          <input value={name} onChange={e => setName(e.target.value)} />
-        </div>
-        <div>
-          <label>{t("setup.org.description")}</label>
-          <textarea
-            rows={4}
-            value={description}
-            placeholder={t("setup.org.placeholder")}
-            onChange={e => setDescription(e.target.value)}
-          />
-        </div>
-        {save.isError && (
-          <div className="danger-text text-xs">{String((save.error as Error)?.message ?? save.error)}</div>
-        )}
-        <div>
-          <button className="btn primary" disabled={save.isPending}>
-            {save.isPending ? t("setup.saving") : t("setup.org.save")}
-          </button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-// --- Card 3: the people department ----------------------------------------
-
-function PeopleCard({ state, onDone }: { state: SetupState; onDone: () => void }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
+  // --- agent -----------------------------------------------------------------
+  const templates = useQuery({
+    queryKey: ["templates", i18n.language],
+    queryFn: () => api<AgentTemplate[] | null>(`/templates?lang=${encodeURIComponent(i18n.language)}`),
+    enabled: manage,
+  });
+  /* The People department has its own card and its own way into being
+     (/setup/people: the department, the grant, the personalisation); its
+     template stays in the library and is not offered a second time here. */
+  const vorlagen = (templates.data ?? []).filter((v) => birdOf(v) !== PEOPLE);
+  /* "own" for the described job, "people" or a template's id; null until
+     somebody writes or picks. */
+  const [pick, setPick] = useState<string | null>(null);
+  const [job, setJob] = useState("");
+  const [look] = useState<Look>(() => randomLook());
   const [onboard, setOnboard] = useState(true);
-
-  const create = useMutation({
-    mutationFn: () => post<{ agent: Agent }>(`/setup/people?lang=${encodeURIComponent(i18n.language)}`, { onboard }),
-    onSuccess: res => {
-      onDone();
-      navigate(`/agents/${res.agent.id}`);
+  /* The colleague this flow created. The People department that was there
+     before is found through the state instead. */
+  const [created, setCreated] = useState<Agent | null>(null);
+  const people = useQuery({
+    queryKey: ["agent", st?.people_id],
+    queryFn: () => api<Agent>(`/agents/${st!.people_id}`),
+    enabled: !!st?.people_id && !created,
+  });
+  const agent: Agent | null = created ?? people.data ?? null;
+  const mayPeople = me.Role === "org_admin";
+  const createAgent = useMutation({
+    mutationFn: async () => {
+      if (pick === PEOPLE) {
+        const res = await post<{ agent: Agent }>(`/setup/people?lang=${encodeURIComponent(i18n.language)}`, { onboard });
+        return res.agent;
+      }
+      if (pick === OWN) {
+        const who = await rollAgentName(job.trim());
+        return createDescribed({ slug: who.slug, display_name: who.name, look }, job);
+      }
+      /* A template names a role, not a person: the name is rolled, as
+         everywhere an agent comes into being. */
+      const role = (templates.data ?? []).find((v) => v.id === pick);
+      const rolled = await rollAgentName(role ? `${role.name} ${role.description}` : "");
+      const res = await post<{ agent: Agent; warnings: string[] }>(`/templates/${pick}/instantiate`, {
+        slug: rolled.slug,
+        display_name: rolled.name,
+      });
+      return res.agent;
+    },
+    onSuccess: (a) => {
+      setCreated(a);
+      void refresh();
+      void qc.invalidateQueries({ queryKey: ["agents"] });
+      setAt(4);
     },
   });
 
-  if (state.people_done) {
-    return (
-      <Card n={3} title={t("setup.people.title")} hint={t("setup.people.hint")} done>
-        <button className="btn sm" onClick={() => navigate(`/agents/${state.people_id}`)}>
-          {t("setup.people.open")}
-        </button>
-      </Card>
-    );
-  }
+  // --- task ------------------------------------------------------------------
+  const [task, setTask] = useState("");
+  const istPeople = !!agent && agent.slug === PEOPLE;
+  const vorschlaege = istPeople
+    ? [t("setup.task.people1"), t("setup.task.people2")]
+    : [t("setup.task.other1"), t("setup.task.other2")];
+  const start = useMutation({
+    mutationFn: async () => {
+      const a = agent!;
+      const text = task.trim();
+      /* Hiring is the person's act (spec/20), and this button says so. */
+      if (isDraft(a)) await hireAgent(a.id);
+      if (me.TeamSurface) {
+        const c = await openDirect({ kind: "agent", id: a.id });
+        await postConversationMessage(c.id, text);
+        return `/team/${a.id}`;
+      }
+      /* Without the team surface a first assignment is a backlog task. */
+      const title = text.split("\n")[0].slice(0, 120);
+      await post(`/agents/${a.id}/tasks`, { title, body: text });
+      return `/agents/${a.id}`;
+    },
+    onSuccess: (to) => {
+      void qc.invalidateQueries({ queryKey: ["agents"] });
+      void qc.invalidateQueries({ queryKey: ["agent"] });
+      navigate(to);
+    },
+  });
 
-  return (
-    <Card n={3} title={t("setup.people.title")} hint={t("setup.people.hint")} done={false}>
-      <p className="text-xs mb-3">{t("setup.people.lead")}</p>
-      {!state.llm_available && (
-        <p className="muted text-xs mb-3">{t("setup.people.noLLM")}</p>
-      )}
-      <label className="text-xs" style={{ display: "block", marginBottom: 10 }}>
-        <input type="checkbox" checked={onboard} onChange={e => setOnboard(e.target.checked)} />{" "}
-        {t("setup.people.onboard")}
-      </label>
-      {create.isError && (
-        <div className="danger-text text-xs mb-2">
-          {String((create.error as Error)?.message ?? create.error)}
-        </div>
-      )}
-      <button className="btn primary" onClick={() => create.mutate()} disabled={create.isPending}>
-        {create.isPending ? t("setup.people.creating") : t("setup.people.create")}
-      </button>
-    </Card>
-  );
-}
-
-function CloseSetup() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const navigate = useNavigate();
+  // --- the way out -------------------------------------------------------------
   const close = useMutation({
     mutationFn: () => post<{ closed: boolean }>("/setup/close"),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["setup"] });
+      void refresh();
       navigate("/agents");
     },
   });
+  const reopen = useMutation({
+    mutationFn: () => post<{ closed: boolean }>("/setup/reopen"),
+    onSuccess: refresh,
+  });
+
+  if (at === null) return null;
+  const step = steps[at];
+  const done = st ? [st.engine_done, st.org_done, st.people_done].filter(Boolean).length : 0;
+  const stepName = t(`setup.steps.${step}`);
+  const position = t("setup.step", { n: at + 1, total: steps.length, name: stepName });
+
+  /* What the foot offers depends on the step: one primary act, and a way past
+     it where the step can wait. */
+  let primary: { label: string; busy?: boolean; disabled?: boolean; run: () => void };
+  let skip: (() => void) | null = null;
+  let error: unknown = null;
+  /* Where the flow ends without a first task: the draft's own page, as the
+     People card led there, or the list. */
+  const ende = () => navigate(agent && isDraft(agent) ? `/agents/${agent.id}` : "/agents");
+
+  if (step === "you") {
+    primary = {
+      label: manage ? t("setup.next") : t("setup.finish"),
+      busy: saveYou.isPending,
+      run: () => saveYou.mutate(),
+    };
+    error = saveYou.error;
+  } else if (step === "model") {
+    if (st!.engine_done) primary = { label: t("setup.next"), run: () => setAt(2) };
+    else {
+      primary = {
+        label: saveModel.isPending ? t("setup.engine.checking") : t("setup.model.next"),
+        busy: saveModel.isPending,
+        disabled: !value.trim(),
+        run: () => saveModel.mutate(),
+      };
+      skip = () => setAt(2);
+      error = saveModel.error;
+    }
+  } else if (step === "org") {
+    primary = {
+      label: saveOrg.isPending ? t("setup.saving") : t("setup.org.next"),
+      busy: saveOrg.isPending,
+      run: () => saveOrg.mutate(),
+    };
+    skip = () => setAt(3);
+    error = saveOrg.error;
+  } else if (step === "agent") {
+    if (agent && !pick) primary = { label: t("setup.next"), run: () => setAt(4) };
+    else {
+      primary = {
+        label: createAgent.isPending ? t("setup.people.creating") : t("setup.agent.next"),
+        busy: createAgent.isPending,
+        disabled: !pick || (pick === OWN && !job.trim()),
+        run: () => createAgent.mutate(),
+      };
+      skip = () => setAt(4);
+      error = createAgent.error;
+    }
+  } else {
+    if (!agent) primary = { label: t("setup.finish"), run: ende };
+    else {
+      primary = {
+        label: isDraft(agent) ? t("setup.task.hireGo") : t("setup.task.go"),
+        busy: start.isPending,
+        disabled: !task.trim(),
+        run: () => start.mutate(),
+      };
+      skip = ende;
+      error = start.error;
+    }
+  }
+
   return (
-    <button className="btn sm primary" onClick={() => close.mutate()} disabled={close.isPending}>
-      {t("setup.close")}
-    </button>
+    <div className="ob">
+      <header className="ob-top">
+        <span className="ob-brand">
+          <BirdMark size={26} />
+          covey
+        </span>
+        <span className="ob-dots" role="img" aria-label={position}>
+          {steps.length > 1 && steps.map((s, i) => <i key={s} className={i < at ? "done" : i === at ? "now" : ""} />)}
+        </span>
+        {manage && st && (
+          <span className="ob-exit">
+            <span className="ob-progress">{t("setup.progress", { done, total: 3 })}</span>
+            {/* The way out, always visible: skippable means that one sees
+                it, not that one has to guess it. */}
+            <Link className="btn sm" to="/agents" onClick={keepLevel}>
+              {done === 3 ? t("setup.finish") : t("setup.later")}
+            </Link>
+            {/* Finish as it stands (#394): a step one does without should
+                not keep setup at the top of the navigation for ever. */}
+            {done < 3 && !st.closed && (
+              <button
+                className="btn sm"
+                disabled={close.isPending}
+                onClick={() => {
+                  keepLevel();
+                  close.mutate();
+                }}
+              >
+                {t("setup.close")}
+              </button>
+            )}
+          </span>
+        )}
+      </header>
+      {manage && st?.closed && done < 3 && (
+        <div className="ob-closed">
+          <span>{t("setup.closedNote")}</span>
+          <button className="btn sm" onClick={() => reopen.mutate()} disabled={reopen.isPending}>
+            {t("setup.reopen")}
+          </button>
+        </div>
+      )}
+
+      <form
+        className="ob-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!primary.disabled && !primary.busy) primary.run();
+        }}
+      >
+        <main className="ob-body" key={step}>
+          {step === "you" && (
+            <>
+              <h1>{t("setup.you.title")}</h1>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("setup.you.name")}
+                aria-label={t("setup.you.name")}
+                autoComplete="name"
+                autoFocus
+              />
+              <p className="ob-sub">{t("level.title")}</p>
+              <div className="ob-opts">
+                {LEVELS.map((l) => (
+                  <Option
+                    key={l}
+                    on={level === l}
+                    title={t(`level.${l}`)}
+                    text={t(`level.${l}Text`)}
+                    onClick={() => setLevelChoice(l)}
+                  />
+                ))}
+              </div>
+              <p className="ob-hint">{t("setup.you.hint")}</p>
+            </>
+          )}
+
+          {step === "model" && (
+            <>
+              <h1>{t("setup.model.title")}</h1>
+              <p>{t("setup.engine.hint")}</p>
+              {st!.engine_done ? (
+                <p className="ob-note">{t("setup.engine.done")}</p>
+              ) : (
+                <>
+                  {/* The engines and their credentials come from the engine
+                      declaration, not from a list here: a new engine brings
+                      its own choice. */}
+                  <div className="ob-grid" role="group" aria-label={t("setup.engine.engine")}>
+                    {engines.map((e) => (
+                      <Option
+                        key={e.name}
+                        on={chosen?.name === e.name}
+                        title={e.label || e.name}
+                        onClick={() => {
+                          setEngine(e.name);
+                          setKind("");
+                        }}
+                      />
+                    ))}
+                  </div>
+                  {creds.length > 1 && (
+                    <>
+                      <p className="ob-sub">{t("setup.engine.kind")}</p>
+                      <div className="ob-grid" role="group" aria-label={t("setup.engine.kind")}>
+                        {creds.map((c) => (
+                          <Option key={c.kind} on={cred?.kind === c.kind} title={c.label} onClick={() => setKind(c.kind)} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <label htmlFor="ob-value">{cred?.label ?? t("setup.engine.value")}</label>
+                    <input
+                      id="ob-value"
+                      type="password"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      placeholder={cred?.secret}
+                      className="mono"
+                      autoComplete="off"
+                    />
+                    <p className="ob-hint">{t("setup.engine.valueHint", { key: cred?.secret ?? "" })}</p>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {step === "org" && (
+            <>
+              <h1>{t("setup.org.title")}</h1>
+              <p>{t("setup.org.hint")}</p>
+              <div>
+                <label htmlFor="ob-org">{t("setup.org.name")}</label>
+                <input id="ob-org" value={orgName ?? st!.org_name} onChange={(e) => setOrgName(e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="ob-desc">{t("setup.org.description")}</label>
+                <textarea
+                  id="ob-desc"
+                  rows={5}
+                  value={orgText ?? st!.org_description}
+                  placeholder={t("setup.org.placeholder")}
+                  onChange={(e) => setOrgText(e.target.value)}
+                />
+              </div>
+            </>
+          )}
+
+          {step === "agent" && (
+            <>
+              <h1>{t("setup.agent.title")}</h1>
+              <p>{t("setup.agent.lead")}</p>
+              {created ? (
+                <Meet agent={created} text={t("setup.agent.draftNote")} />
+              ) : (
+                <>
+                  <JobBrief
+                    on={pick === OWN || (!pick && !st!.people_done)}
+                    look={look}
+                    job={job}
+                    onFocus={() => job.trim() && setPick(OWN)}
+                    onChange={(v) => {
+                      setJob(v);
+                      setPick(v.trim() ? OWN : null);
+                    }}
+                  />
+                  {pick === OWN && <p className="ob-hint">{t("setup.agent.draftNote")}</p>}
+                  <p className="ob-sub">{t("newAgent.ready")}</p>
+                  <div className="ob-grid">
+                    {st!.people_done ? (
+                      <Option
+                        on={!pick}
+                        title={t("setup.agent.people")}
+                        text={t("setup.agent.exists")}
+                        bird={<Gesicht schluessel={PEOPLE} zustand="working" groesse={46} />}
+                        onClick={() => setPick(null)}
+                      />
+                    ) : (
+                      <Option
+                        on={pick === PEOPLE}
+                        disabled={!mayPeople}
+                        title={t("setup.agent.people")}
+                        text={mayPeople ? t("setup.people.hint") : t("setup.agent.peopleAdmin")}
+                        bird={<Gesicht schluessel={PEOPLE} zustand={pick === PEOPLE ? "working" : "sleeping"} groesse={46} />}
+                        onClick={() => setPick(PEOPLE)}
+                      />
+                    )}
+                    {vorlagen.map((v) => (
+                      <Option
+                        key={v.id}
+                        on={pick === v.id}
+                        title={v.name}
+                        text={v.description}
+                        bird={<Gesicht schluessel={birdOf(v)} zustand={pick === v.id ? "working" : "sleeping"} groesse={46} />}
+                        onClick={() => setPick(v.id)}
+                      />
+                    ))}
+                  </div>
+                  {pick === PEOPLE && (
+                    <div className="ob-meet" ref={zeigen}>
+                      <Gesicht schluessel={PEOPLE} zustand="waiting" groesse={84} />
+                      <div>
+                        <b>{t("setup.people.title")}</b>
+                        <span>{t("setup.people.lead")}</span>
+                        {!st!.llm_available && <span>{t("setup.people.noLLM")}</span>}
+                        <label className="ob-check">
+                          <input type="checkbox" checked={onboard} onChange={(e) => setOnboard(e.target.checked)} />{" "}
+                          {t("setup.people.onboard")}
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                  {pick && pick !== PEOPLE && pick !== OWN && (
+                    <div className="ob-meet" key={pick} ref={zeigen}>
+                      <Gesicht schluessel={birdOf(vorlagen.find((v) => v.id === pick))} zustand="waiting" groesse={84} />
+                      <div>
+                        <b>{vorlagen.find((v) => v.id === pick)?.name}</b>
+                        <span>{t("setup.agent.draftNote")}</span>
+                      </div>
+                    </div>
+                  )}
+                  {!pick && agent && (
+                    <Meet agent={agent} text={t("setup.people.hint")}>
+                      <Link to={`/agents/${agent.id}`} onClick={keepLevel}>
+                        {t("setup.people.open")}
+                      </Link>
+                    </Meet>
+                  )}
+                  <p className="ob-hint">
+                    {t("setup.agent.manualText")}{" "}
+                    <Link to="/agents" onClick={keepLevel}>
+                      {t("setup.agent.manual")}
+                    </Link>
+                  </p>
+                </>
+              )}
+            </>
+          )}
+
+          {step === "task" &&
+            (agent ? (
+              <>
+                <div className="ob-meet">
+                  <Gesicht schluessel={agent.slug} zustand="waiting" groesse={84} />
+                  <div>
+                    <b>{t("setup.task.ready", { agent: agent.display_name })}</b>
+                    <span>{t("setup.task.question")}</span>
+                  </div>
+                </div>
+                <div className="ob-opts">
+                  {vorschlaege.map((v) => (
+                    <Option key={v} on={task === v} title={v} text={t("setup.task.suggestion")} onClick={() => setTask(v)} />
+                  ))}
+                </div>
+                <input
+                  value={task}
+                  onChange={(e) => setTask(e.target.value)}
+                  placeholder={t("setup.task.own")}
+                  aria-label={t("setup.task.own")}
+                />
+                {isDraft(agent) && (
+                  <p className="ob-hint">
+                    {t("setup.task.draft", { agent: agent.display_name })}{" "}
+                    <Link to={`/agents/${agent.id}`}>{t("setup.task.review")}</Link>
+                  </p>
+                )}
+                {!st!.engine_done && <p className="ob-hint">{t("setup.task.noModel")}</p>}
+              </>
+            ) : (
+              <>
+                <h1>{t("setup.task.none")}</h1>
+                <p>{t("setup.task.noneText")}</p>
+              </>
+            ))}
+
+          {error != null && (
+            <p className="pub-error" role="alert">
+              {fehler(error)}
+            </p>
+          )}
+        </main>
+
+        <footer className="ob-foot">
+          <span className="ob-pos">{position}</span>
+          {at > 0 && (
+            <button type="button" className="btn" onClick={() => setAt(at - 1)}>
+              {t("setup.back")}
+            </button>
+          )}
+          {skip && (
+            <button type="button" className="btn" onClick={skip}>
+              {step === "task" ? t("setup.task.skip") : t("setup.skip")}
+            </button>
+          )}
+          <button className="btn primary" disabled={primary.disabled || primary.busy}>
+            {primary.label}
+          </button>
+        </footer>
+      </form>
+    </div>
   );
 }
 
-function ReopenSetup() {
+/* A template is not an agent yet, so it has no slug to hash; the slug its
+   bundle names stands in, and the name where it names none. */
+function birdOf(v?: AgentTemplate): string {
+  const slug = (v?.bundle as { agent?: { slug?: string } } | undefined)?.agent?.slug;
+  return slug || v?.name || "?";
+}
+
+/* The colleague introduces itself: the bird, the name, a sentence. */
+function Meet({ agent, text, children }: { agent: Agent; text: string; children?: React.ReactNode }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
-  const reopen = useMutation({
-    mutationFn: () => post<{ closed: boolean }>("/setup/reopen"),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["setup"] }),
-  });
   return (
-    <div className="setup-closed">
-      <span>{t("setup.closedNote")}</span>
-      <button className="btn sm" onClick={() => reopen.mutate()} disabled={reopen.isPending}>
-        {t("setup.reopen")}
-      </button>
+    <div className="ob-meet">
+      <Gesicht schluessel={agent.slug} zustand="waiting" groesse={84} />
+      <div>
+        <b>{t("setup.agent.meet", { name: agent.display_name })}</b>
+        {agent.job_title && <span>{agent.job_title}</span>}
+        <span>{text}</span>
+        {children}
+      </div>
     </div>
   );
 }

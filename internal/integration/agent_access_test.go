@@ -86,6 +86,35 @@ func TestAgentAccessScopedModel(t *testing.T) {
 	admin.expect(http.MethodGet, ownBase+"/backlog", nil, http.StatusForbidden)
 	m2.expect(http.MethodGet, ownBase, nil, http.StatusNotFound)
 
+	// The lists over every agent (#886) keep the same limits: the owner finds
+	// the private agent's task and page, whoever holds metadata or less does
+	// not, and an agent open to a seat stays in its list.
+	m1.expect(http.MethodPost, ownBase+"/tasks", map[string]any{"title": "Private work"}, http.StatusCreated)
+	m1.expect(http.MethodPost, ownBase+"/memories", map[string]string{"title": "Private page", "content": "Only 100% mine"}, http.StatusCreated)
+	titled := func(c *apiClient, path, title string) bool {
+		for _, x := range c.expectList(http.MethodGet, path, nil, http.StatusOK) {
+			if x["title"] == title {
+				return true
+			}
+		}
+		return false
+	}
+	open, finished := "/api/v1/tasks", "/api/v1/tasks?state=finished"
+	for name, c := range map[string]*apiClient{"org_admin": admin, "stranger": m2, "security": sec} {
+		if titled(c, open, "Private work") || titled(c, finished, "Private work") || titled(c, "/api/v1/wiki/pages", "Private page") {
+			t.Fatalf("%s must not find a private agent's work in the lists over every agent", name)
+		}
+	}
+	if !titled(m1, open, "Private work") && !titled(m1, finished, "Private work") {
+		t.Fatal("the owner must find the task in the list over every agent")
+	}
+	if !titled(m1, "/api/v1/wiki/pages?q=100%25", "Private page") || titled(m1, "/api/v1/wiki/pages?q=1%25mine", "Private page") {
+		t.Fatal("the pages must be searched by their words, wildcards taken literally")
+	}
+	if !titled(admin, open, "Granted work") && !titled(admin, finished, "Granted work") {
+		t.Fatal("an agent open to the seat must be in its list")
+	}
+
 	// Security: metadata, until it breaks the glass with a reason.
 	sec.expect(http.MethodGet, ownBase+"/backlog", nil, http.StatusForbidden)
 	sec.expect(http.MethodPost, ownBase+"/break-glass", map[string]string{"reason": " "}, http.StatusBadRequest)

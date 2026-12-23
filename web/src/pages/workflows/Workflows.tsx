@@ -79,7 +79,7 @@ export default function Workflows({ me }: { me: Principal }) {
   return (
     <div className="wf-overview">
       <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="text-[22px]">{t("workflows.title")}</h1>
+        <h1 className="page-title">{t("workflows.title")}</h1>
         <span className="wf-pill mute">{t("workflows.orgWide")}</span>
         {manage && (
           <button className="btn primary sm ml-auto" onClick={() => setCreating("")}>

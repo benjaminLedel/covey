@@ -50,13 +50,14 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 	if s.Orch != nil {
 		sorgen = s.Orch.WakeTroubles()
 	}
+	hosts := s.agentHosts(r)
 	out := make([]agentWithPhase, 0, len(list))
 	for _, a := range list {
 		acc := lv.Of(a.ID)
 		if acc.Level < access.View {
 			a = metaOnly(a)
 		}
-		e := agentWithPhase{Agent: a, Access: accessName(acc)}
+		e := agentWithPhase{Agent: a, Access: accessName(acc), Host: hosts[a.ID]}
 		if ph, ok := phasen[a.ID]; ok {
 			p := ph
 			e.Phase = &p
@@ -93,6 +94,10 @@ type agentWithPhase struct {
 	// ones beside it, and the reason lives in the raw events (#139). A status
 	// nobody is shown is a status nobody acts on.
 	Wake *orchestrator.WakeTrouble `json:"wake_trouble,omitempty"`
+	// Host is the person's computer the agent works on (#885); absent for one
+	// on the organisation's own hosts. Only in the list, where it marks who
+	// stops working when a laptop is closed.
+	Host *agentHostView `json:"host,omitempty"`
 	// BudgetSpentUSD is the spend in the current period of the agent's own
 	// budget (budget_period): this month's cost for a monthly cap, the whole
 	// history otherwise. Only on the single-agent view and only with a cap —
@@ -117,10 +122,15 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 		Runtime     string `json:"runtime"`
 		// Visibility (FR-004): private, department or org. Empty: org for the
 		// manage roles, as before, private for everybody else.
-		Visibility string `json:"visibility"`
+		Visibility string      `json:"visibility"`
+		Look       agents.Look `json:"look"`
 	}
 	if err := readJSON(r, &in); err != nil || in.Slug == "" || in.DisplayName == "" {
 		writeErr(w, http.StatusBadRequest, "slug and display_name are required")
+		return
+	}
+	if err := in.Look.Check(); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	manages := slices.Contains(manageRoles, p.Role)
@@ -150,6 +160,12 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		mapErr(w, err)
 		return
+	}
+	if in.Look != (agents.Look{}) {
+		if a, err = s.Registry.UpdateProfile(r.Context(), p.OrgID, a.ID, agents.ProfileUpdate{Look: &in.Look}); err != nil {
+			mapErr(w, err)
+			return
+		}
 	}
 	if in.Visibility != string(access.Org) {
 		if err := s.accessStore().SetSettings(r.Context(), p.OrgID, a.ID, p.ID,
@@ -850,10 +866,19 @@ func (s *Server) handleUpdateAgentProfile(w http.ResponseWriter, r *http.Request
 		return
 	}
 	p := principalFrom(r)
-	var in profilePatch
+	var in struct {
+		profilePatch
+		Look *agents.Look `json:"look"`
+	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid request")
 		return
+	}
+	if in.Look != nil {
+		if err := in.Look.Check(); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 	a, err := s.Registry.UpdateProfile(r.Context(), p.OrgID, id, agents.ProfileUpdate{
 		JobTitle:         trimPtr(in.JobTitle),
@@ -861,6 +886,7 @@ func (s *Server) handleUpdateAgentProfile(w http.ResponseWriter, r *http.Request
 		Phone:            trimPtr(in.Phone),
 		Responsibilities: trimPtr(in.Responsibilities),
 		Custom:           in.Custom,
+		Look:             in.Look,
 	})
 	if err != nil {
 		mapErr(w, err)

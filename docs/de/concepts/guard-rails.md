@@ -10,7 +10,7 @@ faq:
   - q: Hilft das gegen Prompt-Injection aus einem Ticket?
     a: Es ist genau der Grund für den Aufbau. Ein Text aus einem Zielsystem kann das Modell in die Irre führen — er kann aber keine Regel ändern, die außerhalb des Modells liegt. Die Aktion scheitert dann an der Guard-Rail und landet als abgelehnter Versuch im Recording.
   - q: Wie lange werden Aufzeichnungen aufbewahrt?
-    a: So lange, wie Sie es einstellen — es ist Ihre Datenbank. Die Aufbewahrungsdauer ist konfigurierbar, und was für Ihre Revision nötig ist, entscheiden Sie, nicht die Plattform.
+    a: So lange, wie du es einstellst — es ist deine Datenbank. Die Aufbewahrungsdauer ist konfigurierbar, und was für deine Revision nötig ist, entscheidest du, nicht die Plattform.
 ---
 
 # Guard-Rails & Kontrolle

@@ -6,10 +6,8 @@ import App from "./App";
 import { initialLang, ladeSprache } from "./i18n";
 import { initTheme } from "./theme";
 
-/* The fonts: see fonts.css — they stand there on their own so that they can
-   carry a unicode-range. */
-import "./fonts.css";
-
+/* No font files: the interface is set in the system's own typeface
+   (`--sans` in styles.css, #864). */
 import "./styles.css";
 
 const queryClient = new QueryClient({

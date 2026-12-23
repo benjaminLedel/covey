@@ -1,12 +1,15 @@
 import 'dart:convert';
 
+import 'package:covey_mobile/admin/areas.dart';
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/live.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/inbox_space.dart';
 import 'package:covey_mobile/screens/team_space.dart';
+import 'package:covey_mobile/screens/thread.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:covey_mobile/ui.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+import 'places.dart';
 
 // The inbox (#794): everything that waits for the person, grouped by kind
 // with a count each and oldest first within a group; decided in place; the
@@ -163,6 +168,8 @@ class _Instance {
         final m = RegExp(r'/approvals/([^/]+)/decide$').firstMatch(p);
         if (m != null) waiting = waiting.where((e) => e['id'] != m[1]).toList();
         final r = RegExp(r'/tasks/([^/]+)/reply$').firstMatch(p);
+        final x = RegExp(r'/tasks/([^/]+)/cancel$').firstMatch(p);
+        if (x != null) waiting = waiting.where((e) => e['id'] != x[1]).toList();
         if (r != null) {
           final fail = replyFails;
           if (fail != null) return _json({'error': fail.$2}, fail.$1);
@@ -253,7 +260,7 @@ void main() {
       expect(_top(tester, heads[i - 1]), lessThan(_top(tester, heads[i])));
     }
     expect(find.text('Rückfragen'), findsOneWidget);
-    expect(find.text('Kollegen warten auf Sie'), findsOneWidget);
+    expect(find.text('Kollegen warten auf dich'), findsOneWidget);
     expect(find.text('Freigaben in Abläufen'), findsOneWidget);
     expect(find.text('Neue Kollegen'), findsOneWidget);
     expect(find.text('Verbesserungsvorschläge'), findsOneWidget);
@@ -278,7 +285,7 @@ void main() {
     expect(_top(tester, find.text('Globex-Rechnung')), lessThan(_top(tester, find.text('zammad.reply'))));
 
     expect(inboxOpen.value, 6, reason: 'the badge counts everything in the inbox, the questions too');
-    expect(find.text('6 warten auf Sie'), findsOneWidget);
+    expect(find.text('6 warten auf dich'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -331,6 +338,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a long question is cut, and discarded after a confirmation (#891)', (tester) async {
+    final long = [for (var i = 0; i < 30; i++) '- Möglichkeit $i'].join('\n');
+    final inst = _Instance(
+      waiting: [
+        _question('t-1', _bea, 'Bea', 'Globex-Rechnung', long, '2026-10-22T08:00:00Z'),
+        _question('t-2', _cem, 'Cem', 'Acme', 'Kurz gefragt?', '2026-10-22T09:00:00Z'),
+      ],
+    );
+    await _space(tester, inst);
+    // Only the long one offers the rest.
+    expect(find.text('Mehr zeigen'), findsOneWidget);
+    final card = find.byKey(const ValueKey('question:t-1'));
+    final short = tester.getSize(card).height;
+    expect(short, lessThan(380));
+    await tester.tap(find.text('Mehr zeigen'));
+    await _settle(tester);
+    expect(tester.getSize(card).height, greaterThan(short + 200));
+    await tester.tap(find.text('Weniger zeigen'));
+    await _settle(tester);
+    expect(tester.getSize(card).height, short);
+
+    await tester.tap(find.byKey(const ValueKey('question-discard:t-1')));
+    await _settle(tester);
+    expect(find.textContaining('Die Aufgabe endet ohne Antwort'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await _settle(tester);
+    expect(inst.posts, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('question-discard:t-1')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('confirm-yes')));
+    await _settle(tester);
+    expect(inst.posts.single.$1, endsWith('/tasks/t-1/cancel'));
+    expect(card, findsNothing);
+    expect(find.text('Kurz gefragt?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a refused answer stays in place and says why', (tester) async {
     final inst = _Instance(
       waiting: [_question('t-1', _bea, 'Bea', 'Globex-Rechnung', 'Darf ich erstatten?', '2026-10-22T08:00:00Z')],
@@ -349,7 +393,7 @@ void main() {
     inst.replyFails = (403, 'forbidden');
     await tester.tap(find.byKey(const ValueKey('question-send:t-1')));
     await _settle(tester);
-    expect(find.textContaining('Ihre Rolle kann diese Rückfrage nicht beantworten'), findsOneWidget);
+    expect(find.textContaining('Deine Rolle kann diese Rückfrage nicht beantworten'), findsOneWidget);
     expect(find.text('Darf ich erstatten?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -371,7 +415,7 @@ void main() {
 
   testWidgets('an empty inbox says that nothing waits', (tester) async {
     await _space(tester, _Instance());
-    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf dich.'), findsOneWidget);
     for (final g in InboxGroup.values) {
       expect(find.byKey(ValueKey('inbox-group:${g.name}')), findsNothing);
     }
@@ -382,7 +426,7 @@ void main() {
   testWidgets('an approval event reads the inbox again', (tester) async {
     final inst = _Instance();
     await _space(tester, inst);
-    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf dich.'), findsOneWidget);
     final reads = inst.inboxReads;
     inst.waiting = [_approval('ap-1', _bea, 'Bea', 'zammad.reply', '2026-10-20T08:00:00Z')];
     LiveEvents.instance.inject(const LiveEvent('approval', _bea, {}));
@@ -409,9 +453,9 @@ void main() {
     await _settle(tester);
     expect(find.text('Bea'), findsOneWidget);
     expect(find.text('Cem'), findsOneWidget);
-    expect(find.text('Wartet auf Sie'), findsNothing, reason: 'the waiting items stand in the inbox');
+    expect(find.text('Wartet auf dich'), findsNothing, reason: 'the waiting items stand in the inbox');
     expect(find.text('zammad.reply'), findsNothing);
-    expect(find.textContaining('4 Punkte warten'), findsOneWidget, reason: 'the subtitle still says how many');
+    expect(find.bySemanticsLabel(RegExp('Warten auf dich')), findsWidgets, reason: 'the row says who waits');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -423,38 +467,212 @@ void main() {
       await _settle(tester);
     }
 
-    testWidgets('opens on the inbox when something waits; its item carries the count', (tester) async {
+    testWidgets('opens on the team: what waits, then who works; the entry carries the count', (tester) async {
       await home(tester, _full());
       final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
-      expect([for (final s in capsule.spaces) s.label], ['Eingang', 'Team', 'Notizen']);
+      expect([for (final s in capsule.spaces) s.label], ['Team', 'Gespräche', 'Aufgaben', 'Wissen', 'Verwaltung']);
       expect(capsule.selected, 0);
-      expect(capsule.badges.first, same(inboxOpen));
+      expect(capsule.badges.take(2), [same(teamCount), same(talksCount)]);
+      expect((teamCount.value, talksCount.value, talksCount.waits), (3, 3, true));
       expect(inboxOpen.value, 6);
       expect(find.text('zammad.reply'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('opens on Team when nothing waits', (tester) async {
+    testWidgets('with nothing waiting the team is there at once', (tester) async {
       await home(tester, _Instance());
-      final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
-      expect(capsule.selected, 1);
+      expect(tester.widget<SpaceCapsule>(find.byType(SpaceCapsule)).selected, 0);
       expect(find.text('Bea'), findsOneWidget);
+      await look(tester, 'list');
+      expect(find.text('Bea'), findsOneWidget);
+      expect(find.text('Cem'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('on a wide window the inbox is the first entry of the sidebar', (tester) async {
-      tester.view.physicalSize = const Size(1400, 900);
+    testWidgets('on a wide window the places stand in a rail, in their order', (tester) async {
+      tester.view.physicalSize = const Size(1000, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await home(tester, _full());
       expect(find.byType(SpaceCapsule), findsNothing);
-      final inbox = find.byTooltip('Eingang');
-      expect(inbox, findsOneWidget);
-      expect(_top(tester, inbox), lessThan(_top(tester, find.byTooltip('Team'))));
-      expect(_top(tester, find.byTooltip('Team')), lessThan(_top(tester, find.byTooltip('Notizen'))));
-      // The inbox is on screen, at full width, with the badge's count.
+      final tops = [
+        for (final n in ['Team', 'Gespräche', 'Aufgaben', 'Wissen', 'Verwaltung']) _top(tester, find.byTooltip(n)),
+      ];
+      expect(tops, [...tops]..sort());
       expect(find.text('zammad.reply'), findsOneWidget);
-      expect(find.text('6'), findsWidgets);
+      expect(find.text('3'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  // The three layouts (#869) and what happens to an open conversation when
+  // the window changes width under it: a foldable phone's outer display
+  // (466 pt), its inner one (669 pt), a wide window.
+  group('layouts', () {
+    Future<void> size(WidgetTester tester, double w, double h) async {
+      tester.view.physicalSize = Size(w, h);
+      tester.view.devicePixelRatio = 1;
+      await _settle(tester);
+    }
+
+    testWidgets('a conversation keeps its draft from a page to a pane and back', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(466, 678);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _Instance().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+
+      // Closed: one column, the conversation is a page over the list.
+      await goTo(tester, AppIcons.chat);
+      await tester.tap(find.text('Bea'));
+      await _settle(tester);
+      expect(find.byType(ThreadScreen), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget, reason: 'a page over the list');
+      await tester.enterText(find.byType(TextField).last, 'halb geschrieben');
+      final state = tester.state(find.byType(ThreadScreen));
+
+      // Unfolded: the list and the conversation side by side, no sidebar.
+      await size(tester, 669, 951);
+      expect(find.byType(ThreadScreen), findsOneWidget);
+      expect(tester.state(find.byType(ThreadScreen)), same(state), reason: 'the same conversation, not a new one');
+      expect(find.text('halb geschrieben'), findsOneWidget);
+      final capsule = tester.widget<SpaceCapsule>(find.byType(SpaceCapsule));
+      expect(capsule.labels, isFalse, reason: 'no room for a name in the column');
+      expect(find.byType(BackButton), findsNothing, reason: 'beside the list there is nothing to go back to');
+      expect(find.text('Cem'), findsOneWidget, reason: 'the list stands beside the conversation');
+      expect(
+        tester.getTopLeft(find.byType(ThreadScreen)).dx,
+        greaterThan(tester.getTopRight(find.byType(SpaceCapsule)).dx),
+      );
+
+      // Turned: wide enough for the sidebar.
+      await size(tester, 951, 669);
+      expect(find.byType(SpaceCapsule), findsNothing);
+      expect(find.byTooltip('Gespräche'), findsOneWidget);
+      expect(tester.state(find.byType(ThreadScreen)), same(state));
+      expect(find.text('halb geschrieben'), findsOneWidget);
+
+      // Closed again: a page, and leaving it leaves nothing open.
+      await size(tester, 466, 678);
+      expect(tester.state(find.byType(ThreadScreen)), same(state));
+      expect(find.text('halb geschrieben'), findsOneWidget);
+      await tester.pageBack();
+      await _settle(tester);
+      expect(find.byType(ThreadScreen), findsNothing);
+      expect(find.byType(SpaceCapsule), findsOneWidget);
+      await size(tester, 669, 951);
+      expect(find.byType(ThreadScreen), findsNothing, reason: 'what was left does not come back');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('only the pane at the right edge keeps clear of a status bar there', (tester) async {
+      addTearDown(tester.view.reset);
+      // A foldable's inner display on its side, as the simulator reports it.
+      tester.view.physicalSize = const Size(951, 669);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(right: 84, bottom: 34);
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _Instance().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      await goTo(tester, AppIcons.chat);
+      await tester.tap(find.text('Bea'));
+      await _settle(tester);
+      double right(Type t) => MediaQuery.paddingOf(tester.element(find.byType(t))).right;
+      expect(right(TeamSpace), 0, reason: 'the list stands in the middle');
+      expect(right(ThreadScreen), 84);
+      // The open conversation is marked in the list, in its agent's plumage.
+      final marked = find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true && w.child is Material);
+      expect(find.descendant(of: marked, matching: find.text('Bea')), findsOneWidget);
+      expect(find.descendant(of: find.byType(TeamSpace), matching: marked), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the empty pane names what the list beside it holds', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      await goTo(tester, AppIcons.chat);
+      expect(find.textContaining('Kollegen, um das Gespräch'), findsOneWidget);
+      await goTo(tester, AppIcons.book);
+      await look(tester, 'notes');
+      expect(find.textContaining('Kollegen, um das Gespräch'), findsNothing);
+      expect(find.textContaining('eine Notiz oder leg'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a wide window names the places and holds the list under them', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      expect(find.text('covey'), findsOneWidget);
+      // The places by name, and the conversations under them whichever place
+      // is open (#886).
+      for (final place in [AppIcons.team, AppIcons.checked, AppIcons.book, AppIcons.chat]) {
+        await goTo(tester, place);
+        expect(tester.getRect(find.byType(TeamSpace)).right, lessThan(305));
+        expect(tester.getRect(find.byType(TeamSpace)).top, greaterThan(150));
+      }
+      // The administration unfolds there instead.
+      await goTo(tester, AppIcons.gear);
+      expect(find.byType(TeamSpace), findsNothing);
+      expect(find.byType(AdminNav), findsOneWidget);
+      await goTo(tester, AppIcons.chat);
+      // Beside a conversation there is room for the agent's panel.
+      await tester.tap(find.descendant(of: find.byType(TeamSpace), matching: find.text('Bea')).first);
+      await _settle(tester);
+      expect(tester.getSize(find.byType(ThreadScreen)).width, greaterThan(760));
+      final thread = tester.state(find.byType(ThreadScreen));
+      // Folded by hand, and unfolded again.
+      for (final folded in [true, false]) {
+        await tester.tap(find.byKey(const ValueKey('sidebar-fold')));
+        await _settle(tester);
+        expect(find.text('covey'), folded ? findsNothing : findsOneWidget);
+        expect(tester.state(find.byType(ThreadScreen)), same(thread));
+      }
+      // Narrower, and in a low window, the rail of icons; the conversation stays.
+      for (final (w, h) in [(1000.0, 800.0), (1280.0, 560.0)]) {
+        await size(tester, w, h);
+        expect(find.text('covey'), findsNothing);
+        expect(tester.state(find.byType(ThreadScreen)), same(thread));
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('no layout overflows at the sizes of the devices it is for', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.physicalSize = const Size(466, 678);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        await tester.runAsync(() => _app(HomeScreen(api: _full().api(), onDisconnect: () {}))) as Widget,
+      );
+      await _settle(tester);
+      // Outer and inner display of a foldable in both directions, a small
+      // phone, a phone on its side, tablets upright, shared and on their side.
+      for (final (w, h) in [
+        (466.0, 678.0), (678.0, 466.0), (669.0, 951.0), (951.0, 669.0),
+        (375.0, 667.0), (956.0, 440.0), (834.0, 1210.0), (1210.0, 834.0),
+        (507.0, 1032.0), (694.0, 1032.0), (1376.0, 1032.0), (1440.0, 900.0), (1120.0, 600.0), (1180.0, 748.0), (640.0, 480.0),
+      ]) {
+        await size(tester, w, h);
+        for (final place in [AppIcons.gear, AppIcons.team, AppIcons.chat, AppIcons.checked, AppIcons.book]) {
+          await goTo(tester, place);
+          final e = tester.takeException();
+          expect(e, isNull, reason: 'at $w x $h: ${e is FlutterError ? e.toStringDeep() : e}');
+          expect(find.byType(BackButton), findsNothing, reason: 'a place never opens a page by itself, at $w x $h');
+        }
+      }
       await tester.pumpWidget(const SizedBox());
     });
   });

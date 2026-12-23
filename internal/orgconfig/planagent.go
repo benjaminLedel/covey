@@ -146,8 +146,15 @@ func (p *planner) newAgent(a *Agent) {
 	if a.Responsibilities != nil && *a.Responsibilities != "" {
 		p.set(a, "responsibilities", http.MethodPatch, "/profile", map[string]any{"responsibilities": a.Responsibilities})
 	}
+	if a.Look != nil && *a.Look != (Look{}) {
+		p.setLook(a)
+	}
 	p.linkedSkills(a, uuid.Nil)
 	p.secrets(a, uuid.Nil)
+}
+
+func (p *planner) setLook(a *Agent) {
+	p.set(a, "look", http.MethodPatch, "/profile", map[string]any{"look": agents.Look(*a.Look)})
 }
 
 // set plans one field. The path is put together when the step runs, because a
@@ -178,6 +185,9 @@ func (p *planner) masterData(ctx context.Context, a *Agent, cur agents.Agent) er
 	}
 	if differs(a.Responsibilities, cur.Responsibilities) {
 		p.set(a, "responsibilities", http.MethodPatch, "/profile", map[string]any{"responsibilities": a.Responsibilities})
+	}
+	if differs(a.Look, Look(cur.Look)) {
+		p.setLook(a)
 	}
 	if differs(a.JobTitle, cur.JobTitle) {
 		p.set(a, "job_title", http.MethodPatch, "/profile", map[string]any{"job_title": a.JobTitle})

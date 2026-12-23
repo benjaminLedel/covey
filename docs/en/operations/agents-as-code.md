@@ -88,6 +88,7 @@ display_name: Researcher
 job_title: Market research
 phone: "+49 30 1234"
 responsibilities: Market reports and the figures in them
+look: { plumage: blue, build: egg }   # the agent's bird
 department: Research
 supervisor: team-lead            # an agent's slug or a person's e-mail
 runtime: claude-code

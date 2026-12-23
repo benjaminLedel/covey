@@ -87,6 +87,10 @@ type Runner struct {
 	// forget what an operator asked for.
 	UpdateTo        string     `json:"update_to,omitempty"`
 	UpdatePlannedAt *time.Time `json:"update_planned_at,omitempty"`
+	// OwnerID makes this a person's own computer (#885): it carries the agents
+	// its owner put there and is no candidate for any other. nil = the
+	// organisation's.
+	OwnerID *uuid.UUID `json:"owner_id,omitempty"`
 }
 
 // Paused is the question the scheduler asks; the timestamp is for the sentence
@@ -119,14 +123,19 @@ func NewToken() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-const columns = `id, org_id, kind, name, description, tags, extra_tags, assigned_images, version, arch, protocol, egress, created_at, last_seen_at, paused_at, log_level, update_to, update_planned_at`
+const columns = `id, org_id, kind, name, description, tags, extra_tags, assigned_images, version, arch, protocol, egress, created_at, last_seen_at, paused_at, log_level, update_to, update_planned_at, owner_id`
+
+// prefixed are the columns read through a table alias, for a join.
+func prefixed(alias string) string {
+	return alias + "." + strings.ReplaceAll(columns, ", ", ", "+alias+".")
+}
 
 func scan(row pgx.Row) (Runner, error) {
 	var r Runner
 	var images []string
 	err := row.Scan(&r.ID, &r.OrgID, &r.Kind, &r.Name, &r.Description, &r.Tags, &r.ExtraTags, &images,
 		&r.Version, &r.Arch, &r.Protocol, &r.Egress, &r.CreatedAt, &r.LastSeenAt, &r.PausedAt, &r.LogLevel,
-		&r.UpdateTo, &r.UpdatePlannedAt)
+		&r.UpdateTo, &r.UpdatePlannedAt, &r.OwnerID)
 	if images != nil {
 		r.AssignedImages, r.ImagesDecided = images, true
 	}

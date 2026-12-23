@@ -61,9 +61,11 @@ type inboxEntry struct {
 	Pending   bool       `json:"pending"`
 	CreatedAt time.Time  `json:"created_at"`
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
-	// CanDecide: whether this seat may decide the approval (FR-004) — the
-	// interfaces offer the buttons by it instead of guessing from the role.
-	// A pointer: false is an answer, absent means "not an approval".
+	// CanDecide: whether this seat may decide the approval (FR-004), or
+	// discard the task behind a question (#891) — answering one is open to
+	// everybody who sees it. The interfaces offer the buttons by it instead of
+	// guessing from the role. A pointer: false is an answer, absent means
+	// neither of the two.
 	CanDecide *bool `json:"can_decide,omitempty"`
 
 	Approval *observability.Approval `json:"approval,omitempty"`
@@ -231,6 +233,10 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 	for i := range page.Items {
 		if e := &page.Items[i]; e.Type == "approval" && e.Approval != nil {
 			may := mayDecideApproval(lv.Model, p.Role, lv.Of(e.AgentID), e.Approval.Origin)
+			e.CanDecide = &may
+		} else if e.Type == inboxQuestionType {
+			// The rule of POST /tasks/{id}/cancel.
+			may := lv.Of(e.AgentID).Level >= access.Work
 			e.CanDecide = &may
 		}
 	}

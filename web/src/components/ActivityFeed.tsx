@@ -235,6 +235,30 @@ export function buildFeed(events: RecordingEvent[]): FeedItem[] {
   return buildItems(events, false);
 }
 
+/** One step of a piece of work, as the conversation shows it (#864): the tool
+ *  that was used, what it was used on, and how it ended. */
+export type Step = { key: string; name: string; detail: string; state: "run" | "failed" | "done" };
+
+/** The steps in a run's events, in order — the tool calls of its turns, those
+ *  of a sub-run among them. The conversation counts and lists these; the
+ *  activity view keeps the whole narrative. */
+export function stepsOf(events: RecordingEvent[]): Step[] {
+  const out: Step[] = [];
+  const walk = (items: FeedItem[]) => {
+    for (const it of items) {
+      if (it.kind === "subagent") walk(it.items);
+      if (it.kind !== "turn") continue;
+      for (const r of it.rows) {
+        if (r.type !== "tool") continue;
+        const c = r.call;
+        out.push({ key: `${it.key}:${c.key}`, name: c.name, detail: c.detail, state: c.pending ? "run" : c.isError ? "failed" : "done" });
+      }
+    }
+  };
+  walk(buildFeed(events));
+  return out;
+}
+
 // buildItems is the actual build. nested=true means: we are building the
 // content of ONE sub-run. That drops the day separators (inside a block nobody
 // wants one) and the system line of the runtime ("session started") — that a

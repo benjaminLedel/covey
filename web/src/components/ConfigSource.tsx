@@ -30,6 +30,18 @@ function RepositoryLink({ url }: { url: string }) {
 
 const PAGES = ["/agents", "/workflows", "/templates", "/skills", "/org", "/guardrails", "/secrets", "/targets", "/egress", "/infrastructure"];
 
+/** The same said inside a panel, where no page heads the content. */
+export function ConfigSourceLine() {
+  const { t } = useTranslation();
+  const source = useConfigSource().data;
+  if (!source?.managed) return null;
+  return (
+    <p className="muted text-xs" role="note">
+      {t("configSource.notice")} <RepositoryLink url={source.repository ?? ""} />
+    </p>
+  );
+}
+
 /** The line above every page whose settings come from the repository. One
  *  place, so that no page has to remember it. */
 export function ConfigSourceNotice() {

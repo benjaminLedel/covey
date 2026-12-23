@@ -3,8 +3,8 @@ slug: was-ist-covey
 title: Was ist covey?
 description: 'covey führt KI-Agenten wie Mitarbeiter: eigene Identität, isolierte Sandbox, gebrokerte Zugänge, Backlog und Org-Chart. Ein Go-Binary, eine Postgres-Datenbank, AGPL-3.0.'
 faq:
-  - q: Braucht covey eine Cloud oder ein Konto bei Ihnen?
-    a: 'Nein. covey wird selbst gehostet: ein Binary, eine Postgres-Datenbank, Docker für die Sandboxen. Ein Konto brauchen Sie nur beim Modell-Anbieter — Anthropic-API-Schlüssel oder Abo-Token, beides hinterlegen Sie in Ihrer eigenen Instanz.'
+  - q: Braucht covey eine Cloud oder ein Konto bei euch?
+    a: 'Nein. covey wird selbst gehostet: ein Binary, eine Postgres-Datenbank, Docker für die Sandboxen. Ein Konto brauchst du nur beim Modell-Anbieter — Anthropic-API-Schlüssel oder Abo-Token, beides hinterlegst du in deiner eigenen Instanz.'
   - q: Was unterscheidet covey von einem Agenten-Framework wie LangChain oder CrewAI?
     a: 'covey ersetzt kein Agenten-Framework — es betreibt eines. Rolle, Zugänge, Takt und Gedächtnis gibt covey dem Agenten sehr wohl vor; das ist dieselbe Oberfläche, die LangChain oder CrewAI beanspruchen. Was covey nicht tut, ist die Modell-Schleife fahren, also zwischen Modell und Werkzeugaufruf zu sitzen und den nächsten Schritt zu entscheiden. Das bleibt Sache der Runtime — und genau deshalb hängt sie an einem dünnen Adapter und ist austauschbar. Der erste ist Claude Code headless.'
   - q: Welche Lizenz hat covey?

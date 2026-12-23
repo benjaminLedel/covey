@@ -70,6 +70,10 @@ class CoveyApi {
   /// the app keeps what it has seen per connection, outside the keychain.
   String get fingerprint => sha256.convert(utf8.encode('$base|$_key')).toString().substring(0, 16);
 
+  /// For the helper that keeps folders in step (#885), which acts with this
+  /// connection's rights. Handed over its standard input, never logged.
+  String get key => _key;
+
   static const _timeout = Duration(seconds: 20);
 
   /// The API address for [path], which may carry a query. The query has to
@@ -182,6 +186,16 @@ class CoveyApi {
 
   Future<dynamic> delete(String path) => _send(() => _http.delete(_url(path), headers: _headers));
 
+  Future<dynamic> put(String path, Map<String, Object?> body) => _send(
+    () => _http.put(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
+  );
+
+  /// [bytes] as the body itself, as a route takes an archive.
+  Future<dynamic> postBytes(String path, Uint8List bytes, String type) => _send(
+    () => _http.post(_url(path), headers: {..._headers, 'Content-Type': type}, body: bytes),
+    timeout: _uploadTimeout,
+  );
+
   Future<dynamic> post(String path, Map<String, Object?> body) => _send(
     () => _http.post(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
   );
@@ -207,6 +221,10 @@ class CoveyApi {
       Membership.fromJson(m as Map<String, dynamic>),
   ];
 
+  /// Whether the instance has the page that connects the app to every
+  /// organisation at once (#897).
+  Future<bool> connectsApp() async => (await get('/version') as Map<String, dynamic>)['connect_app'] == true;
+
   Future<String> version() async {
     final v = await get('/version') as Map<String, dynamic>;
     return v['version'] as String? ?? '';
@@ -218,10 +236,6 @@ class CoveyApi {
 
   Future<List<Department>> departments() async => [
     for (final d in (await get('/departments') as List? ?? const [])) Department.fromJson(d as Map<String, dynamic>),
-  ];
-
-  Future<List<Running>> running() async => [
-    for (final r in (await get('/org/running') as List? ?? const [])) Running.fromJson(r as Map<String, dynamic>),
   ];
 
   Future<InboxPage> waiting() async =>
@@ -439,15 +453,12 @@ class CoveyApi {
     return _send(() async => http.Response.fromStream(await _http.send(req)), timeout: _uploadTimeout);
   }
 
-  /// A file a chat message carries (#586), as bytes — fetched with the key,
-  /// which is why a picture cannot simply hand the image widget a URL.
-  /// [download] asks for it as an attachment whatever its type.
-  Future<Uint8List> chatAttachment(String id, {bool download = false}) async {
+  /// What [path] answers with, as bytes — fetched with the key, which is why
+  /// a picture cannot simply hand the image widget a URL.
+  Future<Uint8List> bytes(String path, {Duration timeout = _timeout}) async {
     final http.Response res;
     try {
-      res = await _http
-          .get(_url(download ? '/chat/attachments/$id?download=1' : '/chat/attachments/$id'), headers: _headers)
-          .timeout(_uploadTimeout);
+      res = await _http.get(_url(path), headers: _headers).timeout(timeout);
     } catch (e) {
       throw ApiException(0, e.toString());
     }
@@ -455,6 +466,18 @@ class CoveyApi {
     if (res.statusCode != 200) throw ApiException(res.statusCode, 'HTTP ${res.statusCode}');
     return res.bodyBytes;
   }
+
+  /// Files a transfer may take its time for: an attachment, a file of an
+  /// agent's workplace.
+  Future<Uint8List> largeBytes(String path) => bytes(path, timeout: _uploadTimeout);
+
+  /// Uploads [files] as the parts `file` of one multipart request.
+  Future<dynamic> upload(String path, List<Attachment> files) => _postForm(path, '', files);
+
+  /// A file a chat message carries (#586). [download] asks for it as an
+  /// attachment whatever its type.
+  Future<Uint8List> chatAttachment(String id, {bool download = false}) =>
+      largeBytes(download ? '/chat/attachments/$id?download=1' : '/chat/attachments/$id');
 
   /// The conversation has been read up to [at], the newest message shown.
   Future<void> markConversationRead(String id, DateTime at) =>
@@ -526,6 +549,147 @@ class CoveyApi {
     );
   }
 
+  // --- The agent beside the conversation (#869). ---
+
+  Future<AgentDetail> agent(String id) async => AgentDetail.fromJson(await get('/agents/$id') as Map<String, dynamic>);
+
+  /// The files that configure the agent, as the version in force.
+  Future<AgentConfig> agentConfig(String id) async =>
+      AgentConfig.fromJson(await get('/agents/$id/config') as Map<String, dynamic>);
+
+  /// Saves the agent's files as a new version. [files] is the whole set: a
+  /// file left out would be dropped, so a change is merged into what was read.
+  Future<AgentConfig> saveAgentConfig(String id, Map<String, String> files) async =>
+      AgentConfig.fromJson(await put('/agents/$id/config', {'files': files}) as Map<String, dynamic>);
+
+  Future<List<AgentSystem>> agentSystems(String id) async => [
+    for (final s in (await get('/agents/$id/systems') as List? ?? const []))
+      if (s is Map<String, dynamic>) AgentSystem.fromJson(s),
+  ];
+
+  /// What a system offers and whether the organisation's keys for it are
+  /// stored: the scopes an access can carry, and the keys to hand out with it.
+  Future<({List<String> scopes, List<String> storedKeys})> targetSetup(String system) async {
+    final m = await get('/targets/${Uri.encodeComponent(system)}/setup') as Map<String, dynamic>;
+    return (
+      scopes: [
+        for (final s in (m['scopes'] as List? ?? const []))
+          if (s is String) s,
+      ],
+      storedKeys: [
+        for (final c in (m['credentials'] as List? ?? const []))
+          if (c is Map<String, dynamic> && c['stored'] == true && c['key'] is String) c['key'] as String,
+      ],
+    );
+  }
+
+  /// Hands a stored key of the organisation to an agent (#654).
+  Future<void> assignSecret(String key, String agentId) =>
+      put('/secrets/${Uri.encodeComponent(key)}/agents/$agentId', const <String, Object?>{});
+
+  Future<List<Heartbeat>> agentHeartbeats(String id) async => [
+    for (final h in (await get('/agents/$id/heartbeats') as List? ?? const []))
+      if (h is Map<String, dynamic>) Heartbeat.fromJson(h),
+  ];
+
+  Future<List<Guardrail>> guardrails() async => [
+    for (final g in (await get('/guardrails') as List? ?? const []))
+      if (g is Map<String, dynamic>) Guardrail.fromJson(g),
+  ];
+
+  /// Where the agent runs, or last ran; null where no runner is named.
+  Future<({String runner, bool live})?> agentPlacement(String id) async {
+    final out = await get('/agents/$id/placement');
+    if (out is! Map<String, dynamic>) return null;
+    final runner = out['runner_name'] as String? ?? '';
+    return runner.isEmpty ? null : (runner: runner, live: out['live'] as bool? ?? false);
+  }
+
+  /// This person's computers (#885), and whether the organisation allows any.
+  Future<({bool allowed, Set<String> ids})> myComputers() async {
+    final out = await get('/me/computers') as Map<String, dynamic>;
+    return (
+      allowed: out['allowed'] as bool? ?? false,
+      ids: {for (final c in out['computers'] as List? ?? const []) (c as Map)['id'] as String},
+    );
+  }
+
+  /// Registers this computer; the token is in this answer only.
+  Future<({String id, String orgId, String name, String token})> addComputer(String name) async {
+    final out = await post('/me/computers', {'name': name}) as Map<String, dynamic>;
+    return (
+      id: out['id'] as String,
+      orgId: out['org_id'] as String,
+      name: out['name'] as String,
+      token: out['token'] as String,
+    );
+  }
+
+  Future<void> removeComputer(String id) => delete('/me/computers/$id');
+
+  /// The computer the agent works on, or null: the organisation's own.
+  Future<AgentHost?> agentHost(String id) async => _host(await get('/agents/$id/host'));
+
+  Future<AgentHost?> setAgentHost(String id, String? computer) async =>
+      _host(await put('/agents/$id/host', {'computer_id': computer}));
+
+  static AgentHost? _host(Object? out) {
+    final c = out is Map<String, dynamic> ? out['computer'] : null;
+    if (c is! Map<String, dynamic>) return null;
+    return (
+      id: c['id'] as String,
+      name: c['name'] as String? ?? '',
+      connected: c['connected'] as bool? ?? false,
+      mine: (out as Map<String, dynamic>)['mine'] as bool? ?? false,
+    );
+  }
+
+  /// What the agent has cost so far, in USD.
+  Future<double> agentCost(String id) async {
+    final out = await get('/agents/$id/cost') as Map<String, dynamic>;
+    return (out['total_usd'] as num?)?.toDouble() ?? 0;
+  }
+
+  Future<List<AgentTask>> agentBacklog(String id) async => [
+    for (final t in (await get('/agents/$id/backlog') as List? ?? const []))
+      if (t is Map<String, dynamic>) AgentTask.fromJson(t),
+  ];
+
+  /// The tasks of every agent whose work this seat sees (#886): the open
+  /// ones, or the finished ones, newest first.
+  Future<List<AgentTask>> allTasks({bool finished = false}) async => [
+    for (final t in (await get(finished ? '/tasks?state=finished' : '/tasks') as List? ?? const []))
+      if (t is Map<String, dynamic>) AgentTask.fromJson(t),
+  ];
+
+  /// Gives the agent a task by its title alone, as the web's tasks tab does.
+  Future<void> createTask(String agentId, String title) => post('/agents/$agentId/tasks', {'title': title, 'body': ''});
+
+  /// `wake`, `kill` or `resume`.
+  Future<void> agentAction(String id, String action) => post('/agents/$id/$action', const {});
+
+  /// What is being worked on across the organisation right now.
+  Future<List<RunningTask>> running() async => [
+    for (final r in (await get('/org/running') as List? ?? const []))
+      if (r is Map<String, dynamic>) RunningTask.fromJson(r),
+  ];
+
+  /// The newest events of the agent's recording, or one task's. Null where
+  /// the answer is not a list — the caller then shows no steps.
+  Future<List<RecordingEvent>?> recording(String agentId, {String? taskId}) async {
+    final out = await get(
+      taskId == null
+          ? '/agents/$agentId/recording'
+          : '/agents/$agentId/recording?task_id=${Uri.encodeQueryComponent(taskId)}',
+    );
+    if (out == null) return const [];
+    if (out is! List) return null;
+    return [
+      for (final e in out)
+        if (e is Map<String, dynamic>) RecordingEvent.fromJson(e),
+    ];
+  }
+
   // --- The notetaker (#336): the seat's own notes. ---
 
   Future<NotesPage> notes({String q = ''}) async => NotesPage.fromJson(
@@ -585,16 +749,7 @@ class CoveyApi {
 
   /// A picture of the seat's notes, as bytes — fetched with the key, which is
   /// why the note cannot simply hand the image widget a URL.
-  Future<Uint8List> noteMedia(String id) async {
-    final http.Response res;
-    try {
-      res = await _http.get(_url('/me/notes/media/$id'), headers: _headers).timeout(_timeout);
-    } catch (e) {
-      throw ApiException(0, e.toString());
-    }
-    if (res.statusCode != 200) throw ApiException(res.statusCode, 'HTTP ${res.statusCode}');
-    return res.bodyBytes;
-  }
+  Future<Uint8List> noteMedia(String id) => bytes('/me/notes/media/$id');
 
   /// Sets the seat's profile photo (#377) and returns its id. The server
   /// makes a square JPEG of it and keeps nothing else of the file.
@@ -609,16 +764,7 @@ class CoveyApi {
   Future<void> deletePhoto() => delete('/me/photo');
 
   /// A person's profile photo, as bytes — fetched with the key.
-  Future<Uint8List> humanPhoto(String humanId, String photoId) async {
-    final http.Response res;
-    try {
-      res = await _http.get(_url('/humans/$humanId/photo?v=$photoId'), headers: _headers).timeout(_timeout);
-    } catch (e) {
-      throw ApiException(0, e.toString());
-    }
-    if (res.statusCode != 200) throw ApiException(res.statusCode, 'HTTP ${res.statusCode}');
-    return res.bodyBytes;
-  }
+  Future<Uint8List> humanPhoto(String humanId, String photoId) => bytes('/humans/$humanId/photo?v=$photoId');
 
   /// The speech model this instance offers (#348): name, digest, size, and
   /// whether it can be fetched yet. `enabled: false` means speech is off here.

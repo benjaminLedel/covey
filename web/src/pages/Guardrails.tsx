@@ -75,7 +75,7 @@ export default function Guardrails({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="text-[22px]">{t("guardrails.title")}</h1>
+        <h1 className="page-title">{t("guardrails.title")}</h1>
         <span className="muted">{t("guardrails.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>

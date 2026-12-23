@@ -35,28 +35,29 @@ func TestAFailedRunRecordsItsReason(t *testing.T) {
 		return s.taskState(task.ID) == backlog.StateFailed
 	})
 
-	events, err := s.obs.Events(ctx, agent.ID, &task.ID, 0, 200)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var found bool
-	for _, e := range events {
-		if e.Kind != "lifecycle" {
-			continue
+	// Written right after the task's last transition, not with it.
+	waitFor(t, "the task_failed event", 10*time.Second, func() bool {
+		events, err := s.obs.Events(ctx, agent.ID, &task.ID, 0, 200)
+		if err != nil {
+			t.Fatal(err)
 		}
-		var p struct {
-			Status string `json:"status"`
-			Error  string `json:"error"`
+		for _, e := range events {
+			if e.Kind != "lifecycle" {
+				continue
+			}
+			var p struct {
+				Status string `json:"status"`
+				Error  string `json:"error"`
+			}
+			if err := json.Unmarshal(e.Payload, &p); err != nil || p.Status != "task_failed" {
+				continue
+			}
+			if !strings.Contains(p.Error, "executable file not found") {
+				t.Fatalf("the lifecycle event carries no usable reason: %s", e.Payload)
+			}
+			return true
 		}
-		if err := json.Unmarshal(e.Payload, &p); err != nil || p.Status != "task_failed" {
-			continue
-		}
-		found = true
-		if !strings.Contains(p.Error, "executable file not found") {
-			t.Fatalf("the lifecycle event carries no usable reason: %s", e.Payload)
-		}
-	}
-	if !found {
-		t.Fatalf("no task_failed event in %d recorded events", len(events))
-	}
+		return false
+	})
+
 }

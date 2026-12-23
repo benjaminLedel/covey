@@ -1,3 +1,4 @@
+import { Zeichen } from "../../components/navicons";
 import { useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
@@ -24,41 +25,71 @@ import { Heartbeats } from "./Heartbeats";
 import { WebhookTrigger } from "./Webhook";
 import { AgentVoices } from "../voices/Slots";
 import { AgentAccessPanel } from "../../components/AgentAccess";
+import { useConfigClosed } from "../../components/ConfigSource";
 
-export function AgentSettings({
-  agent,
-  closed,
-  editable,
-  canManage,
-  canSecrets,
-  isSecurity,
-  role,
-}: {
+type PaneProps = {
   agent: Agent;
-  /** The configuration comes from a repository (#915). What does not stand
-   *  there — recording, voices, credentials, removing the agent — stays. */
-  closed: boolean;
   editable: boolean;
   canManage: boolean;
   canSecrets: boolean;
   isSecurity: boolean;
   role?: string;
-}) {
+};
+
+/** The areas of an agent's settings this seat may open, in order: key and
+ *  title. The agent page shows them as a menu at the side; the panel beside a
+ *  conversation lists them under "advanced" and opens one at a time. */
+export function settingsSubs(t: TFunction, canManage: boolean, canSecrets: boolean): [string, string][] {
+  return (
+    [
+      ["allgemein", t("agent.settings.subGeneral"), true],
+      ["heartbeat", t("agent.settings.subSchedule"), true],
+      ["webhook", t("agent.settings.subTrigger"), canManage],
+      ["config", t("agent.settings.subBehaviour"), true],
+      ["egress", t("agent.settings.subEgress"), true],
+      ["secrets", t("agent.settings.subSecrets"), canSecrets],
+      ["zugriff", t("agent.settings.subAccess"), true],
+    ] as [string, string, boolean][]
+  )
+    .filter(([, , allowed]) => allowed)
+    .map(([key, label]) => [key, label]);
+}
+
+/** One area of the settings, without the menu around it. With a configuration
+ *  from a repository (#915) it is read here; what does not stand there —
+ *  recording, voices, credentials, removing the agent — stays. */
+export function AgentSettingsPane({ sub, agent, editable, canManage, canSecrets, isSecurity, role }: PaneProps & { sub: string }) {
+  const closed = useConfigClosed();
+  return (
+    <>
+      {sub === "allgemein" && <AgentSettingsGeneral agent={agent} editable={editable && !closed} operable={editable} />}
+      {sub === "heartbeat" && <Heartbeats agentId={agent.id} canManage={canManage} killed={agent.killed} />}
+      {sub === "webhook" && canManage && <WebhookTrigger agentId={agent.id} />}
+      {sub === "config" && (
+        <Config
+          agentId={agent.id}
+          slug={agent.slug}
+          displayName={agent.display_name}
+          canManage={canManage && !closed}
+          canExport={canManage || isSecurity}
+        />
+      )}
+      {sub === "egress" && <AgentEgress agentId={agent.id} canEdit={canSecrets && !closed} />}
+      {sub === "secrets" && canSecrets && <AgentSecrets agentId={agent.id} closed={closed} />}
+      {sub === "zugriff" && <AgentAccessPanel agent={agent} role={role} />}
+    </>
+  );
+}
+
+export function AgentSettings(props: PaneProps) {
+  const { canManage, canSecrets } = props;
   const { t } = useTranslation();
   const [sp, setSp] = useSearchParams();
   // The sub-item stands in the URL: shareable links to the config of an
   // agent were possible before and should stay that way.
-  const subs = [
-    ["allgemein", t("agent.settings.subGeneral"), true],
-    ["heartbeat", t("agent.settings.subSchedule"), true],
-    ["webhook", t("agent.settings.subTrigger"), canManage],
-    ["config", t("agent.settings.subBehaviour"), true],
-    ["egress", t("agent.settings.subEgress"), true],
-    ["secrets", t("agent.settings.subSecrets"), canSecrets],
-    ["zugriff", t("agent.settings.subAccess"), true],
-  ] as const;
+  const subs = settingsSubs(t, canManage, canSecrets);
   const wanted = sp.get("sub") ?? "allgemein";
-  const sub = subs.some(([k, , allowed]) => k === wanted && allowed) ? wanted : "allgemein";
+  const sub = subs.some(([k]) => k === wanted) ? wanted : "allgemein";
   const setSub = (key: string) =>
     setSp(
       (prev) => {
@@ -77,36 +108,20 @@ export function AgentSettings({
           stays visible while scrolling and takes nothing from the height
           of the content. */}
       <nav className="settings-nav" role="tablist">
-        {subs
-          .filter(([, , allowed]) => allowed)
-          .map(([key, label]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={sub === key}
-              className={`nav-item${sub === key ? " active" : ""}`}
-              onClick={() => setSub(key)}
-            >
-              {label}
-            </button>
-          ))}
+        {subs.map(([key, label]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={sub === key}
+            className={`nav-item${sub === key ? " active" : ""}`}
+            onClick={() => setSub(key)}
+          >
+            {label}
+          </button>
+        ))}
       </nav>
       <div className="min-w-0">
-        {sub === "allgemein" && <AgentSettingsGeneral agent={agent} editable={editable && !closed} operable={editable} />}
-        {sub === "heartbeat" && <Heartbeats agentId={agent.id} canManage={canManage} killed={agent.killed} />}
-        {sub === "webhook" && canManage && <WebhookTrigger agentId={agent.id} />}
-        {sub === "config" && (
-          <Config
-            agentId={agent.id}
-            slug={agent.slug}
-            displayName={agent.display_name}
-            canManage={canManage && !closed}
-            canExport={canManage || isSecurity}
-          />
-        )}
-        {sub === "egress" && <AgentEgress agentId={agent.id} canEdit={canSecrets && !closed} />}
-        {sub === "secrets" && canSecrets && <AgentSecrets agentId={agent.id} closed={closed} />}
-        {sub === "zugriff" && <AgentAccessPanel agent={agent} role={role} />}
+        <AgentSettingsPane {...props} sub={sub} />
       </div>
     </div>
   );
@@ -289,9 +304,9 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
               className="btn sm"
               title={t("agent.settings.rollDice")}
               disabled={setName.isPending}
-              onClick={async () => setName.mutate((await rollAgentName()).name)}
+              onClick={async () => setName.mutate((await rollAgentName(agent.job_title ?? "")).name)}
             >
-              🎲
+              <Zeichen name="dice" />
             </button>
           )}
         </span>

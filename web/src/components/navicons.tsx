@@ -46,15 +46,6 @@ const icons: Record<string, JSX.Element> = {
       <path d="M19.4 14.5a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V20a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1.05-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-.97H4a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.46-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.6 1.6 0 0 0 1.77.32H10a1.6 1.6 0 0 0 .97-1.47V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 .97 1.47 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.6 1.6 0 0 0-.32 1.77V10a1.6 1.6 0 0 0 1.47.97H20a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.47.97z" />
     </>
   ),
-  // The office (#390): a building with windows and a door.
-  office: (
-    <>
-      <path d="M4 20.5V6.5L12 3l8 3.5v14" />
-      <path d="M2.5 20.5h19" />
-      <path d="M8 9h2M14 9h2M8 12.5h2M14 12.5h2" />
-      <path d="M10.5 20.5v-4h3v4" />
-    </>
-  ),
   // Administration (#390): a panel of sliders.
   sliders: (
     <>
@@ -98,6 +89,38 @@ const icons: Record<string, JSX.Element> = {
     <>
       <circle cx="8" cy="8" r="3.5" />
       <path d="M10.5 10.5L20 20M17 17l2-2M14 14l2 2" />
+    </>
+  ),
+  /* The team: two people, the nearer one whole. */
+  team: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20" />
+    </>
+  ),
+  /* Notes as a list, and as a board of columns. */
+  list: <path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  board: (
+    <>
+      <rect x="3.5" y="4" width="5" height="16" rx="1.5" />
+      <rect x="9.75" y="4" width="5" height="10" rx="1.5" />
+      <rect x="16" y="4" width="4.5" height="13" rx="1.5" />
+    </>
+  ),
+  /* A voice note. */
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </>
+  ),
+  /* Roll a name: a die showing five. */
+  dice: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" />
     </>
   ),
   user: (
@@ -245,6 +268,14 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  /* A sheet with lines: a file somebody attached. */
+  doc: (
+    <>
+      <path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+      <path d="M9 11h6M9 14.5h6M9 18h3.5" />
+    </>
+  ),
+  x: <path d="M6 6l12 12M18 6L6 18" />,
   arrowDown: (
     <>
       <path d="M12 5v13" />
@@ -252,6 +283,20 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  /* The panel beside a conversation, and making it wider or narrower. */
+  panel: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M15 4v16" />
+    </>
+  ),
+  wide: <path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6" />,
+  narrow: <path d="M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6" />,
+  /* The live browser's controls (#887). */
+  reload: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,
+  pause: <path d="M9 6v12M15 6v12" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  lock: <path d="M7 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />,
   dots: (
     <>
       <circle cx="12" cy="5.5" r="0.9" />
@@ -260,6 +305,16 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
 };
+
+/* An icon standing on its own, outside a navigation row or a button that
+   styles `.ic` itself: it brings its own stroke (`.zeichen` in styles.css). */
+export function Zeichen({ name }: { name: string }) {
+  return (
+    <span className="zeichen" aria-hidden="true">
+      <svg viewBox="0 0 24 24">{icons[name]}</svg>
+    </span>
+  );
+}
 
 export function NavIcon({ name }: { name: string }) {
   return (

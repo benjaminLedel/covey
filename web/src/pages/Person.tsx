@@ -64,10 +64,11 @@ export default function PersonPage({ me }: { me: Principal }) {
         </div>
       </header>
 
+      {/* What describes the person, and beside it their account (#899). */}
+      <div className="ps-columns">
+      <div>
       {/* One's own role and password are not changed here — the header names
           the role, the password sits with the account settings below. */}
-      {isAdmin && !isSelf && <AccessSection human={h} isSelf={isSelf} />}
-
       <Section title={t("person.profile")} desc={t("person.profileDesc")}>
         <ProfileForm human={h} endpoint={isAdmin ? `/users/${h.id}` : "/auth/me"} readOnly={!isAdmin && !isSelf} />
         {!isAdmin && !isSelf && <p className="ps-note">{t("person.readOnlyHint")}</p>}
@@ -122,7 +123,20 @@ export default function PersonPage({ me }: { me: Principal }) {
         </dl>
       </Section>
 
-      {isSelf && <AccountSettings me={me} />}
+      {isSelf && <AccountSettings me={me} part="reach" />}
+      </div>
+      {isSelf ? (
+        <div>
+          <AccountSettings me={me} part="account" />
+        </div>
+      ) : (
+        isAdmin && (
+          <div>
+            <AccessSection human={h} isSelf={isSelf} />
+          </div>
+        )
+      )}
+      </div>
     </div>
   );
 }

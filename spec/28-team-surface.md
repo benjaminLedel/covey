@@ -44,7 +44,7 @@ What waits for a person's decision was spread over two places: the conversation 
 
 **Gone:** the inbox page, its counter in the navigation, `GET /api/v1/inbox`, and the app's "What waits" list. The decision endpoints stay; the conversation calls them.
 
-*Since then:* `GET /api/v1/inbox` came back as the read behind the app's Inbox space (#794) and carries the agents' open questions as well (#797, [`27-mobile-app.md`](27-mobile-app.md)). It is a second view on the same entries, not a second place to decide them: the decision and the answer stay on their endpoints, and the conversation still carries every entry.
+*Since then:* `GET /api/v1/inbox` came back as the read behind what waits in the app's team view (#794, #886) and carries the agents' open questions as well (#797, [`27-mobile-app.md`](27-mobile-app.md)). It is a second view on the same entries, not a second place to decide them: the decision and the answer stay on their endpoints, and the conversation still carries every entry.
 
 ## 3. Conversations: direct and group
 
@@ -102,9 +102,10 @@ the agent's runtime: that is a sandbox plus a seat plus a wake, which is the
 machinery the triage exists to avoid paying for. It is a cheap turn inside
 the control plane, and covey already has that shape — `internal/httpapi/assist.go`
 uses the organisation's credential server-side, without a sandbox, to help
-write a config. Off is the default, and off means today's behaviour exactly.
+write a config. A new organisation starts with it on (#908); off means that every
+message becomes a task.
 
-The model is the organisation's control-plane credential, found the way a run finds its own (#483, [`18`](18-runtimes-capacity.md)): the two org secrets by name, else the first usable credential of the Claude Code seats. `GET /api/v1/org/chat-triage` answers `available: false` only when neither exists, and then the settings card and every conversation with an agent say so — what is missing, that every message becomes a task until then, and, for an administrator, the links to Secrets and Infrastructure — rather than showing a greyed-out switch. The default stays off even where the model is available: it was chosen so that an upgrade changes nothing and no turn is paid for that nobody switched on, not because a credential was missing, and `organizations.chat_triage` cannot tell a switch left alone from one turned off.
+The model is the organisation's control-plane credential, found the way a run finds its own (#483, [`18`](18-runtimes-capacity.md)): the two org secrets by name, else the first usable credential of the Claude Code seats. `GET /api/v1/org/chat-triage` answers `available: false` only when neither exists, and then the settings card and every conversation with an agent say so — what is missing, that every message becomes a task until then, and, for an administrator, the links to Secrets and Infrastructure — rather than showing a greyed-out switch. An organisation from before #908 keeps its setting, so an upgrade changes nothing: `organizations.chat_triage` cannot tell a switch left alone from one turned off.
 
 The limits are the point, not a detail, because the turn runs **outside the
 sandbox**:
@@ -169,6 +170,12 @@ a model it says nothing, and the report stands on its own as before.
 
 **Without the triage** (#483) a message is still answered, not reported on. It becomes a task, because nothing decided otherwise — but a task marked as the answer to that message (`backlog_tasks.chat_answer`, set in the same insert and carried on by a continuation). Its run is told so at dispatch (`agents.ChatAnswerDoc` in place of the retelling instruction, plus the chat tone the triage would read): sort the message first, answer a greeting or a question without touching a target system, and write the result as the chat reply itself — short, in the message's language, no headings, no account of the run. When it is done, that result is written into the conversation as the agent's plain message (kind `text`, `meta.reports = result`, so the round writes it once), not as a `result` entry with the report behind it; a failure stays an `error`. A task the triage opened is not a chat answer and keeps the retelling. A brief to the People department is work whatever the switch says and keeps its result entry, which carries the drafts.
 
+**Ask or start, never both** (#902). A request to act is work even when its object has to be found first. The exception is a request that cannot begin without something only this person knows: the turn then asks for it in the conversation, and the task is opened with the reply. The acknowledgement of a task asks nothing — the run starts at once without the answer and would ask again. What the agent can say from general knowledge, a sum or a short wording is an answer.
+
+**Under an open question** the triage decides as well (#902). A plain message in a direct conversation is most likely the answer to the question an agent's task is parked on, but not always: a question back is answered and something unrelated becomes a task of its own, while the parked task waits on. The turn is shown the question beside the task. When it finds the answer, the task resumes with the person's own words, not the model's; when the turn fails, the message counts as the answer. Without the triage, for a reply to the question itself, for a message with files and for the People department the message answers the question directly (#638).
+
+**Suggested answers** (#903). A question may carry up to four short answers (`chat.Suggestions`: one line, at most 60 characters, each once): from the triage as `"suggestions"` beside an answer, from a run as `"suggestions"` in its `COVEY_STATUS` line beside the question. They stand in the message's meta, the API returns them as `suggestions`, and the surfaces show them as buttons at the last open question of a task and at the last message of a direct conversation. A tap sends the words as the person's own message, through the same endpoints and checks. Of several questions a task asked, only the last is open.
+
 **As a teammate** (#457). A greeting in a group came back as "I answered your greeting and explained my role" — a report about an answer instead of the answer. Three changes, one per place the wording came from:
 
 - the triage's reply is always the JSON object, but a short chat line without any JSON is read as the answer rather than as a failed turn, so a greeting that the model answered with a bare emoji no longer becomes a task;
@@ -205,9 +212,56 @@ is allowed to know. The recommendation is: the role and the conversation, not th
 wiki memory. An answer that needs the memory is an answer that should have
 been a task.
 
+## One sidebar, three views of the team (#864)
+
+On a wide window the shell is one sidebar: the areas with their names, below them the list of conversations, the person at the foot. The list carries a field that narrows it by name, role or last line, and three filters — all, those waiting for the person, those at work; while either is set the list is flat, without departments.
+
+The team has three views, switched by the words in the page's title: **Live** (what waits for a decision, who works, who rests), **List** (every agent as a card; a card opens the agent's profile beside its conversation) and **Org chart**. With the surface on, the list and the chart are addressed as before (`/agents`, `/org`) but belong to the team: the sidebar marks Team there, the console's navigation does not list them, and its entry opens on the cost page. Without the surface the console keeps both, the list as a register of rows.
+
+There is no office view. The floor plan the surface once drew showed what the live view says in words, and is removed.
+
+## The agent beside the conversation (#864)
+
+A direct conversation with an agent has a panel at its right, and on a wide window the panel is open when the conversation opens. The head's panel button, the face and the name close and open it; the choice is kept in the browser, as is the panel's width, which a handle sets and a button switches between two sizes. On a narrow window the panel is closed until asked for and then takes the conversation's place. The open tab stands in the address (`?panel=`), an area opened inside a tab beside it (`sub=`).
+
+The tabs are profile, tasks, files, memory, tools and skills, and activity (recording and work record). There is no browser tab and no terminal tab: the product has no live view of either, and the recording's raw view is what comes nearest to a terminal.
+
+**The profile is one sheet in plain language**, not the settings page in a column. The bird, the name and the state; the task the agent is working on, as a button that leads to the tasks tab; then role, who answers for it, the language model, and the period's spend against its budget as a meter. Below that, each section is a view onto what configures the agent, and a change made there is a change to that file, saved as a new version of the configuration through the same endpoint and with the same right (own) as the settings:
+
+| Section | What it shows | What it changes |
+|---|---|---|
+| Brief | `SOUL.md` | the text |
+| Ways of working | the second-level sections of `PLAYBOOKS.md`, by their headings | adds a section, removes one |
+| Access | the target systems the agent reaches, with their scopes | removes a line of `ACCESS.md`; granting leads to the tools tab |
+| Regularly | the heartbeats, with their rhythm | adds a line to `HEARTBEAT.md` (daily at a time, or at an interval), removes one |
+| What it may do | the guard rails in force for it: what needs an approval, what is denied | nothing; it links to the guard rails |
+
+The sheet ends with the configuration's version and with wake, hire, stop and resume. A seat with metadata only sees the head of the sheet and the notice, as before.
+
+**The tasks tab is where the agent's tasks are.** Nothing about tasks stands above the messages: the head's task button, with the number of what runs, opens this tab, and so does the task on the profile. It lists what runs (with the step it is at), what is open and what was done last, gives the agent a new task, discards one, and leads to a task's place in the conversation. The board with its columns, the search and the archive are the tab's second view, behind "all tasks".
+
+### How much is shown: three levels
+
+How much of an agent's work a person sees is that person's choice, kept in the browser and made in the menu at the foot of the sidebar or with the account's settings: **simple**, **standard** (the default) or **technical**. A level changes what is shown, never what somebody may do. Approving, declining, answering and stopping are there on every level, and every access check is where it was.
+
+| | simple | standard | technical |
+|---|---|---|---|
+| Steps of a piece of work in the conversation | none; "working" while it runs | one line, "*n* steps", that unfolds to the tools used | unfolded, each step with its command |
+| Where work came from (webhook, heartbeat, a colleague) | the plain word | the source | the whole origin |
+| An approval in the conversation | title, the draft folded, the buttons | the same | plus the action identifier and its short parameters |
+| Head of the conversation | role and state | role and state | plus the host the agent runs on |
+| Profile | the sheet | plus language model, findings and indicators, and one quiet link to the further settings | plus engine, host, token counts, the files as text, the further settings listed, and the link to the full agent page |
+| Tasks tab | title, state, date | plus the way to a task's steps | plus its origin |
+
+The further settings are the areas of the agent page's settings — general (profile fields, name and slug, engine, model, effort, turns, voices, workplace, runner tags, services, warm sandbox, recording, budget, diagnostics, delete), schedule, trigger, behaviour (every configuration file, the assistant, templates and bundles), egress, secrets and access. Each opens inside the panel, one at a time, with the way back to the sheet; an address that names one is honoured on every level, so a finding that links to the schedule leads there. The steps are read off the agent's recording; a seat that may not read it sees no line for them.
+
+Above the composer a folded row offers a few ways to begin. Choosing one fills the field; sending stays with the person.
+
+The agent page stays, for the console and for an organisation without the surface. With the surface on, nothing in a conversation leads there for ordinary things; the exceptions are the review of a drafted colleague before hiring, and the technical level's link.
+
 ## What the surface must not become
 
-A second console. Every one of the four steps above has a version that ends there: an editable chart, a message that can change a config, a group conversation that assigns work to departments, a cross-org view that also writes. The line is the same each time — **the team surface reads across and writes narrowly**, and anything that configures an agent stays where the config already is. The config proposal of section 5 keeps to it: a message produces a proposal, and putting it in effect is the agent page's accept, with its roles and checks.
+A second console. Every one of the four steps above has a version that ends there: an editable chart, a message that can change a config, a group conversation that assigns work to departments, a cross-org view that also writes. The line is the same each time — **the team surface reads across and writes narrowly**, and anything that configures an agent stays where the config already is — the panel above is a view onto that place beside the conversation and writes through its endpoints, it is not a second one. The config proposal of section 5 keeps to it: a message produces a proposal, and putting it in effect is the agent page's accept, with its roles and checks.
 
 ## Related
 

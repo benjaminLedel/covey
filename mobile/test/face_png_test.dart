@@ -5,11 +5,11 @@ import 'package:covey_mobile/face.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The face as a picture for a notification (#420): a real PNG of the size
-// asked for, for a working and for a stopped agent.
+// asked for, for every state.
 
 void main() {
-  testWidgets('the face is drawn as a PNG, working and stopped', (tester) async {
-    for (final state in [FaceState.working, FaceState.killed]) {
+  testWidgets('the face is drawn as a PNG in every state', (tester) async {
+    for (final state in FaceState.values) {
       final png = (await tester.runAsync(() => facePng('dora-dringlich', state: state, size: 128)))!;
       expect(png.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47], reason: 'PNG signature');
       final codec = (await tester.runAsync(() => ui.instantiateImageCodec(png)))!;

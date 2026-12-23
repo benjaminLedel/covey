@@ -327,7 +327,12 @@ func (s *Server) Handler() http.Handler {
 	// footer of the UI shows it. Signed in, not public: which commit runs on an
 	// instance is nobody else's business.
 	mux.Handle("GET /api/v1/version", s.auth(func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, buildinfo.Get())
+		writeJSON(w, http.StatusOK, struct {
+			buildinfo.Info
+			// ConnectApp: /profile/app hands the app every organisation at once
+			// (#897). An app asks before it sends somebody there.
+			ConnectApp bool `json:"connect_app"`
+		}{buildinfo.Get(), true})
 	}))
 
 	// The public website's own question, without a session: does this
@@ -352,6 +357,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/auth/me/profile", s.auth(s.handleMyProfile))
 	// The profile photo (#377): set and removed by its person, seen by the
 	// organisation.
+	// One's own computer as a place for one's agents (#885).
+	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
+	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
+	mux.Handle("DELETE /api/v1/me/computers/{id}", s.auth(s.handleRemoveComputer))
 	mux.Handle("PUT /api/v1/me/photo", s.auth(s.handleSetPhoto))
 	mux.Handle("DELETE /api/v1/me/photo", s.auth(s.handleDeletePhoto))
 	mux.Handle("GET /api/v1/humans/{id}/photo", s.auth(s.handleHumanPhoto))
@@ -466,6 +475,9 @@ func (s *Server) Handler() http.Handler {
 	// lies with it. Writing stays with the administrators: a file in the home
 	// is configuration of the agent, not an audit action.
 	mux.Handle("GET /api/v1/agents/{id}/files", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleListFiles))
+	mux.Handle("GET /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Meta), s.handleAgentHost))
+	mux.Handle("PUT /api/v1/agents/{id}/host", s.agentAccess(anyRole, level(access.Own), s.roster(orchestrator.RosterUpdated, s.handleSetAgentHost)))
+	mux.Handle("GET /api/v1/agents/{id}/files/tree", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleFilesTree))
 	mux.Handle("GET /api/v1/agents/{id}/files/content", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleReadFile))
 	mux.Handle("GET /api/v1/agents/{id}/files/download", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handleDownloadFile))
 	mux.Handle("GET /api/v1/agents/{id}/files/preview", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleSecurity}, access.View), s.handlePreviewFile))
@@ -537,6 +549,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/applications/hire", s.rbac(manage, s.handleHireApplications))
 	mux.Handle("POST /api/v1/applications/reject", s.rbac(manage, s.handleRejectApplications))
 	mux.Handle("GET /api/v1/names/roll", s.rbac(manage, s.handleRollName))
+	mux.Handle("POST /api/v1/names/roll", s.rbac(manage, s.handleRollName))
 	// The brief: the agent form ends in an assignment to the People department
 	// (hiring.go, spec/20).
 	mux.Handle("POST /api/v1/hiring/brief", s.rbac(manage, s.handleHiringBrief))
@@ -708,7 +721,6 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleCloseConfig))
 	mux.Handle("DELETE /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleOpenConfig))
 	mux.Handle("PATCH /api/v1/org/description", s.rbac(manage, s.handleSetOwnOrgDescription))
-	mux.Handle("PATCH /api/v1/org/office", s.rbac(manage, s.handleSetOwnOrgOffice))
 	// Where the source code of this platform lies (spec/21). Master data like the
 	// company description — whoever maintains it maintains this too.
 	mux.Handle("PATCH /api/v1/org/platform-repo", s.rbac(manage, s.handleSetPlatformRepo))
@@ -748,6 +760,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/agents/{id}/tools/{system}", s.agentAccess(anyRole, level(access.View), s.handleGetAgentTools))
 	mux.Handle("PUT /api/v1/agents/{id}/tools/{system}", s.agentAccess(anyRole, rolesOnly(securityRoles, false), s.handleSetAgentTools))
 	mux.Handle("GET /api/v1/agents/{id}/recording", s.agentAccess(anyRole, recordingRule(), s.handleRecording))
+	// The agent's open browser, live (browser.go, #887).
+	mux.Handle("GET /api/v1/agents/{id}/browser", s.agentAccess(anyRole, recordingRule(), s.handleBrowser))
+	mux.Handle("POST /api/v1/agents/{id}/browser/control", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserControl))
+	mux.Handle("POST /api/v1/agents/{id}/browser/input", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserInput))
 	mux.Handle("GET /api/v1/recordings/blobs/{id}", s.rbac(anyRole, s.handleRecordingBlob))
 	mux.Handle("GET /api/v1/agents/{id}/cost", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCost))
 	mux.Handle("GET /api/v1/agents/{id}/cost/series", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCostSeries))
@@ -761,6 +777,9 @@ func (s *Server) Handler() http.Handler {
 	// the same boundary. The org-wide price list beside it stays open: it
 	// groups by indicator key, not by person (spec/17).
 	mux.Handle("GET /api/v1/agents/{id}/cost/indicators", s.agentAccess(append(workRecordRoles(), identity.RoleMember), level(access.View), s.handleAgentIndicators))
+	// Tasks and wiki pages of every agent the seat sees the work of (#886).
+	mux.Handle("GET /api/v1/tasks", s.rbac(anyRole, s.handleAllTasks))
+	mux.Handle("GET /api/v1/wiki/pages", s.rbac(anyRole, s.handleAllPages))
 	mux.Handle("GET /api/v1/agents/{id}/memories", s.agentAccess(anyRole, level(access.View), s.handleMemories))
 	mux.Handle("POST /api/v1/agents/{id}/memories", s.agentAccess(anyRole, level(access.Own), s.handleCreateMemory))
 	mux.Handle("GET /api/v1/agents/{id}/wiki/log", s.agentAccess(anyRole, level(access.View), s.handleWikiLog))
@@ -1167,12 +1186,28 @@ func hashToken(tok string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// authUnavailable answers a request whose key or session could not be looked up
+// (#877). Not a 401: that says the credential is void, and a client acts on it
+// — the app asks to be paired again — while nothing but a wait is needed. No
+// request gets through either way.
+func (s *Server) authUnavailable(w http.ResponseWriter, r *http.Request, err error) {
+	if s.Log != nil && r.Context().Err() == nil {
+		s.Log.Error("auth: credential lookup failed", "err", err)
+	}
+	w.Header().Set("Retry-After", "5")
+	writeErr(w, http.StatusServiceUnavailable, "sign-in state cannot be checked right now")
+}
+
 func (s *Server) auth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// An API key comes first: whoever sends one means it, and a stale
 		// cookie in the same client must not quietly take its place.
 		if token, ok := bearerToken(r); ok {
 			p, _, err := s.apiKeys().Principal(r.Context(), hashToken(token))
+			if err != nil && !errors.Is(err, errAPIKeyAuth) {
+				s.authUnavailable(w, r, err)
+				return
+			}
 			if err != nil || !s.permittedPrincipal(r, p) {
 				writeErr(w, http.StatusUnauthorized, "api key invalid or expired")
 				return
@@ -1189,6 +1224,10 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			return
 		}
 		p, expires, err := s.sessions().Principal(r.Context(), hashToken(cookie.Value))
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			s.authUnavailable(w, r, err)
+			return
+		}
 		if err != nil || !s.permittedPrincipal(r, p) || (s.AuthMode.domain != "" && !recoveryRequest(r) && !strings.HasPrefix(cookie.Value, "oidc.")) {
 			writeErr(w, http.StatusUnauthorized, "session expired")
 			return

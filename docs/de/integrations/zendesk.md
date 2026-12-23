@@ -50,12 +50,12 @@ Zwei Richtungen, zwei Credentials:
 
 ### 2.1 In Zendesk: eine Identität mit minimalen Rechten
 
-Legen Sie einen eigenen Nutzer an („covey-Agent"), statt Ihren eigenen zu nehmen:
+Leg einen eigenen Nutzer an („covey-Agent"), statt deinen eigenen zu nehmen:
 
 - **Agent-Rolle**, keine Admin-Rechte. Ein Token mit `read:messages` würde seinem
   Inhaber erlauben, als jeder Endnutzer zu schreiben; genau das soll dieser eine
   nicht können.
-- Setzen Sie ihn in **genau die Gruppe(n)**, die der Agent arbeiten soll. Auf den
+- Setz ihn in **genau die Gruppe(n)**, die der Agent arbeiten soll. Auf den
   Plänen Team und Growth gibt es Gruppenbeschränkungen nicht — dazu Abschnitt 7.
 - Wenn der Agent Tickets in eine Eskalationsgruppe schieben soll, braucht er einen
   zweiten Trigger, und diese Gruppe muss ein echtes Ziel sein.
@@ -201,7 +201,7 @@ COVEY_PUBLIC_URL=https://covey.example.com          # von Zendesk aus erreichbar
 COVEY_ZENDESK_WEBHOOK_SECRET=<lang-zufaellige-zeichenkette>   # identisch mit dem Signing-Key
 ```
 
-### 2.5b Zwei Schritte, die der Assistent nicht für Sie geht
+### 2.5b Zwei Schritte, die der Assistent nicht für dich geht
 
 Beides ist dieselbe Falle: Alles sieht fertig aus, und der erste Lauf bekommt
 nichts.
@@ -325,7 +325,7 @@ Der Default für `reply` ist **intern**. Eine falsche Antwort ist dann eine Noti
 nicht eine Behauptung gegenüber einem Kunden — ein Agent, der antworten will,
 schreibt ausdrücklich `"internal": false`.
 
-**Eine Antwort ändert den Status nicht, solange Sie es nicht anordnen.**
+**Eine Antwort ändert den Status nicht, solange du es nicht anordnest.**
 `COVEY_ZENDESK_REPLY_STATUS=pending` macht, dass eine Antwort nach außen das Ticket
 auf diesen Status setzt; ohne Angabe bleibt der Status, wie er ist, und die Antwort
 sagt das auch. Der Status eines laufenden Tickets gehört dem Workflow, und ein Agent,
@@ -347,7 +347,7 @@ eine andere Abteilung draufgesetzt hat, wäre eine schlechte Art von Hilfe.
 mit einer Rückfrage und setzt den Status auf `pending`. Die Kundenantwort kommt als
 neuer öffentlicher Kommentar, der Trigger feuert, covey korreliert über die
 Ticket-ID und setzt die Session fort. Ein Trigger nur auf *ticket created* heißt,
-dass der Agent nie wieder aufwacht — abonnieren Sie auch Updates.
+dass der Agent nie wieder aufwacht — abonniere auch Updates.
 
 ---
 

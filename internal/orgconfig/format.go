@@ -148,6 +148,13 @@ func canonicalJSON(raw json.RawMessage) string {
 	return string(out)
 }
 
+// Look is agents.Look with the names a file uses.
+type Look struct {
+	Plumage string `yaml:"plumage,omitempty"`
+	Build   string `yaml:"build,omitempty"`
+	Facing  string `yaml:"facing,omitempty"`
+}
+
 // AgentSpec is agent.yaml. The names are those of the agent bundle.
 type AgentSpec struct {
 	DisplayName string  `yaml:"display_name"`
@@ -155,7 +162,9 @@ type AgentSpec struct {
 	Phone       *string `yaml:"phone,omitempty"`
 	// Responsibilities is what the profile says the agent answers for.
 	Responsibilities *string `yaml:"responsibilities,omitempty"`
-	Department       *string `yaml:"department,omitempty"`
+	// Look is the agent's bird; a part left out comes from the slug.
+	Look       *Look   `yaml:"look,omitempty"`
+	Department *string `yaml:"department,omitempty"`
 	// Supervisor is an agent slug or, with an @, a person's e-mail address.
 	Supervisor *string `yaml:"supervisor,omitempty"`
 
@@ -387,6 +396,11 @@ func (a *Agent) check(dir string, ps *problems) {
 	}
 	if a.BudgetUSD != nil && *a.BudgetUSD < 0 {
 		ps.add(where, "budget_usd must not be negative")
+	}
+	if a.Look != nil {
+		if err := agents.Look(*a.Look).Check(); err != nil {
+			ps.add(path.Join(dir, "agent.yaml"), "%w", err)
+		}
 	}
 	if a.BudgetPeriod != nil {
 		p, ok := guardrails.NormalizeBudgetPeriod(strings.TrimSpace(*a.BudgetPeriod))

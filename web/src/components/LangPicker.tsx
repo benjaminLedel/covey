@@ -11,7 +11,7 @@ import type { Lang } from "../langs";
    English. A toggle has two states; from the third one must be able to
    see what exists, and find one's own among them — even when
    the UI stands in a language one does not read. Hence
-   the flag and the native name side by side, not an abbreviation. */
+   a globe and the native name; the code stands beside each name in the list. */
 
 function Chevron() {
   return (
@@ -72,10 +72,10 @@ export default function LangPicker({
           lang={l.bcp47}
           onClick={() => waehle(l.code)}
         >
-          <span className="flag" aria-hidden="true">
-            {l.flag}
-          </span>
           <span className="nm">{l.name}</span>
+          <span className="kuerzel" aria-hidden="true">
+            {l.code.toUpperCase()}
+          </span>
         </button>
       ))}
     </div>
@@ -91,9 +91,10 @@ export default function LangPicker({
         aria-label={t("lang.label")}
         title={t("lang.label")}
       >
-        <span className="flag" aria-hidden="true">
-          {info.flag}
-        </span>
+        <svg className="welt" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
         <span className="nm">{info.name}</span>
         <Chevron />
       </button>

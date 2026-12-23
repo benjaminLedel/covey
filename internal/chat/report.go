@@ -136,6 +136,8 @@ type Question struct {
 	ConversationID *uuid.UUID
 	Supervisor     *uuid.UUID
 	At             time.Time
+	// Suggestions are the short answers offered beside it (#903).
+	Suggestions []string
 }
 
 // DueQuestions reads the questions of the window that have somewhere to go
@@ -148,7 +150,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		       trim(regexp_replace(coalesce(tr.note, ''), '^blocked:', '')),
 		       t.conversation_id,
 		       CASE WHEN t.conversation_id IS NULL THEN h.id END,
-		       tr.created_at
+		       tr.created_at, t.question_suggestions
 		  FROM task_transitions tr
 		  JOIN backlog_tasks t ON t.id = tr.task_id
 		  JOIN organizations o ON o.id = t.org_id
@@ -172,7 +174,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 	for rows.Next() {
 		var q Question
 		if err := rows.Scan(&q.TransitionID, &q.TaskID, &q.OrgID, &q.AgentID, &q.Text,
-			&q.ConversationID, &q.Supervisor, &q.At); err != nil {
+			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions); err != nil {
 			return nil, err
 		}
 		out = append(out, q)

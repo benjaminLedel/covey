@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -84,6 +85,8 @@ type chatEntry struct {
 	// The files the message carries (#586), fetched through
 	// /api/v1/chat/attachments/{id}.
 	Attachments []chat.Attachment `json:"attachments,omitempty"`
+	// The short answers the agent offers beside its question (#903).
+	Suggestions []string `json:"suggestions,omitempty"`
 }
 
 // entwurfKurz is a drafted colleague as the thread shows it: enough to
@@ -280,7 +283,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 	e := chatEntry{
 		ID: m.ID, TaskID: m.TaskID, TaskTitle: m.TaskTitle, TaskState: m.TaskState,
 		Text: m.Text, At: m.CreatedAt, Author: "agent", Kind: "answer",
-		Attachments: m.Attachments,
+		Attachments: m.Attachments, Suggestions: m.Suggestions,
 	}
 	if m.TaskID != nil {
 		e.ID = *m.TaskID
@@ -682,12 +685,26 @@ func (s *Server) annehmen(ctx context.Context, conv chat.Conversation, wer sprec
 	   open for good. */
 	frage := s.offeneFrage(ctx, conv, agenten, replyTo)
 	triage := false
-	if len(agenten) > 0 && frage == nil {
+	if len(agenten) > 0 {
 		mode, err := s.Chat.Mode(ctx, conv.OrgID)
 		if err != nil {
 			return out, err
 		}
 		triage = mode == chat.TriageOn
+	}
+	/* Under an open question a plain message is not always its answer (#902):
+	   "what is the difference?" and "can you also reorder the cards?" went to the
+	   waiting run as if they were, and woke a sandbox for nothing. With the
+	   triage on, it decides — and triageLauf keeps the promise of #638: the
+	   person's own words, and the question when the turn fails. A reply to
+	   the question itself says what it is, a message with files is no
+	   matter for a turn that cannot open them, and the People department
+	   works every message (entscheidungFuer): those answer directly. */
+	if frage != nil && (replyTo != nil || len(files) > 0 || s.istPeople(ctx, frage.agent)) {
+		triage = false
+	}
+	if triage {
+		frage = nil
 	}
 	msg := chat.Message{
 		ID: uuid.New(), ConversationID: conv.ID, AuthorKind: chat.MemberHuman, AuthorID: &wer.id,
@@ -727,17 +744,12 @@ func (s *Server) annehmen(ctx context.Context, conv chat.Conversation, wer sprec
 		return out, nil
 	}
 	if frage != nil {
-		if _, err := s.Backlog.AddNote(ctx, frage.task, "human:"+wer.email, text); err != nil {
+		t, err := s.frageBeantworten(ctx, *frage, msg, wer.email)
+		if err != nil {
 			return out, err
 		}
-		t, err := s.Backlog.Answer(ctx, frage.task, wer.email, msg.ForAgent())
-		switch {
-		case err == nil:
-			out.tasks = append(out.tasks, t)
-		case errors.Is(err, backlog.ErrInvalidTransition):
-			// Answered a moment ago by somebody else — the note stands.
-		default:
-			return out, err
+		if t != nil {
+			out.tasks = append(out.tasks, *t)
 		}
 		s.chatEreignis(conv.OrgID, frage.agent, conv.ID, "task", nil)
 		return out, nil
@@ -780,6 +792,28 @@ func (s *Server) annehmen(ctx context.Context, conv chat.Conversation, wer sprec
 // question message in the conversation, and the agent it belongs to.
 type offeneFrageRef struct {
 	task, message, agent uuid.UUID
+}
+
+// frageBeantworten resumes the parked task with the person's own words, and
+// notes them on it. Nil without an error: somebody else answered a moment ago,
+// and the note stands.
+func (s *Server) frageBeantworten(ctx context.Context, f offeneFrageRef, msg chat.Message, email string) (*backlog.Task, error) {
+	if _, err := s.Backlog.AddNote(ctx, f.task, "human:"+email, msg.Text); err != nil {
+		return nil, err
+	}
+	t, err := s.Backlog.Answer(ctx, f.task, email, msg.ForAgent())
+	switch {
+	case err == nil:
+		return &t, nil
+	case errors.Is(err, backlog.ErrInvalidTransition):
+		return nil, nil
+	}
+	return nil, err
+}
+
+func (s *Server) istPeople(ctx context.Context, agentID uuid.UUID) bool {
+	a, err := s.Registry.Get(ctx, agentID)
+	return err == nil && a.Slug == peopleSlug
 }
 
 /*
@@ -865,8 +899,29 @@ func (s *Server) triageLauf(conv chat.Conversation, agenten []uuid.UUID, msg cha
 	}
 	var ereignisse []ereignis
 	zustand := chat.StateDone
+	// The question this message may answer (#902); a reply to anything else
+	// answers none.
+	var frage *offeneFrageRef
+	if msg.ReplyTo == nil {
+		frage = s.offeneFrage(ctx, conv, agenten, nil)
+	}
 	for _, agentID := range agenten {
 		entscheidung, offen, grund := s.triagieren(ctx, conv, agentID, msg, wer)
+		/* The answer goes to the waiting task in the person's words, not in
+		   the model's — also when no model decided: under a question, an
+		   answer is what a message most likely is, and never a second task. */
+		if frage != nil && (grund != "" ||
+			entscheidung.Aktion == chat.AktionNotiz && offen[entscheidung.Aufgabe] == frage.task) {
+			daten, err := s.antwortAnFrage(ctx, conv, *frage, msg, entscheidung, wer.Email)
+			if err != nil {
+				s.Log.Error("the answer to an open question was not applied", "agent", agentID, "message", msg.ID, "err", err)
+				zustand = chat.StateFailed
+				ereignisse = append(ereignisse, ereignis{agentID, "failed", nil})
+				continue
+			}
+			ereignisse = append(ereignisse, ereignis{agentID, "noted", daten})
+			continue
+		}
 		if a, err := s.Registry.Get(ctx, agentID); err == nil {
 			entscheidung = entscheidungFuer(a.Slug, entscheidung)
 		}
@@ -895,6 +950,31 @@ func (s *Server) triageLauf(conv chat.Conversation, agenten []uuid.UUID, msg cha
 	for _, e := range ereignisse {
 		s.chatEreignis(conv.OrgID, e.agentID, conv.ID, e.zustand, e.daten)
 	}
+}
+
+// antwortAnFrage applies the decision "this answers the open question" (#902):
+// the task resumes, the message is marked as its answer, and what the agent
+// says to it stands in the conversation.
+func (s *Server) antwortAnFrage(ctx context.Context, conv chat.Conversation, f offeneFrageRef, msg chat.Message, e chat.Entscheidung, email string) (map[string]string, error) {
+	t, err := s.frageBeantworten(ctx, f, msg, email)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Chat.MarkAnswer(ctx, msg.ID, f.task, f.message); err != nil {
+		return nil, err
+	}
+	daten := map[string]string{"task_id": f.task.String(), "woken": strconv.FormatBool(t != nil)}
+	if antwort := strings.TrimSpace(e.Antwort); antwort != "" {
+		if _, _, err := s.Chat.Post(ctx, chat.Message{
+			ConversationID: conv.ID, AuthorKind: chat.MemberAgent, AuthorID: &f.agent,
+			Text: antwort, TaskID: &f.task, ReplyTo: &msg.ID, Meta: e.AnswerMeta(),
+		}); err != nil {
+			s.Log.Warn("chat: the reply to an answer was not written", "agent", f.agent, "err", err)
+		} else {
+			daten["answered"] = "true"
+		}
+	}
+	return daten, nil
 }
 
 /*
@@ -1334,6 +1414,7 @@ func (s *Server) offeneAufgaben(ctx context.Context, agentID uuid.UUID, wer iden
 	if err != nil {
 		return nil, nil
 	}
+	fragen := s.offeneFragen(ctx, agentID)
 	liste := make([]chat.Offen, 0, len(tasks))
 	nach := map[string]uuid.UUID{}
 	for _, t := range tasks {
@@ -1355,12 +1436,37 @@ func (s *Server) offeneAufgaben(ctx context.Context, agentID uuid.UUID, wer iden
 			Titel:  t.Title,
 			Status: t.State,
 			Alter:  alter(t.CreatedAt),
+			Frage:  fragen[t.ID],
 		})
 		if len(liste) >= triageAufgaben {
 			break
 		}
 	}
 	return liste, nach
+}
+
+// offeneFragen are the questions the agent's parked tasks wait on (#902), as
+// they stand on the blocked edge. Best effort: without them the turn sees
+// that a task is blocked and not what for.
+func (s *Server) offeneFragen(ctx context.Context, agentID uuid.UUID) map[uuid.UUID]string {
+	out := map[uuid.UUID]string{}
+	rows, err := s.Pool.Query(ctx, `
+		SELECT DISTINCT ON (t.id) t.id, trim(regexp_replace(coalesce(tr.note, ''), '^blocked:', ''))
+		  FROM backlog_tasks t JOIN task_transitions tr ON tr.task_id = t.id AND tr.to_state = 'blocked'
+		 WHERE t.agent_id = $1 AND t.state = 'blocked' AND t.archived_at IS NULL
+		 ORDER BY t.id, tr.id DESC`, agentID)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var frage string
+		if rows.Scan(&id, &frage) == nil {
+			out[id] = frage
+		}
+	}
+	return out
 }
 
 /*

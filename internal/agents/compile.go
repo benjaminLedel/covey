@@ -207,7 +207,12 @@ You are an agent on the covey platform. The following rules apply:
 7. **Completion protocol:** ALWAYS end your final answer with exactly one line:
    COVEY_STATUS: {"status":"done","result":"<short summary — for a task from a conversation, what you tell the people in it>","memory":"<what you learned for the future>"}
    or, if you have to wait for an external event (e.g. a customer reply, an approval):
-   COVEY_STATUS: {"status":"blocked","correlation_key":"<correlation key>","question":"<what you are waiting for — a person reads it as your message to them, so a question is asked to them, complete>"}
+   COVEY_STATUS: {"status":"blocked","correlation_key":"<correlation key>","question":"<what you are waiting for — a person reads it as your message to them, so a question is asked to them, complete>","suggestions":["<a short answer they might give>"]}
+   ` + "`suggestions`" + ` is optional: 2 to 4 answers of a few words each, in their
+   language, for a question a person can answer that way (which variant, yes or
+   no, what kind). They become buttons, and a tap sends the words as they
+   stand. Leave them out when the answer is anybody's guess or you wait for
+   something other than a person.
    The format of the correlation key is documented per target system (the section
    "Connected target systems") or stands in your task description.
    or on escalation to a human:
@@ -267,8 +272,13 @@ see of this run: whatever you wrote before the status line does not reach
 them. So the question is your whole message to them, complete in itself — a
 sentence on where you stand if they need it, and, when you offer choices,
 the choices themselves, numbered, each in a line or two. Never "Which
-variant (1, 2 or 3)?" for variants they have not seen. One question at a
-time.`
+variant (1, 2 or 3)?" for variants they have not seen.
+
+One question at a time means one thing asked for: the one you need most to
+go on, not a list of everything that is missing. What was already said in
+the conversation above is not asked again, and what has a sensible default
+you decide and mention. Offer
+` + "`suggestions`" + ` where the answer is a choice.`
 
 // ChatAnswerDoc takes ConversationDoc's place for a task that is a chat
 // message nobody triaged (#483). Without the triage every message becomes a

@@ -1,0 +1,148 @@
+/* covey foundation: tokens, type and controls shared by the website, the app and
+   the live view. Built on Apple's Human Interface Guidelines:
+   - system type (SF Pro through system-ui), one family, hierarchy through size and weight
+   - semantic colour: warm neutral surfaces and labels, ink as the accent for what you can act on,
+     orange for "an agent is asking you", green and red for outcomes
+   - fills instead of strokes, hairline separators only inside lists
+   - capsule controls, concentric corner radii (window 20, panel 12, row 10)
+   - colour belongs to the flock: an agent's plumage tints its conversation
+     (--tint); the chrome around it stays monochrome */
+:root {
+  color-scheme:light;
+  --font:system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+  --mono:ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --stage:light-dark(#ecebe9,#0b0b0b);
+  --surface-0:light-dark(#ffffff,#1c1c1b);
+  --surface-1:light-dark(#f6f5f3,#2a2a28);
+  --surface-2:light-dark(#ffffff,#393937);
+  --sidebar:light-dark(#f4f3f1,#131312);
+  --rail:var(--sidebar);
+  --inspector:var(--sidebar);
+  --fill:light-dark(rgb(120 116 108 / .12),rgb(136 132 124 / .24));
+  --fill-2:light-dark(rgb(120 116 108 / .2),rgb(136 132 124 / .36));
+  --soft:var(--fill);
+  --bubble:light-dark(#ecebe8,#393937);
+  --tint:var(--text-muted);
+  --glass:light-dark(rgb(255 254 252 / .78),rgb(40 38 36 / .78));
+  --thumb:light-dark(#ffffff,#666462);
+  --faint:light-dark(#a8a6a1,#64625f);
+
+  --text-primary:light-dark(#1c1b1a,#f5f4f2);
+  --text-secondary:light-dark(#575552,#b2b0ac);
+  --text-muted:light-dark(#6f6c68,#999691);
+  --border:light-dark(rgb(60 56 50 / .13),rgb(255 252 246 / .1));
+  --border-strong:light-dark(rgb(60 56 50 / .26),rgb(255 252 246 / .2));
+
+  --text-accent:var(--text-primary);
+  --fill-accent:light-dark(#1c1b1a,#f5f4f2);
+  --on-accent:light-dark(#ffffff,#1c1b1a);
+  --bg-accent:var(--fill-2);
+  --text-wait:light-dark(#b25000,#ff9f0a);
+  --fill-wait:light-dark(#c25100,#ff9f0a);
+  --on-wait:light-dark(#ffffff,#1d1d1f);
+  --signal:light-dark(#ff9500,#ff9f0a);
+  --pending:light-dark(rgb(255 149 0 / .1),rgb(255 159 10 / .16));
+  --text-danger:light-dark(#d70015,#ff6961);
+  --text-success:light-dark(#1d7d36,#30d158);
+  --fill-success:light-dark(#34c759,#30d158);
+
+  --shadow-1:0 0 0 .5px rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .08);
+  --shadow-2:0 0 0 .5px rgb(0 0 0 / .1), 0 10px 36px rgb(0 0 0 / .14);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+:root[data-theme="dark"] { color-scheme:dark; }
+body, button, input, textarea, select { font-family:var(--font); -webkit-font-smoothing:antialiased; }
+:focus-visible { outline:3px solid color-mix(in srgb, var(--fill-accent) 55%, transparent); outline-offset:2px; }
+::selection { background:color-mix(in srgb, var(--fill-accent) 26%, transparent); }
+
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:0 16px; border:0; border-radius:999px; background:var(--fill); color:var(--text-primary); font-size:15px; font-weight:500; text-decoration:none; cursor:pointer; transition:background .15s, transform .15s var(--ease), filter .15s; }
+.btn:hover { background:var(--fill-2); }
+.btn:active { transform:scale(.97); }
+.btn.primary { background:var(--fill-accent); color:var(--on-accent); }
+.btn.primary:hover { background:var(--fill-accent); opacity:.86; }
+.btn.sm { min-height:30px; padding:0 13px; font-size:13px; }
+.btn.danger { color:var(--text-danger); }
+.btn.full { width:100%; }
+
+/* the same bar on every page: brand, the three places, page tools, light or dark */
+.topbar { flex:none; display:flex; align-items:center; gap:2px; height:52px; padding:0 14px 0 20px; font-size:14px; }
+.topbar .brand { display:flex; align-items:center; gap:7px; margin-right:14px; color:inherit; font-size:20px; font-weight:700; letter-spacing:-.03em; text-decoration:none; }
+.topbar .brand svg { width:23px; height:23px; }
+.topbar .tl { padding:6px 12px; border-radius:999px; color:var(--text-secondary); text-decoration:none; white-space:nowrap; transition:background .15s, color .15s; }
+.topbar .tl:hover { background:var(--fill); color:var(--text-primary); }
+.topbar .tl[aria-current] { color:var(--text-primary); font-weight:600; }
+.topbar .grow { flex:1; }
+.topbar .caption { margin-right:8px; color:var(--text-muted); font-size:12px; white-space:nowrap; }
+.topbar > .btn, .topbar > .seg { margin-left:6px; }
+.themebtn { flex:none; display:grid; place-items:center; width:34px; height:34px; margin-left:4px; padding:0; border:0; border-radius:50%; background:none; color:var(--text-secondary); cursor:pointer; }
+.themebtn:hover { background:var(--fill); color:var(--text-primary); }
+@media (max-width:760px) {
+  .topbar { padding:0 8px 0 14px; }
+  .topbar .tl, .topbar .caption { display:none; }
+}
+.pip { overflow: visible; display:block; flex:none; }
+.pip .tip { transform-origin: 79px 55px; }
+.pip .wing { transform-origin: 27px 55px; }
+.pip .tuft { transform-box:fill-box; transform-origin:50% 100%; }
+.pip .plume { transform-origin:50px 87px; }
+.pip .hop { transform-origin:50px 95px; }
+.pip .blink { transform-origin: 50px 0; }
+.pip .snore path { opacity:0; }
+.pip.z-killed { filter:saturate(.38); }
+/* Each state moves differently, so a glance tells them apart: a working bird
+   shuffles and hops, a thinking one sways and looks up, a waiting one waves,
+   a sleeping one breathes deeply. --delay keeps the flock out of step. */
+@media (prefers-reduced-motion:no-preference) {
+  .pip .blink { animation: blink 5.2s var(--delay) infinite; }
+  .pip .look { animation: look 9s ease-in-out var(--delay) infinite; }
+  .pip .tuft { animation: sway 3.2s ease-in-out var(--delay) infinite; }
+  .pip:not(.z-killed) .plume { animation: breathe 3.8s ease-in-out var(--delay) infinite; }
+
+  .pip.z-working .hop { animation: hop 6.5s ease-in-out var(--delay) infinite; }
+  .pip.z-working .tip { animation: flutter 6.5s ease-in-out var(--delay) infinite; }
+  .pip.z-working .wing { animation: flutter-l 6.5s ease-in-out var(--delay) infinite; }
+
+  .pip.z-waiting .tip { animation: wave 5s ease-in-out var(--delay) infinite; }
+  .pip.z-waiting .hop { animation: hop 5s ease-in-out var(--delay) infinite; }
+
+  .pip.z-thinking .plume { animation: muse 3.6s ease-in-out infinite alternate; }
+  .pip.z-thinking .look { animation: lookup 3.6s ease-in-out infinite alternate; }
+  .pip .ponder circle { animation: ponder 1.8s ease-in-out infinite; }
+  .pip .ponder circle:nth-child(2) { animation-delay:.25s; }
+  .pip .ponder circle:nth-child(3) { animation-delay:.5s; }
+
+  .pip.z-sleeping .plume { animation: breathe-deep 4.8s ease-in-out var(--delay) infinite; }
+  .pip.z-sleeping .tuft { animation-duration:4.8s; }
+  .pip .snore path { animation: snore 4.8s ease-out var(--delay) infinite; }
+  .pip .snore path + path { animation-delay:calc(var(--delay) + 1.2s); }
+
+  .pip.z-speaking .plume { animation: chirp .42s infinite alternate; }
+  .pip.z-speaking .jaw { animation: jaw .21s infinite alternate; }
+  .pip.z-speaking .tip { animation: flutter 1.7s ease-in-out infinite; }
+  .pip.z-listening .plume { animation: tilt 2s ease-in-out infinite alternate; }
+
+  /* a bird you point at notices you */
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .hop { animation: greet .55s ease-out; }
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .tip { animation: flap .55s ease-in-out; }
+  :is(button, a):hover .pip:not(.z-killed, .z-sleeping) .wing { animation: flap-l .55s ease-in-out; }
+}
+@keyframes blink { 0%,45%,48%,51%,54%,100% {transform:scaleY(1)} 46.5%,52.5% {transform:scaleY(.08)} }
+@keyframes look { 0%,28%,82%,100% { transform:none; } 34%,50% { transform:translateX(2.4px); } 58%,74% { transform:translateX(-2.4px); } }
+@keyframes lookup { from { transform:translate(-1.5px,-1.5px); } to { transform:translate(2px,-2.5px); } }
+@keyframes sway { 0%,100% { transform:rotate(-5deg); } 50% { transform:rotate(6deg); } }
+@keyframes breathe { 50% { transform:scale(1.016,.968); } }
+@keyframes breathe-deep { 45%,55% { transform:scale(1.035,.945); } }
+@keyframes hop { 0%,84%,100% { transform:none; } 87% { transform:scale(1.04,.93); } 91% { transform:translateY(-8px) scale(.97,1.04); } 95% { transform:scale(1.03,.95); } 97.5% { transform:translateY(-2.5px); } }
+@keyframes greet { 0%,100% { transform:none; } 18% { transform:scale(1.05,.92); } 48% { transform:translateY(-9px) scale(.97,1.05); } 78% { transform:scale(1.03,.96); } }
+@keyframes flutter { 0%,84%,100% { transform:none; } 88%,94% { transform:rotate(-34deg); } 91%,97% { transform:rotate(6deg); } }
+@keyframes flutter-l { 0%,84%,100% { transform:none; } 88%,94% { transform:rotate(34deg); } 91%,97% { transform:rotate(-6deg); } }
+@keyframes flap { 0%,100% { transform:none; } 25%,65% { transform:rotate(-40deg); } 45%,85% { transform:rotate(6deg); } }
+@keyframes flap-l { 0%,100% { transform:none; } 25%,65% { transform:rotate(40deg); } 45%,85% { transform:rotate(-6deg); } }
+@keyframes muse { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@keyframes chirp { to { transform:translateY(-4px) rotate(3deg); } }
+@keyframes jaw { to { transform:translateY(2.2px); } }
+@keyframes tilt { from { transform:rotate(-2deg); } to { transform:rotate(7deg); } }
+@keyframes wave { 0%,62%,100% {transform:rotate(0)} 68%,80%,92% { transform:rotate(-94deg) } 74%,86% {transform:rotate(-58deg)} }
+@keyframes ponder { 0%,100% { opacity:.35; transform:none; } 50% { opacity:1; transform:translateY(-3px); } }
+@keyframes snore { 0% { opacity:0; transform:translate(-4px,6px) scale(.7); } 25% { opacity:.75; } 70%,100% { opacity:0; transform:translate(5px,-9px) scale(1.1); } }

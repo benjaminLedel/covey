@@ -805,6 +805,27 @@ func (s *Store) List(ctx context.Context, agentID uuid.UUID, limit int) ([]Entry
 	return scanEntries(rows)
 }
 
+// likeEscaper defuses the wildcards of LIKE: the search field takes text, not
+// a pattern.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
+
+// ListByAgents returns the newest pages of several agents as one list,
+// narrowed to those whose title or text holds q. By words and not by meaning:
+// the vector index is asked per agent, and this list is for a person who looks
+// for a page.
+func (s *Store) ListByAgents(ctx context.Context, agentIDs []uuid.UUID, q string, limit int) ([]Entry, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 200
+	}
+	rows, err := s.pool.Query(ctx, `SELECT id, agent_id, slug, title, body, links, source, type, tags, created_at, updated_at, 0
+		FROM wiki_pages WHERE agent_id = ANY($1) AND ($2 = '' OR title ILIKE $3 ESCAPE '\' OR body ILIKE $3 ESCAPE '\')
+		ORDER BY updated_at DESC LIMIT $4`, agentIDs, q, "%"+likeEscaper.Replace(q)+"%", limit)
+	if err != nil {
+		return nil, err
+	}
+	return scanEntries(rows)
+}
+
 // Consolidate is the lint/consolidation pass (spec/05): near-duplicate pages are
 // merged. Returns the number of merges.
 func (s *Store) Consolidate(ctx context.Context, agentID uuid.UUID) (int, error) {

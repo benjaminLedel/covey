@@ -10,7 +10,7 @@ faq:
   - q: Kann ich covey ohne den Image-Build ausprobieren?
     a: 'Ja — die Plattform startet, die Oberfläche funktioniert, Agenten und Konfigurationen lassen sich anlegen. Nur der erste Lauf scheitert dann, und zwar mit einer Meldung, die genau das sagt: beim Start im Log und in der Checkliste auf der Agenten-Übersicht.'
   - q: Was passiert, wenn ich den COVEY_MASTER_KEY verliere?
-    a: Dann ist jedes hinterlegte Secret unlesbar — der Schlüssel ver- und entschlüsselt sie mit AES-GCM. Es gibt keine Hintertür. Sichern Sie die `.env`, und behandeln Sie den Schlüssel wie ein Datenbank-Passwort.
+    a: Dann ist jedes hinterlegte Secret unlesbar — der Schlüssel ver- und entschlüsselt sie mit AES-GCM. Es gibt keine Hintertür. Sichere die `.env`, und behandle den Schlüssel wie ein Datenbank-Passwort.
   - q: Läuft covey auf einem Raspberry Pi oder auf ARM?
     a: 'Die Binaries gibt es für linux/amd64, linux/arm64 sowie macOS in beiden Architekturen. Entscheidend ist weniger die Architektur als der Arbeitsspeicher: In jeder Sandbox laufen eine Node-Runtime und je nach Aufgabe ein chromium.'
 ---
@@ -55,9 +55,9 @@ Zwei Dinge tragen dabei die Sandbox-Isolation und gehen beim Anpassen leicht ver
 
 ## Der erste Agent
 
-Nach dem Login führt die **Einrichtung** durch drei Fragen, jede überspringbar: die Engine und ihr Zugang — bei Claude Code das Secret `anthropic_api_key` (API-Schlüssel) oder `claude_code_oauth_token` (Abo-Konto, Token einmalig mit `claude setup-token` erzeugen), geprüft bevor er gespeichert wird; die anderen Engines stehen unter [Runtimes und Engines](../concepts/runtimes.md) —, dann drei Sätze darüber, was Ihr Unternehmen macht, und zuletzt die **Personalabteilung**: ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen.
+Nach dem Login führt die **Einrichtung** Seite für Seite durch ihre Fragen. Zuerst dein Name und wie viel du von der Arbeit eines Agenten sehen möchtest (Einfach, Standard oder Technisch — eine Ansicht, kein Recht), dann drei Fragen zur Organisation, jede überspringbar: die Engine und ihr Zugang — bei Claude Code das Secret `anthropic_api_key` (API-Schlüssel) oder `claude_code_oauth_token` (Abo-Konto, Token einmalig mit `claude setup-token` erzeugen), geprüft bevor er gespeichert wird; die anderen Engines stehen unter [Runtimes und Engines](../concepts/runtimes.md) —, dann drei Sätze darüber, was Ihr Unternehmen macht, und zuletzt die **Personalabteilung**: ein Agent, dessen Aufgabe es ist, die anderen zu entwerfen — oder ein Agent aus der Vorlagenbibliothek. Die letzte Seite fragt nach einer ersten Aufgabe; ihr Knopf stellt den Entwurf ein und übergibt sie.
 
-Danach ist *Neuer Agent → Ausschreibung* der kürzeste Weg zur ersten Kollegin: in ein paar Sätzen beschreiben, was sie tun soll. Was dabei herauskommt, ist ein **Entwurf** — er arbeitet erst, wenn Sie ihn einstellen. Der Demo-Agent, der nach dem Login bereitsteht, ist bereits eingestellt und läuft, sobald der Zugang steht.
+Danach ist *Neuer Agent → Ausschreibung* der kürzeste Weg zur ersten Kollegin: in ein paar Sätzen beschreiben, was sie tun soll. Was dabei herauskommt, ist ein **Entwurf** — er arbeitet erst, wenn du ihn einstellst. Der Demo-Agent, der nach dem Login bereitsteht, ist bereits eingestellt und läuft, sobald der Zugang steht.
 
 Die Checkliste **Erste Schritte** auf der Agenten-Übersicht führt den Weg zu Ende; sie liest den tatsächlichen Zustand der Organisation und verschwindet, wenn alles erledigt ist.
 

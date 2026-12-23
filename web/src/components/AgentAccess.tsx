@@ -234,7 +234,7 @@ export function MetaOnlyNotice({ agent, role }: { agent: Agent; role: string }) 
   });
   const mayBreak = role === "security" || role === "auditor";
   return (
-    <div className="card mb-4" style={{ borderStyle: "dashed" }}>
+    <div className="card mb-4">
       <div className="text-sm" style={{ fontWeight: 600, marginBottom: 2 }}>{t("access.metaTitle")}</div>
       <p className="muted text-xs" style={{ maxWidth: 640 }}>{t("access.metaLead")}</p>
       {mayBreak && (
@@ -276,6 +276,7 @@ type OrgAccess = {
   private_agent_max: number;
   private_agent_budget_usd: number;
   private_sharing: "owner" | "org_admin";
+  personal_computers: boolean;
 };
 type Preview = {
   changes: { human_id: string; email: string; agent_id: string; agent_name: string; from: string; to: string }[];
@@ -399,6 +400,20 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
         </select>
       </div>
       <p className="muted text-xs mt-1 mb-0" style={{ maxWidth: 640 }}>{t("access.org.privateBudgetHint")}</p>
+      <div className="flex gap-2 mt-2" style={{ alignItems: "center", flexWrap: "wrap" }}>
+        <label className="text-xs" htmlFor="org-personal-computers">{t("computer.allowTitle")}</label>
+        <select
+          id="org-personal-computers"
+          key={`computers:${d.personal_computers}`}
+          defaultValue={d.personal_computers ? "on" : "off"}
+          disabled={!isAdmin || save.isPending}
+          onChange={(e) => save.mutate({ personal_computers: e.target.value === "on" })}
+        >
+          <option value="off">{t("computer.allowOff")}</option>
+          <option value="on">{t("computer.allowOn")}</option>
+        </select>
+      </div>
+      <p className="muted text-xs mt-1 mb-0" style={{ maxWidth: 640 }}>{t("computer.allowText")}</p>
       {save.isError && <p className="text-xs" role="alert" style={{ color: "var(--text-danger)" }}>{(save.error as Error).message}</p>}
     </div>
   );

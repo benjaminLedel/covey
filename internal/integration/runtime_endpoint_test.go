@@ -71,11 +71,11 @@ func TestASeatNamesItsOwnEndpoint(t *testing.T) {
 	}
 
 	// The control plane's own use of an educa token — speech, where the
-	// organisation has no voice provider of its own — goes to educa AI's
+	// organisation has no voice provider of its own — goes to Seven AI's
 	// address. The token of a seat that points elsewhere must not go with it.
 	view := admin.expect(http.MethodGet, "/api/v1/org/voice-provider", nil, http.StatusOK)
 	if eff, _ := view["effective"].(map[string]any); eff["source"] == "educa" {
-		t.Fatalf("the token of a seat with its own endpoint is offered to educa AI: %v", view)
+		t.Fatalf("the token of a seat with its own endpoint is offered to Seven AI: %v", view)
 	}
 
 	// … and moving the agent to a seat that names nothing takes both back to

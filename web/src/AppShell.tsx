@@ -12,6 +12,7 @@
    Whoever opens the overview does not need the platform administration — and
    whoever never opens it, never. */
 
+import { maySetUp } from "./onboarding/maySetUp";
 import { Suspense, lazy, useEffect, useRef, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from "react-router";
@@ -21,17 +22,15 @@ import {
   buildInfo,
   inbox,
   istSystemAdmin,
-  setupIsOpen,
   type Agent,
   type Department,
   type Principal,
-  type SetupState,
 } from "./api";
 import i18n, { initialLang, ladeSprache } from "./i18n";
 import HelpDrawer from "./components/HelpDrawer";
 import { NavIcon } from "./components/navicons";
-import { ConfigSourceNotice } from "./components/ConfigSource";
-import Rail from "./components/Rail";
+import { ConfigSourceNotice, useConfigClosed } from "./components/ConfigSource";
+import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
 
@@ -59,6 +58,7 @@ const Requests = lazy(() => import("./pages/Requests"));
 const Infrastructure = lazy(() => import("./pages/Infrastructure"));
 const Audit = lazy(() => import("./pages/Audit"));
 const Templates = lazy(() => import("./pages/Templates"));
+const NewAgent = lazy(() => import("./pages/NewAgent"));
 const Setup = lazy(() => import("./pages/Setup"));
 const Costs = lazy(() => import("./pages/Costs"));
 
@@ -174,6 +174,7 @@ function pageTitleKey(path: string): string {
 export default function AppShell({ me, onLogout }: { me: Principal; onLogout: () => void }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const closed = useConfigClosed();
   const [helpOpen, setHelpOpen] = useState(false);
   /* Sitz, Organisationswechsel, Erscheinungsbild, Sprache und Abmelden liegen
      im Fuß (components/ShellFoot.tsx) — er ist in beiden Schalen derselbe. */
@@ -201,6 +202,9 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
      navigation, and when the window grows past the break — there it is a
      column again and "open" means nothing. */
   const narrow = useNarrow();
+  const phone = useNarrow(PHONE);
+  /* On a phone search and the person sit in the bar above the page. */
+  const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerOpen = narrow && menuOpen;
   const menuPanel = useRef<HTMLElement>(null);
@@ -263,32 +267,24 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   });
   const wartetBei = new Set((inboxCount.data?.items ?? []).map((e) => e.agent_id));
 
-  /* Setup stands in the menu only as long as it has something to do.
-     A point that stays permanently and is permanently done turns into
-     furniture — the same reasoning as with the checklist on the
-     agent overview, which disappears on its own. Nothing is lost:
-     the organisation description then lies in the org chart, the access under
-     Secrets and Runtimes, and /setup stays reachable for whoever types it.
-     Whoever may not set up gets a 403 from the endpoint — and so
-     does not see the point in the first place. */
-  const setup = useQuery({
-    queryKey: ["setup"],
-    queryFn: () => api<SetupState>("/setup/state"),
-    retry: false,
-    staleTime: 60_000,
-  });
-  const setupOpen = setupIsOpen(setup.data);
-
-  /* Setup runs without the shell: no side menu, no help shelf,
-     nothing that calls on the side. That is no cosmetics — the three cards are
-     the only thing someone should do the first time, and a navigation that
-     already offers thirteen other places invites exactly to
-     click them away. The way out therefore stands visibly top right: the
-     setup can be skipped, but it should not happen in passing. */
+  /* The onboarding runs without the shell: no side menu, no help shelf,
+     nothing that calls from the side. Its questions are the one thing
+     somebody should do the first time, and a navigation offering thirteen
+     other places invites clicking them away. The way out stands visibly at
+     the top: it can be skipped, but not in passing. */
   if (location.pathname === "/setup") {
     return (
       <Suspense fallback={null}>
-        <Setup />
+        <Setup me={me} />
+      </Suspense>
+    );
+  }
+
+  /* A new colleague is met the same way (#889). */
+  if (location.pathname === "/agents/new" && maySetUp(me) && !closed) {
+    return (
+      <Suspense fallback={null}>
+        <NewAgent me={me} />
       </Suspense>
     );
   }
@@ -296,111 +292,124 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   /* Workflows are a place of their own in the rail (#560); their pages
      need the width, and the console's navigation has nothing to say there. */
   const inWorkflows = location.pathname === "/workflows" || location.pathname.startsWith("/workflows/");
+  /* With the team surface the agent list and the org chart are two views of
+     the team (components/TeamAnsichten.tsx): the sidebar marks Team there and
+     keeps the console's navigation out of the way. */
+  const teamAnsicht = !!me.TeamSurface && (location.pathname === "/agents" || location.pathname === "/org");
 
   return (
     <div className="flex min-h-screen tm-drei">
       {/* The same rail as in the team (#389): it stays when one moves to
           the settings; this column beside it is the console's navigation. */}
-      <Rail
-        me={me}
-        active={location.pathname === "/notes" ? "notes" : inWorkflows ? "workflows" : "admin"}
-        onLogout={onLogout}
-        onHelp={() => setHelpOpen(true)}
-        onSearch={() => sucheOeffnen()}
-      />
       {drawerOpen && <div className="konsole-scrim" onClick={closeMenu} aria-hidden="true" />}
-      {!inWorkflows && (
-        <aside
-          ref={menuPanel}
-          id="konsole-nav"
-          className={`sidebar konsole-spalte${drawerOpen ? " offen" : ""}`}
-          aria-label={t("team.verwaltung")}
-          /* A link to the page one is on changes no address; it closes too. */
-          onClick={(e) => drawerOpen && (e.target as Element).closest("a") && closeMenu()}
-          {...(narrow ? { role: "dialog", "aria-modal": drawerOpen || undefined, inert: !drawerOpen || undefined } : {})}
+      {/* One sidebar (#864): the areas above, this area's own navigation
+          below. On a narrow window the wrapper dissolves and the two are
+          the rail and the drawer they were. */}
+      <div className="seite">
+        <Rail
+          me={me}
+          active={location.pathname === "/notes" ? "notes" : inWorkflows ? "workflows" : teamAnsicht ? "live" : "admin"}
+          onLogout={onLogout}
+          onHelp={() => setHelpOpen(true)}
+          onSearch={() => sucheOeffnen()}
+          toolsSlot={toolsSlot}
         >
-          <div className="tm-spalte-kopf">
-            <h1 className="tm-spalte-titel">{t("team.verwaltung")}</h1>
-          </div>
-          {/* Four groups, in the order they are needed (#743): the daily
-              work on top; the workforce's tools; what keeps it safe; the
-              organisation itself. The last group used to sit behind a toggle
-              that was closed by default — the member list three clicks deep. */}
-          <div className="nav-group">
-            {/* Setup first while it is not finished (#391): whoever just
-                installed covey starts there. */}
-            {setupOpen && <NavItem to="/setup" icon="checklist" label={t("nav.setupPage")} />}
-            <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />
-            {/* With the team surface, decisions are made in the conversation
-                with the agent (#391); the inbox is for installations without it. */}
-            {!me.TeamSurface && <NavItem to="/inbox" icon="bell" label={t("nav.inbox")} count={pending} />}
-            <NavItem to="/org" icon="sitemap" label={t("nav.org")} />
-            <NavItem to="/costs" icon="chart" label={t("nav.costs")} />
-          </div>
-          <div className="nav-sec">{t("nav.setup")}</div>
-          <div className="nav-group">
-            <NavItem to="/targets" icon="plug" label={t("nav.targets")} />
-            <NavItem to="/secrets" icon="key" label={t("nav.secrets")} />
-            <NavItem to="/skills" icon="book" label={t("nav.skills")} />
-            <NavItem to="/voices" icon="chat" label={t("nav.voices")} />
-            <NavItem to="/templates" icon="copy" label={t("nav.templates")} />
-          </div>
-          <div className="nav-sec">{t("nav.control")}</div>
-          <div className="nav-group">
-            <NavItem to="/guardrails" icon="shield" label={t("nav.guardrails")} />
-            <NavItem to="/egress" icon="globe" label={t("nav.egress")} />
-            {/* The audit trail is for those who review it: org admin,
-                security, auditor. Agent owners and controlling stand
-                in it themselves. */}
-            {["org_admin", "security", "auditor"].includes(me.Role) && (
-              <NavItem to="/audit" icon="clipboard" label={t("nav.audit")} />
-            )}
-            {/* Only those who may fetch the request log should read it (the API
-                lets `org_admin` and `security` through) — otherwise the menu
-                showed a path that ends in a 403. */}
-            {(me.Role === "org_admin" || me.Role === "security") && (
-              <NavItem to="/requests" icon="exchange" label={t("nav.requests")} />
-            )}
-          </div>
-          {/* Two scopes, two levels that open them. Members and settings
-              manage THIS organisation, so they belong to the role the
-              organisation grants itself. The platform manages the
-              installation and hangs on the account, where no organisation can
-              hand it out (FR-003, finding F). Infrastructure — runtimes,
-              workplaces, runners — is the most technical page, so it moved
-              down here, open to everyone as before. */}
-          <div className="nav-sec">{t("nav.administrationSection")}</div>
-          <div className="nav-group">
-            {me.Role === "org_admin" && (
-              <>
-                <NavItem
-                  to="/administration/members"
-                  icon="user"
-                  label={t("nav.members")}
-                  also={location.pathname.startsWith("/people/") && (location.state as { from?: string } | null)?.from === "members"}
-                />
-                <NavItem to="/administration" except="/administration/members" icon="cog" label={t("nav.administration")} />
-              </>
-            )}
-            <NavItem to="/infrastructure" icon="server" label={t("nav.infrastructure")} />
-            {istSystemAdmin(me) && <NavItem to="/platform" icon="box" label={t("nav.platform")} />}
-          </div>
-        </aside>
-      )}
-      <main className="flex-1 min-w-0 flex flex-col">
-        {narrow && !inWorkflows && (
+        {!inWorkflows && (
+          <aside
+            ref={menuPanel}
+            id="konsole-nav"
+            className={`sidebar konsole-spalte${drawerOpen ? " offen" : ""}${teamAnsicht ? " team-ansicht" : ""}`}
+            aria-label={t("team.verwaltung")}
+            /* A link to the page one is on changes no address; it closes too. */
+            onClick={(e) => drawerOpen && (e.target as Element).closest("a") && closeMenu()}
+            {...(narrow ? { role: "dialog", "aria-modal": drawerOpen || undefined, inert: !drawerOpen || undefined } : {})}
+          >
+            <div className="tm-spalte-kopf">
+              <h1 className="tm-spalte-titel">{t("team.verwaltung")}</h1>
+            </div>
+            {/* Four groups, in the order they are needed (#743): the daily
+                work on top; the workforce's tools; what keeps it safe; the
+                organisation itself. The last group used to sit behind a toggle
+                that was closed by default — the member list three clicks deep. */}
+            <div className="nav-group">
+              {!me.TeamSurface && <NavItem to="/agents" end icon="robot" label={t("nav.agents")} />}
+              {/* With the team surface, decisions are made in the conversation
+                  with the agent (#391); the inbox is for installations without it. */}
+              {!me.TeamSurface && <NavItem to="/inbox" icon="bell" label={t("nav.inbox")} count={pending} />}
+              {!me.TeamSurface && <NavItem to="/org" icon="sitemap" label={t("nav.org")} />}
+              <NavItem to="/costs" icon="chart" label={t("nav.costs")} />
+            </div>
+            <div className="nav-sec">{t("nav.setup")}</div>
+            <div className="nav-group">
+              <NavItem to="/targets" icon="plug" label={t("nav.targets")} />
+              <NavItem to="/secrets" icon="key" label={t("nav.secrets")} />
+              <NavItem to="/skills" icon="book" label={t("nav.skills")} />
+              <NavItem to="/voices" icon="chat" label={t("nav.voices")} />
+              <NavItem to="/templates" icon="copy" label={t("nav.templates")} />
+            </div>
+            <div className="nav-sec">{t("nav.control")}</div>
+            <div className="nav-group">
+              <NavItem to="/guardrails" icon="shield" label={t("nav.guardrails")} />
+              <NavItem to="/egress" icon="globe" label={t("nav.egress")} />
+              {/* The audit trail is for those who review it: org admin,
+                  security, auditor. Agent owners and controlling stand
+                  in it themselves. */}
+              {["org_admin", "security", "auditor"].includes(me.Role) && (
+                <NavItem to="/audit" icon="clipboard" label={t("nav.audit")} />
+              )}
+              {/* Only those who may fetch the request log should read it (the API
+                  lets `org_admin` and `security` through) — otherwise the menu
+                  showed a path that ends in a 403. */}
+              {(me.Role === "org_admin" || me.Role === "security") && (
+                <NavItem to="/requests" icon="exchange" label={t("nav.requests")} />
+              )}
+            </div>
+            {/* Two scopes, two levels that open them. Members and settings
+                manage THIS organisation, so they belong to the role the
+                organisation grants itself. The platform manages the
+                installation and hangs on the account, where no organisation can
+                hand it out (FR-003, finding F). Infrastructure — runtimes,
+                workplaces, runners — is the most technical page, so it moved
+                down here, open to everyone as before. */}
+            <div className="nav-sec">{t("nav.administrationSection")}</div>
+            <div className="nav-group">
+              {me.Role === "org_admin" && (
+                <>
+                  <NavItem
+                    to="/administration/members"
+                    icon="user"
+                    label={t("nav.members")}
+                    also={location.pathname.startsWith("/people/") && (location.state as { from?: string } | null)?.from === "members"}
+                  />
+                  <NavItem to="/administration" except="/administration/members" icon="cog" label={t("nav.administration")} />
+                </>
+              )}
+              <NavItem to="/infrastructure" icon="server" label={t("nav.infrastructure")} />
+              {istSystemAdmin(me) && <NavItem to="/platform" icon="box" label={t("nav.platform")} />}
+            </div>
+          </aside>
+        )}
+        </Rail>
+      </div>
+      <main className="flex-1 min-w-0 flex flex-col konsole-haupt">
+        {/* Workflows have no drawer, but on a phone they need the bar for
+            search and the person like every page. */}
+        {narrow && (!inWorkflows || phone) && (
           <div className="konsole-bar">
-            <button
-              ref={menuButton}
-              className="icon-btn konsole-bar-knopf"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={t("nav.menu")}
-              aria-expanded={drawerOpen}
-              aria-controls="konsole-nav"
-            >
-              <NavIcon name="menu" />
-            </button>
+            {!inWorkflows && (
+              <button
+                ref={menuButton}
+                className="icon-btn konsole-bar-knopf"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label={t("nav.menu")}
+                aria-expanded={drawerOpen}
+                aria-controls="konsole-nav"
+              >
+                <NavIcon name="menu" />
+              </button>
+            )}
             <span className="konsole-bar-titel">{t(pageTitleKey(location.pathname))}</span>
+            {phone && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>
         )}
         {/* Full width. A hard cap of 1080px came from the time when this was

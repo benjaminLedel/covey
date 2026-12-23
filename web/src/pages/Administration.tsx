@@ -4,7 +4,7 @@ import { NavLink, Navigate, Route, Routes } from "react-router";
 import { api, type Agent, type Human, type OrgCostReport, type Organization, type Principal } from "../api";
 import Diagnostics from "./Diagnostics";
 import { VoiceProviderSettings } from "../components/VoiceProviderSettings";
-import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, OfficeFurnishing, PlatformRepo, PushSettings, ReachSettings, RecordingSettings, TeamSurfaceSettings, TriageSettings } from "./Org";
+import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, PlatformRepo, PushSettings, ReachSettings, RecordingSettings, TeamSurfaceSettings, TriageSettings } from "./Org";
 import { ProfileFieldsSettings } from "./Organizations";
 import { OrgVoiceDefaults } from "./voices/Slots";
 import { OrgAccessSettings } from "../components/AgentAccess";
@@ -43,7 +43,7 @@ function Header() {
   return (
     <>
       <div className="flex items-baseline gap-3 mb-1">
-        <h1 className="text-[22px]">{t("administration.title")}</h1>
+        <h1 className="page-title">{t("administration.title")}</h1>
         <span className="muted">{own.data?.name ?? t("administration.subtitle")}</span>
       </div>
       <nav className="subnav">
@@ -88,27 +88,36 @@ function Profile({ me }: { me: Principal }) {
       </p>
       <ConfigSourceSettings />
       <h2 className="settings-group">{t("administration.groupCompany")}</h2>
-      <CompanyDescription />
-      <ProfileFieldsSettings />
+      <div className="settings-grid">
+        <CompanyDescription />
+        <div>
+          <ProfileFieldsSettings />
+        </div>
+      </div>
       <h2 className="settings-group">{t("administration.groupWork")}</h2>
+      <div className="settings-grid">
       <TeamSurfaceSettings />
-      <OfficeFurnishing />
       <TriageSettings />
       <ReachSettings me={me} />
       <PushSettings />
       <AccessProvisioningSettings />
       <OrgAccessSettings isAdmin={me?.Role === "org_admin"} />
+      </div>
       <h2 className="settings-group">{t("administration.groupVoice")}</h2>
+      <div className="settings-grid">
       <ChatToneSettings me={me} />
       <VoiceProviderSettings me={me} />
       <OrgVoiceDefaults me={me} />
+      </div>
       <details className="settings-advanced">
         <summary>{t("administration.advanced")}</summary>
         <p className="muted text-xs mb-3" style={{ maxWidth: 640 }}>
           {t("administration.advancedDesc")}
         </p>
-        <RecordingSettings />
-        <PlatformRepo />
+        <div className="settings-grid">
+          <RecordingSettings />
+          <PlatformRepo />
+        </div>
       </details>
     </div>
   );

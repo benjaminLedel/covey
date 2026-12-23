@@ -1,0 +1,97 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>covey – Live-Ansicht</title>
+<link rel="icon" href="covey-mark-tile.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="flock.css"><link rel="stylesheet" href="live.css"><script src="flock.js"></script></head><body>
+<header class="topbar">
+<a class="brand" href="site/index.html" aria-label="covey Startseite"><svg aria-hidden="true" viewBox="7 8 80 80" width="20" height="20" fill="currentColor"><circle cx="18.3" cy="64.6" r="6.66"/><circle cx="35.4" cy="45.7" r="7.94"/><circle cx="35.8" cy="72.5" r="5.49"/><circle cx="53.7" cy="38.7" r="7.13"/><circle cx="57.6" cy="58.5" r="5.32"/><circle cx="63.3" cy="24.8" r="6.74"/><circle cx="75.6" cy="65.9" r="7.88"/></svg> covey</a>
+<a class="tl" href="site/index.html">Übersicht</a><a class="tl" href="app-clickdummy.html">App</a><a class="tl" href="feld-animation.html" aria-current="page">Live-Ansicht</a>
+<span class="grow"></span><span class="caption">Vorschau mit Beispieldaten</span>
+<button class="themebtn" type="button" data-theme-toggle aria-label="Hell oder dunkel" aria-pressed="false"></button>
+</header>
+<div class="wrap">
+<div class="tools"><span class="mono" id="f-stats"></span><span class="grow"></span>
+<button class="btn sm" id="f-pause" type="button">Pause</button><button class="btn sm" id="f-fast" type="button" aria-pressed="false">Doppeltes Tempo</button>
+<button class="btn sm" data-new="K" type="button">Aufgabe für Kundendienst</button><button class="btn sm" data-new="E" type="button">für Entwicklung</button><button class="btn sm" data-new="V" type="button">für Vertrieb</button></div>
+<div class="field-scroll" tabindex="0" role="region" aria-label="Live-Ansicht des Teams"><div class="feld" id="feld">
+<span class="zone mono" style="top:2%">Schlafplatz</span><span class="zline" style="top:27%"></span><span class="zone mono" style="top:29%">Bei der Arbeit</span><span class="zline" style="top:67%"></span><span class="zone mono" style="top:69%">Bei dir</span>
+<span class="perch" style="left:17%;width:14%"></span><span class="plab mono" style="left:17%">Kundendienst</span><span class="perch" style="left:41%;width:14%"></span><span class="plab mono" style="left:41%">Entwicklung</span><span class="perch" style="left:71%;width:10%"></span><span class="plab mono" style="left:71%">Vertrieb</span>
+<svg class="hand" aria-hidden="true"><line id="hl"/></svg>
+<div class="pile" id="pile-K" style="left:5%;top:55.5%"></div><span class="pl mono" id="pl-K" style="left:5%;top:62%"></span>
+<div class="pile" id="pile-E" style="left:40%;top:55.5%"></div><span class="pl mono" id="pl-E" style="left:40%;top:62%"></span>
+<div class="pile" id="pile-V" style="left:74%;top:55.5%"></div><span class="pl mono" id="pl-V" style="left:74%;top:62%"></span>
+
+<div class="stopped"><span class="mono">gestoppt · Wiebke</span></div>
+</div></div>
+<div class="foot"><ul id="f-log" aria-live="off"></ul><p>Diese Vorschau nutzt Beispieldaten. Wähle eine Abteilung, um ihr eine Aufgabe zu geben. Mit einem Klick weckst du einen schlafenden Vogel. Freigaben warten auf deine Entscheidung.</p></div>
+</div>
+<script>
+(function () {
+var CAST = [{"n": "Ada", "d": "K", "px": 20, "task": "beantwortet Rückfragen zur Rechnung", "ask": "Gutschrift über 40 € senden", "why": "Geht nach außen, braucht deshalb eine Freigabe.", "mode": "working"}, {"n": "Runa", "d": "K", "px": 24, "task": "sortiert neue Anfragen", "ask": null, "why": null, "mode": "working"}, {"n": "Malte", "d": "K", "px": 28, "task": "telefoniert mit der Leitung", "ask": null, "why": null, "mode": "speaking"}, {"n": "Egon", "d": "E", "px": 44, "task": "prüft den Export", "ask": "Merge Request anlegen", "why": "Schreiben ins Repository nur mit Freigabe.", "mode": "working"}, {"n": "Tomke", "d": "E", "px": 48, "task": "sucht den Fehler im Export", "ask": null, "why": null, "mode": "thinking"}, {"n": "Fenja", "d": "E", "px": 52, "task": "hebt Abhängigkeiten an", "ask": null, "why": null, "mode": "working"}, {"n": "Mira", "d": "V", "px": 74, "task": "vergleicht drei Anbieter", "ask": "Anfrage an drei Anbieter senden", "why": "Geht nach außen, braucht deshalb eine Freigabe.", "mode": "thinking"}, {"n": "Jonte", "d": "V", "px": 78, "task": "sichtet das Postfach", "ask": null, "why": null, "mode": "working"}], DEPT = {"K": {"name": "Kundendienst", "c": "#c2553d"}, "E": {"name": "Entwicklung", "c": "#2f7d6d"}, "V": {"name": "Vertrieb", "c": "#b7892b"}};
+var feld = document.getElementById('feld'), paused = false, speed = 1, clock = 9 * 60;
+var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wait(ms) { return new Promise(function (res) { var t = 0; (function tick() { if (t >= ms) return res(); setTimeout(function () { if (!paused) t += 50 * speed; tick(); }, 50); })(); }); }
+function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
+function log(text) { clock += 1; var h = Math.floor(clock / 60) % 24, m = clock % 60, li = el('li', '', (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + '  ' + text); var l = document.getElementById('f-log'); if (!l) return; l.insertBefore(li, l.firstChild); while (l.children.length > 6) l.removeChild(l.lastChild); }
+var piles = { K: 4, E: 6, V: 2 }, PILEPOS = { K: [8, 58], E: [43, 58], V: [77, 58] };
+function drawPile(d) { var p = document.getElementById('pile-' + d); while (p.children.length > piles[d]) p.removeChild(p.lastChild); while (p.children.length < piles[d]) { var i = el('i'); i.style.left = Math.round(Math.random() * 78) + 'px'; i.style.top = Math.round(Math.random() * 30) + 'px'; i.style.background = DEPT[d].c; p.appendChild(i); } document.getElementById('pl-' + d).textContent = piles[d] + ' offen · ' + DEPT[d].name; }
+['K', 'E', 'V'].forEach(drawPile);
+var workSlots = [[7, 52], [26, 50], [45, 53], [64, 50], [82, 53]].map(function (p) { return { p: p, by: null }; }), frontSlots = [[10, 93], [51, 93]].map(function (p) { return { p: p, by: null }; });
+function take(slots, b) { for (var i = 0; i < slots.length; i++) if (!slots[i].by) { slots[i].by = b; return slots[i]; } return null; }
+async function acquire(slots, b) { var s; while (!(s = take(slots, b))) await wait(400); return s; }
+function place(b, x, y, s) { b.x = x; b.y = y; b.el.style.left = x + '%'; b.el.style.top = y + '%'; b.el.style.setProperty('--s', s); [b.tag, b.card].forEach(function (e) { e.style.left = x + '%'; e.style.top = y + '%'; }); }
+async function go(b, x, y, s) { b.el.classList.remove('onperch'); b.el.classList.add('hop'); place(b, x, y, s); await wait(1050); b.el.classList.remove('hop'); }
+function state(b, st) { b.st = st; b.el.innerHTML = coveyBird(b.c.n,st,92); b.el.disabled = st !== 'sleeping';
+  b.el.setAttribute('aria-label', b.c.n + (b.el.disabled ? '' : ' wecken')); stats(); }
+function stats() { var c = { w: 0, a: 0, s: 0 }; B.forEach(function (b) { if (b.st === 'sleeping') c.s++; else if (b.st === 'waiting') c.a++; else c.w++; }); var se = document.getElementById('f-stats'); if (se) se.textContent = c.w + ' arbeiten · ' + c.a + ' warten auf dich · ' + c.s + ' schlafen · 1 gestoppt'; }
+function fly(from, to, color) { var f = el('span', 'fly'); f.style.background = color; f.style.left = from[0] + '%'; f.style.top = from[1] + '%'; feld.appendChild(f); f.getBoundingClientRect(); f.style.left = to[0] + '%'; f.style.top = to[1] + '%'; return wait(850).then(function () { f.remove(); }); }
+function setTag(b, task, since) { b.tag.querySelector('.t').textContent = task; b.tag.querySelector('.mono').textContent = since; }
+function step(b, cls) { var d = b.tag.querySelector('.fdots'), r = d.querySelector('.r'); if (r) r.className = ''; var i = el('i', cls || 'r'); d.appendChild(i); }
+function ask(b) { return new Promise(function (res) { var c = b.card, done = false; c.classList.add('on');
+  function fin(ok) { if (done) return; done = true; c.classList.remove('on'); res(ok); }
+  c.querySelector('.yes').onclick = function () { fin(true); }; c.querySelector('.no').onclick = function () { fin(false); };
+}); }
+document.querySelector('.stopped').insertAdjacentHTML('afterbegin',coveyBird('Wiebke','killed',44));
+var B = CAST.map(function (c) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'b';
+  button.setAttribute('aria-label', c.n + ' wecken');
+  button.innerHTML = coveyBird(c.n,'sleeping',92);
+  const row = el('div', 'actor');
+  row.append(button);
+  feld.append(row);
+  var b = { c: c, el: button, st: 'sleeping', forced: null, poke: false };
+  b.tag = el('div', 'tag', '<b>' + c.n + '</b><span class="t"></span><span class="mono"></span><span class="fdots"></span>');
+  b.card = el('div', 'card', '<small>' + c.n + ' wartet auf dich</small><b>' + (c.ask || '') + '</b><span>' + (c.why || '') + '</span><div class="act"><button class="btn primary yes" type="button">Freigeben</button><button class="btn no" type="button">Ablehnen</button></div>');
+  const name = el('span','name',c.n);
+  row.append(name, b.tag, b.card); b.el.classList.add('onperch'); place(b, c.px, 17, .42);
+  b.el.addEventListener('click', function () { b.poke = true; }); return b; });
+function byName(n) { return B.filter(function (b) { return b.c.n === n; })[0]; }
+async function handover(from, to) { var l = document.getElementById('hl'), r = feld.getBoundingClientRect();
+  function px(b) { return [b.x / 100 * r.width, b.y / 100 * r.height - 30 * (parseFloat(b.el.style.getPropertyValue('--s')) || 1)]; }
+  var a = px(from), z = px(to); l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', z[0]); l.setAttribute('y2', z[1]); l.classList.add('on');
+  log(from.c.n + ' übergibt an ' + to.c.n + ': Fehler beim Export'); await fly([from.x, from.y - 5], [to.x, to.y - 3], DEPT[from.c.d].c); to.forced = 'übernimmt von ' + from.c.n + ': Fehler beim Export'; await wait(500); l.classList.remove('on'); }
+async function life(b, first) { await wait(first);
+  for (;;) {
+    var idle = 2500 + Math.random() * 7000, t = 0; while (t < idle && !b.forced && !b.poke) { await wait(200); t += 200; }
+    var task = b.forced; b.forced = null;
+    if (!task) { if (piles[b.c.d] <= 0 && !b.poke) continue; b.poke = false; if (piles[b.c.d] > 0) { piles[b.c.d]--; drawPile(b.c.d); await fly(PILEPOS[b.c.d], [b.x, b.y - 3], DEPT[b.c.d].c); } task = b.c.task; }
+    b.poke = false; var slot = await acquire(workSlots, b); state(b, 'working'); log(b.c.n + ' wacht auf: ' + task); await go(b, slot.p[0], slot.p[1], .72);
+    b.tag.querySelector('.fdots').innerHTML = ''; setTag(b, task, 'gerade begonnen'); b.tag.classList.add('on'); state(b, b.c.mode);
+    var n = 2 + Math.floor(Math.random() * 3), started = Date.now();
+    for (var i = 0; i < n; i++) { step(b); await wait(1500 + Math.random() * 1400); setTag(b, task, 'Schritt ' + (i + 1) + ' von ' + (n + (b.c.ask ? 1 : 0))); if (b.c.mode === 'working' && i === 0 && Math.random() < .5) { state(b, 'thinking'); await wait(1300); state(b, 'working'); } }
+
+    if (b.c.ask && task === b.c.task) { var f = await acquire(frontSlots, b); slot.by = null; b.tag.classList.remove('on'); log(b.c.n + ' braucht eine Freigabe: ' + b.c.ask); await go(b, f.p[0], f.p[1], 1); state(b, 'waiting');
+      var ok = await ask(b); log((ok ? 'Freigegeben: ' : 'Abgelehnt: ') + b.c.ask); state(b, 'working'); f.by = null; slot = await acquire(workSlots, b); await go(b, slot.p[0], slot.p[1], .72); setTag(b, ok ? task : 'legt die Ablehnung im Vorgang ab', 'letzter Schritt'); b.tag.classList.add('on'); step(b); await wait(1700); }
+    step(b, 'ok'); setTag(b, 'erledigt', ''); log(b.c.n + ' ist fertig: ' + task); await wait(900);
+    if (b.c.n === 'Ada' && byName('Tomke').st === 'sleeping') await handover(b, byName('Tomke'));
+    b.tag.classList.remove('on'); slot.by = null; await go(b, b.c.px, 17, .42); b.el.classList.add('onperch'); state(b, 'sleeping');
+  } }
+B.forEach(function (b, i) { life(b, [300, 5200, 2600, 900, 9000, 6400, 1700, 3800][i]); }); stats();
+setInterval(function () { if (paused) return; var d = ['K', 'E', 'V'][Math.floor(Math.random() * 3)]; if (piles[d] < 8) { piles[d]++; drawPile(d); } }, 6000);
+(document.getElementById('f-pause') || {}).onclick = function () { paused = !paused; this.textContent = paused ? 'Weiter' : 'Pause'; document.body.classList.toggle('paused', paused); };
+(document.getElementById('f-fast') || {}).onclick = function () { speed = speed === 1 ? 2 : 1; this.setAttribute('aria-pressed', speed === 2); };
+[].forEach.call(document.querySelectorAll('[data-new]'), function (x) { x.onclick = function () { var d = x.dataset['new']; piles[d]++; drawPile(d); log('Neue Aufgabe für ' + DEPT[d].name); }; });
+if (reduce) { paused = true; var pb = document.getElementById('f-pause'); if (pb) pb.textContent = 'Weiter'; }
+})();
+</script></body></html>

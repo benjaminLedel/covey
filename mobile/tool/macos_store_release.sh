@@ -61,6 +61,8 @@ if [ -d "$sparkle" ]; then
     rm -rf "$sparkle/$part" "$sparkle"/Versions/*/"$part"
   done
 fi
+# The store's sandbox lets the app start no program of its own (#885).
+rm -rf "$app/Contents/Helpers"
 for key in SUPublicEDKey SUEnableAutomaticChecks SUScheduledCheckInterval SUFeedURL; do
   /usr/libexec/PlistBuddy -c "Delete :$key" "$app/Contents/Info.plist" 2>/dev/null || true
 done

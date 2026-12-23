@@ -7,23 +7,19 @@ import '../api.dart';
 import '../live.dart';
 import '../face.dart';
 import '../i18n.dart';
-import '../icons.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../push.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'agent_computer.dart';
+import 'agent_parts.dart';
 import 'new_conversation.dart';
 
-/// The Team space: who is there, and the conversations with them. What
-/// waits for the person stands in the inbox since #794; here the subtitle
-/// still says how much, so the team does not look idle while it waits.
-///
-/// Since #440, as on the web, the conversations that are not with one agent
-/// — with colleagues, and groups — stand in a section of their own, latest
-/// first, with the way to start one; the direct conversation with an agent
-/// stays at the agent. An instance without conversations (404) shows the
-/// list as before.
+/// The conversations (#338, #440, #886): every agent, the groups and the
+/// colleagues in one list, whoever waits for the person on top and then by
+/// the newest exchange. Filters narrow it to those who wait or work. Who
+/// works in which department stands in the team's list, not here.
 class TeamSpace extends StatefulWidget {
   const TeamSpace({
     super.key,
@@ -31,6 +27,8 @@ class TeamSpace extends StatefulWidget {
     required this.me,
     required this.onOpen,
     this.onOpenConversation,
+    this.onReady,
+    this.open,
     this.actions = const [],
     this.bottomClearance = capsuleClearance,
     this.compact = false,
@@ -42,6 +40,14 @@ class TeamSpace extends StatefulWidget {
 
   /// Opens a conversation that is not an agent's thread.
   final void Function(Conversation c)? onOpenConversation;
+
+  /// Told once when the list is in its order: [TeamSpaceState.openFirst] has
+  /// something to open from then on.
+  final VoidCallback? onReady;
+
+  /// The key of the conversation that stands beside the list (`thread:<agent>`
+  /// or `conversation:<id>`); null where none does.
+  final Key? open;
   final List<Widget> actions;
   final double bottomClearance;
 
@@ -49,10 +55,14 @@ class TeamSpace extends StatefulWidget {
   final bool compact;
 
   @override
-  State<TeamSpace> createState() => _TeamSpaceState();
+  State<TeamSpace> createState() => TeamSpaceState();
 }
 
-class _TeamSpaceState extends State<TeamSpace> {
+/// Which conversations are shown.
+enum TalksShown { all, waiting, active }
+
+class TeamSpaceState extends State<TeamSpace> {
+  TalksShown _shown = TalksShown.all;
   ({InboxPage waiting, List<Agent> agents, List<Department> departments})? _data;
   Object? _error;
   String _query = '';
@@ -64,6 +74,29 @@ class _TeamSpaceState extends State<TeamSpace> {
   /// The person's conversations (#440); null until read, and on an
   /// instance that has none (older than #440).
   List<Conversation>? _conversations;
+
+  /// Whether the threads were asked for and answered, or failed: without them
+  /// the list is not in its order yet.
+  bool _threadsRead = false;
+  bool _ready = false;
+  VoidCallback? _first;
+
+  /// Opens the conversation on top of the list; false while there is none.
+  bool openFirst() {
+    final open = _ready ? _first : null;
+    open?.call();
+    return open != null;
+  }
+
+  void _readyNow() {
+    if (_ready || !_threadsRead || _data == null || !mounted) return;
+    // After the frame that puts the rows in their order.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _ready) return;
+      _ready = true;
+      widget.onReady?.call();
+    });
+  }
 
   Timer? _poll;
   StreamSubscription<void>? _live;
@@ -132,11 +165,19 @@ class _TeamSpaceState extends State<TeamSpace> {
         setState(() {
           _threads = t;
           _conversations = convs;
+          _threadsRead = true;
         });
+        _readyNow();
       }
     } catch (_) {
       // No badges rather than an error: the list itself is what matters.
-      if (mounted && _threadReads.isCurrent(ticket)) setState(() => _conversations = convs);
+      if (mounted && _threadReads.isCurrent(ticket)) {
+        setState(() {
+          _conversations = convs;
+          _threadsRead = true;
+        });
+        _readyNow();
+      }
     }
   }
 
@@ -163,7 +204,8 @@ class _TeamSpaceState extends State<TeamSpace> {
 
   /// Starts a conversation (#440): one pick opens the direct one, several
   /// make a group. A direct conversation with an agent opens as its thread.
-  Future<void> _startConversation(List<Agent> agents) async {
+  Future<void> start() async {
+    final agents = _data?.agents ?? const <Agent>[];
     final c = await Navigator.of(context).push<Conversation>(
       MaterialPageRoute(
         fullscreenDialog: true,
@@ -207,6 +249,7 @@ class _TeamSpaceState extends State<TeamSpace> {
         );
         if (freshRoster) _error = null;
       });
+      _readyNow();
     } catch (e) {
       if (mounted && _rosterReads.isCurrent(roster)) setState(() => _error = e);
     }
@@ -215,14 +258,8 @@ class _TeamSpaceState extends State<TeamSpace> {
   @override
   Widget build(BuildContext context) {
     final data = _data;
-    final pending = data?.waiting.pending ?? 0;
     return SpaceScroll(
-      title: context.t('team.workspace'),
-      subtitle: data == null
-          ? null
-          : pending == 0
-          ? context.t('team.wartetNichts')
-          : context.t('team.wartetLead', count: pending),
+      title: context.t('conversation.title'),
       actions: widget.actions,
       bottomClearance: widget.bottomClearance,
       compact: widget.compact,
@@ -255,148 +292,214 @@ class _TeamSpaceState extends State<TeamSpace> {
         a.slug.toLowerCase().contains(q) ||
         a.jobTitle.toLowerCase().contains(q) ||
         (deptName[a.departmentId] ?? '').contains(q);
-    // When one last wrote with whom (#747): the colleagues with the newest
-    // exchange stand in "Recent" above the departments, newest first, with
-    // their last line and its time — and everyone with something unread,
-    // however old (#383). They leave their department's list meanwhile.
     int unread(Agent a) => _threads[a.id]?.unread ?? 0;
-    DateTime? lastAt(Agent a) => _threads[a.id]?.lastAt;
-    final visible = data.agents.where((a) => a.isColleague && matches(a)).toList();
-    final byRecency = visible.where((a) => lastAt(a) != null).toList()
-      ..sort((a, b) => lastAt(b)!.compareTo(lastAt(a)!));
-    final recent = [
-      for (var i = 0; i < byRecency.length; i++)
-        if (i < _recentRows || unread(byRecency[i]) > 0) byRecency[i],
+    final waits = {
+      for (final e in data.waiting.items)
+        if (e.pending) e.agentId,
+    };
+    bool works(Agent a) => !a.killed && !const {'sleeping', 'killed'}.contains(a.status);
+    final visible = [
+      for (final a in data.agents)
+        if (a.isColleague &&
+            matches(a) &&
+            switch (_shown) {
+              TalksShown.all => true,
+              TalksShown.waiting => waits.contains(a.id) || unread(a) > 0,
+              TalksShown.active => works(a),
+            })
+          a,
     ];
-    final inRecent = {for (final a in recent) a.id};
-    final colleagues = visible.where((a) => !inRecent.contains(a.id)).toList()
-      ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
-    final known = {for (final d in data.departments) d.id};
-    final groups = [
-      for (final d in data.departments)
-        (name: d.name, members: colleagues.where((a) => a.departmentId == d.id).toList()),
-      (
-        name: context.t('team.ohneAbteilung'),
-        members: colleagues.where((a) => a.departmentId == null || !known.contains(a.departmentId)).toList(),
-      ),
-    ].where((g) => g.members.isNotEmpty);
-
     // The conversations with colleagues and the groups (#440), narrowed by
     // the same search: their name, a member, the newest line.
     final meId = widget.me.id;
     final convs = widget.onOpenConversation == null || _conversations == null
-        ? null
-        : _others(_conversations!)
-              .where(
-                (c) =>
-                    q.isEmpty ||
-                    c.name(meId).toLowerCase().contains(q) ||
-                    c.active.any((m) => m.name.toLowerCase().contains(q)) ||
-                    (c.last?.text.toLowerCase().contains(q) ?? false),
-              )
-              .toList();
-
-    return [
-      if (q.isNotEmpty && visible.isEmpty && (convs?.isEmpty ?? true))
-        SliverToBoxAdapter(child: EmptyNote(context.t('team.nichtsGefunden'))),
-      if (convs != null && (convs.isNotEmpty || (q.isEmpty && open))) ...[
-        SliverToBoxAdapter(child: ConversationsHeading(onNew: open ? () => _startConversation(data.agents) : null)),
-        if (convs.isNotEmpty)
-          SliverToBoxAdapter(
-            child: InsetGroup(
-              children: [
-                for (final c in convs)
-                  _ConversationRow(
-                    api: widget.api,
-                    conversation: c,
-                    meId: meId,
-                    onTap: !open ? null : () => widget.onOpenConversation!(c),
-                  ),
-              ],
-            ),
-          ),
-      ],
-      if (q.isEmpty && visible.isEmpty) SliverToBoxAdapter(child: EmptyNote(context.t('chat.noAgents'))),
-      for (final g in [
-        if (recent.isNotEmpty) (name: context.t('team.zuletzt'), members: recent, lines: true),
-        for (final g in groups) (name: g.name, members: g.members, lines: false),
-      ]) ...[
-        SliverToBoxAdapter(child: SectionTitle(g.name)),
-        SliverToBoxAdapter(
-          child: InsetGroup(
-            children: [
-              for (final a in g.members)
-                _AgentRow(
+        ? const <Conversation>[]
+        : [
+            for (final c in _others(_conversations!))
+              if ((_shown == TalksShown.all || (_shown == TalksShown.waiting && c.unread > 0)) &&
+                  (q.isEmpty ||
+                      c.name(meId).toLowerCase().contains(q) ||
+                      c.active.any((m) => m.name.toLowerCase().contains(q)) ||
+                      (c.last?.text.toLowerCase().contains(q) ?? false)))
+                c,
+          ];
+    // One list (#886), as a messenger keeps it: whoever waits for the person
+    // on top, then by the newest exchange, then those nobody has written to
+    // yet, by name.
+    final rows =
+        <({bool waits, DateTime? at, String name, VoidCallback? tap, Widget row})>[
+          for (final a in visible)
+            (
+              tap: !open
+                  ? null
+                  : () => widget.onOpen(a.id, a.displayName, a.slug, faceStateOf(killed: a.killed, status: a.status)),
+              waits: waits.contains(a.id),
+              at: _threads[a.id]?.lastAt,
+              name: a.displayName.toLowerCase(),
+              row: _OpenRow(
+                key: ValueKey('talk:${a.id}'),
+                open: widget.open == ValueKey('thread:${a.id}'),
+                tint: faceTone(a.slug),
+                child: _AgentRow(
                   agent: a,
                   thread: _threads[a.id],
-                  showLine: g.lines,
+                  waits: waits.contains(a.id),
                   onTap: !open
                       ? null
                       : () =>
                             widget.onOpen(a.id, a.displayName, a.slug, faceStateOf(killed: a.killed, status: a.status)),
                 ),
+              ),
+            ),
+          for (final c in convs)
+            (
+              tap: !open ? null : () => widget.onOpenConversation!(c),
+              waits: false,
+              at: c.latest,
+              name: c.name(meId).toLowerCase(),
+              row: _OpenRow(
+                key: ValueKey('talk:${c.id}'),
+                open: widget.open == ValueKey('conversation:${c.id}'),
+                child: _ConversationRow(
+                  api: widget.api,
+                  conversation: c,
+                  meId: meId,
+                  onTap: !open ? null : () => widget.onOpenConversation!(c),
+                ),
+              ),
+            ),
+        ]..sort((a, b) {
+          if (a.waits != b.waits) return a.waits ? -1 : 1;
+          final x = a.at, y = b.at;
+          if (x == null || y == null) return x == y ? a.name.compareTo(b.name) : (x == null ? 1 : -1);
+          return y.compareTo(x);
+        });
+    _first = rows.firstOrNull?.tap;
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(InSidebar.of(context) ? 8 : 14, 6, 8, 4),
+          child: CapsuleTabs<TalksShown>(
+            name: 'talks',
+            small: true,
+            selected: _shown,
+            onSelect: (s) => setState(() => _shown = s),
+            tabs: [
+              (TalksShown.all, context.t('place.all')),
+              (TalksShown.waiting, context.t('place.waiting')),
+              (TalksShown.active, context.t('place.active')),
             ],
           ),
         ),
-      ],
+      ),
+      if (rows.isEmpty)
+        SliverToBoxAdapter(
+          child: EmptyNote(
+            context.t(
+              q.isNotEmpty
+                  ? 'team.nichtsGefunden'
+                  : _shown == TalksShown.waiting
+                  ? 'mobile.eingangLeer'
+                  : _shown == TalksShown.active
+                  ? 'place.noTasks'
+                  : 'chat.noAgents',
+            ),
+          ),
+        )
+      else
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          sliver: SliverList.builder(itemCount: rows.length, itemBuilder: (_, i) => rows[i].row),
+        ),
     ];
   }
+}
+
+/// A row whose conversation stands beside the list: filled in the plumage of
+/// its agent, as the web's is, or quietly where it belongs to no agent.
+class _OpenRow extends StatelessWidget {
+  const _OpenRow({super.key, required this.open, this.tint, required this.child});
+
+  final bool open;
+  final Color? tint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: open,
+    child: Material(
+      color: open ? tint?.withValues(alpha: 0.3) ?? context.colors.fill2 : Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
 }
 
 /// A colleague in the list. With unread entries (#378) the row says so three
 /// ways — the name in bold, the newest line as its subtitle with its time,
 /// and a count — so that it does not rest on colour alone (spec/27).
 class _AgentRow extends StatelessWidget {
-  const _AgentRow({required this.agent, required this.thread, required this.onTap, this.showLine = false});
+  const _AgentRow({required this.agent, required this.thread, required this.waits, required this.onTap});
 
   final Agent agent;
   final ThreadState? thread;
-  final VoidCallback? onTap;
 
-  /// Under "Recent" the subtitle is the last thing said, not the role.
-  final bool showLine;
+  /// It is asking the person something: the orange point, said in words for
+  /// who does not see it.
+  final bool waits;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final a = agent;
+    final c = context.colors;
     final n = thread?.unread ?? 0;
-    final state = faceStateOf(killed: a.killed, status: a.status);
-    // The state in words, not in a colour alone (spec/27).
-    final status = Text(context.t('status.${a.killed ? 'killed' : a.status}'), style: context.type.labelSmall);
+    final state = waits ? FaceState.waiting : faceStateOf(killed: a.killed, status: a.status);
     final role = a.jobTitle.isEmpty ? a.slug : a.jobTitle;
-    if (n == 0) {
-      // Read, but there was an exchange: its time above the state (#747).
-      final at = thread?.lastAt;
-      final line = thread?.lastText ?? '';
-      return GroupRow(
-        leading: Face(slug: a.slug, state: state, size: 36),
+    final line = thread?.lastText ?? '';
+    final at = thread?.lastAt;
+    final point = waits
+        ? Semantics(
+            label: context.t('place.waiting'),
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
+            ),
+          )
+        : null;
+    if (n > 0) {
+      return _UnreadRow(
+        leading: PlacedFace(agent: a, state: state, size: 40),
         title: a.displayName,
-        subtitle: showLine && line.isNotEmpty ? line : role,
-        trailing: at == null
-            ? status
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
+        line: line.isEmpty ? role : line,
+        at: at,
+        unread: n,
+        below: point,
+        onTap: onTap,
+      );
+    }
+    return GroupRow(
+      leading: PlacedFace(agent: a, state: state, size: 40),
+      title: a.displayName,
+      subtitle: line.isEmpty ? role : line,
+      trailing: at == null && point == null
+          // Nobody has written yet: whether it is there to be written to.
+          ? Text(context.t('status.${a.killed ? 'killed' : a.status}'), style: context.type.labelSmall)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (at != null)
                   Text(
                     _when(context, at),
                     style: context.type.labelSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
-                  const SizedBox(height: 4),
-                  status,
-                ],
-              ),
-        onTap: onTap,
-      );
-    }
-    final t = thread!;
-    return _UnreadRow(
-      leading: Face(slug: a.slug, state: state, size: 36),
-      title: a.displayName,
-      line: t.lastText.isEmpty ? role : t.lastText,
-      at: t.lastAt,
-      unread: n,
-      below: status,
+                if (at != null && point != null) const SizedBox(height: 6),
+                ?point,
+              ],
+            ),
       onTap: onTap,
     );
   }
@@ -448,9 +551,6 @@ class _ConversationRow extends StatelessWidget {
     );
   }
 }
-
-/// How many colleagues "Recent" holds besides the unread ones (#747).
-const _recentRows = 6;
 
 /// Today the time, this week the day, before that the date.
 String _when(BuildContext context, DateTime at) {
@@ -553,7 +653,7 @@ class _UnreadRow extends StatelessWidget {
                                 child: Text(
                                   n > 99 ? '99+' : '$n',
                                   style: context.type.labelMedium?.copyWith(
-                                    color: c.surface2,
+                                    color: c.onAccent,
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
@@ -571,56 +671,6 @@ class _UnreadRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The heading of the conversations, with the action that starts one (#485).
-///
-/// In a narrow list pane — an iPad in portrait gives it about 320 pt — the
-/// heading and the labelled action did not fit side by side, and the heading
-/// broke inside the word ("Conversati / ons"). Where both do not fit, the
-/// action shrinks to its icon, with the label as tooltip and for screen
-/// readers; the heading keeps the room it needs, in every locale.
-class ConversationsHeading extends StatelessWidget {
-  const ConversationsHeading({super.key, this.onNew});
-
-  /// Starts a conversation; null = the action is not offered.
-  final VoidCallback? onNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = context.t('conversation.title');
-    final label = context.t('conversation.new');
-    final onNew = this.onNew;
-    if (onNew == null) return SectionTitle(title, oneLine: true);
-    return LayoutBuilder(
-      builder: (context, box) {
-        double width(String text, TextStyle? style) => (TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout()).width;
-        // SectionTitle's padding (16 + 16), the button's icon, gap and its
-        // own padding (20 + 8 + 2 × 12), and a little air between the two.
-        final needed =
-            32 +
-            width(title, context.type.titleLarge) +
-            width(label, Theme.of(context).textTheme.labelLarge) +
-            20 +
-            8 +
-            24 +
-            12;
-        final icon = Icon(AppIcons.add.of(context), size: 20);
-        return SectionTitle(
-          title,
-          oneLine: true,
-          trailing: needed <= box.maxWidth
-              ? TextButton.icon(onPressed: onNew, icon: icon, label: Text(label))
-              : IconButton(onPressed: onNew, icon: icon, tooltip: label),
-        );
-      },
     );
   }
 }

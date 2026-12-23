@@ -8,7 +8,7 @@
 
 Selbst gehostet. Betreibt Claude-Code- und Codex-Agenten im Unternehmen.<br/>
 Jeder Agent bekommt seine eigene Sandbox, seine eigenen Zugänge und seinen eigenen Backlog.<br/>
-Sie verteilen die Arbeit, setzen die Grenzen und lesen nach, was getan wurde.
+Du verteilst die Arbeit, setzt die Grenzen und liest nach, was getan wurde.
 
 [![covey.work](https://img.shields.io/badge/website-covey.work-cc7a5b)](https://covey.work)
 [![CI](https://github.com/benjaminLedel/covey/actions/workflows/ci.yml/badge.svg)](https://github.com/benjaminLedel/covey/actions/workflows/ci.yml)
@@ -28,7 +28,7 @@ Sie verteilen die Arbeit, setzen die Grenzen und lesen nach, was getan wurde.
 
 ## Schnellstart
 
-Sie brauchen nur Docker. Kein Go, kein Node, kein lokales Postgres.
+Du brauchst nur Docker. Kein Go, kein Node, kein lokales Postgres.
 
 ```bash
 git clone https://github.com/benjaminLedel/covey.git && cd covey
@@ -38,11 +38,11 @@ make sandbox-images-pull        # die Arbeitsplätze, in denen Agenten laufen
 docker compose up -d --build    # Postgres + covey
 ```
 
-Öffnen Sie **<http://localhost:8494>** und melden Sie sich mit `admin@covey.local` / `covey-admin` an.
+Öffne **<http://localhost:8494>** und melde dich mit `admin@covey.local` / `covey-admin` an.
 
 1. **Einrichtung:** Engine wählen (Claude Code oder Codex) und ihren Zugang eintragen. covey prüft den Zugang, bevor er gespeichert wird.
-2. **Erster Agent:** unter *Neuer Agent → Ausschreibung* die Aufgabe in ein paar Sätzen beschreiben. Die Personalabteilung macht daraus eine Konfiguration, die Sie lesen und ändern können.
-3. **Einstellen:** Der Entwurf wird zum Agenten, sobald Sie ihn einstellen. Geben Sie ihm eine Aufgabe, oder lassen Sie ihn per Webhook oder Zeitplan wecken.
+2. **Erster Agent:** unter *Neuer Agent → Ausschreibung* die Aufgabe in ein paar Sätzen beschreiben. Die Personalabteilung macht daraus eine Konfiguration, die du lesen und ändern kannst.
+3. **Einstellen:** Der Entwurf wird zum Agenten, sobald du ihn einstellst. Gib ihm eine Aufgabe, oder lass ihn per Webhook oder Zeitplan wecken.
 
 Die nächsten Schritte und eine Checkliste für den Produktivbetrieb stehen in der [Schnellstart-Anleitung](docs/en/getting-started/quickstart.md). Eine Installation sendet einmal am Tag ein paar anonyme Zahlen; `COVEY_TELEMETRY=off` schaltet das ab ([was genau gesendet wird](docs/en/operations/telemetry.md)).
 
@@ -63,9 +63,9 @@ Worauf ein Agent zugreifen darf, entscheidet die Plattform, nicht der Prompt:
 | 🔑 **Secrets-Broker** | Kein langlebiges Secret gelangt in eine Sandbox. Zugriff wird pro Lauf vermittelt, kurzlebig und eng begrenzt. |
 | 🎥 **Aufzeichnung, Kosten, Not-Aus** | Jeder Lauf wird aufgezeichnet, mit Screenshots. Kosten werden je Agent und Modell gezählt. Ein Knopf stoppt alle Agenten der Organisation. |
 | 🔌 **Zielsysteme als Plugins** | Jira, Confluence, GitLab, GitHub, Zammad, Zendesk, Salesforce, Microsoft 365, Teams, SharePoint, Nextcloud, Kubernetes, E-Mail, Browser und MCP. Jedes ist ein eigenes Modul auf einem [öffentlichen SDK](https://github.com/benjaminLedel/covey-plugin-sdk). |
-| ⚙️ **Austauschbare Engines** | Claude Code, Codex, SevenCode und educa AI hinter einem Daemon-Protokoll, je Agent gewählt. |
-| 🧠 **Ein lesbares Gedächtnis** | Ein Wiki aus verlinkten Markdown-Seiten mit pgvector-Index. Sie können es lesen und von Hand korrigieren. |
-| 📱 **App für Desktop und Handy** | Mac, Windows, iPhone und Android, per QR-Code gekoppelt. Sie bekommen eine Mitteilung, wenn ein Agent etwas fragt. |
+| ⚙️ **Austauschbare Engines** | Claude Code, Codex, SevenCode und Seven AI hinter einem Daemon-Protokoll, je Agent gewählt. |
+| 🧠 **Ein lesbares Gedächtnis** | Ein Wiki aus verlinkten Markdown-Seiten mit pgvector-Index. Du kannst es lesen und von Hand korrigieren. |
+| 📱 **App für Desktop und Handy** | Mac, Windows, iPhone und Android, per QR-Code gekoppelt. Du bekommst eine Mitteilung, wenn ein Agent etwas fragt. Auf dem Mac kannst du Ordner mit einem Agenten teilen oder ihn auf dem eigenen Rechner arbeiten lassen. |
 | 📦 **Ein Binary** | Frontend und Migrationen sind einkompiliert. `covey serve` starten, PostgreSQL daneben. |
 
 **Stand:** benutzbar und jung. Die erste Version erschien im August 2026. [app.covey.work](https://app.covey.work) läuft auf `main` und wird bei jedem Push neu ausgerollt.
@@ -75,13 +75,13 @@ Worauf ein Agent zugreifen darf, entscheidet die Plattform, nicht der Prompt:
 | | |
 |---|---|
 | ![Das Team](docs/assets/shots/team.de.jpg) | ![Ein Gespräch mit einem Agenten](docs/assets/shots/thread.de.jpg) |
-| **Team:** alle, die für Sie arbeiten, und was auf Ihre Entscheidung wartet. | **Gespräch:** mit einem Agenten sprechen, seine Fragen beantworten und seine Aktionen freigeben, an einer Stelle. |
-| ![Das Büro](docs/assets/shots/office.de.jpg) | ![Agenten-Übersicht](docs/assets/shots/agents.de.jpg) |
-| **Büro:** Jeder Raum ist eine Abteilung, jeder Tisch ein Arbeitsplatz. Ein leuchtender Tisch heißt: Dort läuft gerade eine Aufgabe. | **Belegschaft:** Zustand, Engine und Budget jedes Agenten. Darüber die Bewerbungen, die aufs Einstellen warten. |
-| ![Der Backlog eines Agenten](docs/assets/shots/backlog.de.jpg) | ![Organigramm](docs/assets/shots/org.de.jpg) |
-| **Backlog:** Aufgaben als eigene Objekte auf einem Board mit Ihren eigenen Spalten. | **Organigramm:** Menschen und Agenten in einer Struktur. |
-| ![Das Gedächtnis eines Agenten](docs/assets/shots/memory.de.jpg) | ![Kosten und Tokens](docs/assets/shots/costs.de.jpg) |
-| **Gedächtnis:** was der Agent gelernt hat, lesbar und änderbar. | **Kosten:** Ausgaben über die Zeit, je Agent und je Modell. |
+| **Team:** alle, die für dich arbeiten, und was auf deine Entscheidung wartet. | **Gespräch:** mit einem Agenten sprechen, seine Fragen beantworten und seine Aktionen freigeben, an einer Stelle. |
+| ![Agenten-Übersicht](docs/assets/shots/agents.de.jpg) | ![Der Backlog eines Agenten](docs/assets/shots/backlog.de.jpg) |
+| **Belegschaft:** Zustand, Engine und Budget jedes Agenten. Darüber die Bewerbungen, die aufs Einstellen warten. | **Backlog:** Aufgaben als eigene Objekte auf einem Board mit deinen eigenen Spalten. |
+| ![Organigramm](docs/assets/shots/org.de.jpg) | ![Das Gedächtnis eines Agenten](docs/assets/shots/memory.de.jpg) |
+| **Organigramm:** Menschen und Agenten in einer Struktur. | **Gedächtnis:** was der Agent gelernt hat, lesbar und änderbar. |
+| ![Kosten und Tokens](docs/assets/shots/costs.de.jpg) | |
+| **Kosten:** Ausgaben über die Zeit, je Agent und je Modell. | |
 
 ## Wie es funktioniert
 
@@ -117,7 +117,7 @@ Der vollständige Entwurf steht in [`spec/`](spec/README.md). Einstieg: [`spec/0
 
 ### Im Ernstbetrieb
 
-Ohne Docker Compose holt der Installer das Release-Binary für Ihre Plattform und prüft seine SHA-256-Summe:
+Ohne Docker Compose holt der Installer das Release-Binary für deine Plattform und prüft seine SHA-256-Summe:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/benjaminLedel/covey/main/installer/install.sh | sh
@@ -172,8 +172,8 @@ Der Rest steht in [`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte
 
 Die Dokumentation erscheint unter **[covey.work/docs](https://covey.work/docs)**. Ihre Quelle ist [`docs/`](docs/), sie lässt sich also per Pull Request ändern.
 
-- [Schnellstart](docs/en/getting-started/quickstart.md) und [Ihr erster Agent](docs/en/getting-started/first-agent.md)
-- [Engines](docs/en/concepts/runtimes.md): was Claude Code, Codex, SevenCode und educa AI jeweils brauchen
+- [Schnellstart](docs/en/getting-started/quickstart.md) und [Dein erster Agent](docs/en/getting-started/first-agent.md)
+- [Engines](docs/en/concepts/runtimes.md): was Claude Code, Codex, SevenCode und Seven AI jeweils brauchen
 - Integrationen: [GitLab](docs/en/integrations/gitlab.md), [GitHub](docs/en/integrations/github.md), [Jira](docs/en/integrations/jira.md), [Zammad](docs/en/integrations/zammad.md), [Teams](docs/en/integrations/teams.md), [und weitere](docs/en/integrations/)
 - Betrieb: [Deployment](docs/en/operations/deployment.md), [Upgrades](docs/en/operations/upgrade.md), [Runner](docs/en/operations/runner.md), [Arbeitsplätze](docs/en/operations/workplaces.md), [die App](docs/en/operations/apps.md)
 
@@ -181,4 +181,4 @@ Die Dokumentation erscheint unter **[covey.work/docs](https://covey.work/docs)**
 
 Copyright (C) 2026 Benjamin Ledel. covey ist freie Software unter der [GNU Affero General Public License v3.0](LICENSE).
 
-Wer covey in der eigenen Organisation betreibt, wie auch immer konfiguriert, übernimmt damit keine Pflichten. Die AGPL greift erst, wenn Sie ein verändertes covey anderen über ein Netzwerk anbieten. Dann müssen diese Nutzer Ihren veränderten Quellcode bekommen können.
+Wer covey in der eigenen Organisation betreibt, wie auch immer konfiguriert, übernimmt damit keine Pflichten. Die AGPL greift erst, wenn du ein verändertes covey anderen über ein Netzwerk anbietest. Dann müssen diese Nutzer deinen veränderten Quellcode bekommen können.

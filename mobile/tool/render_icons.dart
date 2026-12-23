@@ -40,9 +40,9 @@ void main() {
       // system masks it.
       await _write('icon.png', (c) => _mark(c, full, MarkPainter(radius: 0)));
 
-      // Android adaptive foreground: the birds alone, the mark scaled to 78 %
-      // so the widest bird stays inside the 66 % safe zone of the mask. The
-      // background layer is the clay colour, set in pubspec.yaml.
+      // Android adaptive foreground: the dots alone, the mark scaled to 78 %
+      // so the outermost dot stays inside the 66 % safe zone of the mask. The
+      // background layer is the tile's ink, set in pubspec.yaml.
       final inner = Rect.fromCenter(center: full.center, width: _size * 0.78, height: _size * 0.78);
       await _write('foreground.png', (c) => _mark(c, inner, MarkPainter(tile: 0)));
 

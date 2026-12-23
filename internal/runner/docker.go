@@ -3,6 +3,7 @@ package runner
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -85,6 +86,14 @@ type Docker struct {
 	// an enforcement point, not a database client (spec/16, "Trust boundary").
 	// The runner token is added from EgressRunnerToken.
 	EgressProxyEnv map[string]string
+
+	// Shares are the folders of this host an agent gets (#885), and Takes says
+	// which agents this host carries at all. Both are answered here, from what
+	// its owner said on this machine: the control plane names no path of a
+	// host, and on a personal computer it does not choose the agent either.
+	// nil = no folders, and every agent.
+	Shares func(agentID uuid.UUID) []Share
+	Takes  func(agentID uuid.UUID) bool
 
 	// Engines and EngineStore carry the engine catalogue (spec/26): where an
 	// engine's binary comes from when the workplace image does not carry it.
@@ -269,6 +278,9 @@ func adopt(bestand bool, home string) (int, bool) {
 // The second return value is what came up beside the sandbox — empty for an
 // agent that declared no services.
 func (p *Docker) Start(ctx context.Context, spec StartSandbox) (string, []sandbox.ServiceRun, error) {
+	if p.Takes != nil && !p.Takes(spec.AgentID) {
+		return "", nil, errors.New("this computer does not carry this agent — its owner has not put it here")
+	}
 	// The home is where THIS host keeps it. A path in the start used to be
 	// honoured here; nothing ever set it, and a control plane that did would
 	// have bind-mounted an arbitrary path of the runner host — and synced a
@@ -353,6 +365,14 @@ func (p *Docker) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 		"-v", home + ":" + sandboxHome,
 		"-e", "HOME=" + sandboxHome,
 		"-e", "COVEY_HOME=" + sandboxHome,
+	}
+	if p.Shares != nil {
+		mounts, err := shareMounts(p.Shares(spec.AgentID))
+		if err != nil {
+			p.removeServices(context.WithoutCancel(ctx), spec.AgentID)
+			return "", nil, err
+		}
+		args = append(args, mounts...)
 	}
 	args = append(args, p.confinement()...)
 

@@ -1,62 +1,77 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
+import { BUILDS, FACINGS, PLUMAGES, lookOf, useLook, type Look } from "../look";
+/* The stylesheet travels with the component: the signed-out pages show a bird
+   without loading app.css. */
+import "./gesicht.css";
 
-/* Das Gesicht eines Agenten.
+/* An agent's face: a bird from the flock.
  *
- * Eine Kollegenliste aus Monogrammen sieht aus wie eine Tabelle, und eine
- * Belegschaft, die aussieht wie eine Tabelle, wird auch so behandelt. Dieses
- * Produkt behauptet, Agenten seien Mitarbeiter; dann darf man sie auch
- * auseinanderhalten können, ohne den Namen zu lesen.
+ * A roster of monograms looks like a table, and a workforce that looks like
+ * a table gets treated as one. This product says agents are employees; then
+ * one should be able to tell them apart without reading the name.
  *
- * Was das Gesicht NICHT ist: ein Avatar, den jemand aussucht. Es wird aus dem
- * Kürzel des Agenten gerechnet, ist also für denselben Agenten immer dasselbe,
- * auf jedem Gerät und in jeder Sitzung — und niemand muss eines pflegen.
+ * Nobody has to maintain one: the bird is computed from the agent's slug, so
+ * the same agent has the same bird on every device and in every session. Who
+ * wants another picks plumage, build and direction in the profile (#888); that
+ * choice is stored with the agent and stands above the slug.
  *
- * Und es zeigt den Zustand, den die Liste sonst nur als Wort trägt:
+ * It also shows the state the list otherwise carries only as a word, and each
+ * state moves differently, so a glance tells them apart (gesicht.css, `.pip`):
  *
- *   arbeitet  — der Kopf atmet, die Augen sehen sich um, es wird geblinzelt,
- *               und der Mund ist ein konzentrierter Strich
- *   schläft   — die Augen sind zu, der Mund ein kleines o, und darüber
- *               steigen drei z auf
- *   gestoppt  — alles steht still und ist entsättigt
+ *   working   — shuffles and hops now and then, looks around, blinks
+ *   waiting   — waves a wing: it is asking somebody
+ *   thinking  — sways and looks up, three dots rise beside it
+ *   sleeping  — eyes closed, breathes deeply, two z drift away
+ *   killed    — stands still, desaturated, with the no-entry sign
  *
- * Der MUND war zuerst nicht da, und das war eine Entscheidung: Ein Mund trägt
- * Gefühl, und ein Produkt, dessen Ton nüchtern ist, will von seiner Software
- * keine Stimmung vorgeführt bekommen. Er ist trotzdem gekommen, weil er der
- * beste Träger des Zustands ist, den es gibt — aber als Strich, nicht als
- * Lächeln: Er sagt „konzentriert" und „schläft", nicht „freut sich".
+ * The birds are the only colour in the interface: the chrome around them
+ * stays monochrome, and a place that belongs to an agent takes its tint from
+ * the plumage (`federfarbe`).
  *
- * Alles steht still, sobald das Betriebssystem weniger Bewegung verlangt
- * (app.css, prefers-reduced-motion).
+ * Everything stands still once the operating system asks for less motion.
  */
 
-export type Zustand = "working" | "sleeping" | "killed";
+export type Zustand = "working" | "waiting" | "thinking" | "sleeping" | "killed";
 
-/* Sechs Farbpaare, gerade kräftig genug, um zwei Kollegen nebeneinander zu
-   unterscheiden, und dunkel genug, dass die Augen darauf stehen. Sie sind
-   fest und nicht aus dem Hash gewürfelt: Eine frei gerechnete Farbe landet
-   irgendwann auf Neongelb, und dann steht das Auge auf nichts.
-   
-   Sie waren einmal deutlich bunter — sechs kräftige Töne, die einzeln gut
-   aussahen. Im Büro stehen aber fünfzig davon gleichzeitig auf einer Fläche,
-   und dort wurde daraus eine Tüte Bonbons: sechs Farbfamilien ohne
-   Verwandtschaft, jede so laut wie die nächste, auf einem Grund, der genau
-   neutral sein will. Jetzt liegen alle sechs auf EINER Helligkeit und EINER
-   Sättigung und unterscheiden sich nur in der Richtung des Tons — nah genug
-   beieinander, dass fünfzig Köpfe eine Belegschaft ergeben, weit genug
-   auseinander, dass zwei nebeneinander zwei bleiben. Berechnet in oklch
-   (L 0.52 / C 0.05 hell, L 0.74 / C 0.055 dunkel), damit „gleich hell" auch
-   für das Auge gilt und nicht nur für die Zahl. */
-const TOENE = [
-  { h: "#497367", d: "#86b7a9" },
-  { h: "#566b86", d: "#94adce" },
-  { h: "#826051", d: "#c9a18f" },
-  { h: "#6f6280", d: "#b3a3c7" },
-  { h: "#6d6b49", d: "#b0ad85" },
-  { h: "#835d62", d: "#cb9da3" },
+/* Eight plumages — main, shade, light. Fixed, not rolled from the hash: a
+   freely computed colour lands on neon yellow sooner or later, and then the
+   eye stands on nothing. The same eight as on the website. */
+const GEFIEDER = [
+  ["#ffd862", "#eba22f", "#fff1aa"],
+  ["#87c6ff", "#458ddd", "#c4e6ff"],
+  ["#b2d889", "#6fa565", "#e3efaf"],
+  ["#c5adfa", "#9279dc", "#e2d4ff"],
+  ["#ff9978", "#e36346", "#ffd2aa"],
+  ["#ffb4c6", "#e68297", "#ffe4dc"],
+  ["#8edaca", "#55a29e", "#cff3e1"],
+  ["#ffb367", "#de8040", "#ffe2bc"],
+] as const;
+
+/* Four builds: body outline, tuft, breast feathers and the height the face
+   sits at. With eight plumages and two directions that is 64 birds from one
+   blueprint; two agents that still share one differ by name. */
+const KOERPER = [
+  "M10 58C10 35 25 15 51 15S90 37 90 60C90 80 74 89 49 89S10 79 10 58Z",
+  "M14 59C14 40 27 9 50 9C74 9 87 41 87 61C87 81 72 89 49 89S14 79 14 59Z",
+  "M7 62C7 38 24 22 49 22C73 22 93 41 93 63C93 82 75 89 50 89S7 80 7 62Z",
+  "M16 65Q13 13 51 13C75 13 86 31 86 62Q86 89 51 89Q17 89 16 65Z",
 ];
+const SCHOPF = [
+  "M48 18Q41 1 36 7Q33 12 48 18M49 18Q53 2 58 7Q62 12 49 18",
+  "M48 12Q42 1 37 4Q33 8 48 12",
+  "M46 25Q32 17 36 12Q41 8 46 25M49 25Q45 7 53 9Q58 12 49 25",
+  "M47 16Q51 2 58 5Q61 10 47 16",
+];
+const BRUST = [
+  "M41 69l3 3m5-5 3 4m5-4 2 3m5-2 1 1M48 77l2 1m5-2 2 2",
+  "M43 69q3 4 6 0m3-2q3 5 6 0m3 1q2 3 4 0",
+  "M41 72l2-2m6 3 1-3m6 3 2-3m5 1 2-2",
+  "M44 68l2 4m5-5 2 4m5-4 2 4",
+];
+const AUGENHOEHE = [43, 39, 49, 42];
 
-/* Ein kleiner, stabiler Hash über das Kürzel. Kein Zufall: Derselbe Agent
-   bekommt dasselbe Gesicht, immer. */
+/* A small, stable hash over the slug. No randomness: the same agent gets the
+   same bird, always. */
 function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -66,140 +81,131 @@ function hash(text: string): number {
   return Math.abs(h);
 }
 
+/** The whole look: what was chosen, and the slug's for the rest. A name this
+ *  version does not know counts as not chosen. */
+export function vollerLook(schluessel: string, look?: Look) {
+  const h = hash(schluessel);
+  return {
+    plumage: PLUMAGES.find((p) => p === look?.plumage) ?? PLUMAGES[h % 8],
+    build: BUILDS.find((b) => b === look?.build) ?? BUILDS[Math.floor(h / 8) % 4],
+    facing: FACINGS.find((f) => f === look?.facing) ?? FACINGS[Math.floor(h / 32) % 2],
+  };
+}
+
+/** The main colour of a plumage by its name. */
+export const gefiederfarbe = (name: (typeof PLUMAGES)[number]): string => GEFIEDER[PLUMAGES.indexOf(name)][0];
+
+/* Each trait comes from a different place in the hash, or two of them would
+   move in step. */
+function bauplan(schluessel: string, look?: Look) {
+  const h = hash(schluessel);
+  const l = vollerLook(schluessel, look);
+  return {
+    gefieder: GEFIEDER[PLUMAGES.indexOf(l.plumage)],
+    form: BUILDS.indexOf(l.build),
+    gespiegelt: l.facing === "left",
+    /* So that the flock does not blink in step. */
+    takt: (h % 9) * 0.6 + 0.5,
+  };
+}
+
+/** The main colour of an agent's plumage — what tints a place that is its. */
+export function federfarbe(schluessel: string): string {
+  return bauplan(schluessel, lookOf(schluessel)).gefieder[0];
+}
+
 export default function Gesicht({
   schluessel,
   zustand = "working",
   groesse = 26,
-  blick,
-  blickRef,
+  look,
 }: {
-  /** Das Kürzel des Agenten — daraus entsteht das Gesicht. */
+  /** The agent's slug — the bird is computed from it. */
   schluessel: string;
   zustand?: Zustand;
   groesse?: number;
-  /* Wohin geschaut wird, in Einheiten des Rasters (24 breit), etwa ±1,2.
-     Gesetzt wird es dort, wo es einen Grund dafür gibt — im Büro folgen die
-     Wachen dem Zeiger. Ohne diesen Wert bleibt das Gesicht bei seinem eigenen
-     Umsehen, und ein Gesicht in einer Liste hat keinen Grund, jemandem
-     hinterherzusehen. */
-  blick?: { x: number; y: number };
-  /* Derselbe Blick, nur nicht über React: Im Büro ändert er sich mit jedem
-     Bild — für siebzig Gesichter wäre das siebzig Abgleiche je Bild, nur um
-     zwei Pixel zu verschieben. Wer diesen Haken setzt, bekommt die Gruppe und
-     schreibt ihr `transform` selbst (team/Buero.tsx). */
-  blickRef?: (g: SVGGElement | null) => void;
+  /** A look that is not the agent's stored one: while one is being chosen. */
+  look?: Look;
 }) {
-  const g = useMemo(() => {
-    const h = hash(schluessel);
-    return {
-      ton: TOENE[h % TOENE.length],
-      /* Fünf Züge, die sich unterscheiden lassen, ohne ein Gesicht zu
-         karikieren: Augenabstand, Augenhöhe, Augengröße, Mundbreite und die
-         Rundung des Kopfes. Mit sechs Farben sind das 6·3·3·2·2·3 = 648
-         unterscheidbare Kollegen — mehr, als eine Organisation je hat, und
-         alle aus demselben Bauplan. Jede Zahl kommt aus einer anderen
-         Stelle des Hashes, sonst wandern zwei Züge im Gleichschritt. */
-      abstand: 3.4 + (h % 3) * 0.95,
-      hoehe: 11.2 + (Math.floor(h / 3) % 3) * 0.95,
-      augenR: 1.75 + (Math.floor(h / 11) % 2) * 0.35,
-      mund: 4.4 + (Math.floor(h / 23) % 2) * 1.6,
-      rundung: 6 + (Math.floor(h / 47) % 3) * 1.6,
-      /* Damit nicht alle gleichzeitig blinzeln. */
-      takt: (h % 7) * 0.9,
-    };
-  }, [schluessel]);
-
-  const augeY = g.hoehe;
-  const schlaeft = zustand === "sleeping";
-  const tot = zustand === "killed";
+  const id = useId();
+  const eigener = useLook(schluessel);
+  const g = useMemo(() => bauplan(schluessel, look ?? eigener), [schluessel, look, eigener]);
+  const [haupt, schatten, licht] = g.gefieder;
+  const zu = zustand === "sleeping" || zustand === "killed";
+  const y = AUGENHOEHE[g.form] + (zu ? 6 : 0);
 
   return (
     <svg
-      className={`gesicht z-${zustand}`}
-      style={{ ["--takt" as string]: `${g.takt}s`, ["--ton" as string]: g.ton.h, ["--ton-dunkel" as string]: g.ton.d }}
+      className={`pip gesicht z-${zustand}`}
+      style={{ ["--delay" as string]: `-${g.takt}s` }}
       width={groesse}
       height={groesse}
-      viewBox="0 0 24 24"
+      viewBox="0 0 100 100"
       aria-hidden="true"
     >
-      {/* Der Kopf: ein weiches Quadrat, keine Kugel — eine Kugel neben einer
-          Kugel neben einer Kugel liest sich als Aufzählungszeichen. */}
-      {/* The face in a group of its own: a stopped one is greyed, and its
+      <defs>
+        <radialGradient id={id} cx=".37" cy=".29" r=".77">
+          <stop stopColor={licht} stopOpacity=".85" />
+          <stop offset=".39" stopColor={haupt} />
+          <stop offset="1" stopColor={schatten} />
+        </radialGradient>
+      </defs>
+      {/* The bird in a group of its own: a stopped one is greyed, and its
           stop sign below must stay red (#414). */}
-      <g className="gesicht-teile">
-      <rect className="gesicht-kopf" x="1.5" y="1.5" width="21" height="21" rx={g.rundung} />
-      {schlaeft || tot ? (
-        <>
-          {/* Zwei geschlossene Zustände, zwei Formen — und das ist kein
-              Feinschliff, sondern der Unterschied zwischen „schläft" und
-              „ist aus". Vorher waren beide ein waagerechter Strich, und ein
-              Strich liest sich nicht als geschlossenes Auge, sondern als ein
-              fehlendes: „ist da ein Bug?" ist genau die Frage, die ein
-              Gesicht nicht auslösen darf.
-   
-              Der Schlaf bekommt deshalb den Bogen eines gesenkten Lids, der
-              gestoppte Agent behält den Strich. Der Bogen ist das, was ein
-              Mensch als zugefallenes Auge erkennt; der Strich daneben ist
-              dann eindeutig etwas anderes — und die drei z darüber haben es
-              nicht mehr allein zu tragen. */}
-          {[12 - g.abstand, 12 + g.abstand].map((x) =>
-            schlaeft ? (
-              <path
-                key={x}
-                className="gesicht-lid"
-                d={`M${x - g.augenR} ${augeY - 0.4} Q${x} ${augeY + 1.5} ${x + g.augenR} ${augeY - 0.4}`}
-              />
-            ) : (
-              <path key={x} className="gesicht-lid" d={`M${x - g.augenR} ${augeY} h${g.augenR * 2}`} />
-            ),
-          )}
-          {/* Der schlafende Mund: ein kleines o, das mit dem Atem geht. Der
-              gestoppte hat keinen Atem, nur einen geraden Strich. */}
-          {schlaeft ? (
-            <circle className="gesicht-mund-o" cx="12" cy={augeY + 5} r="1.15" />
-          ) : (
-            <path className="gesicht-mund" d={`M${12 - g.mund / 2} ${augeY + 5} h${g.mund}`} />
-          )}
-        </>
-      ) : (
-        <>
-          {/* Zwei Gruppen übereinander, und das mit Absicht: Die äußere trägt
-              den Blick, die innere das eigene Umsehen (app.css). Beides auf
-              derselben Gruppe hieße, dass die Animation den Blick jede
-              Sekunde überschreibt. */}
-          <g
-            className="gesicht-blick"
-            ref={blickRef}
-            style={blick ? { transform: `translate(${blick.x}px, ${blick.y}px)` } : undefined}
-          >
-            <g className="gesicht-augen">
-              <circle cx={12 - g.abstand} cy={augeY} r={g.augenR} />
-              <circle cx={12 + g.abstand} cy={augeY} r={g.augenR} />
+      <g className="pip-teile" transform={g.gespiegelt ? "translate(100 0) scale(-1 1)" : undefined}>
+        <g className="hop">
+          <path d="M40 85l-1 10h-3m24-10 2 10h4" fill="none" stroke="#49372b" strokeLinecap="round" strokeWidth="3.4" />
+          <g className="plume">
+            <path className="tuft" fill={haupt} d={SCHOPF[g.form]} />
+            <path fill={haupt} d={KOERPER[g.form]} />
+            <path fill={`url(#${id})`} opacity=".56" d={KOERPER[g.form]} />
+            <path className="wing" fill={schatten} d="M28 54C23 48 10 55 6 68Q5 73 13 72Q23 70 28 54" />
+            <path className="tip" fill={schatten} d="M78 53Q89 49 95 69Q96 74 89 71Q79 67 78 53" />
+            <g transform={`translate(0 ${y})`} fill="#211e1a">
+              {zu ? (
+                <path d="M37 1q4 5 8 0m17 0q4 5 8 0" fill="none" stroke="#26231d" strokeWidth="2.7" strokeLinecap="round" />
+              ) : (
+                /* Two groups, on purpose: the outer carries the glance set
+                   from outside, the inner the bird's own looking around.
+                   Both on one group would let the animation overwrite the
+                   glance every second. */
+                <g className="gesicht-blick">
+                  <g className="look">
+                    <g className="blink">
+                      <ellipse cx="41" rx="3.3" ry="5.6" />
+                      <ellipse cx="66" rx="3.3" ry="5.6" />
+                    </g>
+                  </g>
+                </g>
+              )}
+              <path className="jaw" fill="#f98331" stroke="#cc5e25" strokeWidth=".8" d="M47 6Q54 -1 60 6L54 11Q53 12 47 6Z" />
+              <path fill="#ffa541" d="M47 6Q54 -1 60 6Z" />
+              <ellipse fill="#ef754a" opacity=".38" cx="33" cy="8" rx="5" ry="2.6" />
+              <ellipse fill="#ef754a" opacity=".38" cx="73" cy="8" rx="5" ry="2.6" />
             </g>
+            <path d={BRUST[g.form]} fill="none" stroke={licht} opacity=".72" strokeWidth="2.7" strokeLinecap="round" />
           </g>
-          {/* Der arbeitende Mund: ein Strich, der sich beim Nachdenken
-              verkürzt. Kein Bogen — ein Bogen wäre ein Lächeln, und ein
-              lächelnder Agent behauptet etwas über seine Laune. */}
-          <path className="gesicht-mund" d={`M${12 - g.mund / 2} ${augeY + 5} h${g.mund}`} />
-        </>
-      )}
+        </g>
       </g>
-      {/* Stopped (#414): the sign everybody reads as "no entry", on the
-          corner. Grey eyes alone were close to asleep and easy to miss in a
-          list — and a stopped colleague cannot be written to. */}
-      {tot && (
-        <g className="gesicht-stopp">
-          <circle cx="19.5" cy="19.5" r="5.2" />
-          <rect x="16.7" y="18.55" width="5.6" height="1.9" rx="0.5" />
+      {zustand === "sleeping" && (
+        <g className="snore" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M76 24h6l-6 7h6" />
+          <path d="M85 9h8l-8 9h8" />
         </g>
       )}
-      {/* Drei z steigen auf, versetzt, und nur beim Schlafen. Sie liegen
-          außerhalb des Rasters — das SVG darf dafür überlaufen (app.css). */}
-      {schlaeft && (
-        <g className="gesicht-zzz" aria-hidden="true">
-          <text x="19" y="6" className="z1">z</text>
-          <text x="21.5" y="1.5" className="z2">z</text>
-          <text x="24" y="-2.5" className="z3">z</text>
+      {zustand === "thinking" && (
+        <g className="ponder" fill="currentColor">
+          <circle cx="80" cy="21" r="2" />
+          <circle cx="86" cy="14" r="3" />
+          <circle cx="94" cy="7" r="4" />
+        </g>
+      )}
+      {/* Stopped (#414): the sign everybody reads as "no entry", on the
+          corner. A stopped colleague cannot be written to. */}
+      {zustand === "killed" && (
+        <g className="pip-stopp">
+          <circle cx="82" cy="82" r="16" />
+          <rect x="72.5" y="79" width="19" height="6" rx="1.5" />
         </g>
       )}
     </svg>
