@@ -15,6 +15,7 @@ import 'package:covey_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:http/testing.dart';
 
 // This computer as a place for agents (#885): what is shared, who works here,
@@ -109,7 +110,10 @@ class _Instance {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Strings strings;
-  setUpAll(() async => strings = await Strings.load(const Locale('de')));
+  setUpAll(() async {
+    await initializeDateFormatting();
+    strings = await Strings.load(const Locale('de'));
+  });
   late Directory dir;
   late _Helper helper;
   late ThisComputer pc;
@@ -299,6 +303,49 @@ void main() {
       pc.halt();
     });
   }
+
+  testWidgets('a folder kept in step shows how the sync is going (#934)', (tester) async {
+    ThisComputer.instance = pc;
+    late final SharedFolder plans;
+    await tester.runAsync(() async {
+      await pc.attach(_Instance().api, store);
+      await share(local: false, path: '/Users/ada/Plans');
+      plans = pc.folders.single;
+    });
+    Future<void> hear(Map<String, Object> r) async {
+      await tester.runAsync(() async {
+        helper.say({'type': 'share', 'id': plans.id, ...r});
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await show(
+      tester,
+      ListView(
+        children: [
+          SharedFolders(agent: AgentDetail.fromJson({'id': 'a1', 'slug': 'kim', 'display_name': 'Kim'})),
+        ],
+      ),
+      320,
+    );
+    final bar = find.byKey(const ValueKey('sync-progress:Plans'));
+    expect(tester.widget<LinearProgressIndicator>(bar).value, isNull, reason: 'nothing to count yet');
+
+    await hear({'state': 'syncing', 'done': 3, 'total': 12});
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 0.25);
+    expect(find.textContaining('3 von 12'), findsOneWidget);
+
+    await hear({'state': 'ok', 'files': 12, 'bytes': 2048});
+    expect(bar, findsNothing);
+    expect(find.textContaining('12 Dateien · 2.0 kB · zuletzt abgeglichen'), findsOneWidget);
+
+    await hear({'state': 'missing'});
+    expect(bar, findsNothing);
+    expect(find.textContaining('zuletzt abgeglichen'), findsNothing);
+    expect(tester.takeException(), isNull);
+    pc.halt();
+  });
 
   final kim = AgentDetail.fromJson(const {'id': 'a1', 'slug': 'kim', 'display_name': 'Kim'});
 

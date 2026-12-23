@@ -99,6 +99,9 @@ type Folder struct {
 	Now func() time.Time
 }
 
+// progressEvery is how often Progress is told.
+const progressEvery = 250 * time.Millisecond
+
 // Result is what a round found and did.
 type Result struct {
 	Files     int
@@ -243,6 +246,7 @@ func (f *Folder) Round(ctx context.Context) (Result, error) {
 		}
 	}
 	sort.Strings(order)
+	var told time.Time
 	for i, rel := range order {
 		if err := ctx.Err(); err != nil {
 			return res, errors.Join(err, f.save(base, r.mark))
@@ -250,7 +254,10 @@ func (f *Folder) Round(ctx context.Context) (Result, error) {
 		if err := r.one(rel); err != nil {
 			return res, errors.Join(err, r.flush(), f.save(base, r.mark))
 		}
-		if f.Progress != nil && res.Changed > 0 && i%10 == 0 {
+		// From the first file that is carried, and then a few times a second:
+		// a round of one file is one somebody waits for, too (#934).
+		if f.Progress != nil && res.Changed > 0 && time.Since(told) > progressEvery {
+			told = time.Now()
 			f.Progress(i+1, len(order))
 		}
 	}

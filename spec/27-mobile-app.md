@@ -64,6 +64,8 @@ A folder is shared in one of two ways:
 
 The folder is shared as soon as it is chosen, to read and write; whether the agent may write is changed at the folder. **Keeping in step** compares three states — the folder, the copy, and what both were at the last round — so a deletion is told from a file never seen. A file changed on both sides is kept twice. What the agent deletes goes to the trash of the computer, never away; a folder that is suddenly empty or missing (an unplugged drive) deletes nothing at covey; links are not followed; a home read from its last snapshot is not mistaken for what the agent did. In a read-only folder the agent's changes stay in its copy. Ending the sharing removes the copy and leaves the folder.
 
+**The folder shows how the sync is going** (#934): a mark at its icon says whether it is in step, being carried, waiting or in need of attention; a bar counts the files while they are carried, from the first one on; and in step the line names how many files and how much they are, and when the last change was carried. The page about this computer says the same beside each agent whose folders are kept in step.
+
 The whole disk, a home directory, `~/Library` and hidden directories cannot be shared. The paths stay on the computer: the instance learns a folder's name, not where it lies.
 
 An agent that works here can be moved to covey at any time. With folders that lie only here the app asks: keep them in step first — the agent moves once they are there — or go without them. Elsewhere, on the phone and in the browser, the agent's profile names the computer and offers the way back, and a line in the conversation says whether the computer is on.

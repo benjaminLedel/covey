@@ -65,6 +65,7 @@ abstract final class AppIcons {
   static const done = AppIcon(Icons.check_rounded, CupertinoIcons.checkmark);
   static const shield = AppIcon(Icons.shield_outlined, CupertinoIcons.shield);
   static const key = AppIcon(Icons.key_outlined, CupertinoIcons.lock_open);
+  static const warning = AppIcon(Icons.error_rounded, CupertinoIcons.exclamationmark_circle_fill);
   static const clock = AppIcon(Icons.schedule_rounded, CupertinoIcons.clock);
   static const flag = AppIcon(Icons.flag_outlined, CupertinoIcons.flag);
   static const info = AppIcon(Icons.info_outline_rounded, CupertinoIcons.info);

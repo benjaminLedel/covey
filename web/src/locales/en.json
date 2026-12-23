@@ -4205,6 +4205,7 @@
     "syncing": "syncing",
     "syncingOf": "syncing, {{done}} of {{total}}",
     "synced": "in sync",
+    "lastSynced": "last synced {{when}}",
     "waiting": "waiting for covey",
     "missing": "folder not found",
     "emptied": "The folder is suddenly empty, so the copy at covey is left as it is.",

@@ -593,6 +593,7 @@
   "computer.inCloud": "在云端",
   "computer.inCloudText": "即使您的电脑关闭也能工作。",
   "computer.keepOff": "需要管理员先允许使用个人电脑。",
+  "computer.lastSynced": "上次同步：{{when}}",
   "computer.lineOff": "{{name}} 在电脑“{{computer}}”上工作。它未连接；消息会等到它恢复。",
   "computer.lineOn": "{{name}} 在电脑“{{computer}}”上工作。它已开机。",
   "computer.mark": "在电脑“{{computer}}”上工作",

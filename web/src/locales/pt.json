@@ -4205,6 +4205,7 @@
     "syncing": "a sincronizar",
     "syncingOf": "a sincronizar, {{done}} de {{total}}",
     "synced": "sincronizada",
+    "lastSynced": "última sincronização: {{when}}",
     "waiting": "à espera do covey",
     "missing": "pasta não encontrada",
     "emptied": "A pasta ficou vazia de repente; a cópia no covey mantém-se.",

@@ -593,6 +593,7 @@
   "computer.inCloud": "Na nuvem",
   "computer.inCloudText": "Trabalha mesmo com o seu computador desligado.",
   "computer.keepOff": "A administração tem primeiro de permitir computadores próprios.",
+  "computer.lastSynced": "última sincronização: {{when}}",
   "computer.lineOff": "{{name}} trabalha no computador «{{computer}}». Não está ligado ao covey; as mensagens esperam até voltar.",
   "computer.lineOn": "{{name}} trabalha no computador «{{computer}}». Está ligado.",
   "computer.mark": "Trabalha no computador «{{computer}}»",

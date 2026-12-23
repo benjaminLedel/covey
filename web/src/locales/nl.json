@@ -4205,6 +4205,7 @@
     "syncing": "wordt gesynchroniseerd",
     "syncingOf": "synchroniseren, {{done}} van {{total}}",
     "synced": "gesynchroniseerd",
+    "lastSynced": "laatst gesynchroniseerd {{when}}",
     "waiting": "wacht op covey",
     "missing": "map niet gevonden",
     "emptied": "De map is plotseling leeg; de kopie bij covey blijft daarom staan.",

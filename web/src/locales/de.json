@@ -4205,6 +4205,7 @@
     "syncing": "wird abgeglichen",
     "syncingOf": "wird abgeglichen, {{done}} von {{total}}",
     "synced": "abgeglichen",
+    "lastSynced": "zuletzt abgeglichen {{when}}",
     "waiting": "wartet auf covey",
     "missing": "Ordner nicht gefunden",
     "emptied": "Der Ordner ist plötzlich leer. Die Kopie bei covey bleibt deshalb stehen.",

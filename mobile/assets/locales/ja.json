@@ -593,6 +593,7 @@
   "computer.inCloud": "クラウド",
   "computer.inCloudText": "お使いのコンピューターの電源が切れていても作業します。",
   "computer.keepOff": "先に管理者が個人のコンピューターを許可する必要があります。",
+  "computer.lastSynced": "最終同期: {{when}}",
   "computer.lineOff": "{{name}} はコンピューター「{{computer}}」で作業します。現在接続されていないため、メッセージは再接続まで待機します。",
   "computer.lineOn": "{{name}} はコンピューター「{{computer}}」で作業します。現在オンです。",
   "computer.mark": "コンピューター「{{computer}}」で作業",

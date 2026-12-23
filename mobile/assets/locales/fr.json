@@ -593,6 +593,7 @@
   "computer.inCloud": "Dans le cloud",
   "computer.inCloudText": "Travaille même quand votre ordinateur est éteint.",
   "computer.keepOff": "Votre administration doit d’abord autoriser les ordinateurs personnels.",
+  "computer.lastSynced": "dernière synchronisation : {{when}}",
   "computer.lineOff": "{{name}} travaille sur l’ordinateur « {{computer}} ». Il n’est pas connecté ; les messages attendent son retour.",
   "computer.lineOn": "{{name}} travaille sur l’ordinateur « {{computer}} ». Il est allumé.",
   "computer.mark": "Travaille sur l’ordinateur « {{computer}} »",

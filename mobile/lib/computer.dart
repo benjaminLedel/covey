@@ -83,16 +83,22 @@ class HelperReport {
     this.way = '',
     this.done = 0,
     this.total = 0,
+    this.files = 0,
+    this.bytes = 0,
+    this.at,
     this.skipped = 0,
     this.conflicts = const [],
   });
 
-  factory HelperReport.fromJson(Map<String, dynamic> j) => HelperReport(
+  factory HelperReport.fromJson(Map<String, dynamic> j, {DateTime? at}) => HelperReport(
     j['state'] as String? ?? '',
     error: j['error'] as String? ?? '',
     way: j['way'] as String? ?? '',
     done: j['done'] as int? ?? 0,
     total: j['total'] as int? ?? 0,
+    files: j['files'] as int? ?? 0,
+    bytes: j['bytes'] as int? ?? 0,
+    at: at,
     skipped: j['skipped'] as int? ?? 0,
     conflicts: [for (final c in j['conflicts'] as List? ?? const []) '$c'],
   );
@@ -104,6 +110,14 @@ class HelperReport {
   final String way;
   final int done;
   final int total;
+
+  /// What the folder holds, once it is in step.
+  final int files;
+  final int bytes;
+
+  /// When this was heard: in step, that is when the last change was carried,
+  /// since the helper says nothing while nothing changes.
+  final DateTime? at;
   final int skipped;
   final List<String> conflicts;
 }
@@ -431,7 +445,7 @@ class ThisComputer extends ChangeNotifier {
     } on FormatException {
       return;
     }
-    final r = HelperReport.fromJson(j);
+    final r = HelperReport.fromJson(j, at: DateTime.now());
     if (j['type'] == 'computer') {
       computer = r;
     } else {

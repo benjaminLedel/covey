@@ -593,6 +593,7 @@
   "computer.inCloud": "En la nube",
   "computer.inCloudText": "Trabaja aunque su ordenador esté apagado.",
   "computer.keepOff": "Antes, la administración debe permitir los ordenadores propios.",
+  "computer.lastSynced": "última sincronización: {{when}}",
   "computer.lineOff": "{{name}} trabaja en el ordenador «{{computer}}». No está conectado; los mensajes esperan hasta que vuelva.",
   "computer.lineOn": "{{name}} trabaja en el ordenador «{{computer}}». Está encendido.",
   "computer.mark": "Trabaja en el ordenador «{{computer}}»",

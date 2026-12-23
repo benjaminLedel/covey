@@ -593,6 +593,7 @@
   "computer.inCloud": "In der Cloud",
   "computer.inCloudText": "Arbeitet auch, wenn dein Rechner aus ist.",
   "computer.keepOff": "Dafür muss deine Administration eigene Rechner erst erlauben.",
+  "computer.lastSynced": "zuletzt abgeglichen {{when}}",
   "computer.lineOff": "{{name}} arbeitet auf dem Rechner „{{computer}}“. Er ist nicht verbunden; Nachrichten warten, bis er wieder da ist.",
   "computer.lineOn": "{{name}} arbeitet auf dem Rechner „{{computer}}“. Er ist an.",
   "computer.mark": "Arbeitet auf dem Rechner „{{computer}}“",

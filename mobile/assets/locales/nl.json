@@ -593,6 +593,7 @@
   "computer.inCloud": "In de cloud",
   "computer.inCloudText": "Werkt ook als uw computer uit staat.",
   "computer.keepOff": "Uw beheer moet eerst eigen computers toestaan.",
+  "computer.lastSynced": "laatst gesynchroniseerd {{when}}",
   "computer.lineOff": "{{name}} werkt op de computer “{{computer}}”. Die is niet verbonden; berichten wachten tot hij terug is.",
   "computer.lineOn": "{{name}} werkt op de computer “{{computer}}”. Die staat aan.",
   "computer.mark": "Werkt op de computer ‘{{computer}}’",

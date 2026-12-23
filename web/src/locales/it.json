@@ -4205,6 +4205,7 @@
     "syncing": "sincronizzazione in corso",
     "syncingOf": "sincronizzazione, {{done}} di {{total}}",
     "synced": "sincronizzata",
+    "lastSynced": "ultima sincronizzazione: {{when}}",
     "waiting": "in attesa di covey",
     "missing": "cartella non trovata",
     "emptied": "La cartella è improvvisamente vuota; la copia in covey resta quindi com’è.",

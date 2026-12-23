@@ -4205,6 +4205,7 @@
     "syncing": "synchronisation en cours",
     "syncingOf": "synchronisation, {{done}} sur {{total}}",
     "synced": "synchronisé",
+    "lastSynced": "dernière synchronisation : {{when}}",
     "waiting": "en attente de covey",
     "missing": "dossier introuvable",
     "emptied": "Le dossier est soudain vide ; la copie chez covey est donc conservée.",

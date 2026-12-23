@@ -4205,6 +4205,7 @@
     "syncing": "正在同步",
     "syncingOf": "正在同步，{{done}} / {{total}}",
     "synced": "已同步",
+    "lastSynced": "上次同步：{{when}}",
     "waiting": "正在等待 covey",
     "missing": "找不到文件夹",
     "emptied": "文件夹突然变空，因此 covey 中的副本保持不变。",

@@ -4205,6 +4205,7 @@
     "syncing": "同期中",
     "syncingOf": "同期中 {{done}} / {{total}}",
     "synced": "同期済み",
+    "lastSynced": "最終同期: {{when}}",
     "waiting": "covey を待っています",
     "missing": "フォルダーが見つかりません",
     "emptied": "フォルダーが突然空になったため、covey のコピーはそのまま残しています。",

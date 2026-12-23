@@ -4205,6 +4205,7 @@
     "syncing": "trwa synchronizacja",
     "syncingOf": "synchronizacja, {{done}} z {{total}}",
     "synced": "zsynchronizowany",
+    "lastSynced": "ostatnia synchronizacja: {{when}}",
     "waiting": "czeka na covey",
     "missing": "nie znaleziono folderu",
     "emptied": "Folder jest nagle pusty, dlatego kopia w covey pozostaje bez zmian.",

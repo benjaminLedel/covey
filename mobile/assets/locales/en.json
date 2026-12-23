@@ -593,6 +593,7 @@
   "computer.inCloud": "In the cloud",
   "computer.inCloudText": "Works even while your computer is off.",
   "computer.keepOff": "Your administrators have to allow personal computers first.",
+  "computer.lastSynced": "last synced {{when}}",
   "computer.lineOff": "{{name}} works on the computer “{{computer}}”. It is not connected; messages wait until it is back.",
   "computer.lineOn": "{{name}} works on the computer “{{computer}}”. It is on.",
   "computer.mark": "Works on the computer “{{computer}}”",

@@ -149,6 +149,27 @@ func TestBothDirections(t *testing.T) {
 	p.want(same, same)
 }
 
+// A round that carries one file among many says so (#934); one that carries
+// nothing says nothing.
+func TestProgressIsToldFromTheFirstFile(t *testing.T) {
+	p := newPair(t)
+	for _, n := range []string{"a", "b", "c", "d"} {
+		p.put(n, n)
+	}
+	p.round()
+	var told [][2]int
+	p.f.Progress = func(done, total int) { told = append(told, [2]int{done, total}) }
+	p.round()
+	if len(told) != 0 {
+		t.Fatalf("nothing changed: %v", told)
+	}
+	p.put("c", "changed")
+	p.round()
+	if len(told) == 0 || told[0] != [2]int{3, 4} {
+		t.Fatalf("one file of four: %v", told)
+	}
+}
+
 func TestDeletionsGoToTheTrash(t *testing.T) {
 	p := newPair(t)
 	for _, n := range []string{"a", "b", "c"} {
