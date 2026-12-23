@@ -462,7 +462,9 @@ jobs:
   #
   #   IOS_GOOGLE_SERVICE_INFO        GoogleService-Info.plist, base64
   ios-app:
-    runs-on: macos-26
+    # Xcode 27 for its SDK: from April 2027 the App Store takes nothing built
+    # with an older one (ITMS-90725), and the macos-26 image has none.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
         with:
