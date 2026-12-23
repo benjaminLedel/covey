@@ -43,17 +43,24 @@ func TestRollName(t *testing.T) {
 	}
 }
 
-// The seam of two made-up syllables must not produce three identical letters.
-func TestCollapse(t *testing.T) {
-	cases := map[string]string{
-		"Knufffix":  "Knuffix",
-		"Schlonnnz": "Schlonnz",
-		"Wusel":     "Wusel",
-		"":          "",
-	}
-	for in, want := range cases {
-		if got := collapse(in); got != want {
-			t.Errorf("collapse(%q) = %q, want %q", in, got, want)
+// Many places show the first name alone: one that is there already is not
+// proposed while others are left, and running out does not end the proposals.
+func TestRollNameAvoidsTheFirstNamesInUse(t *testing.T) {
+	for _, pool := range []struct {
+		lang string
+		p    namePool
+	}{{"de-DE,de;q=0.9", poolDE}, {"en", poolEN}, {"fr", poolEN}} {
+		var taken []string
+		for _, first := range pool.p.firstNames[1:] {
+			taken = append(taken, strings.ToUpper(first)+" Somebody")
+		}
+		for i := 0; i < 50; i++ {
+			if n := RollName(pool.lang, taken...); !strings.HasPrefix(n.Name, pool.p.firstNames[0]+" ") {
+				t.Fatalf("%s: %q, although only %s is free", pool.lang, n.Name, pool.p.firstNames[0])
+			}
+		}
+		if n := RollName(pool.lang, append(taken, pool.p.firstNames[0])...); n.Slug == "" {
+			t.Fatalf("%s: no name once every first name is taken", pool.lang)
 		}
 	}
 }

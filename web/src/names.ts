@@ -13,8 +13,8 @@ export type RolledName = { name: string; slug: string };
 
 /**
  * Rolls an agent name in the current UI language.
- * ~40% invented names (`Wuselbert Wibbelzahn` / "Bumblewick Snickerpip"),
- * otherwise down-to-earth (`Renate Büroklammer` / "Reg of Clipboard").
+ * a short first name and a surname from the world of birds (`Runa Zeisig` /
+ * "Silas Wren"), with a first name no colleague carries yet.
  */
 export function rollAgentName(lang: string = i18n.language ?? "de"): Promise<RolledName> {
   return api<RolledName>(`/names/roll?lang=${encodeURIComponent(lang)}`);

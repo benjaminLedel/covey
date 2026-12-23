@@ -24,7 +24,19 @@ import (
 // setup and the People department need it too; the interface asks here so that
 // there is one pool and not two that drift apart (spec/20).
 func (s *Server) handleRollName(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, agents.RollName(langFrom(r)))
+	writeJSON(w, http.StatusOK, s.rollName(r))
+}
+
+// rollName proposes a name nobody in the organisation carries the first half
+// of. A list that cannot be read costs that comparison, not the name.
+func (s *Server) rollName(r *http.Request) agents.RolledName {
+	var taken []string
+	if list, err := s.Registry.List(r.Context(), principalFrom(r).OrgID); err == nil {
+		for _, a := range list {
+			taken = append(taken, a.DisplayName)
+		}
+	}
+	return agents.RollName(langFrom(r), taken...)
 }
 
 func (s *Server) handleHire(w http.ResponseWriter, r *http.Request) {

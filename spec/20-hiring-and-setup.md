@@ -172,7 +172,7 @@ An agent that has been drafted but not yet hired needs a real state, not a repur
 
 ## The dice move into the binary
 
-The name generator is a frontend module today (German and English pools, virtue surnames and office surnames, several patterns). Setup and the People department now need it server-side. Rather than a second generator that drifts from the first, it moves into the binary and the interface asks for a roll — one source, two consumers. Names stay rolled rather than derived: an agent called `support-agent-2` is a process artefact, and an agent called Renate Büroklammer is a colleague.
+The name generator used to be a frontend module. Setup and the People department need it server-side. Rather than a second generator that drifts from the first, it moves into the binary and the interface asks for a roll — one source, two consumers. Names stay rolled rather than derived: an agent called `support-agent-2` is a process artefact, and an agent called Runa Zeisig is a colleague. A name is one a person could have and still covey's own (#900): a short, uncommon first name and a surname from the world of birds, from a German pool for a German interface and an English one for every other language. A first name an agent of the organisation already carries is not proposed while others are left, because many places show it alone.
 
 ## Build order
 

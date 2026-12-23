@@ -31,7 +31,7 @@ const FRESH = {
   llm_available: false,
 };
 
-const DRAFT = { id: "a1", slug: "people", display_name: "Renate Büroklammer", job_title: "Personal" };
+const DRAFT = { id: "a1", slug: "people", display_name: "Runa Zeisig", job_title: "Personal" };
 
 const ROUTES = {
   "/setup/state": FRESH,
@@ -87,7 +87,7 @@ describe("Einrichtung", () => {
 
     // 5 — the first task; the draft is hired by the button that says so.
     expect(await screen.findByText("Schritt 5 von 5 · Erste Aufgabe")).toBeInTheDocument();
-    expect(screen.getByText("Renate Büroklammer ist bereit.")).toBeInTheDocument();
+    expect(screen.getByText("Runa Zeisig ist bereit.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Wir suchen jemanden für die Recherche/ }));
     await next("Einstellen und loslegen");
 
