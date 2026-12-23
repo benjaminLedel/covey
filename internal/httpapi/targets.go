@@ -5,10 +5,12 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
+	"covey/internal/agents"
 	"covey/internal/netguard"
 	"covey/internal/target/mcp"
 	targetstore "covey/internal/target/store"
@@ -50,8 +52,11 @@ type agentSystem struct {
 	Enabled bool `json:"enabled"`
 	// Access: the agent has an access in ACCESS.md — without it the broker
 	// refuses every credential request, no matter how enabled the plugin is.
-	Access bool     `json:"access"`
-	Scopes []string `json:"scopes,omitempty"`
+	Access bool `json:"access"`
+	// Suggested: the agent's brief sounds as if it needed this system. Set
+	// only where it has no access yet.
+	Suggested bool     `json:"suggested,omitempty"`
+	Scopes    []string `json:"scopes,omitempty"`
 	// Tools is the agent's tool allowlist (MCP only); empty = all.
 	Tools []string `json:"tools,omitempty"`
 	// Doc are the actions in the wording of the prompt; empty as long as the
@@ -91,6 +96,16 @@ func (s *Server) handleAgentSystems(w http.ResponseWriter, r *http.Request) {
 		scopes[a.System] = a.Scopes
 	}
 
+	// The brief is read for suggestions only; an agent without one has none.
+	var suggested []string
+	if cfg, err := s.Registry.CurrentConfig(ctx, id); err == nil {
+		have := make([]agents.System, 0, len(plugins))
+		for _, pl := range plugins {
+			have = append(have, agents.System{Name: pl.Name, Label: pl.Label})
+		}
+		suggested = agents.SuggestSystems(cfg.Files["SOUL.md"], have)
+	}
+
 	out := make([]agentSystem, 0, len(plugins))
 	for _, pl := range plugins {
 		sys := agentSystem{
@@ -101,6 +116,8 @@ func (s *Server) handleAgentSystems(w http.ResponseWriter, r *http.Request) {
 		if sc, ok := scopes[pl.Name]; ok {
 			sys.Access = true
 			sys.Scopes = sc
+		} else {
+			sys.Suggested = slices.Contains(suggested, pl.Name)
 		}
 		if tools, err := s.Targets.AgentTools(ctx, id, pl.Name); err == nil && len(tools) > 0 {
 			sys.Tools = tools
@@ -112,6 +129,13 @@ func (s *Server) handleAgentSystems(w http.ResponseWriter, r *http.Request) {
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Access != out[j].Access {
 			return out[i].Access
+		}
+		// Then what its brief suggests, the likeliest first.
+		if out[i].Suggested != out[j].Suggested {
+			return out[i].Suggested
+		}
+		if out[i].Suggested {
+			return slices.Index(suggested, out[i].Name) < slices.Index(suggested, out[j].Name)
 		}
 		if out[i].Enabled != out[j].Enabled {
 			return out[i].Enabled

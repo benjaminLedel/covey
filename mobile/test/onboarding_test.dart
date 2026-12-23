@@ -190,6 +190,9 @@ void main() {
     expect(find.byKey(const ValueKey('pick:v2')), findsNothing);
     await _tap(tester, 'pick:v1');
     await _tap(tester, 'setup-next');
+    // What it works with comes before its first task (#917).
+    expect(find.text('Womit soll Runa arbeiten?'), findsOneWidget);
+    await _tap(tester, 'setup-next');
     expect(find.text('Runa ist bereit.'), findsOneWidget);
     await _type(tester, 'setup-task', 'Stell dich vor.');
     await _tap(tester, 'setup-next');
@@ -250,6 +253,9 @@ void main() {
     // A role chosen in between leaves what was written.
     await _tap(tester, 'pick:v1');
     await _tap(tester, 'new-agent-job');
+    await _tap(tester, 'setup-next');
+    // What it works with comes before its first task (#917).
+    expect(find.text('Womit soll Runa arbeiten?'), findsOneWidget);
     await _tap(tester, 'setup-next');
     expect(find.text('Runa ist bereit.'), findsOneWidget);
     final made = sent.where((s) => s.$1 != 'PATCH /auth/me').toList();

@@ -4396,6 +4396,11 @@
     "oldServer": "Questo server non salva ancora l’aspetto. Va prima aggiornato."
   },
   "newAgent": {
+    "stepAccess": "Con cosa e dove",
+    "access": "Con che cosa deve lavorare {{name}}?",
+    "accessLead": "Collega ciò che serve al compito. Si può fare anche più tardi nel profilo.",
+    "accessAll": "Mostra altri sistemi ({{n}})",
+    "accessGiven": "Ha accesso",
     "title": "Che cosa deve fare il nuovo agente?",
     "lead": "Lo descriva come a un nuovo collega. Bastano due o tre frasi.",
     "example": "Per esempio: {{text}}",

@@ -21,12 +21,15 @@ import i18n from "../i18n";
 import { atLevel, useLevel } from "../level";
 import type { Look } from "../look";
 import { rollAgentName, slugify } from "../names";
+import { canSetUpTargets } from "./agent/roles";
+import { TargetSetupWizard } from "./targets/SetupWizard";
+import { AccessStep } from "../onboarding/AccessStep";
 import { JobBrief, createDescribed } from "../onboarding/JobBrief";
 import { Option } from "../onboarding/Option";
 import "../onboarding.css";
 
 /* A new colleague, in the manner of the first start (#889): what it is to do,
- * who it is, the first task. The job in one's own words comes first, the
+ * who it is, what it works with, the first task. The job in one's own words comes first, the
  * ready-made roles are the short cut under it (#894). The agent exists from the second page on, as a
  * draft; hiring it is the last button and says so.
  *
@@ -34,7 +37,7 @@ import "../onboarding.css";
  * a bundle — stand as links under the roles and open the dialog on the agents
  * page. */
 
-const STEPS = ["role", "who", "start"] as const;
+const STEPS = ["role", "who", "access", "start"] as const;
 const OWN = "own";
 const PEOPLE = "people";
 
@@ -104,6 +107,8 @@ export default function NewAgent({ me }: { me: Principal }) {
   });
 
   const agent = made?.agent;
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const canSetUp = canSetUpTargets(me.Role);
   const page = agent ? (me.TeamSurface ? `/team/${agent.id}?panel=profil` : `/agents/${agent.id}`) : "/agents";
   const [task, setTask] = useState("");
   const start = useMutation({
@@ -141,12 +146,13 @@ export default function NewAgent({ me }: { me: Principal }) {
       off: !name.trim() || !slug.trim(),
       run: () => create.mutate(),
     },
+    access: { label: t("setup.next"), off: false, run: () => setAt(3) },
     start: { label: t("setup.task.hireGo"), off: !task.trim(), run: () => start.mutate() },
   }[step];
   const position = t("setup.step", {
     n: at + 1,
     total: STEPS.length,
-    name: t(step === "role" ? "newAgent.stepRole" : step === "who" ? "newAgent.stepWho" : "newAgent.stepStart"),
+    name: t(step === "role" ? "newAgent.stepRole" : step === "who" ? "newAgent.stepWho" : step === "access" ? "newAgent.stepAccess" : "newAgent.stepStart"),
   });
   const described = pick === OWN ? look : ownLook;
   const ideas = [t("setup.task.other1"), t("setup.task.other2")];
@@ -269,12 +275,8 @@ export default function NewAgent({ me }: { me: Principal }) {
             </>
           )}
 
-          {step === "start" && agent && (
-            <>
-              <h1>{t("setup.task.ready", { agent: agent.display_name })}</h1>
-              <div className="na-stage" style={{ "--feder": gefiederfarbe(vollerLook(agent.slug, look).plumage) } as CSSProperties}>
-                <Gesicht schluessel={agent.slug} look={look} zustand="waiting" groesse={120} />
-              </div>
+          {step === "access" && agent && (
+            <AccessStep agent={agent} canSetUp={canSetUp} onConnect={setConnecting}>
               {made!.warnings.length > 0 && (
                 <>
                   <p className="ob-sub">{t("newAgent.missing")}</p>
@@ -285,6 +287,15 @@ export default function NewAgent({ me }: { me: Principal }) {
                   </ul>
                 </>
               )}
+            </AccessStep>
+          )}
+
+          {step === "start" && agent && (
+            <>
+              <h1>{t("setup.task.ready", { agent: agent.display_name })}</h1>
+              <div className="na-stage" style={{ "--feder": gefiederfarbe(vollerLook(agent.slug, look).plumage) } as CSSProperties}>
+                <Gesicht schluessel={agent.slug} look={look} zustand="waiting" groesse={120} />
+              </div>
               <p className="ob-sub">{t("setup.task.question")}</p>
               <div className="ob-opts">
                 {ideas.map((x) => (
@@ -299,7 +310,6 @@ export default function NewAgent({ me }: { me: Principal }) {
                 onChange={(e) => setTask(e.target.value)}
               />
               <p className="ob-hint">{t("setup.task.draft", { agent: agent.display_name })}</p>
-              <p className="ob-hint">{t("computer.fromWeb", { name: agent.display_name })}</p>
             </>
           )}
           {error && (
@@ -311,8 +321,8 @@ export default function NewAgent({ me }: { me: Principal }) {
 
         <footer className="ob-foot">
           <span className="ob-pos">{position}</span>
-          {at === 1 && (
-            <button type="button" className="btn" disabled={busy} onClick={() => setAt(0)}>
+          {(step === "who" || step === "start") && (
+            <button type="button" className="btn" disabled={busy} onClick={() => setAt(at - 1)}>
               {t("setup.back")}
             </button>
           )}
@@ -321,6 +331,17 @@ export default function NewAgent({ me }: { me: Principal }) {
           </button>
         </footer>
       </form>
+      {connecting && agent && (
+        <TargetSetupWizard
+          name={connecting}
+          agent={agent.id}
+          mayAssign={canSetUp}
+          onClose={() => {
+            setConnecting(null);
+            void qc.invalidateQueries({ queryKey: ["agent-systems", agent.id] });
+          }}
+        />
+      )}
     </div>
   );
 }

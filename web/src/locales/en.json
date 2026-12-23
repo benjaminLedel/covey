@@ -4396,6 +4396,11 @@
     "oldServer": "This server does not store appearances yet. It has to be updated first."
   },
   "newAgent": {
+    "stepAccess": "Tools and place",
+    "access": "What should {{name}} work with?",
+    "accessLead": "Connect what the job needs. You can also do this later in the profile.",
+    "accessAll": "Show more systems ({{n}})",
+    "accessGiven": "Has access",
     "title": "What should your new agent do?",
     "lead": "Describe it as you would to a new colleague. Two or three sentences are enough.",
     "example": "For example: {{text}}",

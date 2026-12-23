@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../admin/kit.dart';
+import '../admin/targets_setup.dart';
 import '../agent_work.dart';
 import '../api.dart';
 import '../format.dart';
@@ -141,6 +143,28 @@ String withAccess(String text, String system, List<String> scopes) {
 
 // --- Systems -----------------------------------------------------------------
 
+/// The systems of an agent that is only just being made (#917): those its role
+/// brings, those its brief suggests, the others behind a tap.
+class SystemsPicker extends StatelessWidget {
+  const SystemsPicker({super.key, required this.api, required this.me, required this.agentId});
+
+  final CoveyApi api;
+  final Me me;
+  final String agentId;
+
+  @override
+  Widget build(BuildContext context) => _Systems(
+    api: api,
+    agentId: agentId,
+    mayManage: true,
+    maySetUp: me.isSecurity,
+    onSetUp: me.isSecurity
+        ? (system) => openAdminPage<void>(context, TargetSetupPage((api: api, me: me), system))
+        : null,
+    picking: true,
+  );
+}
+
 class _Systems extends StatefulWidget {
   const _Systems({
     required this.api,
@@ -148,6 +172,7 @@ class _Systems extends StatefulWidget {
     required this.mayManage,
     required this.maySetUp,
     this.onSetUp,
+    this.picking = false,
   });
 
   final Future<void> Function(String system)? onSetUp;
@@ -156,6 +181,9 @@ class _Systems extends StatefulWidget {
   final String agentId;
   final bool mayManage;
   final bool maySetUp;
+
+  /// One short list instead of what each system can do ([SystemsPicker]).
+  final bool picking;
 
   @override
   State<_Systems> createState() => _SystemsState();
@@ -169,6 +197,9 @@ class _SystemsState extends State<_Systems> with _Reads {
   String? _connecting;
   ({List<String> scopes, List<String> storedKeys})? _offer;
   final _scopes = <String>{};
+
+  /// While [_Systems.picking]: also what nothing suggests.
+  bool _all = false;
 
   /// Said after connecting where the organisation's key is still missing.
   bool _keyMissing = false;
@@ -261,6 +292,7 @@ class _SystemsState extends State<_Systems> with _Reads {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.picking) return _picker(context);
     final all = _systems;
     final others = [
       for (final s in all ?? const <AgentSystem>[])
@@ -282,36 +314,72 @@ class _SystemsState extends State<_Systems> with _Reads {
             title: context.t('agent.tooling.otherSystems'),
             children: [
               SheetHint(context.t('agent.tooling.otherSystemsDesc')),
-              SheetRows([
-                for (final s in others)
-                  SheetLine(
-                    title: s.label.isEmpty ? s.name : s.label,
-                    small: s.enabled || widget.onSetUp != null ? null : context.t('agent.tooling.askToEnable'),
-                    trailing: widget.mayManage && s.enabled && _connecting != s.name
-                        ? SheetLink(
-                            key: ValueKey('connect:${s.name}'),
-                            label: context.t('team.profil.verbinden'),
-                            onTap: busy ? null : () => _connect(s),
-                          )
-                        : !s.enabled && widget.onSetUp != null
-                        ? SheetLink(
-                            key: ValueKey('set-up:${s.name}'),
-                            label: context.t('targets.wizard.open'),
-                            quiet: true,
-                            onTap: () async {
-                              await widget.onSetUp!(s.name);
-                              if (mounted) await _guard(read);
-                            },
-                          )
-                        : null,
-                    below: _connecting == s.name ? _connectForm(context, s) : null,
-                  ),
-              ]),
+              SheetRows([for (final s in others) _line(context, s)]),
             ],
           ),
       ],
     );
   }
+
+  Widget _picker(BuildContext context) {
+    final all = _systems;
+    final first = [
+      for (final s in all ?? const <AgentSystem>[])
+        if (s.access || s.suggested) s,
+    ];
+    final short = !_all && first.isNotEmpty;
+    final shown = short ? first : all ?? const <AgentSystem>[];
+    final more = (all?.length ?? 0) - first.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null) SheetError(error!),
+        if (_keyMissing) SheetHint(context.t('targets.wizard.accessNoKey')),
+        if (all == null && error == null) SheetHint(context.t('common.loading')),
+        if (shown.isNotEmpty)
+          SheetCard(
+            title: context.t('agent.tooling.subSystems'),
+            children: [
+              SheetRows([for (final s in shown) _line(context, s)]),
+            ],
+          ),
+        if (short && more > 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const ValueKey('systems-all'),
+              onPressed: () => setState(() => _all = true),
+              child: Text(context.t('newAgent.accessAll', args: {'n': more})),
+            ),
+          ),
+      ],
+    );
+  }
+
+  SheetLine _line(BuildContext context, AgentSystem s) => SheetLine(
+    title: s.label.isEmpty ? s.name : s.label,
+    small: s.enabled || widget.onSetUp != null ? null : context.t('agent.tooling.askToEnable'),
+    trailing: s.access && s.enabled
+        ? SheetHint(context.t('newAgent.accessGiven'))
+        : widget.mayManage && s.enabled && _connecting != s.name
+        ? SheetLink(
+            key: ValueKey('connect:${s.name}'),
+            label: context.t('team.profil.verbinden'),
+            onTap: busy ? null : () => _connect(s),
+          )
+        : !s.enabled && widget.onSetUp != null
+        ? SheetLink(
+            key: ValueKey('set-up:${s.name}'),
+            label: context.t('targets.wizard.open'),
+            quiet: true,
+            onTap: () async {
+              await widget.onSetUp!(s.name);
+              if (mounted) await _guard(read);
+            },
+          )
+        : null,
+    below: _connecting == s.name ? _connectForm(context, s) : null,
+  );
 
   Widget _card(BuildContext context, AgentSystem s) {
     final open = _open.contains(s.name);

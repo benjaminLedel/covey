@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'agent_computer.dart';
 import 'job_brief.dart';
 import 'agent_parts.dart';
+import 'agent_tools.dart';
 
 /// Where the setup ended: with [agent], somebody was just given a task.
 typedef SetupEnd = ({AgentDetail? agent});
@@ -171,7 +172,7 @@ class OptionCard extends StatelessWidget {
   }
 }
 
-enum _Step { you, model, org, agent, task }
+enum _Step { you, model, org, agent, access, task }
 
 /// The setup, one question a page (#873, the web's pages/Setup.tsx), in the
 /// order the product needs the answers. Everything after the first page can be
@@ -317,6 +318,15 @@ class _SetupScreenState extends State<SetupScreen> {
     await _run(widget.api.closeSetup, () => widget.onEnd((agent: null)));
   }
 
+  /// The People department works in covey itself, and without a colleague there
+  /// is nobody to connect (#917).
+  List<_Step> get _steps => [
+    for (final s in _Step.values)
+      if (s != _Step.access || _agent != null && _agent!.slug != _people) s,
+  ];
+
+  void _next() => _go(_steps[_steps.indexOf(_step) + 1]);
+
   EngineCredential? get _credential {
     final all = _state.engines.where((e) => e.name == _engine).firstOrNull?.credentials ?? const [];
     return all.where((c) => c.kind == _kind).firstOrNull ?? all.firstOrNull;
@@ -384,7 +394,7 @@ class _SetupScreenState extends State<SetupScreen> {
         }, () => _go(_Step.agent)),
         () => _go(_Step.agent),
       ),
-      _Step.agent when agent != null && _pick == null => (t('setup.next'), () => _go(_Step.task), null),
+      _Step.agent when agent != null && _pick == null => (t('setup.next'), _next, null),
       _Step.agent => (
         _busy ? t('setup.people.creating') : t('setup.agent.next'),
         _pick == null || _pick == _own && _job.text.trim().isEmpty
@@ -399,9 +409,10 @@ class _SetupScreenState extends State<SetupScreen> {
                 _made = true;
                 _pick = null;
                 await _refresh();
-              }, () => _go(_Step.task)),
-        () => _go(_Step.task),
+              }, _next),
+        _next,
       ),
+      _Step.access => (t('setup.next'), _next, null),
       _Step.task when agent == null => (t('setup.finish'), _leave, null),
       _Step.task => (
         agent!.hired ? t('setup.task.go') : t('setup.task.hireGo'),
@@ -409,17 +420,19 @@ class _SetupScreenState extends State<SetupScreen> {
         _leave,
       ),
     };
-    final at = _Step.values.indexOf(_step);
+    final steps = _steps;
+    final at = steps.indexOf(_step);
     final position = t(
       'setup.step',
       args: {
         'n': at + 1,
-        'total': _Step.values.length,
+        'total': steps.length,
         'name': switch (_step) {
           _Step.you => t('setup.steps.you'),
           _Step.model => t('setup.steps.model'),
           _Step.org => t('setup.steps.org'),
           _Step.agent => t('setup.steps.agent'),
+          _Step.access => t('newAgent.stepAccess'),
           _Step.task => t('setup.steps.task'),
         },
       },
@@ -440,7 +453,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         IconButton(
                           key: const ValueKey('setup-back'),
                           tooltip: t('setup.back'),
-                          onPressed: _busy ? null : () => _go(_Step.values[at - 1]),
+                          onPressed: _busy ? null : () => _go(steps[at - 1]),
                           icon: RotatedBox(quarterTurns: 2, child: Icon(AppIcons.chevron.of(context), size: 18)),
                         ),
                       Expanded(
@@ -452,7 +465,7 @@ class _SetupScreenState extends State<SetupScreen> {
                               mainAxisSize: MainAxisSize.min,
                               spacing: 6,
                               children: [
-                                for (var i = 0; i < _Step.values.length; i++)
+                                for (var i = 0; i < steps.length; i++)
                                   AnimatedContainer(
                                     duration: const Duration(milliseconds: 200),
                                     width: i == at ? 20 : 7,
@@ -487,6 +500,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         _Step.model => _model(context),
                         _Step.org => _org(context),
                         _Step.agent => _colleague(context),
+                        _Step.access => _access(context),
                         _Step.task => _firstTask(context),
                       },
                       if (_error != null) SheetError(_error!),
@@ -713,6 +727,14 @@ class _SetupScreenState extends State<SetupScreen> {
     ];
   }
 
+  List<Widget> _access(BuildContext context) => [
+    _title(context, context.t('newAgent.access', args: {'name': _agent!.displayName})),
+    _lead(context, context.t('newAgent.accessLead')),
+    SystemsPicker(api: widget.api, me: widget.me, agentId: _agent!.id),
+    const SizedBox(height: 18),
+    WherePicker(api: widget.api, agent: _agent!),
+  ];
+
   List<Widget> _firstTask(BuildContext context) {
     final agent = _agent;
     if (agent == null) {
@@ -726,7 +748,6 @@ class _SetupScreenState extends State<SetupScreen> {
         context.t('setup.task.question'),
       ]),
       const SizedBox(height: 12),
-      if (agent.slug != _people) WherePicker(api: widget.api, agent: agent),
       for (final idea in ideas)
         OptionCard(
           title: idea,

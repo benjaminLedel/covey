@@ -4396,6 +4396,11 @@
     "oldServer": "此服务器尚不能保存外观，需要先更新。"
   },
   "newAgent": {
+    "stepAccess": "工具与位置",
+    "access": "{{name}} 要用什么工作？",
+    "accessLead": "连接这项工作需要的系统。之后也可以在个人资料中设置。",
+    "accessAll": "显示更多系统（{{n}}）",
+    "accessGiven": "已有访问权限",
     "title": "新智能体要做什么？",
     "lead": "像向新同事说明一样描述即可，两三句话就够了。",
     "example": "例如：{{text}}",

@@ -4396,6 +4396,11 @@
     "oldServer": "Este servidor ainda não guarda a aparência. Primeiro tem de ser atualizado."
   },
   "newAgent": {
+    "stepAccess": "Com quê e onde",
+    "access": "Com que deve trabalhar {{name}}?",
+    "accessLead": "Ligue o que a tarefa exige. Também pode ser feito mais tarde no perfil.",
+    "accessAll": "Mostrar mais sistemas ({{n}})",
+    "accessGiven": "Tem acesso",
     "title": "O que deve fazer o seu novo agente?",
     "lead": "Descreva-o como a um novo colega. Bastam duas ou três frases.",
     "example": "Por exemplo: {{text}}",
