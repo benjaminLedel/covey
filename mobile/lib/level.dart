@@ -63,11 +63,17 @@ abstract final class LevelPref {
 abstract final class PanelPref {
   static const _key = 'panel.open';
 
+  static const _widthKey = 'panel.width';
+
   static final ValueNotifier<bool> open = ValueNotifier(false);
+
+  /// How wide the person has drawn the panel (#883); null: as it comes.
+  static final ValueNotifier<double?> width = ValueNotifier(null);
 
   static Future<void> load() async {
     try {
       open.value = await Prefs.instance.read(_key) == '1';
+      width.value = double.tryParse(await Prefs.instance.read(_widthKey) ?? '');
     } catch (_) {
       // Unreadable: closed.
     }
@@ -76,5 +82,10 @@ abstract final class PanelPref {
   static Future<void> set(bool value) async {
     open.value = value;
     await Prefs.instance.write(_key, value ? '1' : '0');
+  }
+
+  /// Keeps the width as drawn, once the handle is let go.
+  static Future<void> keepWidth() async {
+    await Prefs.instance.write(_widthKey, width.value?.round().toString() ?? '');
   }
 }

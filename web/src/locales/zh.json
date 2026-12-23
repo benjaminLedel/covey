@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "目标系统",
       "subMCP": "MCP 工具",
-      "systemsDesc": "这个智能体能在已连接的目标系统里做什么——按它系统提示中的措辞列出的动作。权限在 ACCESS.md（设置 → Config）中授予；目标系统本身在“目标系统”页面为整个组织启用。",
+      "systemsDesc": "这个智能体能在已连接的系统里做什么——按它系统提示中的措辞列出的动作。",
       "noAccess": "这个智能体对任何目标系统都没有权限——代理会拒绝它的每一次凭据请求。",
       "otherSystems": "没有权限",
-      "otherSystemsDesc": "组织里可用，但不在这个智能体的 ACCESS.md 中。",
+      "otherSystemsDesc": "可用，但这个智能体还没有访问权限。",
       "enabledNoAccess": "已启用，但这个智能体没有权限",
       "notEnabled": "未为组织启用",
+      "askToEnable": "未为组织启用。具有组织管理员或安全角色的人可以启用。",
       "notEnabledBadge": "未启用",
       "off": "关闭",
       "restricted": "仅限这些工具：{{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "地址",
       "credToken": "访问密钥（API 令牌）",
       "accessGiven": "完成：该代理现在可以使用此系统。",
+      "accessNoKey": "访问权限已登记。组织的密钥还需要由具有组织管理员或安全角色的人分配给它。",
       "showFile": "技术视图：之后 ACCESS.md 中的内容"
     },
     "tabAvailable": "可用",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "尚未为组织启用。请在浏览器中该智能体的页面上进行设置。",
     "verbindenTitel": "你的 covey 在哪里？",
     "verbindenLead": "你的 covey 安装地址，以及用于登录的 API 密钥。",
     "adresse": "地址",

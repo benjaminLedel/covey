@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Systemy docelowe",
       "subMCP": "Narzędzia MCP",
-      "systemsDesc": "Co ten agent może robić w podłączonych systemach docelowych — działania w brzmieniu jego promptu systemowego. Dostęp przyznaje się w ACCESS.md (Ustawienia → Config); system docelowy włącza się dla całej organizacji w zakładce Systemy docelowe.",
+      "systemsDesc": "Co ten agent może robić w połączonych systemach — działania w brzmieniu jego promptu systemowego.",
       "noAccess": "Ten agent nie ma dostępu do żadnego systemu docelowego — broker odrzuca każde żądanie poświadczenia.",
       "otherSystems": "Bez dostępu",
-      "otherSystemsDesc": "Dostępne dla organizacji, ale nieobecne w ACCESS.md tego agenta.",
+      "otherSystemsDesc": "Dostępne, ale ten agent nie ma jeszcze dostępu.",
       "enabledNoAccess": "Włączony, ale bez dostępu dla tego agenta",
       "notEnabled": "Niewłączony dla organizacji",
+      "askToEnable": "Niewłączony dla organizacji. Może to zrobić osoba z rolą administratora organizacji lub bezpieczeństwa.",
       "notEnabledBadge": "niewłączony",
       "off": "wyłączone",
       "restricted": "Tylko te narzędzia: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Adres",
       "credToken": "Klucz dostępu (token API)",
       "accessGiven": "Gotowe: agent może teraz korzystać z systemu.",
+      "accessNoKey": "Dostęp jest zapisany. Osoba z rolą administratora organizacji lub bezpieczeństwa musi jeszcze przypisać mu klucz organizacji.",
       "showFile": "Widok techniczny: tak wygląda potem ACCESS.md"
     },
     "tabAvailable": "Dostępne",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Jeszcze niewłączony dla organizacji. Konfiguracja odbywa się w przeglądarce, przy agencie.",
     "verbindenTitel": "Gdzie jest Państwa covey?",
     "verbindenLead": "Adres Państwa instalacji covey i klucz API do logowania.",
     "adresse": "Adres",

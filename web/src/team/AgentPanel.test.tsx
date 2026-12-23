@@ -177,6 +177,94 @@ describe("AgentPanel", () => {
     expect(files["PLAYBOOKS.md"]).toBe("# Playbooks\n\n## Nach oben melden\n\nWas aufhält.\n");
     expect(files["SOUL.md"]).toContain("Rechnung");
   });
+
+  it("lässt das Verhältnis zum Gespräch frei verschieben und merkt es sich (#883)", async () => {
+    weit(true);
+    mockFetch(routes("own"));
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />, { route: "/?panel=profil" });
+    const panel = await screen.findByRole("complementary", { name: "Alles zu Ada" });
+    Object.defineProperty(panel.parentElement!, "clientWidth", { value: 1400, configurable: true });
+    const griff = within(panel).getByRole("separator", { name: "Breite der Seitenleiste" });
+    const breite = () => panel.style.getPropertyValue("--panel-breite");
+    /* Past the old limit of 760, up to what the conversation needs. */
+    for (let i = 0; i < 60; i++) fireEvent.keyDown(griff, { key: "ArrowLeft" });
+    expect(breite()).toBe("1060px");
+    for (let i = 0; i < 60; i++) fireEvent.keyDown(griff, { key: "ArrowRight" });
+    expect(breite()).toBe("320px");
+    expect(localStorage.getItem("covey.panel.width")).toBe("320");
+    fireEvent.doubleClick(griff);
+    expect(breite()).toBe("440px");
+  });
+
+  it("ändert eine bestehende Arbeitsweise an ihrer Stelle (#881)", async () => {
+    const r = routes("own");
+    mockFetch({ ...r, [`PUT /api/v1/agents/${AGENT}/config`]: r[`/api/v1/agents/${AGENT}/config`] });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />, { route: "/?panel=profil" });
+    const panel = await screen.findByRole("complementary", { name: "Alles zu Ada" });
+    const wege = await within(panel).findByRole("region", { name: "Arbeitsweisen" });
+    /* The name unfolds what it says. */
+    fireEvent.click(await within(wege).findByRole("button", { name: "Nach oben melden" }));
+    expect(within(wege).getByText("Was aufhält.")).toBeInTheDocument();
+    const zeile = within(wege).getByText("Nach oben melden").closest(".tm-sekt-zeile") as HTMLElement;
+    fireEvent.click(within(zeile).getByRole("button", { name: "Ändern" }));
+    const feld = within(wege).getByLabelText("Wie Ada dabei vorgeht");
+    expect(feld).toHaveValue("Was aufhält.");
+    expect(within(wege).getByRole("button", { name: "Speichern" })).toBeDisabled();
+    fireEvent.change(feld, { target: { value: "Was länger als einen Tag aufhält." } });
+    fireEvent.click(within(wege).getByRole("button", { name: "Speichern" }));
+    const gesendet = () => vi.mocked(fetch).mock.calls.find(([url, init]) => String(url).endsWith("/config") && init?.method === "PUT");
+    await waitFor(() => expect(gesendet()).toBeDefined());
+    const text = JSON.parse(String(gesendet()![1]!.body)).files["PLAYBOOKS.md"];
+    expect(text).toContain("## Rechnung prüfen");
+    expect(text).toMatch(/## Nach oben melden\n\nWas länger als einen Tag aufhält\.\n$/);
+  });
+
+  it("verbindet ein System vom Agenten aus, mit ihm schon ausgewählt (#882)", async () => {
+    mockFetch({
+      ...routes("own"),
+      [`/api/v1/agents/${AGENT}/systems`]: [
+        { name: "jira", label: "Jira", kind: "builtin", enabled: true, access: false },
+        { name: "github", label: "GitHub", kind: "builtin", enabled: false, access: false },
+      ],
+      "/api/v1/targets/jira/setup": {
+        name: "jira",
+        label: "Jira",
+        enabled: true,
+        credentials: [{ key: "jira_token", kind: "token", stored: true, optional: false }],
+        scopes: ["read", "write", "comment"],
+        agents: [{ id: AGENT, slug: "ada", display_name: "Ada", access: false }],
+        webhook: { supported: false, secret_set: false },
+        probe: false,
+      },
+      [`PUT /api/v1/agents/${AGENT}/config`]: { ok: true },
+      [`PUT /api/v1/secrets/jira_token/agents/${AGENT}`]: { ok: true },
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />, { route: "/?panel=werkzeuge" });
+    fireEvent.click(await screen.findByRole("button", { name: "Jira: Verbinden" }));
+    /* What is set up is skipped: the assistant opens on the access. */
+    expect(await screen.findByRole("combobox")).toHaveValue(AGENT);
+    const geben = screen.getByRole("button", { name: "Zugang geben" });
+    await waitFor(() => expect(geben).toBeEnabled());
+    fireEvent.click(geben);
+    const puts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PUT");
+    await waitFor(() => expect(puts()).toHaveLength(2));
+    expect(JSON.parse(String(puts()[0][1]!.body)).files["ACCESS.md"]).toContain("- system: jira scope: read,write");
+    expect(String(puts()[1][0])).toBe(`/api/v1/secrets/jira_token/agents/${AGENT}`);
+  });
+
+  it("bietet das Verbinden nur an, wo es gelingen kann (#882)", async () => {
+    mockFetch({
+      ...routes("own"),
+      [`/api/v1/agents/${AGENT}/systems`]: [
+        { name: "jira", label: "Jira", kind: "builtin", enabled: true, access: false },
+        { name: "github", label: "GitHub", kind: "builtin", enabled: false, access: false },
+      ],
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal("agent_owner")} />, { route: "/?panel=werkzeuge" });
+    expect(await screen.findByRole("button", { name: "Jira: Verbinden" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "GitHub: Verbinden" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Das kann jemand mit der Rolle Org-Admin/)).toBeInTheDocument();
+  });
 });
 
 describe("the files behind the profile's sections", () => {

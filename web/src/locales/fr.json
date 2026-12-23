@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Systèmes cibles",
       "subMCP": "Outils MCP",
-      "systemsDesc": "Ce que cet agent peut faire dans les systèmes cibles connectés — les actions telles qu'elles sont formulées dans son prompt système. L'accès est accordé dans ACCESS.md (Réglages → Config) ; un système cible s'active pour toute l'organisation sous Systèmes cibles.",
+      "systemsDesc": "Ce que cet agent peut faire dans les systèmes connectés — les actions telles qu'elles sont formulées dans son prompt système.",
       "noAccess": "Cet agent n'a accès à aucun système cible — le courtier refuse toute demande d'identifiant.",
       "otherSystems": "Sans accès",
-      "otherSystemsDesc": "Disponibles pour l'organisation, mais absents de l'ACCESS.md de cet agent.",
+      "otherSystemsDesc": "Disponibles, mais cet agent n'y a pas encore accès.",
       "enabledNoAccess": "Activé, mais sans accès pour cet agent",
       "notEnabled": "Non activé pour l'organisation",
+      "askToEnable": "Non activé pour l'organisation. Une personne ayant le rôle d'administrateur de l'organisation ou de sécurité peut le faire.",
       "notEnabledBadge": "non activé",
       "off": "éteint",
       "restricted": "Seulement ces outils : {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Adresse",
       "credToken": "Clé d'accès (jeton d'API)",
       "accessGiven": "C'est fait : l'agent peut maintenant utiliser le système.",
+      "accessNoKey": "L'accès est enregistré. Une personne ayant le rôle d'administrateur de l'organisation ou de sécurité doit encore lui attribuer la clé de l'organisation.",
       "showFile": "Vue technique : ce que contient ensuite ACCESS.md"
     },
     "tabAvailable": "Disponibles",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Pas encore activé pour l'organisation. La configuration se fait dans le navigateur, sur l'agent.",
     "verbindenTitel": "Où est votre covey ?",
     "verbindenLead": "L'adresse de votre installation covey et une clé API pour vous connecter.",
     "adresse": "Adresse",

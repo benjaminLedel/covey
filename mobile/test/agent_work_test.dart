@@ -258,7 +258,19 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
           'doc': 'Aktionen: ticket_search {"query":…}, ticket_reply {"id":…}',
         },
         {'name': 'jira', 'label': 'Jira', 'access': false, 'enabled': false},
+        {'name': 'gitlab', 'label': 'GitLab', 'access': false, 'enabled': true},
       ]),
+      '/targets/gitlab/setup' => _json({
+        'scopes': ['read', 'write'],
+        'credentials': [
+          {'key': 'gitlab_token', 'stored': true},
+          {'key': 'gitlab_url', 'stored': false},
+        ],
+      }),
+      '/agents/a1/config' => _json({
+        'version': 1,
+        'files': {'SOUL.md': 'Bea', 'ACCESS.md': '- system: zammad scope: read\n'},
+      }),
       '/targets' => _json([
         {
           'name': 'websuche',
@@ -639,7 +651,24 @@ void main() {
     final sent = <(String, Object?)>[];
     await _pump(tester, _api(sent: sent), AgentPanelTab.tools);
     expect(find.text('ticket_search'), findsOneWidget);
-    expect(find.text('Jira · aus'), findsOneWidget);
+    // Off for the organisation: said, and where to set it up; no button (#882).
+    expect(find.text('Jira'), findsOneWidget);
+    expect(find.textContaining('Einrichten geht im Browser'), findsOneWidget);
+    expect(find.byKey(const ValueKey('connect:jira')), findsNothing);
+
+    // One that is on is connected here: scopes, the line, the stored key.
+    await _tap(tester, 'connect:gitlab');
+    await _tap(tester, 'scope:write');
+    await _tap(tester, 'connect-save');
+    final puts = [
+      for (final s in sent)
+        if (s.$1.startsWith('PUT')) s,
+    ];
+    expect([for (final p in puts) p.$1], ['PUT /agents/a1/config', 'PUT /secrets/gitlab_token/agents/a1']);
+    expect((puts.first.$2! as Map)['files'], {
+      'SOUL.md': 'Bea',
+      'ACCESS.md': '- system: zammad scope: read\n- system: gitlab scope: read\n',
+    });
 
     await _tap(tester, 'tools:mcp');
     expect(find.text('alle erlaubt'), findsOneWidget);

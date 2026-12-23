@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Target systems",
       "subMCP": "MCP tools",
-      "systemsDesc": "What this agent can do in the connected target systems — the actions in the wording of its system prompt. Access is granted in ACCESS.md (Settings → Config); a target system is enabled org-wide under Target Systems.",
+      "systemsDesc": "What this agent can do in the connected systems — the actions in the wording of its system prompt.",
       "noAccess": "This agent has access to no target system — the broker denies every credential request.",
       "otherSystems": "Without access",
-      "otherSystemsDesc": "Available to the organisation, but not in this agent's ACCESS.md.",
+      "otherSystemsDesc": "Available, but this agent has no access yet.",
       "enabledNoAccess": "Enabled, but no access for this agent",
       "notEnabled": "Not enabled for the organisation",
+      "askToEnable": "Not enabled for the organisation. Somebody with the role Org admin or Security can do that.",
       "notEnabledBadge": "not enabled",
       "off": "off",
       "restricted": "Only these tools: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Address",
       "credToken": "Access key (API token)",
       "accessGiven": "Done: the agent can use the system now.",
+      "accessNoKey": "The access is entered. Somebody with the role Org admin or Security still has to assign the organisation's key to it.",
       "showFile": "Technical view: how it reads in ACCESS.md afterwards"
     },
     "tabAvailable": "Available",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Not enabled for the organisation yet. Set it up in the browser, on the agent under Tools & skills.",
     "verbindenTitel": "Where is your covey?",
     "verbindenLead": "The address of your covey installation, and an API key to sign in with.",
     "adresse": "Address",

@@ -11,16 +11,20 @@ import {
 } from "../../api";
 import { TargetIcon } from "../../components/TargetIcon";
 
+import { TargetSetupWizard } from "../targets/SetupWizard";
 import { AgentSkills } from "./AgentSkills";
 
 export function AgentTooling({
   agentId,
   canManage,
   canSecrets,
+  canSetUp,
 }: {
   agentId: string;
   canManage: boolean;
   canSecrets: boolean;
+  /** Turn a system on for the organisation and hand out its key. */
+  canSetUp: boolean;
 }) {
   const { t } = useTranslation();
   const [sp, setSp] = useSearchParams();
@@ -58,7 +62,7 @@ export function AgentTooling({
         ))}
       </nav>
       <div className="min-w-0">
-        {sub === "systeme" && <AgentSystems agentId={agentId} />}
+        {sub === "systeme" && <AgentSystems agentId={agentId} canManage={canManage} canSetUp={canSetUp} />}
         {sub === "mcp" && <AgentTools agentId={agentId} canEdit={canSecrets} />}
         {sub === "skills" && <AgentSkills agentId={agentId} canManage={canManage} />}
       </div>
@@ -70,8 +74,18 @@ export function AgentTooling({
 // systems?" — with the actions in the wording of its system prompt.
 // Exactly this text is what the agent reads; a smoothed second version would
 // be a second truth that at some point deviates from the first.
-function AgentSystems({ agentId }: { agentId: string }) {
+function AgentSystems({
+  agentId,
+  canManage,
+  canSetUp,
+}: {
+  agentId: string;
+  canManage: boolean;
+  /** Turn a system on for the organisation and store its key. */
+  canSetUp: boolean;
+}) {
   const { t } = useTranslation();
+  const [verbindet, setVerbindet] = useState<string | null>(null);
   const systems = useQuery({
     queryKey: ["agent-systems", agentId],
     queryFn: () => api<AgentSystem[]>(`/agents/${agentId}/systems`),
@@ -90,7 +104,11 @@ function AgentSystems({ agentId }: { agentId: string }) {
         <p className="muted mb-4">{t("agent.tooling.noAccess")}</p>
       )}
       {mit.map((s) => (
-        <SystemCard key={s.name} system={s} />
+        <SystemCard
+          key={s.name}
+          system={s}
+          onSetUp={canManage && canSetUp && !s.enabled ? () => setVerbindet(s.name) : undefined}
+        />
       ))}
       {ohne.length > 0 && (
         <>
@@ -98,20 +116,38 @@ function AgentSystems({ agentId }: { agentId: string }) {
           <p className="muted text-xs mb-3" style={{ maxWidth: 680 }}>
             {t("agent.tooling.otherSystemsDesc")}
           </p>
-          <div className="flex gap-2 flex-wrap">
+          <div className="tm-sekt-liste">
             {ohne.map((s) => (
-              <span
-                key={s.name}
-                className="badge st-open"
-                title={s.enabled ? t("agent.tooling.enabledNoAccess") : t("agent.tooling.notEnabled")}
-                style={{ opacity: s.enabled ? 1 : 0.6 }}
-              >
-                {s.label || s.name}
-                {!s.enabled && ` · ${t("agent.tooling.off")}`}
-              </span>
+              <div key={s.name} className="tm-sekt-zeile">
+                <span>
+                  {s.label || s.name}
+                  {!s.enabled && (
+                    <small>{t(canSetUp ? "agent.tooling.notEnabled" : "agent.tooling.askToEnable")}</small>
+                  )}
+                </span>
+                {/* What is off for the organisation can only be connected by
+                    somebody who may turn it on. */}
+                {canManage && (s.enabled || canSetUp) && (
+                  <button
+                    className="btn sm"
+                    aria-label={`${s.label || s.name}: ${t("team.profil.verbinden")}`}
+                    onClick={() => setVerbindet(s.name)}
+                  >
+                    {t("team.profil.verbinden")}
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </>
+      )}
+      {verbindet && (
+        <TargetSetupWizard
+          name={verbindet}
+          agent={agentId}
+          mayAssign={canSetUp}
+          onClose={() => setVerbindet(null)}
+        />
       )}
     </div>
   );
@@ -130,7 +166,7 @@ function actionNames(doc: string): string[] {
   return out;
 }
 
-function SystemCard({ system }: { system: AgentSystem }) {
+function SystemCard({ system, onSetUp }: { system: AgentSystem; onSetUp?: () => void }) {
   const { t } = useTranslation();
   const actions = system.doc ? actionNames(system.doc) : [];
   return (
@@ -145,6 +181,11 @@ function SystemCard({ system }: { system: AgentSystem }) {
         <span className="ml-auto" />
         {system.scopes && system.scopes.length > 0 && (
           <span className="muted text-xs mono">scope: {system.scopes.join(", ")}</span>
+        )}
+        {onSetUp && (
+          <button className="btn sm" onClick={onSetUp}>
+            {t("targets.wizard.open")}
+          </button>
         )}
       </div>
       {system.description && <p className="muted text-xs mb-2">{system.description}</p>}

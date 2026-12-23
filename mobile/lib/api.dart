@@ -559,6 +559,26 @@ class CoveyApi {
       if (s is Map<String, dynamic>) AgentSystem.fromJson(s),
   ];
 
+  /// What a system offers and whether the organisation's keys for it are
+  /// stored: the scopes an access can carry, and the keys to hand out with it.
+  Future<({List<String> scopes, List<String> storedKeys})> targetSetup(String system) async {
+    final m = await get('/targets/${Uri.encodeComponent(system)}/setup') as Map<String, dynamic>;
+    return (
+      scopes: [
+        for (final s in (m['scopes'] as List? ?? const []))
+          if (s is String) s,
+      ],
+      storedKeys: [
+        for (final c in (m['credentials'] as List? ?? const []))
+          if (c is Map<String, dynamic> && c['stored'] == true && c['key'] is String) c['key'] as String,
+      ],
+    );
+  }
+
+  /// Hands a stored key of the organisation to an agent (#654).
+  Future<void> assignSecret(String key, String agentId) =>
+      put('/secrets/${Uri.encodeComponent(key)}/agents/$agentId', const <String, Object?>{});
+
   Future<List<Heartbeat>> agentHeartbeats(String id) async => [
     for (final h in (await get('/agents/$id/heartbeats') as List? ?? const []))
       if (h is Map<String, dynamic>) Heartbeat.fromJson(h),

@@ -235,6 +235,7 @@ class _AgentPanelState extends State<AgentPanel> {
         agentId: a.id,
         mayManage: manage,
         mayAssign: AgentAccess.canSecrets(widget.me.role, a.access, a.visibility),
+        maySetUp: widget.me.role == 'org_admin' || widget.me.role == 'security',
       ),
       AgentPanelTab.activity => AgentActivity(key: key, api: widget.api, me: widget.me, agent: a, filter: _recording),
     };

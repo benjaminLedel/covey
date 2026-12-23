@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -518,6 +519,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
   }
 
+  static const _leastPanel = 320.0;
+  static const _leastConversation = 360.0;
+
   @override
   Widget build(BuildContext context) {
     // The screen measures itself: where it is wide enough the agent's panel
@@ -532,13 +536,36 @@ class _ThreadScreenState extends State<ThreadScreen> {
           child: _conversation(context, panelOpen: open),
         );
         if (!open) return conversation;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: conversation),
-            VerticalDivider(width: 0.6, thickness: 0.6, color: context.colors.hairline),
-            SizedBox(width: (box.maxWidth * 0.4).clamp(360.0, 400.0), child: _panel(embedded: true)),
-          ],
+        final panel = _panel(embedded: true);
+        return ValueListenableBuilder<double?>(
+          valueListenable: PanelPref.width,
+          builder: (context, drawn, panel) {
+            // Any share the person likes, as long as both can be read.
+            final most = math.max(_leastPanel, box.maxWidth - _leastConversation);
+            final width = (drawn ?? (box.maxWidth * 0.4).clamp(360.0, 400.0)).clamp(_leastPanel, most);
+            return Stack(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: conversation),
+                    VerticalDivider(width: 0.6, thickness: 0.6, color: context.colors.hairline),
+                    SizedBox(width: width, child: panel),
+                  ],
+                ),
+                Positioned(
+                  right: width - _PanelGrip.width / 2,
+                  top: 0,
+                  bottom: 0,
+                  child: _PanelGrip(
+                    onDrag: (dx) => PanelPref.width.value = (width - dx).clamp(_leastPanel, most),
+                    onReset: () => PanelPref.width.value = null,
+                  ),
+                ),
+              ],
+            );
+          },
+          child: panel,
         );
       },
     );
@@ -1759,4 +1786,70 @@ class _ReportState extends State<_Report> {
       ],
     );
   }
+}
+
+/// The handle between the conversation and the agent's panel (#883): drawn, it
+/// moves the edge; a double tap puts it back. It stays visible, and is as wide
+/// as a finger needs without taking a column of its own.
+class _PanelGrip extends StatefulWidget {
+  const _PanelGrip({required this.onDrag, required this.onReset});
+
+  static const width = 24.0;
+
+  final ValueChanged<double> onDrag;
+  final VoidCallback onReset;
+
+  @override
+  State<_PanelGrip> createState() => _PanelGripState();
+}
+
+class _PanelGripState extends State<_PanelGrip> {
+  bool _held = false;
+
+  void _end() {
+    setState(() => _held = false);
+    PanelPref.keepWidth().ignore();
+  }
+
+  void _step(double dx) {
+    widget.onDrag(dx);
+    PanelPref.keepWidth().ignore();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.t('team.panel.breite'),
+    slider: true,
+    onIncrease: () => _step(-24),
+    onDecrease: () => _step(24),
+    child: MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      child: GestureDetector(
+        key: const ValueKey('panel-grip'),
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (_) => setState(() => _held = true),
+        onHorizontalDragUpdate: (d) => widget.onDrag(d.delta.dx),
+        onHorizontalDragEnd: (_) => _end(),
+        onHorizontalDragCancel: _end,
+        onDoubleTap: () {
+          widget.onReset();
+          PanelPref.keepWidth().ignore();
+        },
+        child: SizedBox(
+          width: _PanelGrip.width,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: 4,
+              height: _held ? 64 : 40,
+              decoration: BoxDecoration(
+                color: _held ? context.colors.textSecondary : context.colors.textMuted.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

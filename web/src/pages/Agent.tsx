@@ -6,7 +6,7 @@ import { api, isDraft, isNotFound, type Agent, type Principal, type Verlauf } fr
 import { AgentFiles } from "../components/AgentFiles";
 import { AgentHome } from "../components/AgentHome";
 import { MetaOnlyNotice } from "../components/AgentAccess";
-import { atLeast, canFiles, canManage, canRecord, canSecrets, canWork } from "./agent/roles";
+import { atLeast, canFiles, canManage, canRecord, canSecrets, canSetUpTargets, canWork } from "./agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "./agent/Head";
 import { AgentTooling } from "./agent/Tooling";
 import { AgentSettings } from "./agent/Settings";
@@ -217,6 +217,7 @@ export default function AgentPage({ me }: { me: Principal }) {
           agentId={a.id}
           canManage={canManage(me.Role, a.access)}
           canSecrets={canSecrets(me.Role, a.access, a.visibility)}
+          canSetUp={canSetUpTargets(me.Role)}
         />
       )}
       {tab === "einstellungen" && (

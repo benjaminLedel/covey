@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Sistemas de destino",
       "subMCP": "Ferramentas MCP",
-      "systemsDesc": "O que este agente pode fazer nos sistemas de destino ligados — as ações na formulação do seu prompt de sistema. O acesso concede-se no ACCESS.md (Definições → Config); um sistema de destino ativa-se para toda a organização em Sistemas de destino.",
+      "systemsDesc": "O que este agente pode fazer nos sistemas ligados — as ações na formulação do seu prompt de sistema.",
       "noAccess": "Este agente não tem acesso a nenhum sistema de destino — o intermediário recusa todos os pedidos de credencial.",
       "otherSystems": "Sem acesso",
-      "otherSystemsDesc": "Disponíveis para a organização, mas ausentes do ACCESS.md deste agente.",
+      "otherSystemsDesc": "Disponíveis, mas este agente ainda não tem acesso.",
       "enabledNoAccess": "Ativado, mas sem acesso para este agente",
       "notEnabled": "Não ativado para a organização",
+      "askToEnable": "Não ativado para a organização. Pode fazê-lo alguém com a função de administrador da organização ou de segurança.",
       "notEnabledBadge": "não ativado",
       "off": "desligado",
       "restricted": "Só estas ferramentas: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Endereço",
       "credToken": "Chave de acesso (token de API)",
       "accessGiven": "Feito: o agente já pode usar o sistema.",
+      "accessNoKey": "O acesso está registado. Alguém com a função de administrador da organização ou de segurança ainda tem de lhe atribuir a chave da organização.",
       "showFile": "Vista técnica: como fica depois em ACCESS.md"
     },
     "tabAvailable": "Disponíveis",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Ainda não ativado para a organização. Configura-se no navegador, no agente.",
     "verbindenTitel": "Onde está o seu covey?",
     "verbindenLead": "O endereço da sua instalação covey e uma chave API para iniciar sessão.",
     "adresse": "Endereço",

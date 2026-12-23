@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Sistemi di destinazione",
       "subMCP": "Strumenti MCP",
-      "systemsDesc": "Che cosa può fare questo agente nei sistemi di destinazione collegati — le azioni nella formulazione del suo prompt di sistema. L'accesso si concede in ACCESS.md (Impostazioni → Config); un sistema di destinazione si abilita per tutta l'organizzazione in Sistemi di destinazione.",
+      "systemsDesc": "Che cosa può fare questo agente nei sistemi collegati — le azioni nella formulazione del suo prompt di sistema.",
       "noAccess": "Questo agente non ha accesso ad alcun sistema di destinazione — il broker rifiuta ogni richiesta di credenziale.",
       "otherSystems": "Senza accesso",
-      "otherSystemsDesc": "Disponibili per l'organizzazione, ma non nell'ACCESS.md di questo agente.",
+      "otherSystemsDesc": "Disponibili, ma questo agente non ha ancora accesso.",
       "enabledNoAccess": "Abilitato, ma senza accesso per questo agente",
       "notEnabled": "Non abilitato per l'organizzazione",
+      "askToEnable": "Non abilitato per l'organizzazione. Può farlo chi ha il ruolo di amministratore dell'organizzazione o di sicurezza.",
       "notEnabledBadge": "non abilitato",
       "off": "spento",
       "restricted": "Solo questi strumenti: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Indirizzo",
       "credToken": "Chiave di accesso (token API)",
       "accessGiven": "Fatto: ora l'agente può usare il sistema.",
+      "accessNoKey": "L'accesso è registrato. Chi ha il ruolo di amministratore dell'organizzazione o di sicurezza deve ancora assegnargli la chiave dell'organizzazione.",
       "showFile": "Vista tecnica: come appare poi in ACCESS.md"
     },
     "tabAvailable": "Disponibili",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Non ancora abilitato per l'organizzazione. Si configura nel browser, nella pagina dell'agente.",
     "verbindenTitel": "Dov'è il suo covey?",
     "verbindenLead": "L'indirizzo della sua installazione covey e una chiave API per accedere.",
     "adresse": "Indirizzo",

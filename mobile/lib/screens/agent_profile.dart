@@ -57,6 +57,14 @@ String withSection(String text, String title, String body) {
   return '$head\n\n## ${title.trim()}\n\n${body.trim()}\n';
 }
 
+/// What stands under the heading of a way of working.
+String sectionText(String text, Section s) => text.split('\n').sublist(s.from + 1, s.to).join('\n').trim();
+
+/// The section rewritten where it stands; everything around it stays.
+String withChangedSection(String text, Section s, String title, String body) => (text.split(
+  '\n',
+)..replaceRange(s.from, s.to, ['## ${title.trim()}', '', ...body.trim().split('\n'), ''])).join('\n');
+
 /// The heading a file opens with repeats the section's title.
 String _withoutTitle(String text) => text.replaceFirst(RegExp(r'^\s*#\s[^\n]*\n+'), '');
 
@@ -115,6 +123,12 @@ class _AgentProfileState extends State<AgentProfile> {
   _Editing? _editing;
   final _text = TextEditingController();
   final _title = TextEditingController();
+
+  /// The way of working being changed, by its first line; null: a new one.
+  int? _way;
+
+  /// The way of working whose text is unfolded for reading.
+  int? _reading;
   bool _saving = false;
   String? _saveError;
 
@@ -197,11 +211,13 @@ class _AgentProfileState extends State<AgentProfile> {
         .catchError((Object _) {});
   }
 
-  void _edit(_Editing what, [String start = '']) {
+  void _edit(_Editing what, [String start = '', String title = '', int? way]) {
     setState(() {
       _editing = what;
       _text.text = start;
-      _title.clear();
+      _title.text = title;
+      _way = way;
+      _reading = null;
       _saveError = null;
       _removing = null;
     });
@@ -577,6 +593,40 @@ class _AgentProfileState extends State<AgentProfile> {
     );
   }
 
+  /// A way of working in two fields, a new one or one that is there.
+  Widget _wayFields(BuildContext context, String name, {required bool changed, required VoidCallback onSave}) {
+    final small = context.type.bodyMedium!.copyWith(color: context.colors.textPrimary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          key: const ValueKey('way-title'),
+          controller: _title,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          style: small,
+          decoration: _field(context, context.t('team.profil.wegTitel')),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('way-text'),
+          controller: _text,
+          minLines: 4,
+          maxLines: 12,
+          textCapitalization: TextCapitalization.sentences,
+          style: small,
+          decoration: _field(context, context.t('team.profil.wegText', args: {'name': name})),
+        ),
+        _buttons(
+          context,
+          ready: changed && _title.text.trim().isNotEmpty && _text.text.trim().isNotEmpty,
+          onSave: onSave,
+        ),
+      ],
+    );
+  }
+
   Widget _ways(BuildContext context, String name) {
     final c = context.colors;
     final playbooks = _config?.file('PLAYBOOKS.md') ?? '';
@@ -596,12 +646,49 @@ class _AgentProfileState extends State<AgentProfile> {
         if (ways.isNotEmpty)
           SheetRows([
             for (final w in ways)
-              SheetLine(
-                title: w.title,
-                trailing: _may
-                    ? _remove(context, 'way:${w.from}', () => _save({'PLAYBOOKS.md': withoutSection(playbooks, w)}))
-                    : null,
-              ),
+              if (editing && _way == w.from)
+                SheetLine(
+                  title: w.title,
+                  below: _wayFields(
+                    context,
+                    name,
+                    changed: _title.text.trim() != w.title || _text.text.trim() != sectionText(playbooks, w),
+                    onSave: () => _save({'PLAYBOOKS.md': withChangedSection(playbooks, w, _title.text, _text.text)}),
+                  ),
+                )
+              else
+                SheetLine(
+                  key: ValueKey('way:${w.from}'),
+                  title: w.title,
+                  // The name unfolds what it says.
+                  onTap: () => setState(() => _reading = _reading == w.from ? null : w.from),
+                  trailing: _may
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SheetLink(
+                              key: ValueKey('way-change:${w.from}'),
+                              label: context.t('team.profil.aendern'),
+                              onTap: () => _edit(_Editing.way, sectionText(playbooks, w), w.title, w.from),
+                            ),
+                            const SizedBox(width: 12),
+                            _remove(
+                              context,
+                              'way:${w.from}',
+                              () => _save({'PLAYBOOKS.md': withoutSection(playbooks, w)}),
+                            ),
+                          ],
+                        )
+                      : null,
+                  below: _reading == w.from
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: SelectionArea(
+                            child: ChatText(flowed(sectionText(playbooks, w)), color: c.textPrimary, style: small),
+                          ),
+                        )
+                      : null,
+                ),
           ])
         else if (playbooks.trim().isNotEmpty)
           // A file without sections is shown as it is written.
@@ -611,30 +698,12 @@ class _AgentProfileState extends State<AgentProfile> {
           )
         else if (!editing)
           SheetHint(context.t('team.profil.arbeitsweisenLeer')),
-        if (editing) ...[
+        if (editing && _way == null) ...[
           const SizedBox(height: 6),
-          TextField(
-            key: const ValueKey('way-title'),
-            controller: _title,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            style: small,
-            decoration: _field(context, context.t('team.profil.wegTitel')),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('way-text'),
-            controller: _text,
-            minLines: 4,
-            maxLines: 12,
-            textCapitalization: TextCapitalization.sentences,
-            style: small,
-            decoration: _field(context, context.t('team.profil.wegText', args: {'name': name})),
-          ),
-          _buttons(
+          _wayFields(
             context,
-            ready: _title.text.trim().isNotEmpty && _text.text.trim().isNotEmpty,
+            name,
+            changed: true,
             onSave: () => _save({'PLAYBOOKS.md': withSection(playbooks, _title.text, _text.text)}),
           ),
         ],

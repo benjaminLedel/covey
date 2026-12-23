@@ -9,7 +9,7 @@ import { AgentFiles } from "../components/AgentFiles";
 import { AgentHome } from "../components/AgentHome";
 import { federfarbe, type Zustand } from "../components/Gesicht";
 import { NavIcon } from "../components/navicons";
-import { atLeast, canFiles, canManage, canRecord, canSecrets } from "../pages/agent/roles";
+import { atLeast, canFiles, canManage, canRecord, canSecrets, canSetUpTargets } from "../pages/agent/roles";
 import { AgentHref } from "../pages/agent/links";
 import { AgentTooling } from "../pages/agent/Tooling";
 import { WorkRecord } from "../pages/agent/WorkRecord";
@@ -35,13 +35,15 @@ const VOM_REITER: Record<string, PanelKey> = {
 };
 
 const BREITE = "covey.panel.width";
-const MIN = 340;
-const MAX = 760;
+const MIN = 320;
+/* The sheet may take everything but what the conversation needs to be read in
+   (#883); app.css has the same number. */
+const GESPRAECH = 340;
 /* The two widths the button in the tab row switches between; the handle
    sets any width in between. */
 const SCHMAL = 440;
 const BREIT = 640;
-const grenzen = (b: number) => Math.min(MAX, Math.max(MIN, Math.round(b)));
+const grenzen = (b: number, platz = Infinity) => Math.max(MIN, Math.min(platz - GESPRAECH, Math.round(b)));
 
 function gemerkteBreite() {
   const b = Number(localStorage.getItem(BREITE));
@@ -119,8 +121,10 @@ export default function AgentPanel({
   const reiter = offen === "akte" ? "aktivitaet" : offen;
 
   const [breite, setBreite] = useState(gemerkteBreite);
+  const blatt = useRef<HTMLElement>(null);
+  const platz = () => blatt.current?.parentElement?.clientWidth || Infinity;
   const merke = (b: number) => {
-    const neu = grenzen(b);
+    const neu = grenzen(b, platz());
     setBreite(neu);
     localStorage.setItem(BREITE, String(neu));
   };
@@ -137,6 +141,7 @@ export default function AgentPanel({
 
   return (
     <aside
+      ref={blatt}
       className="tm-panel"
       aria-label={t("team.panel.titel", { name: a.display_name })}
       style={{ "--feder": federfarbe(a.slug), "--panel-breite": `${breite}px` } as CSSProperties}
@@ -148,13 +153,15 @@ export default function AgentPanel({
         aria-label={t("team.panel.breite")}
         aria-valuenow={breite}
         aria-valuemin={MIN}
-        aria-valuemax={MAX}
+        aria-valuemax={Number.isFinite(platz()) ? Math.max(MIN, platz() - GESPRAECH) : undefined}
+        title={t("team.panel.breite")}
         tabIndex={0}
         onPointerDown={(e) => {
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={ziehen}
+        onDoubleClick={() => merke(SCHMAL)}
         onKeyDown={tasten}
       />
       <div className="tm-panel-kopf">
@@ -223,6 +230,7 @@ export default function AgentPanel({
               agentId={a.id}
               canManage={canManage(me.Role, a.access)}
               canSecrets={canSecrets(me.Role, a.access, a.visibility)}
+              canSetUp={canSetUpTargets(me.Role)}
             />
           )}
           {reiter === "aktivitaet" && (

@@ -4697,7 +4697,7 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   flex-direction: column;
   width: var(--panel-breite, 440px);
   /* The conversation keeps room to be read in. */
-  max-width: calc(100% - 380px);
+  max-width: calc(100% - 340px);
   min-height: 0;
   margin: 8px 8px 8px 0;
   border: 0.5px solid var(--border);
@@ -4709,12 +4709,14 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
       )
       var(--surface-0);
 }
-.tm-panel-griff { position: absolute; left: -6px; top: 0; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; }
+/* The handle between conversation and sheet stays visible: one that shows only
+   under the pointer is one nobody finds (#883). */
+.tm-panel-griff { position: absolute; left: -11px; top: 0; bottom: 0; z-index: 2; width: 16px; cursor: col-resize; touch-action: none; }
 .tm-panel-griff::after {
-  content: ""; position: absolute; left: 3px; top: 50%; width: 4px; height: 36px; margin-top: -18px;
-  border-radius: 2px; background: var(--border-strong); opacity: 0;
+  content: ""; position: absolute; left: 5px; top: 50%; width: 4px; height: 40px; margin-top: -20px;
+  border-radius: 2px; background: var(--border-strong); transition: background 0.12s, height 0.12s, margin 0.12s;
 }
-.tm-panel-griff:hover::after, .tm-panel-griff:active::after, .tm-panel-griff:focus-visible::after { opacity: 1; }
+.tm-panel-griff:hover::after, .tm-panel-griff:active::after, .tm-panel-griff:focus-visible::after { height: 64px; margin-top: -32px; background: var(--text-secondary); }
 .tm-panel-griff:focus-visible { outline: none; }
 
 .tm-panel-kopf { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 6px; }
@@ -4924,6 +4926,12 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .tm-sekt-zeile { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 14px; text-align: left; }
 .tm-sekt-zeile + .tm-sekt-zeile { border-top: 0.5px solid var(--border); }
 .tm-sekt-zeile > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* A way of working: its name unfolds the text, a form takes the row's place. */
+.tm-sekt-weg + .tm-sekt-weg, .tm-sekt-weg + .tm-sekt-form, .tm-sekt-form + .tm-sekt-weg { border-top: 0.5px solid var(--border); }
+.tm-sekt-weg > .tm-prof-text { padding-bottom: 10px; color: var(--text-secondary); }
+.tm-sekt-form { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+.tm-sekt-titel { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.tm-sekt-titel:hover { text-decoration: underline; }
 .tm-sekt-zeile small { display: block; font-size: 12px; color: var(--text-secondary); }
 button.tm-sekt-zeile { width: 100%; border: 0; border-top: 0; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
 button.tm-sekt-zeile + button.tm-sekt-zeile { border-top: 0.5px solid var(--border); }

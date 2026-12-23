@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Sistemas de destino",
       "subMCP": "Herramientas MCP",
-      "systemsDesc": "Lo que este agente puede hacer en los sistemas de destino conectados: las acciones tal como aparecen en su prompt de sistema. El acceso se concede en ACCESS.md (Ajustes → Config); un sistema de destino se habilita para toda la organización en Sistemas de destino.",
+      "systemsDesc": "Lo que este agente puede hacer en los sistemas conectados: las acciones tal como aparecen en su prompt de sistema.",
       "noAccess": "Este agente no tiene acceso a ningún sistema de destino: el intermediario deniega toda petición de credencial.",
       "otherSystems": "Sin acceso",
-      "otherSystemsDesc": "Disponibles para la organización, pero no en el ACCESS.md de este agente.",
+      "otherSystemsDesc": "Disponibles, pero este agente todavía no tiene acceso.",
       "enabledNoAccess": "Habilitado, pero sin acceso para este agente",
       "notEnabled": "No habilitado para la organización",
+      "askToEnable": "No habilitado para la organización. Puede hacerlo alguien con el rol de administrador de la organización o de seguridad.",
       "notEnabledBadge": "no habilitado",
       "off": "apagado",
       "restricted": "Solo estas herramientas: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Dirección",
       "credToken": "Clave de acceso (token de API)",
       "accessGiven": "Hecho: el agente ya puede usar el sistema.",
+      "accessNoKey": "El acceso está registrado. Alguien con el rol de administrador de la organización o de seguridad todavía debe asignarle la clave de la organización.",
       "showFile": "Vista técnica: así queda en ACCESS.md"
     },
     "tabAvailable": "Disponibles",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Aún no habilitado para la organización. Se configura en el navegador, en el agente.",
     "verbindenTitel": "¿Dónde está su covey?",
     "verbindenLead": "La dirección de su instalación de covey y una clave API para iniciar sesión.",
     "adresse": "Dirección",

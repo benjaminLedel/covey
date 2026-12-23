@@ -25,7 +25,11 @@ class AgentTools extends StatefulWidget {
     required this.agentId,
     required this.mayManage,
     required this.mayAssign,
+    required this.maySetUp,
   });
+
+  /// Turn systems on for the organisation and hand out its keys.
+  final bool maySetUp;
 
   final CoveyApi api;
   final String agentId;
@@ -64,7 +68,12 @@ class _AgentToolsState extends State<AgentTools> {
       ),
       const SizedBox(height: 6),
       switch (_kind) {
-        _Kind.systems => _Systems(api: widget.api, agentId: widget.agentId),
+        _Kind.systems => _Systems(
+          api: widget.api,
+          agentId: widget.agentId,
+          mayManage: widget.mayManage,
+          maySetUp: widget.maySetUp,
+        ),
         _Kind.mcp => _Mcp(api: widget.api, agentId: widget.agentId, mayAssign: widget.mayAssign),
         _Kind.skills => _Skills(api: widget.api, agentId: widget.agentId, mayManage: widget.mayManage),
       },
@@ -115,13 +124,24 @@ mixin _Reads<T extends StatefulWidget> on State<T> {
   }
 }
 
+/// ACCESS.md with the line for [system]: an existing one is replaced, since two
+/// would leave it to the parser which of them counts.
+String withAccess(String text, String system, List<String> scopes) {
+  final own = RegExp('^\\s*-?\\s*system:\\s*${RegExp.escape(system)}(?=[\\s,]|\$)');
+  final kept = text.split('\n').where((l) => !own.hasMatch(l)).join('\n').trimRight();
+  final line = '- system: $system${scopes.isEmpty ? '' : ' scope: ${scopes.join(',')}'}';
+  return '${kept.isEmpty ? '' : '$kept\n'}$line\n';
+}
+
 // --- Systems -----------------------------------------------------------------
 
 class _Systems extends StatefulWidget {
-  const _Systems({required this.api, required this.agentId});
+  const _Systems({required this.api, required this.agentId, required this.mayManage, required this.maySetUp});
 
   final CoveyApi api;
   final String agentId;
+  final bool mayManage;
+  final bool maySetUp;
 
   @override
   State<_Systems> createState() => _SystemsState();
@@ -131,8 +151,99 @@ class _SystemsState extends State<_Systems> with _Reads {
   List<AgentSystem>? _systems;
   final _open = <String>{};
 
+  /// The system being connected, what it offers, and what is ticked.
+  String? _connecting;
+  ({List<String> scopes, List<String> storedKeys})? _offer;
+  final _scopes = <String>{};
+
+  /// Said after connecting where the organisation's key is still missing.
+  bool _keyMissing = false;
+
   @override
   Future<void> read() async => _systems = await widget.api.agentSystems(widget.agentId);
+
+  Future<void> _connect(AgentSystem s) async {
+    setState(() {
+      _connecting = s.name;
+      _offer = null;
+      _keyMissing = false;
+      error = null;
+    });
+    await _guard(() async {
+      final offer = await widget.api.targetSetup(s.name);
+      if (_connecting != s.name) return;
+      _offer = offer;
+      // The first two, as the web's assistant proposes them: reading and writing.
+      _scopes
+        ..clear()
+        ..addAll(offer.scopes.take(2));
+    });
+  }
+
+  /// Writes the agent's line in ACCESS.md, over the files as they are now, and
+  /// hands it the organisation's stored keys where the person may do that:
+  /// without them the agent has the access and is still refused (#654).
+  Future<void> _save(String system) async {
+    final offer = _offer!;
+    final ok = await run(() async {
+      final config = await widget.api.agentConfig(widget.agentId);
+      await widget.api.saveAgentConfig(widget.agentId, {
+        ...config.files,
+        'ACCESS.md': withAccess(config.file('ACCESS.md'), system, [
+          for (final s in offer.scopes)
+            if (_scopes.contains(s)) s,
+        ]),
+      });
+      if (widget.maySetUp) {
+        for (final key in offer.storedKeys) {
+          await widget.api.assignSecret(key, widget.agentId);
+        }
+      }
+    });
+    if (ok && mounted) {
+      setState(() {
+        _connecting = null;
+        _keyMissing = !widget.maySetUp && offer.storedKeys.isNotEmpty;
+      });
+    }
+  }
+
+  Widget _connectForm(BuildContext context, AgentSystem s) {
+    final offer = _offer;
+    if (offer == null) return error == null ? SheetHint(context.t('common.loading')) : const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final scope in offer.scopes)
+          CheckboxListTile(
+            key: ValueKey('scope:$scope'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _scopes.contains(scope),
+            title: Text(scope, style: context.type.bodyMedium?.copyWith(color: context.colors.textPrimary)),
+            onChanged: busy ? null : (on) => setState(() => on! ? _scopes.add(scope) : _scopes.remove(scope)),
+          ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton(
+              key: const ValueKey('connect-save'),
+              // A line without a scope is an access without a limit in writing.
+              onPressed: busy || (offer.scopes.isNotEmpty && _scopes.isEmpty) ? null : () => _save(s.name),
+              child: Text(context.t('targets.wizard.writeAccess')),
+            ),
+            OutlinedButton(
+              onPressed: busy ? null : () => setState(() => _connecting = null),
+              child: Text(context.t('team.abbrechen')),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +257,7 @@ class _SystemsState extends State<_Systems> with _Reads {
       children: [
         SheetHint(context.t('agent.tooling.systemsDesc')),
         if (error != null) SheetError(error!),
+        if (_keyMissing) SheetHint(context.t('targets.wizard.accessNoKey')),
         if (all == null && error == null) SheetHint(context.t('common.loading')),
         if (all != null && others.length == all.length)
           Padding(padding: const EdgeInsets.only(top: 10), child: SheetHint(context.t('agent.tooling.noAccess'))),
@@ -156,18 +268,27 @@ class _SystemsState extends State<_Systems> with _Reads {
             title: context.t('agent.tooling.otherSystems'),
             children: [
               SheetHint(context.t('agent.tooling.otherSystemsDesc')),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final s in others)
-                    SheetBadge(
-                      [s.label.isEmpty ? s.name : s.label, if (!s.enabled) context.t('agent.tooling.off')].join(' · '),
-                      tone: s.enabled ? null : context.colors.textMuted,
-                    ),
-                ],
-              ),
+              SheetRows([
+                for (final s in others)
+                  SheetLine(
+                    title: s.label.isEmpty ? s.name : s.label,
+                    small: s.enabled
+                        ? null
+                        : context.t(
+                            widget.maySetUp && widget.mayManage
+                                ? 'mobile.systemImBrowser'
+                                : 'agent.tooling.askToEnable',
+                          ),
+                    trailing: widget.mayManage && s.enabled && _connecting != s.name
+                        ? SheetLink(
+                            key: ValueKey('connect:${s.name}'),
+                            label: context.t('team.profil.verbinden'),
+                            onTap: busy ? null : () => _connect(s),
+                          )
+                        : null,
+                    below: _connecting == s.name ? _connectForm(context, s) : null,
+                  ),
+              ]),
             ],
           ),
       ],

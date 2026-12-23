@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Zielsysteme",
       "subMCP": "MCP-Werkzeuge",
-      "systemsDesc": "Was dieser Agent in den angebundenen Zielsystemen tun kann — die Aktionen im Wortlaut seines System-Prompts. Ein Zugang entsteht in ACCESS.md (Einstellungen → Config), aktiviert wird ein Zielsystem organisationsweit unter Zielsysteme.",
+      "systemsDesc": "Was dieser Agent in den verbundenen Systemen tun kann — die Aktionen im Wortlaut seines System-Prompts.",
       "noAccess": "Dieser Agent hat keinen Zugang zu einem Zielsystem — der Broker verweigert jede Credential-Anfrage.",
       "otherSystems": "Ohne Zugang",
-      "otherSystemsDesc": "Für die Organisation vorhanden, aber nicht in ACCESS.md dieses Agenten.",
+      "otherSystemsDesc": "Vorhanden, aber dieser Agent hat noch keinen Zugang.",
       "enabledNoAccess": "Aktiviert, aber ohne Zugang für diesen Agenten",
       "notEnabled": "Für die Organisation nicht aktiviert",
+      "askToEnable": "Für die Organisation nicht eingeschaltet. Das kann jemand mit der Rolle Org-Admin oder Security.",
       "notEnabledBadge": "nicht aktiviert",
       "off": "aus",
       "restricted": "Nur diese Werkzeuge: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Adresse",
       "credToken": "Zugangsschlüssel (API-Token)",
       "accessGiven": "Erledigt: Der Agent kann das System jetzt benutzen.",
+      "accessNoKey": "Der Zugang ist eingetragen. Den Schlüssel der Organisation muss ihm noch jemand mit der Rolle Org-Admin oder Security zuweisen.",
       "showFile": "Technische Ansicht: so steht es danach in ACCESS.md"
     },
     "tabAvailable": "Vorhanden",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Für die Organisation noch nicht eingeschaltet. Einrichten geht im Browser, am Agenten unter Tools & Skills.",
     "verbindenTitel": "Wo ist Ihr covey?",
     "verbindenLead": "Die Adresse Ihrer covey-Installation und ein API-Schlüssel, mit dem Sie sich anmelden.",
     "adresse": "Adresse",

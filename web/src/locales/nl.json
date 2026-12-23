@@ -811,12 +811,13 @@
     "tooling": {
       "subSystems": "Doelsystemen",
       "subMCP": "MCP-gereedschap",
-      "systemsDesc": "Wat deze agent in de aangesloten doelsystemen kan doen — de acties in de bewoordingen van zijn systeemprompt. Toegang wordt verleend in ACCESS.md (Instellingen → Config); een doelsysteem wordt organisatiebreed ingeschakeld onder Doelsystemen.",
+      "systemsDesc": "Wat deze agent in de verbonden systemen kan doen — de acties in de bewoordingen van zijn systeemprompt.",
       "noAccess": "Deze agent heeft tot geen enkel doelsysteem toegang — de broker wijst elk verzoek om inloggegevens af.",
       "otherSystems": "Zonder toegang",
-      "otherSystemsDesc": "Beschikbaar voor de organisatie, maar niet in de ACCESS.md van deze agent.",
+      "otherSystemsDesc": "Beschikbaar, maar deze agent heeft nog geen toegang.",
       "enabledNoAccess": "Ingeschakeld, maar geen toegang voor deze agent",
       "notEnabled": "Niet ingeschakeld voor de organisatie",
+      "askToEnable": "Niet ingeschakeld voor de organisatie. Iemand met de rol organisatiebeheerder of security kan dat doen.",
       "notEnabledBadge": "niet ingeschakeld",
       "off": "uit",
       "restricted": "Alleen dit gereedschap: {{tools}}",
@@ -1975,6 +1976,7 @@
       "credUrl": "Adres",
       "credToken": "Toegangssleutel (API-token)",
       "accessGiven": "Klaar: de agent kan het systeem nu gebruiken.",
+      "accessNoKey": "De toegang is vastgelegd. Iemand met de rol organisatiebeheerder of security moet de sleutel van de organisatie nog toewijzen.",
       "showFile": "Technische weergave: zo staat het daarna in ACCESS.md"
     },
     "tabAvailable": "Beschikbaar",
@@ -3184,6 +3186,7 @@
     }
   },
   "mobile": {
+    "systemImBrowser": "Nog niet ingeschakeld voor de organisatie. Instellen kan in de browser, bij de agent.",
     "verbindenTitel": "Waar is uw covey?",
     "verbindenLead": "Het adres van uw covey-installatie en een API-sleutel om mee in te loggen.",
     "adresse": "Adres",

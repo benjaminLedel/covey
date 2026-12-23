@@ -71,6 +71,18 @@ export function mitAbschnitt(text: string, titel: string, inhalt: string): strin
   return `${kopf}\n\n## ${titel.trim()}\n\n${inhalt.trim()}\n`;
 }
 
+/** What stands under the heading of a way of working. */
+export function abschnittText(text: string, a: Abschnitt): string {
+  return text.split("\n").slice(a.von + 1, a.bis).join("\n").trim();
+}
+
+/** The section rewritten where it stands; everything around it stays. */
+export function mitGeaendertem(text: string, a: Abschnitt, titel: string, inhalt: string): string {
+  const zeilen = text.split("\n");
+  zeilen.splice(a.von, a.bis - a.von, `## ${titel.trim()}`, "", ...inhalt.trim().split("\n"), "");
+  return zeilen.join("\n");
+}
+
 /* ── ACCESS.md and HEARTBEAT.md: one line per entry ──────────────────────── */
 
 /** ACCESS.md without the line that names this system. */
@@ -366,7 +378,9 @@ function Blatt({
     },
   });
   /* One thing is edited at a time: which, and what is typed into it. */
-  const [offen, setOffen] = useState<null | "auftrag" | "weg" | "takt">(null);
+  const [offen, setOffen] = useState<null | "auftrag" | "weg" | `weg:${number}` | "takt">(null);
+  /* The way of working whose text is unfolded for reading. */
+  const [liest, setLiest] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [titel, setTitel] = useState("");
   const [rhythmus, setRhythmus] = useState<"alle" | "taeglich">("taeglich");
@@ -374,10 +388,12 @@ function Blatt({
   const [fort, setFort] = useState<string | null>(null);
   const [ganz, setGanz] = useState(false);
   const [roh, setRoh] = useState(false);
-  const oeffne = (was: typeof offen, anfang = "") => {
+  const oeffne = (was: typeof offen, anfang = "", name = "") => {
     speichern.reset();
     setText(anfang);
-    setTitel("");
+    setTitel(name);
+    setLiest(null);
+    setFort(null);
     setOffen(was);
   };
   /* Removing asks once, in the row itself. */
@@ -407,6 +423,29 @@ function Blatt({
         {t("team.abbrechen")}
       </button>
     </div>
+  );
+
+  /* A way of working in two fields, new or an existing one. */
+  const wegFelder = (geaendert: boolean, tun: () => void) => (
+    <>
+      <input
+        className="tm-prof-feld"
+        aria-label={t("team.profil.wegTitel")}
+        placeholder={t("team.profil.wegTitel")}
+        value={titel}
+        onChange={(e) => setTitel(e.target.value)}
+        autoFocus
+      />
+      <textarea
+        className="tm-prof-feld"
+        aria-label={t("team.profil.wegText", { name })}
+        placeholder={t("team.profil.wegText", { name })}
+        rows={Math.min(16, Math.max(4, text.split("\n").length + 1))}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      {knoepfe(geaendert && !!titel.trim() && !!text.trim(), tun)}
+    </>
   );
 
   if (cfg.isLoading) return <p className="tm-leise">{t("common.loading")}</p>;
@@ -502,12 +541,44 @@ function Blatt({
           >
             {wege.length > 0 ? (
               <div className="tm-sekt-liste">
-                {wege.map((w) => (
-                  <div key={`${w.von}:${w.titel}`} className="tm-sekt-zeile">
-                    <span>{w.titel}</span>
-                    {darf && entfernen(`weg:${w.von}`, () => speichern.mutate({ "PLAYBOOKS.md": ohneAbschnitt(playbooks, w) }))}
-                  </div>
-                ))}
+                {wege.map((w) =>
+                  offen === `weg:${w.von}` ? (
+                    <div key={`${w.von}:${w.titel}`} className="tm-sekt-form">
+                      {wegFelder(
+                        titel.trim() !== w.titel || text.trim() !== abschnittText(playbooks, w),
+                        () => speichern.mutate({ "PLAYBOOKS.md": mitGeaendertem(playbooks, w, titel, text) }),
+                      )}
+                    </div>
+                  ) : (
+                    <div key={`${w.von}:${w.titel}`} className="tm-sekt-weg">
+                      <div className="tm-sekt-zeile">
+                        <span>
+                          <button
+                            className="tm-sekt-titel"
+                            aria-expanded={liest === w.von}
+                            onClick={() => setLiest((v) => (v === w.von ? null : w.von))}
+                          >
+                            {w.titel}
+                          </button>
+                        </span>
+                        {darf && (
+                          <button
+                            className="tm-prof-link"
+                            onClick={() => oeffne(`weg:${w.von}`, abschnittText(playbooks, w), w.titel)}
+                          >
+                            {t("team.profil.aendern")}
+                          </button>
+                        )}
+                        {darf && entfernen(`weg:${w.von}`, () => speichern.mutate({ "PLAYBOOKS.md": ohneAbschnitt(playbooks, w) }))}
+                      </div>
+                      {liest === w.von && (
+                        <div className="tm-prof-text">
+                          <Markdown text={abschnittText(playbooks, w)} />
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
               </div>
             ) : playbooks.trim() ? (
               /* A file without sections is shown as it is written. */
@@ -517,29 +588,8 @@ function Blatt({
             ) : (
               offen !== "weg" && <p className="tm-prof-hinweis">{t("team.profil.arbeitsweisenLeer")}</p>
             )}
-            {offen === "weg" && (
-              <>
-                <input
-                  className="tm-prof-feld"
-                  aria-label={t("team.profil.wegTitel")}
-                  placeholder={t("team.profil.wegTitel")}
-                  value={titel}
-                  onChange={(e) => setTitel(e.target.value)}
-                  autoFocus
-                />
-                <textarea
-                  className="tm-prof-feld"
-                  aria-label={t("team.profil.wegText", { name })}
-                  placeholder={t("team.profil.wegText", { name })}
-                  rows={4}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-                {knoepfe(!!titel.trim() && !!text.trim(), () =>
-                  speichern.mutate({ "PLAYBOOKS.md": mitAbschnitt(playbooks, titel, text) }),
-                )}
-              </>
-            )}
+            {offen === "weg" &&
+              wegFelder(true, () => speichern.mutate({ "PLAYBOOKS.md": mitAbschnitt(playbooks, titel, text) }))}
           </Sektion>
 
           <Sektion

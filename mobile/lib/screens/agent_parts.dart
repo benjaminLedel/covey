@@ -140,7 +140,16 @@ class _SheetMoreState extends State<SheetMore> {
 }
 
 class SheetLine {
-  const SheetLine({required this.title, this.key, this.small, this.mono, this.leading, this.trailing, this.onTap});
+  const SheetLine({
+    required this.title,
+    this.key,
+    this.small,
+    this.mono,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.below,
+  });
 
   final Key? key;
   final String title;
@@ -149,6 +158,9 @@ class SheetLine {
   final String? mono;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Under the line: its text unfolded, or the form that changes it.
+  final Widget? below;
 }
 
 /// The lines of one section, a hairline between them.
@@ -197,6 +209,7 @@ class SheetRows extends StatelessWidget {
               ),
             ),
           ),
+          if (rows[i].below != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: rows[i].below),
         ],
       ],
     );

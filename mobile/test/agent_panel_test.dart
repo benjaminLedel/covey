@@ -4,6 +4,7 @@ import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/models.dart';
+import 'package:covey_mobile/prefs.dart';
 import 'package:covey_mobile/screens/agent_panel.dart';
 import 'package:covey_mobile/screens/agent_parts.dart';
 import 'package:covey_mobile/screens/agent_profile.dart';
@@ -295,6 +296,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the share between conversation and panel is drawn freely and kept (#883)', (tester) async {
+    PanelPref.width.value = null;
+    addTearDown(() => PanelPref.width.value = null);
+    await _pumpThread(tester, _api(), const Size(1300, 800));
+    await tester.tap(find.byKey(const ValueKey('panel-toggle')));
+    await _settle(tester);
+    double panel() => tester.getSize(find.byType(AgentPanel)).width;
+    final grip = find.byKey(const ValueKey('panel-grip'));
+    expect(panel(), 400);
+    await tester.drag(grip, const Offset(-200, 0));
+    await tester.pump();
+    expect(panel(), greaterThan(560));
+    // As far as both can still be read.
+    await tester.drag(grip, const Offset(-900, 0));
+    await tester.pump();
+    expect(panel(), 1300 - 360);
+    await tester.drag(grip, const Offset(1200, 0));
+    await tester.pump();
+    expect(panel(), 320);
+    expect(await Prefs.instance.read('panel.width'), '320');
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('narrow: the panel is a page pushed over the conversation, with the way back', (tester) async {
     PanelPref.open.value = true;
     await _pumpThread(tester, _api(), _phone);
@@ -442,5 +468,10 @@ void main() {
     expect(withoutSection(text, ways.first), '# Playbooks\n\n## Zwei\n\nB\n');
     expect(withSection('', 'Neu', ' so '), '# Playbooks\n\n## Neu\n\nso\n');
     expect(withSection(text, 'Drei', 'C'), '${text.trimRight()}\n\n## Drei\n\nC\n');
+    // Changed where it stands (#881), the first and the last.
+    expect(sectionText(text, ways.last), 'B');
+    final first = withChangedSection(text, ways.first, 'Eins neu', ' A2 ');
+    expect(first, '# Playbooks\n\n## Eins neu\n\nA2\n\n## Zwei\n\nB\n');
+    expect(withChangedSection(text, ways.last, 'Zwei', 'B2'), endsWith('## Zwei\n\nB2\n'));
   });
 }
