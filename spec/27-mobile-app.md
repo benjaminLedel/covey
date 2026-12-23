@@ -28,6 +28,8 @@ The app opens on Team. A wide window holds the places in a sidebar with the conv
 
 **The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. The magnifier stands once (#936): at the head of the conversations where they are in the sidebar, otherwise at the top. It finds colleagues by name, role and department, whoever waits first, and groups and conversations between people by name and member; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
 
+**In a conversation** a magnifier in its head, beside the panel's, opens a field under it and closes it again (#938). The finds are walked through from the newest back, each shown in its place.
+
 Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished` for the newest finished ones) and `GET /wiki/pages` (`?q=` searches title and content). Both ask the access to each agent as the agent's own routes do: an agent whose work the seat does not see is left out, and a task that came from somebody else's conversation comes without its words.
 
 ## What the app is

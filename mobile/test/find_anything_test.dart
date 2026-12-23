@@ -126,6 +126,31 @@ void main() {
   setUpAll(() => initializeDateFormatting());
 
   for (final (name, size) in [('wide', const Size(1400, 900)), ('a phone', const Size(390, 844))]) {
+    testWidgets('$name: the search in the conversation opens in its head and closes (#938)', (tester) async {
+      final s = _Server();
+      await _show(tester, HomeScreen(api: s.api, onDisconnect: () {}), size);
+      await tester.tap(find.byKey(const ValueKey('search')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('found:bea')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('find-field')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('find-toggle')));
+      await _settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('find-field')), 'storno');
+      await _settle(tester, 30);
+      expect(s.asked, ['storno']);
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('Storno Nummer 2').hitTestable(), findsOneWidget, reason: 'the newest one, in its place');
+      await tester.tap(find.byKey(const ValueKey('find-older')));
+      await _settle(tester, 30);
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.text('Ein Storno aus alter Zeit').hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('find-toggle')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('find-field')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('$name: one magnifier, and a group is found by a member (#936)', (tester) async {
       await _show(tester, HomeScreen(api: _Server().api, onDisconnect: () {}), size);
       expect(find.byKey(const ValueKey('search')), findsOneWidget);

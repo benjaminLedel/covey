@@ -3542,6 +3542,8 @@
     "notYet": "尚未上架"
   },
   "conversation": {
+    "olderFind": "较早的结果",
+    "newerFind": "较新的结果",
     "title": "对话",
     "new": "新对话",
     "newTitle": "新对话",

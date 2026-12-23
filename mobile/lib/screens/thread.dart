@@ -286,6 +286,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
     _panelTab.dispose();
     _poll?.cancel();
     _live?.cancel();
+    _findTimer?.cancel();
+    _findText.dispose();
     _text.removeListener(_keepDraft);
     _text.dispose();
     _scroll.dispose();
@@ -325,6 +327,128 @@ class _ThreadScreenState extends State<ThreadScreen> {
   late ThreadEntry? _seek = widget.seek;
   ThreadEntry? _sought;
   final _soughtKey = GlobalKey();
+
+  // --- The search in this conversation (#938), under its head. ---
+  bool _finding = false;
+  final _findText = TextEditingController();
+  Timer? _findTimer;
+  int _findReads = 0;
+
+  /// The lines found, newest first; null until something was asked.
+  List<ThreadEntry>? _finds;
+  int _findAt = 0;
+
+  void _toggleFind() {
+    _findTimer?.cancel();
+    _findReads++;
+    setState(() {
+      _finding = !_finding;
+      _finds = null;
+      _sought = null;
+      _findText.clear();
+    });
+  }
+
+  void _findChanged(String _) {
+    _findTimer?.cancel();
+    final read = ++_findReads;
+    final q = _findText.text.trim();
+    if (q.isEmpty) {
+      return setState(() {
+        _finds = null;
+        _sought = null;
+      });
+    }
+    _findTimer = Timer(const Duration(milliseconds: 250), () async {
+      try {
+        // An agent's thread is searched by the instance, further back than it
+        // is read here; between people it is what stands on the screen.
+        final found = _isConversation
+            ? [
+                for (final e in _thread?.entries ?? const <ThreadEntry>[])
+                  if (e.text.toLowerCase().contains(q.toLowerCase())) e,
+              ]
+            : await widget.api.searchThread(widget.agentId, q);
+        if (!mounted || read != _findReads) return;
+        setState(() {
+          _finds = found.reversed.toList();
+          _sought = null;
+        });
+        _standAtFind(0);
+      } on ApiException catch (e) {
+        if (mounted && read == _findReads) setState(() => _error = e);
+      }
+    });
+  }
+
+  void _standAtFind(int i) {
+    final finds = _finds;
+    final th = _thread;
+    if (finds == null || finds.isEmpty || th == null) return;
+    _findAt = i % finds.length;
+    _seek = finds[_findAt];
+    _standAtSought(th);
+  }
+
+  Widget _findBar(BuildContext context) {
+    final c = context.colors;
+    final finds = _finds;
+    final many = finds != null && finds.length > 1;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): _toggleFind,
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _standAtFind(_findAt + 1),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _standAtFind(_findAt - 1),
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('find-field'),
+                controller: _findText,
+                autofocus: true,
+                onChanged: _findChanged,
+                // Enter goes on to the next older one and keeps the field.
+                onEditingComplete: () => _standAtFind(_findAt + 1),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: context.t('team.imVerlaufSuchen'),
+                  prefixIcon: Icon(AppIcons.search.of(context), size: 18, color: c.textMuted),
+                ),
+              ),
+            ),
+            if (finds != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Text(
+                  finds.isEmpty ? context.t('team.nichtsGefunden') : '${_findAt + 1} / ${finds.length}',
+                  key: const ValueKey('find-count'),
+                  style: context.type.bodySmall?.copyWith(
+                    color: c.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            IconButton(
+              key: const ValueKey('find-older'),
+              tooltip: context.t('conversation.olderFind'),
+              icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
+              onPressed: many ? () => _standAtFind(_findAt + 1) : null,
+            ),
+            IconButton(
+              key: const ValueKey('find-newer'),
+              tooltip: context.t('conversation.newerFind'),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
+              onPressed: many ? () => _standAtFind(_findAt - 1) : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void didUpdateWidget(ThreadScreen old) {
@@ -688,6 +812,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
               icon: Icon(AppIcons.call.of(context)),
               onPressed: _call,
             ),
+          if (_isConversation || widget.agentId.isNotEmpty)
+            IconButton(
+              key: const ValueKey('find-toggle'),
+              tooltip: context.t('team.imVerlaufSuchen'),
+              isSelected: _finding,
+              style: _finding ? IconButton.styleFrom(backgroundColor: c.fill2) : null,
+              icon: Icon(AppIcons.search.of(context)),
+              onPressed: _toggleFind,
+            ),
           // The agent's profile and tasks: beside the conversation where
           // there is room, a page where there is not.
           if (_hasPanel)
@@ -698,7 +831,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               icon: Icon(AppIcons.panel.of(context)),
               onPressed: _togglePanel,
             ),
-          if (_canCall || _hasPanel) const SizedBox(width: 8),
+          const SizedBox(width: 8),
         ],
         // Beside a back control the face follows it directly; without one
         // (the detail pane of a wide window) it keeps the content margin.
@@ -724,6 +857,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            if (_finding) _findBar(context),
             if (_hasPanel) HostLine(api: widget.api, agentId: widget.agentId, name: widget.agentName),
             if (_error != null)
               Padding(

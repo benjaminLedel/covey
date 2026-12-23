@@ -3542,6 +3542,8 @@
     "notYet": "Nog niet in de store"
   },
   "conversation": {
+    "olderFind": "Ouder resultaat",
+    "newerFind": "Nieuwer resultaat",
     "title": "Gesprekken",
     "new": "Nieuw gesprek",
     "newTitle": "Nieuw gesprek",
