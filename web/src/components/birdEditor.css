@@ -30,6 +30,12 @@
   display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 18px 20px; border-radius: 24px;
   background: color-mix(in srgb, var(--feder) 24%, var(--surface-0)); transition: background 0.3s;
 }
+/* The job in one's own words: the bird looks over the edge of the sheet. */
+.na-brief { gap: 0; padding: 18px 14px 14px; }
+.ob-body .na-brief textarea { width: 100%; min-height: 132px; box-sizing: border-box; border-radius: 16px; background: var(--surface-0); font-size: 17px; resize: vertical; }
+.na-brief textarea::placeholder { color: var(--text-muted); }
+.na-brief.off { background: var(--surface-2); }
+.na-brief.off textarea { color: var(--text-secondary); }
 .na-name { display: flex; align-items: center; gap: 8px; }
 .na-name input { flex: 1; }
 .na-name .btn { flex: none; width: 46px; min-height: 46px; padding: 0; display: grid; place-items: center; }

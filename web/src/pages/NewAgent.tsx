@@ -26,7 +26,8 @@ import { Option } from "../onboarding/Option";
 import "../onboarding.css";
 
 /* A new colleague, in the manner of the first start (#889): what it is to do,
- * who it is, the first task. The agent exists from the second page on, as a
+ * who it is, the first task. The job in one's own words comes first, the
+ * ready-made roles are the short cut under it (#894). The agent exists from the second page on, as a
  * draft; hiring it is the last button and says so.
  *
  * The other ways in — a brief for the People department, every field by hand,
@@ -55,12 +56,14 @@ export default function NewAgent({ me }: { me: Principal }) {
   });
   /* The People department comes into being through the setup (/setup/people). */
   const roles = (templates.data ?? []).filter((v) => birdOf(v) !== PEOPLE);
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState(OWN);
   const [job, setJob] = useState("");
 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [look, setLook] = useState<Look>(() => randomLook());
+  /* The bird of the description, kept while a role with its own is chosen. */
+  const [ownLook, setOwnLook] = useState<Look>(look);
   /* A name that arrives late must not overwrite one that was typed. */
   const typed = useRef(false);
   const roll = async () => {
@@ -120,14 +123,15 @@ export default function NewAgent({ me }: { me: Principal }) {
   });
 
   const choose = (id: string) => {
+    if (id === pick) return;
+    if (pick === OWN) setOwnLook(look);
     setPick(id);
-    const theirs = part(roles.find((v) => v.id === id))?.look;
-    if (theirs) setLook(theirs);
+    setLook(part(roles.find((v) => v.id === id))?.look ?? (pick === OWN ? look : ownLook));
   };
   const busy = create.isPending || start.isPending;
   const error = step === "who" ? create.error : step === "start" ? start.error : null;
   const primary = {
-    role: { label: t("setup.next"), off: !pick || (pick === OWN && !job.trim()), run: () => setAt(1) },
+    role: { label: t("setup.next"), off: pick === OWN && !job.trim(), run: () => setAt(1) },
     who: {
       label: create.isPending ? t("setup.people.creating") : t("setup.agent.next"),
       off: !name.trim() || !slug.trim(),
@@ -140,6 +144,7 @@ export default function NewAgent({ me }: { me: Principal }) {
     total: STEPS.length,
     name: t(step === "role" ? "newAgent.stepRole" : step === "who" ? "newAgent.stepWho" : "newAgent.stepStart"),
   });
+  const described = pick === OWN ? look : ownLook;
   const ideas = [t("setup.task.other1"), t("setup.task.other2")];
 
   return (
@@ -155,7 +160,7 @@ export default function NewAgent({ me }: { me: Principal }) {
           ))}
         </span>
         <Link className="btn sm" to={page}>
-          {agent ? t("newAgent.draft") : t("dashboard.cancel")}
+          {agent ? t("newAgent.draft") : t("modal.cancel")}
         </Link>
       </header>
 
@@ -171,6 +176,30 @@ export default function NewAgent({ me }: { me: Principal }) {
             <>
               <h1>{t("newAgent.title")}</h1>
               <p>{t("newAgent.lead")}</p>
+              <div
+                className={`na-stage na-brief${pick === OWN ? "" : " off"}`}
+                style={{ "--feder": gefiederfarbe(vollerLook("covey", described).plumage) } as CSSProperties}
+              >
+                <Gesicht
+                  schluessel="covey"
+                  look={described}
+                  zustand={pick !== OWN ? "sleeping" : job.trim() ? "thinking" : "waiting"}
+                  groesse={84}
+                />
+                <textarea
+                  rows={5}
+                  autoFocus
+                  value={job}
+                  aria-label={t("dashboard.guided.roleLabel")}
+                  placeholder={t("newAgent.example", { text: t("dashboard.guided.rolePlaceholder") })}
+                  onFocus={() => choose(OWN)}
+                  onChange={(e) => {
+                    choose(OWN);
+                    setJob(e.target.value);
+                  }}
+                />
+              </div>
+              {roles.length > 0 && <p className="ob-sub">{t("newAgent.ready")}</p>}
               <div className="ob-grid">
                 {roles.map((v) => (
                   <Option
@@ -189,24 +218,7 @@ export default function NewAgent({ me }: { me: Principal }) {
                     onClick={() => choose(v.id)}
                   />
                 ))}
-                <Option
-                  on={pick === OWN}
-                  title={t("newAgent.own")}
-                  text={t("newAgent.ownText")}
-                  bird={<Gesicht schluessel="covey" zustand={pick === OWN ? "thinking" : "sleeping"} groesse={46} />}
-                  onClick={() => choose(OWN)}
-                />
               </div>
-              {pick === OWN && (
-                <textarea
-                  rows={5}
-                  autoFocus
-                  value={job}
-                  aria-label={t("dashboard.guided.roleLabel")}
-                  placeholder={t("dashboard.guided.rolePlaceholder")}
-                  onChange={(e) => setJob(e.target.value)}
-                />
-              )}
               <div className="na-more">
                 <Link to="/agents?create=brief">{t("dashboard.pathBrief")}</Link>
                 <Link to="/agents?create=manual">{t("dashboard.manualCreate")}</Link>

@@ -4364,10 +4364,10 @@
     "oldServer": "Ten serwer nie zapisuje jeszcze wyglądu. Najpierw trzeba go zaktualizować."
   },
   "newAgent": {
-    "title": "Kogo brakuje w zespole?",
-    "lead": "Proszę wybrać rolę albo samodzielnie opisać zadanie.",
-    "own": "Opisz samodzielnie",
-    "ownText": "Dwa, trzy zdania o tym, co jest do zrobienia.",
+    "title": "Co ma robić nowy agent?",
+    "lead": "Proszę opisać to tak, jak nowej osobie w zespole. Wystarczą dwa lub trzy zdania.",
+    "example": "Na przykład: {{text}}",
+    "ready": "Albo zacząć od gotowej roli",
     "who": "Kto dołącza?",
     "whoLead": "Imię i wygląd można później zmienić w profilu.",
     "name": "Imię",

@@ -160,6 +160,7 @@ void main() {
       await _settle(tester);
       await _settle(tester);
       expect(find.text('Personalabteilung'), findsNothing, reason: 'she comes with the setup');
+      await _picture(tester, 'new-$name-0');
       await _tap(tester, 'role:t1');
       await _picture(tester, 'new-$name-1');
       await _tap(tester, 'new-agent-next');
@@ -196,9 +197,14 @@ void main() {
   testWidgets('a job in one\'s own words becomes the brief', (tester) async {
     final sent = <(String, Object?)>[];
     await _show(tester, const Size(402, 874), (_) => NewAgentScreen(admin: (api: _api(sent), me: me)));
-    await _tap(tester, 'role:own');
+    // Ready to type in, without choosing anything first (#894).
+    FilledButton next() => tester.widget(find.byKey(const ValueKey('new-agent-next')));
+    expect(next().onPressed, isNull);
     await tester.enterText(find.byKey(const ValueKey('new-agent-job')), 'Du sortierst Rechnungen.');
     await _settle(tester);
+    // A role chosen in between leaves what was typed.
+    await _tap(tester, 'role:t2');
+    await _tap(tester, 'new-agent-job');
     await _tap(tester, 'new-agent-next');
     await _tap(tester, 'new-agent-next');
     expect([for (final s in sent) s.$1], ['POST /agents', 'PUT /agents/a9/config']);

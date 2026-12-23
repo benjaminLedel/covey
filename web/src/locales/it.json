@@ -4364,10 +4364,10 @@
     "oldServer": "Questo server non salva ancora l’aspetto. Va prima aggiornato."
   },
   "newAgent": {
-    "title": "Chi manca nel vostro team?",
-    "lead": "Scegliete un ruolo o descrivete voi il compito.",
-    "own": "Descrivere da sé",
-    "ownText": "Dite in due o tre frasi che cosa c’è da fare.",
+    "title": "Che cosa deve fare il nuovo agente?",
+    "lead": "Lo descriva come a un nuovo collega. Bastano due o tre frasi.",
+    "example": "Per esempio: {{text}}",
+    "ready": "Oppure iniziare da un ruolo già pronto",
     "who": "Chi inizia da voi?",
     "whoLead": "Nome e aspetto si possono cambiare più tardi nel profilo.",
     "name": "Nome",
