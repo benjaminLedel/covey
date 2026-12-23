@@ -12,6 +12,7 @@ import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
 import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
+import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
 import { atLevel, useLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
@@ -188,6 +189,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
 
   const alle = thread.data?.entries ?? [];
   const entries = alle;
+  const offen = offeneFragen(entries);
   const marken = thread.data?.marks ?? {};
 
   /* The panel with everything about the agent; its tab stands in the address.
@@ -715,8 +717,20 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                   )}
 
                   {/* Die offene Frage trägt ihre Antwort selbst. */}
-                  {e.kind === "question" && e.task_state === "blocked" && darfSchreiben && e.task_id && (
+                  {e.kind === "answer" && i === entries.length - 1 && darfSchreiben && (
+                    <Antwortvorschlaege
+                      liste={e.suggestions}
+                      gesperrt={neu.isPending}
+                      onWahl={(s) => neu.mutate({ nachricht: s, dateien: [] })}
+                    />
+                  )}
+                  {offen.has(e) && darfSchreiben && e.task_id && (
                     <div className="tm-antwort">
+                      <Antwortvorschlaege
+                        liste={e.suggestions}
+                        gesperrt={beantworten.isPending}
+                        onWahl={(s) => beantworten.mutate({ taskId: e.task_id!, text: s })}
+                      />
                       {antwortAuf === e.task_id ? (
                         <>
                           <textarea

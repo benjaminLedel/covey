@@ -148,6 +148,9 @@ type Message struct {
 	/* The files the message carries (#586), without their bytes; written
 	   with the message by Post, read with it everywhere. */
 	Attachments []Attachment `json:"attachments,omitempty"`
+	/* Read with the message, never written: the short answers the agent
+	   offers beside its question (#903), out of Meta. */
+	Suggestions []string `json:"suggestions,omitempty"`
 }
 
 // ProposalCard is a configuration proposal as a conversation shows it
@@ -372,6 +375,7 @@ func scanMessages(rows pgx.Rows) ([]Message, error) {
 			&m.TaskTitle, &m.TaskState, &m.Report, &m.Attachments); err != nil {
 			return nil, err
 		}
+		m.Suggestions = suggestionsIn(m.Meta)
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -511,6 +515,16 @@ func (s *Store) SetTriage(ctx context.Context, id uuid.UUID, zustand string) err
 // LinkTask records that this message became work, or went onto it.
 func (s *Store) LinkTask(ctx context.Context, id, taskID uuid.UUID) error {
 	_, err := s.pool.Exec(ctx, `UPDATE conversation_messages SET task_id = $2 WHERE id = $1`, id, taskID)
+	return err
+}
+
+// MarkAnswer records that this message answered the question a task was
+// parked on (#902), as a message written as an answer is marked from the
+// start (#638).
+func (s *Store) MarkAnswer(ctx context.Context, id, taskID, questionID uuid.UUID) error {
+	_, err := s.pool.Exec(ctx, `UPDATE conversation_messages SET task_id = $2,
+		meta = coalesce(meta, '{}'::jsonb) || jsonb_build_object('answer_to', $2::uuid::text, 'question', $3::uuid::text)
+		WHERE id = $1`, id, taskID, questionID)
 	return err
 }
 

@@ -1,0 +1,40 @@
+{
+  "name": "de-schalter-frage-ohne-luecke",
+  "language": "de",
+  "kind": "triage",
+  "about": "A detail with a sensible default does not hold the work up.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Kurt Kiosk",
+    "slug": "kurt",
+    "role": "Kurt Kiosk — Drucksachen — gestaltet Flyer, Plakate und Visitenkarten und bestellt sie bei der Druckerei",
+    "soul": "# Kurt Kiosk\n\nDu bist Kurt Kiosk und kümmerst dich um die Drucksachen. Du redest wie ein freundlicher Kollege: kurz, konkret, ohne Floskeln."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter\nKI-Kollegen:\n- Fritz Faktura (fritz) — Buchhaltung — Rechnungen und Mahnungen",
+  "message": "Bestell bitte 500 Visitenkarten für Bernd nach.",
+  "expect": {
+    "action": [
+      "task"
+    ]
+  },
+  "checks": {
+    "task_must_contain": [
+      "500"
+    ]
+  },
+  "recorded": "{\"action\": \"task\", \"title\": \"Visitenkarten für Bernd nachbestellen\", \"body\": \"500 Visitenkarten für Bernd nachbestellen.\", \"text\": \"Mach ich, 500 Stück.\"}"
+}

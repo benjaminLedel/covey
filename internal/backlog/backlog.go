@@ -691,9 +691,15 @@ func (s *Store) transitionFrom(ctx context.Context, id uuid.UUID, from, to, note
 //
 // This clears daemon_retries: the run got far enough to ask a question, so
 // whatever connection losses came before it were not a series.
-func (s *Store) Block(ctx context.Context, id uuid.UUID, correlationKey, sessionID, question string) (Task, error) {
+//
+// The suggestions are the short answers offered beside the question (#903);
+// they belong to this question, so parking again without any clears them.
+func (s *Store) Block(ctx context.Context, id uuid.UUID, correlationKey, sessionID, question string, suggestions ...string) (Task, error) {
+	if suggestions == nil {
+		suggestions = []string{}
+	}
 	return s.transition(ctx, id, StateBlocked, "blocked: "+question,
-		"correlation_key=$3, runtime_session_id=$4, resume_input=NULL, daemon_retries=0", correlationKey, sessionID)
+		"correlation_key=$3, runtime_session_id=$4, resume_input=NULL, daemon_retries=0, question_suggestions=$5", correlationKey, sessionID, suggestions)
 }
 
 // Complete finishes the task (done) or fails it (failed).

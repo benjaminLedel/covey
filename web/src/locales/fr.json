@@ -2982,6 +2982,7 @@
     }
   },
   "chat": {
+    "suggestions": "Réponses suggérées",
     "title": "Chat",
     "lead": "Un message devient une tâche. Si un agent attend une réponse, le message le réveille.",
     "agents": "Agents",
@@ -4306,6 +4307,7 @@
     "tour": "Les validations et questions figurent en haut de l’équipe. Décidez-y ou dans la conversation."
   },
   "liveBrowser": {
+    "tooOld": "Ce serveur covey est plus ancien que l’app et n’affiche pas encore le navigateur. Il apparaîtra ici après la prochaine mise à jour du serveur.",
     "tab": "Navigateur",
     "agentHas": "{{name}} a la main",
     "agentPaused": "{{name}} est en pause",

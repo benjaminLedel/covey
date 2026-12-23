@@ -432,6 +432,7 @@ class ThreadEntry {
     this.mine,
     this.files = const [],
     this.proposal,
+    this.suggestions = const [],
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -457,6 +458,7 @@ class ThreadEntry {
       mine: meId.isNotEmpty && m.authorKind == 'human' && m.authorId == meId,
       files: m.files,
       proposal: m.proposal,
+      suggestions: m.suggestions,
     );
   }
 
@@ -472,6 +474,7 @@ class ThreadEntry {
     said: j['said'] as String? ?? '',
     files: ChatAttachment.listOf(j['attachments']),
     proposal: ProposalCard.maybe(j['proposal']),
+    suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
   );
 
   final String kind;
@@ -506,6 +509,9 @@ class ThreadEntry {
   /// (#622).
   final ProposalCard? proposal;
 
+  /// The short answers the agent offers beside its question (#903).
+  final List<String> suggestions;
+
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`
   /// for a note, `manual:<mail>` for a task given by hand. Anything else — a
@@ -515,6 +521,20 @@ class ThreadEntry {
 
   /// A question the agent is parked on — the one line a reply goes to.
   bool get isOpenQuestion => kind == 'question' && taskState == 'blocked' && taskId != null;
+
+  /// The questions of [entries] (oldest first) that still wait: of each task
+  /// the last one. A task may ask several times, and all its questions carry
+  /// its state; the earlier ones were answered (#903).
+  static Set<ThreadEntry> openQuestions(Iterable<ThreadEntry> entries) {
+    final last = {
+      for (final e in entries)
+        if (e.kind == 'question' && e.taskId != null) e.taskId!: e,
+    };
+    return {
+      for (final e in last.values)
+        if (e.isOpenQuestion) e,
+    };
+  }
 }
 
 /// One agent's thread as the list shows it (#378): how much the person has
@@ -654,6 +674,7 @@ class ConversationMessage {
     this.meta = const {},
     this.files = const [],
     this.proposal,
+    this.suggestions = const [],
   });
 
   factory ConversationMessage.fromJson(Map<String, dynamic> j) => ConversationMessage(
@@ -677,6 +698,7 @@ class ConversationMessage {
     },
     files: ChatAttachment.listOf(j['attachments']),
     proposal: ProposalCard.maybe(j['proposal']),
+    suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
   );
 
   final String id;
@@ -706,6 +728,9 @@ class ConversationMessage {
   /// On a config_proposal (#491): the drafted change as the reader may
   /// decide it.
   final ProposalCard? proposal;
+
+  /// The short answers the agent offers beside its question (#903).
+  final List<String> suggestions;
 }
 
 /// A file a chat message carries (#586): handed over by an agent, or

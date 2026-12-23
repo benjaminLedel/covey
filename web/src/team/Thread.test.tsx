@@ -53,6 +53,50 @@ describe("Thread", () => {
     expect(await screen.findByText(/Ada ist gestoppt/)).toBeInTheDocument();
     expect((container.querySelector(".tm-eingabe") as HTMLElement).hidden).toBe(true);
   });
+  /* The answers an agent offers (#903). */
+  const frage = (text: string, extra = {}) => ({
+    kind: "question", id: "t1", task_id: "t1", task_title: "Flyer gestalten", task_state: "blocked",
+    author: "agent", text, at: "2026-09-26T10:00:00Z", ...extra,
+  });
+  it("bietet nur an der letzten offenen Frage eine Antwort an und schickt den Vorschlag dorthin", async () => {
+    mockFetch({
+      [`/api/v1/agents/${AGENT}/thread`]: {
+        entries: [
+          frage("Welches Format?", { suggestions: ["A4"] }),
+          { kind: "message", id: "t1", task_id: "t1", task_title: "Flyer gestalten", task_state: "blocked", author: "chat:test@covey.local", text: "A5", at: "2026-09-26T10:01:00Z" },
+          frage("Und das Papier?", { suggestions: ["Matt", "Glänzend"] }),
+        ],
+        pending: false, tasks: [], marks: {},
+      },
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "working" },
+      "POST /api/v1/tasks/t1/reply": { woken: true },
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Glänzend" }));
+    expect(screen.queryByRole("button", { name: "A4" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Antworten" })).toHaveLength(1);
+    await waitFor(() => {
+      const call = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/tasks/t1/reply"));
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ text: "Glänzend" });
+    });
+  });
+  it("schickt einen Vorschlag an einer Rückfrage ohne Aufgabe als Nachricht", async () => {
+    mockFetch({
+      [`/api/v1/agents/${AGENT}/thread`]: {
+        entries: [{ kind: "answer", id: "a1", task_title: "", task_state: "", author: "agent", text: "Was für eine Veranstaltung?", at: "2026-09-26T10:00:00Z", suggestions: ["Sommerfest"] }],
+        pending: false, tasks: [], marks: {},
+      },
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping" },
+      [`POST /api/v1/agents/${AGENT}/messages`]: { message: { id: "m1" } },
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sommerfest" }));
+    await waitFor(() => {
+      const call = vi.mocked(fetch).mock.calls.find(([url, init]) => String(url).endsWith("/messages") && init?.method === "POST");
+      const b = call?.[1]?.body;
+      expect(b instanceof FormData ? b.get("text") : JSON.parse(String(b)).text).toBe("Sommerfest");
+    });
+  });
   it("schickt eine angehängte Datei mit der Nachricht ab (#647)", async () => {
     mockFetch({
       [`/api/v1/agents/${AGENT}/thread`]: { entries: [], pending: false, tasks: [], marks: {} },

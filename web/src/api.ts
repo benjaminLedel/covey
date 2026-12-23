@@ -258,6 +258,8 @@ export type ChatEntry = {
   proposal?: ProposalCard;
   /** The files the message carries (#586). */
   attachments?: ChatAttachment[];
+  /** The short answers the agent offers beside its question (#903). */
+  suggestions?: string[];
 };
 
 /** A file a chat message carries (#586): handed over by an agent, or

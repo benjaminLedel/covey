@@ -98,6 +98,64 @@ void main() {
     expect(asked, isFalse);
   });
 
+  // The answers an agent offers (#903).
+  Map<String, Object?> line(String kind, String text, {List<String> suggest = const [], bool task = true}) => {
+    'kind': kind,
+    'id': task ? 't1' : text,
+    if (task) 'task_id': 't1',
+    'task_title': task ? 'Flyer' : '',
+    'task_state': task ? 'blocked' : '',
+    'author': kind == 'message' ? 'chat:a@b.c' : 'agent',
+    'text': text,
+    if (suggest.isNotEmpty) 'suggestions': suggest,
+  };
+  Future<Map<String, Object?>> open(WidgetTester tester, List<Object?> entries) async {
+    final posts = <String, Object?>{};
+    final api = CoveyApi(
+      Uri.parse('https://c.example'),
+      'k',
+      client: MockClient((req) async {
+        if (req.method == 'POST') {
+          posts[req.url.path] = jsonDecode(req.body);
+          return _json({'woken': true});
+        }
+        return _json({'pending': false, 'entries': entries});
+      }),
+    );
+    await tester.pumpWidget(
+      await tester.runAsync(() => _app(ThreadScreen(api: api, agentId: 'a1', agentName: 'Bea', me: _me()))) as Widget,
+    );
+    await _settle(tester);
+    return posts;
+  }
+
+  testWidgets('a suggested answer goes to the last question, and only that one is open', (tester) async {
+    final posts = await open(tester, [
+      line('question', 'Welches Format?', suggest: ['A4']),
+      line('message', 'A5'),
+      line('question', 'Und das Papier?', suggest: ['Matt', 'Glänzend']),
+    ]);
+    expect(find.text('A4'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Antworten'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'angefangen');
+    await tester.tap(find.text('Glänzend'));
+    await _settle(tester);
+    expect(posts['/api/v1/tasks/t1/reply'], {'text': 'Glänzend'});
+    expect(find.text('angefangen'), findsOneWidget, reason: 'what was being written stays');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a suggested answer to a question without a task is a message', (tester) async {
+    final posts = await open(tester, [
+      line('answer', 'Was für eine Veranstaltung?', suggest: ['Sommerfest'], task: false),
+    ]);
+    await tester.tap(find.text('Sommerfest'));
+    await _settle(tester);
+    expect(posts.keys, contains('/api/v1/agents/a1/messages'));
+    expect('${posts['/api/v1/agents/a1/messages']}', contains('Sommerfest'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a reply goes to the question it was chosen at', (tester) async {
     final posts = <String, Object?>{};
     final api = CoveyApi(

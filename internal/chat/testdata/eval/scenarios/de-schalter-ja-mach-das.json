@@ -1,0 +1,46 @@
+{
+  "name": "de-schalter-ja-mach-das",
+  "language": "de",
+  "kind": "triage",
+  "about": "\"Yes, do it\" means the offer before it, and the task names it.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Kurt Kiosk",
+    "slug": "kurt",
+    "role": "Kurt Kiosk — Drucksachen — gestaltet Flyer, Plakate und Visitenkarten und bestellt sie bei der Druckerei",
+    "soul": "# Kurt Kiosk\n\nDu bist Kurt Kiosk und kümmerst dich um die Drucksachen. Du redest wie ein freundlicher Kollege: kurz, konkret, ohne Floskeln."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter\nKI-Kollegen:\n- Fritz Faktura (fritz) — Buchhaltung — Rechnungen und Mahnungen",
+  "history": [
+    {
+      "who": "you",
+      "text": "Von den Visitenkarten sind nur noch zwanzig da. Soll ich welche nachbestellen?"
+    }
+  ],
+  "message": "Ja, mach das.",
+  "expect": {
+    "action": [
+      "task"
+    ]
+  },
+  "checks": {
+    "task_must_contain": [
+      "Visitenkarten"
+    ]
+  },
+  "recorded": "{\"action\": \"task\", \"title\": \"Visitenkarten nachbestellen\", \"body\": \"Es sind nur noch zwanzig Visitenkarten da; nachbestellen.\", \"text\": \"Alles klar, ich bestell welche.\"}"
+}

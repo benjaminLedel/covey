@@ -286,6 +286,8 @@ type Blocked struct {
 	// Reply is what the run wrote before its status line (#650). Empty from
 	// a daemon that predates it.
 	Reply string `json:"reply,omitempty"`
+	// Suggestions are short answers offered beside the question (#903).
+	Suggestions []string `json:"suggestions,omitempty"`
 }
 
 // TaskDone closes a task. Status "incomplete" is the special case of a run cut

@@ -749,7 +749,7 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 	}
 	if res.Status == "blocked" {
 		_ = c.send(TypeBlocked, Blocked{TaskID: task.TaskID, CorrelationKey: res.CorrelationKey,
-			Question: res.Question, SessionID: res.SessionID, Reply: res.Reply})
+			Question: res.Question, SessionID: res.SessionID, Reply: res.Reply, Suggestions: res.Suggestions})
 		return
 	}
 	_ = c.send(TypeTaskDone, TaskDone{TaskID: task.TaskID, Status: res.Status,

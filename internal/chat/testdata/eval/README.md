@@ -27,6 +27,12 @@ organisation id) with `COVEY_MASTER_KEY` and `COVEY_DATABASE_URL`, which goes
 through `llm.Resolve` like the control plane. Without one the test skips. A
 run is roughly 60 short calls on the fast tier.
 
+Without a credential, `COVEY_EVAL_DIR=<folder>` writes every prompt to
+`<hash>.prompt.txt` and reads the answers from `<hash>.answer.txt` beside it —
+to look at the prompts, or to have them answered some other way. A changed
+prompt has another name, so an old answer is never read for it. There is no
+judge in this mode.
+
 The judge score fails nothing; it is the number to compare two prompt
 versions by. The hard checks do fail the live run, because a model's answer
 that talks about "the task" is exactly what the set exists to catch.
@@ -44,15 +50,19 @@ One JSON file per scenario in `scenarios/`, named after its `name`:
 | `tone` | the organisation's chat tone (`address`, `tone`, `emoji`, `note`); the chosen voice's own `chat_tone` goes over it field by field |
 | `voices` | `library` (voice name → `card`, `passages`, `chat_tone`), and the slots per occasion (`chat`, `customers`, `publications` → voice name) of the `agent` and the `org` (#471) |
 | `departments` | `name`, `note` (the "how to speak with us" line), `voices` (occasion → voice name); a `person.department` or a member's `department` refers to one by name |
-| `org_chart`, `open_tasks`, `finished_tasks`, `history`, `search_hits` | what the turn sees |
+| `org_chart`, `open_tasks` (a blocked one with its `question`), `finished_tasks`, `history`, `search_hits` | what the turn sees |
 | `message` | the new message (triage, addressing) |
 | `task` | `title`, `body`, `state` (`done`/`failed`), `result` (narration) |
 | `call` | the message was said aloud in a call (#502): the triage gives a spoken form beside the written one |
 | `expect` | `action` (the acceptable actions) or `addressed`; `voice`, `voice_reason` (default `none×chat`) and `audience` (the departments whose lines come along, in order) |
-| `checks` | `first_name`, `max_sentences`, `max_chars`, `must_contain` (all), `must_contain_any`, `must_not_contain`; for a call, `spoken_must_not_contain` and `spoken_must_contain_any` of the spoken form |
+| `checks` | `first_name`, `max_sentences`, `max_chars`, `must_contain` (all), `must_contain_any`, `must_not_contain`; `task_must_contain` of a task's title and body; `suggestions` (whether short replies are offered); for a call, `spoken_must_not_contain` and `spoken_must_contain_any` of the spoken form |
 | `recorded` | a good answer as the model gives it: the raw triage output, or the chat line; for a note the `reply` is what is checked |
 
-Always checked, beyond `checks`: the language; the length (defaults: three
+The `de-schalter-*` and `en-switch-*` scenarios (#902) are about the switch
+itself: what is answered at once, what becomes work, and what a message under
+an open question is.
+
+Always checked, beyond `checks`: a task's acknowledgement asks nothing; the language; the length (defaults: three
 sentences in a group, four in a direct conversation, one more for a
 narration; a salutation like "Hi Ada!" counts as a sentence, so a greeting
 scenario allows three: the salutation and two); no words of the machinery or of a service desk in German or

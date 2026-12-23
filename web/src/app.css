@@ -2382,6 +2382,23 @@ nav.tm-liste {
 .tm-antwort { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tm-antwort textarea { width: 100%; max-width: 560px; resize: vertical; }
 .tm-antwort-knoepfe { display: flex; gap: 8px; }
+/* The answers an agent offers: one tap sends one (#903). */
+.tm-antwortwahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-width: 560px; }
+.tm-antwort .tm-antwortwahl { margin-top: 0; }
+.tm-antwortwahl button {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.tm-antwortwahl button:hover { background: var(--surface-1); }
+.tm-antwortwahl button:disabled { opacity: 0.5; cursor: default; }
 
 /* The composer is docked at the foot of the conversation: a filled, rounded
    field; "+" adds a file, and the send button is a rounded square in the

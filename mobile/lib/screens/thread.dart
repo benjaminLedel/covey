@@ -439,13 +439,16 @@ class _ThreadScreenState extends State<ThreadScreen> {
     setState(() => _files.addAll(picked));
   }
 
-  Future<void> _send() async {
-    final text = _text.text.trim();
-    final q = _answering;
+  /// Sends what stands in the composer — or [quick], one of the answers the
+  /// agent offered (#903), to the question [to] or as a message; the
+  /// composer then keeps what it holds.
+  Future<void> _send({String? quick, ThreadEntry? to}) async {
+    final text = quick ?? _text.text.trim();
+    final q = quick == null ? _answering : to;
     // Files alone are a message too (#586). An answer to a question is text
     // only — the reply route takes no files — and the files held stay for
     // the next message.
-    final files = q == null ? List<Attachment>.of(_files) : const <Attachment>[];
+    final files = q == null && quick == null ? List<Attachment>.of(_files) : const <Attachment>[];
     if ((text.isEmpty && files.isEmpty) || _sending) return;
     final messenger = ScaffoldMessenger.of(context);
     final strings = Strings.of(context);
@@ -473,8 +476,10 @@ class _ThreadScreenState extends State<ThreadScreen> {
       } else {
         await widget.api.send(widget.agentId, text, files: files);
       }
-      _text.clear();
-      Drafts.instance.clear(_draftKey);
+      if (quick == null) {
+        _text.clear();
+        Drafts.instance.clear(_draftKey);
+      }
       setState(() {
         _answering = null;
         _files.removeWhere(files.contains);
@@ -579,6 +584,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
     // Newest at the bottom, where the thumb and the compose box are: the list
     // is drawn reversed.
     final entries = th?.entries.reversed.toList() ?? const <ThreadEntry>[];
+    final open = ThreadEntry.openQuestions(th?.entries ?? const []);
     final conv = _conv;
     final meId = widget.me.id;
     final agents = conv?.active.where((m) => m.agent).toList() ?? const <ConversationMember>[];
@@ -758,10 +764,20 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     first: !continues,
                                     name: speaker,
                                     avatar: avatar,
-                                    selected: _answering?.id == e.id,
+                                    selected: open.contains(e) && _answering?.id == e.id,
                                     onDecided: _load,
-                                    onAnswer: e.isOpenQuestion && widget.me.teamSurface && !_stopped
+                                    onAnswer: open.contains(e) && widget.me.teamSurface && !_stopped
                                         ? () => setState(() => _answering = _answering?.id == e.id ? null : e)
+                                        : null,
+                                    // Beside an open question, and beside the last
+                                    // thing said when that asks; in a group a
+                                    // plain message would not say whom it is for.
+                                    onSuggestion: !widget.me.teamSurface || _stopped || _sending
+                                        ? null
+                                        : open.contains(e)
+                                        ? (s) => _send(quick: s, to: e)
+                                        : k == 0 && !e.fromPerson && e.kind != 'question' && !(_conv?.group ?? false)
+                                        ? (s) => _send(quick: s)
                                         : null,
                                   );
                             final showSteps = steps != null && e.taskId != null && stepsAt.contains(e.id);
@@ -1243,6 +1259,7 @@ class _Entry extends StatelessWidget {
     required this.name,
     required this.avatar,
     this.onAnswer,
+    this.onSuggestion,
     this.onDecided,
   });
 
@@ -1257,6 +1274,10 @@ class _Entry extends StatelessWidget {
   /// The question an answer is being written to.
   final bool selected;
   final VoidCallback? onAnswer;
+
+  /// Sends one of the answers the agent offered (#903); null where none can
+  /// be given.
+  final ValueChanged<String>? onSuggestion;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1375,6 +1396,32 @@ class _Entry extends StatelessWidget {
               children: [
                 ?head,
                 content,
+                if (onSuggestion != null && entry.suggestions.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Semantics(
+                    container: true,
+                    label: context.t('chat.suggestions'),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final s in entry.suggestions)
+                          FilledButton(
+                            key: ValueKey('suggestion:$s'),
+                            onPressed: () => onSuggestion!(s),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(44, 40),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              backgroundColor: c.surface2,
+                              foregroundColor: c.textPrimary,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(s),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 // The open question carries the way to its answer.
                 if (onAnswer != null) ...[
                   const SizedBox(height: 10),

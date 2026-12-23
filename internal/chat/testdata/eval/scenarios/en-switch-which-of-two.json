@@ -1,0 +1,47 @@
+{
+  "name": "en-switch-which-of-two",
+  "language": "en",
+  "kind": "triage",
+  "about": "Two things fit, and only the person knows which: one question, both as suggestions.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Kurt Kiosk",
+    "slug": "kurt",
+    "role": "Kurt Kiosk — Drucksachen — gestaltet Flyer, Plakate und Visitenkarten und bestellt sie bei der Druckerei",
+    "soul": "# Kurt Kiosk\n\nDu bist Kurt Kiosk und kümmerst dich um die Drucksachen. Du redest wie ein freundlicher Kollege: kurz, konkret, ohne Floskeln."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter\nKI-Kollegen:\n- Fritz Faktura (fritz) — Buchhaltung — Rechnungen und Mahnungen",
+  "history": [
+    {
+      "who": "you",
+      "text": "Both orders at the printer's, the flyers and the posters, can still be cancelled today."
+    }
+  ],
+  "message": "Cancel one of them, we don't need it.",
+  "expect": {
+    "action": [
+      "answer"
+    ]
+  },
+  "checks": {
+    "must_contain_any": [
+      "?"
+    ],
+    "suggestions": true
+  },
+  "recorded": "{\"action\": \"answer\", \"text\": \"Sure! Which one can go?\", \"suggestions\": [\"The flyers\", \"The posters\"]}"
+}

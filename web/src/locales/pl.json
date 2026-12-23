@@ -2982,6 +2982,7 @@
     }
   },
   "chat": {
+    "suggestions": "Proponowane odpowiedzi",
     "title": "Czat",
     "lead": "Wiadomość staje się zadaniem. Jeśli agent czeka na odpowiedź, wiadomość go budzi.",
     "agents": "Agenci",
@@ -4306,6 +4307,7 @@
     "tour": "Zgody i pytania są na górze zespołu. Decyduj tam lub w samej rozmowie."
   },
   "liveBrowser": {
+    "tooOld": "Ten serwer covey jest starszy niż aplikacja i nie pokazuje jeszcze przeglądarki. Pojawi się tutaj po następnej aktualizacji serwera.",
     "tab": "Przeglądarka",
     "agentHas": "{{name}} steruje",
     "agentPaused": "{{name}} ma przerwę",

@@ -2982,6 +2982,7 @@
     }
   },
   "chat": {
+    "suggestions": "Voorgestelde antwoorden",
     "title": "Chat",
     "lead": "Een bericht wordt een taak. Wacht een agent op antwoord, dan wekt het bericht hem.",
     "agents": "Agenten",
@@ -4306,6 +4307,7 @@
     "tour": "Goedkeuringen en vragen staan bovenaan bij Team. Beslis daar of in het gesprek zelf."
   },
   "liveBrowser": {
+    "tooOld": "Deze covey-server is ouder dan de app en toont de browser nog niet. Na de volgende update van de server verschijnt hij hier.",
     "tab": "Browser",
     "agentHas": "{{name}} heeft de besturing",
     "agentPaused": "{{name}} is gepauzeerd",

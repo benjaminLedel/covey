@@ -2982,6 +2982,7 @@
     }
   },
   "chat": {
+    "suggestions": "Antwortvorschläge",
     "title": "Chat",
     "lead": "Eine Nachricht wird zu einer Aufgabe. Wartet ein Agent auf eine Antwort, weckt sie ihn.",
     "agents": "Agenten",
@@ -4306,6 +4307,7 @@
     "tour": "Freigaben und Rückfragen stehen im Team ganz oben. Sie entscheiden dort oder direkt im Gespräch."
   },
   "liveBrowser": {
+    "tooOld": "Dieser covey-Server ist älter als die App und zeigt den Browser noch nicht. Nach dem nächsten Update des Servers erscheint er hier.",
     "tab": "Browser",
     "agentHas": "{{name}} steuert",
     "agentPaused": "{{name}} pausiert",
