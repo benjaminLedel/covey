@@ -282,15 +282,23 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
                                   ],
                                 ),
                               ),
-                              const Spacer(),
-                              TextButton(
-                                key: const ValueKey('new-agent-leave'),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: c.textSecondary,
-                                  minimumSize: const Size(44, 44),
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: TextButton(
+                                    key: const ValueKey('new-agent-leave'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: c.textSecondary,
+                                      minimumSize: const Size(44, 44),
+                                    ),
+                                    onPressed: _busy ? null : _leave,
+                                    child: Text(
+                                      context.t(_agent == null ? 'modal.cancel' : 'newAgent.draft'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                 ),
-                                onPressed: _busy ? null : _leave,
-                                child: Text(context.t(_agent == null ? 'modal.cancel' : 'newAgent.draft')),
                               ),
                             ],
                           ),
