@@ -479,6 +479,9 @@ type StartSandbox struct {
 	// to this agent, empty. The refusal of the download then says that instead
 	// of a fixed "not set" (#443). An older runner ignores it.
 	EngineAuthMissing string `json:"engine_auth_missing,omitempty"`
+	// Browser: the agent has the browser granted. Read where there is no image
+	// that carries one; an older runner ignores it.
+	Browser bool `json:"browser,omitempty"`
 	// EngineWatch is how the host reports the engine install while it runs.
 	//
 	// It is not part of the wire — `json:"-"`, and no control plane can set it.

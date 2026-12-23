@@ -29,6 +29,32 @@
           "env": ["DISABLE_AUTOUPDATER=1"]
         }
       ]
+    },
+    {
+      "name": "chrome-headless-shell-darwin-arm64",
+      "versions": [
+        {
+          "version": "159.0.8154.112",
+          "kind": "zip",
+          "url": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/mac-arm64/chrome-headless-shell-mac-arm64.zip",
+          "integrity": "sha256:8f64b835cbc04ab0a6f6cf014fcf5b1acd97bc386045e96d5e3d8fddc9714a54",
+          "binary": "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+          "binary_env": "COVEY_BROWSER_CHROME_PATH"
+        }
+      ]
+    },
+    {
+      "name": "chrome-headless-shell-darwin-amd64",
+      "versions": [
+        {
+          "version": "159.0.8154.112",
+          "kind": "zip",
+          "url": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/mac-x64/chrome-headless-shell-mac-x64.zip",
+          "integrity": "sha256:07deeee4d25bd2e561f7c5c215dd777e0d691f2088956f73d473323a8d3075a8",
+          "binary": "chrome-headless-shell-mac-x64/chrome-headless-shell",
+          "binary_env": "COVEY_BROWSER_CHROME_PATH"
+        }
+      ]
     }
   ]
 }

@@ -101,7 +101,11 @@ The page an agent has open can be watched while the agent works on it, paused, a
 - **A takeover ends by itself** 60 seconds after the person was last seen, a pause after ten minutes, and both when the sandbox ends. Losing the access has the same effect as leaving.
 - **The person acts from inside the sandbox.** Their page loads take the same egress path as the agent's and reach nothing the agent could not. Guard rails on the agent's own actions, such as a denied `browser:click`, bind the agent and not the person.
 
-Pictures are never stored. What the recording keeps is that somebody took the browser or paused it and gave it back: who, when, for how long, how many acts, which addresses they opened (without the query) and *whether* they typed. What they typed is not recorded, because a takeover is exactly the moment somebody enters a password the agent is not supposed to have. That protects the text on its way, not the page: whatever the person leaves on the page or in the session afterwards, the agent can see.
+**One picture is kept: the last page the agent was on** (#929). It is taken after the agent's own browser actions, whether somebody watches or not, and replaced by the next, so that whoever looks once the work is done still sees where it ended, with the time beside it. It follows the recording like the live view: the same people see it, none is taken at the depth `minimal`, and it goes when the retention of the transcript runs out. The pictures a person sees while watching or acting are passed on and not kept.
+
+**An agent without a browser is told apart from one that rests** (#929). The browser is a system like any other, off until the organisation switches it on and refused without a line in ACCESS.md. The view says so and offers whoever may do both to do it in one step.
+
+What the recording keeps of a takeover is that somebody took the browser or paused it and gave it back: who, when, for how long, how many acts, which addresses they opened (without the query) and *whether* they typed. What they typed is not recorded, because a takeover is exactly the moment somebody enters a password the agent is not supposed to have. That protects the text on its way, not the page: whatever the person leaves on the page or in the session afterwards, the agent can see.
 
 ### How long the verbatim record is kept
 

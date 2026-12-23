@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../api.dart';
 import '../api_browser.dart';
@@ -26,7 +27,17 @@ const _back = AppIcon(Icons.chevron_left_rounded, CupertinoIcons.chevron_left);
 ///
 /// It asks only while [active], and gives a takeover back when that ends.
 class AgentBrowser extends StatefulWidget {
-  const AgentBrowser({super.key, required this.api, required this.me, required this.agent, required this.active});
+  const AgentBrowser({
+    super.key,
+    required this.api,
+    required this.me,
+    required this.agent,
+    required this.active,
+    this.mayGive = false,
+  });
+
+  /// May change what this agent has access to.
+  final bool mayGive;
 
   final CoveyApi api;
   final Me me;
@@ -60,7 +71,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
   Offset _wheelAt = Offset.zero;
   Timer? _wheelTimer;
 
-  bool get _mine => _now?.mode == 'taken' && _now!.mine;
+  bool get _mine => (_now?.live ?? false) && _now!.mode == 'taken' && _now!.mine;
   String get _id => widget.agent.id;
 
   @override
@@ -122,12 +133,13 @@ class _AgentBrowserState extends State<AgentBrowser> {
           setState(() {
             _now = v;
             _error = null;
-            if (v.state == 'open') {
+            if (v.page != null) {
               _page = v.page;
               _image = v.image ?? _image;
               _rev = v.rev;
-            } else if (v.state != 'busy') {
-              // While the page is loading, the last picture stays.
+            } else if (v.state == 'withheld') {
+              // Otherwise the last picture stays: while a page is loading, and
+              // once the agent is done.
               _page = null;
               _image = null;
               _rev = '';
@@ -260,6 +272,47 @@ class _AgentBrowserState extends State<AgentBrowser> {
     );
   }
 
+  bool _giving = false;
+
+  Future<void> _give() async {
+    setState(() => _giving = true);
+    try {
+      await widget.api.giveBrowser(_id, enabled: _now!.enabled);
+      if (mounted) await _ask();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _giving = false);
+    }
+  }
+
+  /// The agent has no browser at all: said so, with the one step to one.
+  List<Widget> _unequipped(BuildContext context) {
+    final args = {'name': widget.agent.displayName};
+    final may = widget.mayGive && (_now!.enabled || widget.me.role == 'org_admin' || widget.me.role == 'security');
+    return [
+      Text(
+        context.t('liveBrowser.unequipped', args: args),
+        textAlign: TextAlign.center,
+        style: context.type.titleMedium,
+      ),
+      const SizedBox(height: 6),
+      Text(
+        context.t(may ? 'liveBrowser.giveHint' : 'liveBrowser.giveAsk', args: args),
+        textAlign: TextAlign.center,
+        style: context.type.bodyMedium?.copyWith(color: context.colors.textSecondary),
+      ),
+      if (may) ...[
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const ValueKey('give-browser'),
+          onPressed: _giving ? null : _give,
+          child: Text(context.t('liveBrowser.give')),
+        ),
+      ],
+    ];
+  }
+
   Widget _nothing(BuildContext context) {
     final a = widget.agent;
     final key = switch (_now?.state) {
@@ -283,11 +336,14 @@ class _AgentBrowserState extends State<AgentBrowser> {
                 size: 72,
               ),
               const SizedBox(height: 12),
-              Text(
-                _error ?? context.t(key, args: {'name': a.displayName}),
-                textAlign: TextAlign.center,
-                style: context.type.bodyMedium?.copyWith(color: context.colors.textSecondary),
-              ),
+              if (_error == null && _now?.state == 'unequipped')
+                ..._unequipped(context)
+              else
+                Text(
+                  _error ?? context.t(key, args: {'name': a.displayName}),
+                  textAlign: TextAlign.center,
+                  style: context.type.bodyMedium?.copyWith(color: context.colors.textSecondary),
+                ),
             ],
           ),
         ),
@@ -420,7 +476,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
           semanticLabel: context.t('liveBrowser.picture', args: {'name': widget.agent.displayName}),
         );
         final x = page.x, y = page.y;
-        if (now.mode != 'taken' && x != null && y != null) {
+        if (now.live && now.mode != 'taken' && x != null && y != null) {
           picture = Stack(
             clipBehavior: Clip.none,
             children: [
@@ -529,7 +585,11 @@ class _AgentBrowserState extends State<AgentBrowser> {
     final c = context.colors;
     final a = widget.agent;
     final name = a.displayName;
-    final (who, what) = switch (now.mode) {
+    final (who, what) = switch (now.live ? now.mode : 'last') {
+      'last' => (
+        context.t('liveBrowser.last'),
+        now.at == null ? '' : DateFormat.yMMMd(Strings.of(context).language).add_Hm().format(now.at!),
+      ),
       'paused' => (
         context.t('liveBrowser.agentPaused', args: {'name': name}),
         context.t('liveBrowser.pausedBy', args: {'by': now.by}),
@@ -571,7 +631,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
               ),
             ),
           ),
-          if (now.mayAct && now.mode != 'taken') ...[
+          if (now.live && now.mayAct && now.mode != 'taken') ...[
             _mark(
               now.mode == 'paused' ? _play : _pause,
               now.mode == 'paused' ? 'liveBrowser.resume' : 'liveBrowser.pause',

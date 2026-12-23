@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 // The live browser of an agent (#887): watching, taking over, giving back,
 // and what stands there when there is nothing to see.
@@ -28,6 +29,9 @@ class _Instance {
   int looks = 0;
   final sent = <Map<String, dynamic>>[];
 
+  /// The server still has the page the agent was on last (#929).
+  bool last = false;
+
   String image = Platform.environment['LIVE_FRAME'] == null
       ? _pixel
       : base64Encode(File(Platform.environment['LIVE_FRAME']!).readAsBytesSync());
@@ -38,6 +42,16 @@ class _Instance {
     client: MockClient((req) async {
       http.Response json(Object? b, [int s = 200]) =>
           http.Response.bytes(utf8.encode(jsonEncode(b)), s, headers: {'content-type': 'application/json'});
+      if (req.method == 'PATCH' || req.method == 'PUT') {
+        sent.add({'${req.method} ${req.url.path}': jsonDecode(req.body)});
+        if (req.method == 'PUT') state = 'asleep';
+        return json({});
+      }
+      if (req.url.path.endsWith('/config')) {
+        return json({
+          'files': {'ACCESS.md': '- system: jira\n'},
+        });
+      }
       if (req.method == 'POST') {
         final body = jsonDecode(req.body) as Map<String, dynamic>;
         sent.add(body);
@@ -52,7 +66,7 @@ class _Instance {
       if (missing) return http.Response('404 page not found\n', 404);
       return json({
         'state': state,
-        if (state == 'open')
+        if (state == 'open' || last)
           'page': {
             'url': 'https://shop.example.org/prices',
             'title': 'Prices',
@@ -63,7 +77,8 @@ class _Instance {
             'x': 500,
             'y': 200,
           },
-        if (state == 'open' && req.url.queryParameters['have'] != 'r1') 'image': image,
+        if (last) 'at': '2026-09-26T10:00:00Z',
+        if ((state == 'open' || last) && req.url.queryParameters['have'] != 'r1') 'image': image,
         'rev': 'r1',
         'steps': [
           {'action': 'navigate', 'state': 'ok', 'at': '2026-09-26T10:00:00Z'},
@@ -90,6 +105,7 @@ Future<void> _show(WidgetTester tester, _Instance i, {bool active = true}) async
           me: Me(email: 'kim@example.org', displayName: 'Kim', role: 'org_admin', teamSurface: true, id: 'h1'),
           agent: AgentDetail(id: 'a1', slug: 'mira', displayName: 'Mira', status: 'working'),
           active: active,
+          mayGive: true,
         ),
       ),
     ),
@@ -104,6 +120,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   setUp(
     () => TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
       ..physicalSize = const Size(420, 860)
@@ -120,6 +137,37 @@ void main() {
     await tester.tap(find.byType(Image));
     await _settle(tester);
     expect(i.sent, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the last page stays once the agent is asleep, without a hand on it (#929)', (tester) async {
+    final i = _Instance()
+      ..state = 'asleep'
+      ..last = true;
+    await _show(tester, i);
+    expect(find.text('Prices'), findsOneWidget);
+    expect(find.text('Zuletzt offen'), findsOneWidget);
+    expect(find.text('Übernehmen'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an agent without a browser gets one in a single step (#929)', (tester) async {
+    final i = _Instance()..state = 'unequipped';
+    await _show(tester, i);
+    expect(find.text('Mira hat noch keinen Browser.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('give-browser')));
+    await _settle(tester);
+    expect(i.sent, [
+      {
+        'PATCH /api/v1/targets/browser': {'enabled': true},
+      },
+      {
+        'PUT /api/v1/agents/a1/config': {
+          'files': {'ACCESS.md': '- system: jira\n- system: browser\n'},
+        },
+      },
+    ]);
+    expect(find.textContaining('Mira schläft'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

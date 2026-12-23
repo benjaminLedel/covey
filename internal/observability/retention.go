@@ -50,7 +50,14 @@ func (s *Store) CleanupRecordings(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return tag.RowsAffected(), nil
+	// The last page of an agent's browser (#929) shows what the transcript tells.
+	_, err = s.pool.Exec(ctx, `
+		DELETE FROM agent_last_pages l
+		 USING agents a JOIN organizations o ON o.id = a.org_id
+		 WHERE l.agent_id = a.id
+		   AND `+wirksameFrist+` IS NOT NULL
+		   AND l.taken_at < now() - make_interval(days => `+wirksameFrist+`)`)
+	return tag.RowsAffected(), err
 }
 
 // RecordingRetention is what an organisation keeps, and what a single agent

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/url"
 	"os"
@@ -34,13 +35,14 @@ import (
 // of the person's own nothing (seatbelt.go).
 //
 // What it does not have is an image. The agent works with the tools of the
-// Mac, there is no browser in it, no service beside it, and no limit on memory
-// or cores.
+// Mac and a browser covey brings; there is no service beside it, and no limit
+// on memory or cores.
 type native struct {
 	// d holds what both ways share: the homes, the engines, the folders, whom
 	// this host takes, and the address of the egress proxy.
 	d      *Docker
 	coveyd string
+	log    *slog.Logger
 
 	mu    sync.Mutex
 	procs map[string]*nativeProc
@@ -68,7 +70,7 @@ func (n *Node) UseNative(coveyd string) error {
 		return errors.New("without the egress proxy no agent runs here")
 	}
 	n.Log.Info("agents run without Docker, in the sandbox of macOS — nothing goes around the egress proxy")
-	n.provider = &native{d: n.Docker, coveyd: path, procs: map[string]*nativeProc{}}
+	n.provider = &native{d: n.Docker, coveyd: path, log: n.Log, procs: map[string]*nativeProc{}}
 	return nil
 }
 
@@ -114,6 +116,19 @@ func (p *native) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 		paths.Programs = append(paths.Programs, root)
 	}
 
+	workplace := nativeWorkplace
+	if spec.Browser {
+		if browserEnv, root, err := p.browser(ctx, spec); err != nil {
+			// The agent has other work than the web: it starts, and its
+			// workplace says that there is no browser.
+			p.log.Warn("no browser for this agent", "agent", spec.AgentID, "err", err)
+		} else {
+			env = append(env, browserEnv...)
+			paths.Browser = root
+			workplace = nativeWorkplaceBrowser
+		}
+	}
+
 	var shares []Share
 	if p.d.Shares != nil {
 		shares = p.d.Shares(spec.AgentID)
@@ -134,7 +149,7 @@ func (p *native) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 	}
 
 	place := filepath.Join(paths.Temp, "workplace.json")
-	if err := os.WriteFile(place, []byte(nativeWorkplace), 0o600); err != nil {
+	if err := os.WriteFile(place, []byte(workplace), 0o600); err != nil {
 		return "", nil, err
 	}
 	env = append(env, "COVEY_WORKPLACE_FILE="+place)
@@ -223,6 +238,24 @@ func (p *native) engine(ctx context.Context, spec StartSandbox) (env []string, r
 	layer, err := p.d.EngineStore.EnsureWatched(ctx, r, engines.Auth{Secret: spec.EngineAuth, Missing: spec.EngineAuthMissing}, spec.EngineWatch)
 	if err != nil {
 		return nil, "", fmt.Errorf("engine %s: %w", spec.Engine, err)
+	}
+	if layer.Root, err = filepath.EvalSymlinks(layer.Root); err != nil {
+		return nil, "", err
+	}
+	return engines.HostEnv(layer, r), layer.Root, nil
+}
+
+// browser is a Chrome without a window, from a release pinned like the engine.
+// The person's own browser stays out of it: it is signed in as them, and it
+// wants more of the system than the sandbox gives.
+func (p *native) browser(ctx context.Context, spec StartSandbox) (env []string, root string, err error) {
+	r, ok := engines.Native("chrome-headless-shell", runtime.GOOS, runtime.GOARCH)
+	if !ok || p.d.EngineStore == nil {
+		return nil, "", errors.New("there is no browser for this computer")
+	}
+	layer, err := p.d.EngineStore.EnsureWatched(ctx, r, engines.Auth{}, spec.EngineWatch)
+	if err != nil {
+		return nil, "", err
 	}
 	if layer.Root, err = filepath.EvalSymlinks(layer.Root); err != nil {
 		return nil, "", err
@@ -534,6 +567,8 @@ func (t *tailWriter) tail() string {
 
 // nativeWorkplace tells the agent where it is; what an image says in
 // /etc/covey/workplace.json.
+var nativeWorkplaceBrowser = strings.Replace(nativeWorkplace, "There is no browser here. ", "", 1)
+
 const nativeWorkplace = `{
   "profile": "a person's Mac",
   "summary": "You work directly on the Mac of a person you work for, in a sandbox: you see your home and the folders shared with you, and nothing else of theirs.",

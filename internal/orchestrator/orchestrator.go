@@ -1630,6 +1630,7 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 		EgressToken:       egressToken,
 		Env:               env,
 		Services:          agent.Services,
+		Browser:           o.hasBrowser(ctx, agent),
 	})
 	if err != nil {
 		return nil, nil, err
@@ -2830,6 +2831,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 			// itself. Marked on the secret before the event is filed under
 			// the action, where it would read as a permission problem.
 			o.noteTargetRejection(ctx, agent, payload)
+			o.browserActed(agent, payload)
 		}
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, kind, payload)
 		o.events.Publish(Event{Type: "recording", AgentID: agent.ID.String(), OrgID: agent.OrgID,

@@ -276,7 +276,14 @@ class _AgentPanelState extends State<AgentPanel> {
             : null,
       ),
       AgentPanelTab.terminal => AgentTerminal(key: key, api: widget.api, agent: a),
-      AgentPanelTab.browser => AgentBrowser(key: key, api: widget.api, me: widget.me, agent: a, active: true),
+      AgentPanelTab.browser => AgentBrowser(
+        key: key,
+        api: widget.api,
+        me: widget.me,
+        agent: a,
+        active: true,
+        mayGive: manage,
+      ),
       AgentPanelTab.activity => AgentActivity(key: key, api: widget.api, me: widget.me, agent: a, filter: _recording),
     };
   }
