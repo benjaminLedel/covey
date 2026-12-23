@@ -54,6 +54,10 @@ type bundleAgent struct {
 	// but leaves the function empty produces a colleague nobody can find in the
 	// team directory by what they do.
 	JobTitle string `json:"job_title,omitempty"`
+	// Look is the agent's bird (#888), written out in full on export so that it
+	// is the same under another slug. What a bundle leaves out comes from the
+	// slug.
+	Look agents.Look `json:"look,omitzero"`
 	// WebhookEnabled: on import a FRESH token is generated — the token itself
 	// is a secret and is never part of the bundle.
 	WebhookEnabled bool `json:"webhook_enabled,omitempty"`
@@ -213,6 +217,7 @@ func (s *Server) buildBundle(ctx context.Context, orgID, agentID uuid.UUID, incl
 			BudgetPeriod:   exportBudgetPeriod(a.BudgetPeriod),
 			Services:       a.Services,
 			JobTitle:       a.JobTitle,
+			Look:           a.Look.Resolved(a.Slug),
 		},
 	}
 	if a.SupervisorID != nil {
@@ -614,6 +619,10 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "agent.model: "+msg)
 		return
 	}
+	if err := b.Agent.Look.Check(); err != nil {
+		writeErr(w, http.StatusBadRequest, "agent."+err.Error())
+		return
+	}
 	period, ok := guardrails.NormalizeBudgetPeriod(strings.TrimSpace(b.Agent.BudgetPeriod))
 	if !ok {
 		writeErr(w, http.StatusBadRequest, fmt.Sprintf("agent.budget_period must be %q or %q", guardrails.BudgetLifetime, guardrails.BudgetMonth))
@@ -800,8 +809,8 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if jt := strings.TrimSpace(b.Agent.JobTitle); jt != "" {
-		if _, err := s.Registry.UpdateProfile(ctx, p.OrgID, a.ID, agents.ProfileUpdate{JobTitle: &jt}); err != nil {
+	if jt := strings.TrimSpace(b.Agent.JobTitle); jt != "" || b.Agent.Look != (agents.Look{}) {
+		if _, err := s.Registry.UpdateProfile(ctx, p.OrgID, a.ID, agents.ProfileUpdate{JobTitle: &jt, Look: &b.Agent.Look}); err != nil {
 			mapErr(w, err)
 			return
 		}

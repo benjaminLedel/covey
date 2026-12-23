@@ -56,7 +56,7 @@ describe("AgentBrowser", () => {
     const { sent } = server();
     const { unmount } = renderWithProviders(<AgentBrowser agent={agent} zustand="working" />);
     fireEvent.click(await screen.findByRole("button", { name: "Übernehmen" }));
-    await screen.findByText("Du steuerst");
+    await screen.findByText("Sie steuern");
     const picture = screen.getByAltText("Die Seite, die Mira offen hat").parentElement!;
     picture.getBoundingClientRect = () => ({ left: 0, top: 0, width: 500, height: 250 }) as DOMRect;
     fireEvent.click(picture, { clientX: 50, clientY: 25 });

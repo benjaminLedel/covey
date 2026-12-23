@@ -45,6 +45,8 @@ Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surf
 - **The administration** (#884, #886), in five groups: rules (guard rails, internet access, audit), tools (connections, credentials, voices, templates), company (members, costs, settings), technology (machines, requests, sign-in, diagnostics) and installation (the platform). How many of them show follows the level of detail the person chose — on *simple* the everyday ones, on *technical* all —, and a line at the end says that there are more. A page is shown to the seats the web shows it to, and the instance decides what they may change. Tables of the web are rows here, at every width.
 - **This computer** (#885), in the Mac app: folders shared with agents, and agents that work here — see below.
 
+**Creating an agent** (#889) is a path of three pages, in the app as on the web (`/agents/new`): the role — a template, or the job in one's own words — then name and bird ([`02-…`](02-agent-model.md)), then the first task. The agent exists as a draft from the second page on; the last button hires it, and until then it can be left as it is.
+
 **What still begins in the browser**, because the instance asks for a browser session and not for a key: the own password, creating and rotating API keys, pairing another device, deleting the account, requiring SSO for everybody, and the sign-ins at another provider whose answer comes back to the browser that started them (the GitHub App, connecting Teams for oneself). The app says so where the action would be and names the address.
 
 ## This computer

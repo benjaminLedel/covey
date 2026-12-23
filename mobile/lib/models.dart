@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'face.dart' show learnLook;
+
 // The shapes the app reads, as the instance writes them. Only the fields the
 // app shows are read; everything else in the JSON is ignored, so a newer
 // instance with more fields does not break an older app.
@@ -99,7 +101,9 @@ class Agent {
     this.access = '',
   });
 
-  factory Agent.fromJson(Map<String, dynamic> j) => Agent(
+  factory Agent.fromJson(Map<String, dynamic> j) {
+    learnLook(j['slug'] as String? ?? '', j['look']);
+    return Agent(
     id: j['id'] as String,
     slug: j['slug'] as String? ?? '',
     displayName: j['display_name'] as String? ?? '',
@@ -111,6 +115,7 @@ class Agent {
     hired: j['hired_at'] != null,
     access: j['access'] as String? ?? '',
   );
+  }
 
   final String id;
   final String slug;
@@ -1123,7 +1128,9 @@ class AgentDetail {
     this.wakeTrouble = false,
   });
 
-  factory AgentDetail.fromJson(Map<String, dynamic> j) => AgentDetail(
+  factory AgentDetail.fromJson(Map<String, dynamic> j) {
+    learnLook(j['slug'] as String? ?? '', j['look']);
+    return AgentDetail(
     id: j['id'] as String? ?? '',
     slug: j['slug'] as String? ?? '',
     displayName: j['display_name'] as String? ?? '',
@@ -1142,6 +1149,7 @@ class AgentDetail {
     visibility: j['visibility'] as String? ?? '',
     wakeTrouble: j['wake_trouble'] is Map,
   );
+  }
 
   final String id;
   final String slug;

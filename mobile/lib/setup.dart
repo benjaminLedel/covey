@@ -1,4 +1,5 @@
 import 'api.dart';
+import 'face.dart';
 import 'models.dart';
 
 // The setup of an organisation (#873, spec/20), as the web's onboarding does
@@ -71,7 +72,11 @@ class AgentTemplate {
     : id = _s(j['id']),
       name = _s(j['name']),
       description = _s(j['description']),
-      slug = _s(((j['bundle'] as Map?)?['agent'] as Map?)?['slug']);
+      slug = _s(((j['bundle'] as Map?)?['agent'] as Map?)?['slug']),
+      look = switch (((j['bundle'] as Map?)?['agent'] as Map?)?['look']) {
+        final Map<String, dynamic> l => BirdLook.fromJson(l),
+        _ => null,
+      };
 
   final String id;
   final String name;
@@ -79,6 +84,9 @@ class AgentTemplate {
 
   /// The slug its bundle names; empty where it names none.
   final String slug;
+
+  /// The bird its bundle brings; null where it leaves that to the slug.
+  final BirdLook? look;
 
   /// What its bird is drawn from: a template is no colleague yet.
   String get bird => slug.isNotEmpty ? slug : name;
@@ -122,6 +130,44 @@ extension Setup on CoveyApi {
         await post('/templates/${template.id}/instantiate', {'slug': rolled['slug'], 'display_name': rolled['name']})
             as Map<String, dynamic>;
     return AgentDetail.fromJson(out['agent'] as Map<String, dynamic>);
+  }
+
+  /// A new agent as somebody put it together (#889): from [template], or with
+  /// [job] as its brief. What the instance wants done by hand comes back as
+  /// warnings.
+  Future<({AgentDetail agent, List<String> warnings})> newAgent({
+    AgentTemplate? template,
+    required String name,
+    required String slug,
+    required BirdLook look,
+    String soul = '',
+  }) async {
+    final who = {'slug': slug, 'display_name': name, 'look': look.toJson()};
+    if (template != null) {
+      final out = await post('/templates/${template.id}/instantiate', who) as Map<String, dynamic>;
+      return (
+        agent: AgentDetail.fromJson(out['agent'] as Map<String, dynamic>),
+        warnings: [for (final w in (out['warnings'] as List? ?? const [])) _s(w)],
+      );
+    }
+    final agent = AgentDetail.fromJson(await post('/agents', who) as Map<String, dynamic>);
+    await put('/agents/${agent.id}/config', {
+      'files': {'SOUL.md': soul},
+    });
+    return (agent: agent, warnings: const <String>[]);
+  }
+
+  Future<({String name, String slug})> rollName(String language) async {
+    final j = await get('/names/roll?lang=$language') as Map<String, dynamic>;
+    return (name: _s(j['name']), slug: _s(j['slug']));
+  }
+
+  /// An empty look goes back to the slug's bird. False where the instance is
+  /// older than looks: it ignores the field and answers without it.
+  Future<bool> setLook(String id, BirdLook look) async {
+    final j = await patch('/agents/$id/profile', {'look': look.toJson()}) as Map<String, dynamic>;
+    AgentDetail.fromJson(j);
+    return look.isEmpty || j['look'] is Map;
   }
 
   Future<void> hire(String id) => post('/agents/$id/hire', const {});

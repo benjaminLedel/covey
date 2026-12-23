@@ -72,6 +72,8 @@ type Agent struct {
 	// (org.Profile): function, contact, platform identifiers and the values of
 	// the org-wide configurable profile fields — agents are employees (spec/02).
 	org.Profile
+	// Look is what was chosen of the agent's bird; the rest comes from the slug.
+	Look      Look    `json:"look,omitzero"`
 	Killed    bool    `json:"killed"`
 	BudgetUSD float64 `json:"budget_usd"`
 	// BudgetPeriod is what BudgetUSD is measured against: "lifetime" (the
@@ -178,12 +180,12 @@ type Registry struct {
 
 func NewRegistry(pool *pgxpool.Pool) *Registry { return &Registry{pool: pool} }
 
-const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at, visibility, visibility_level"
+const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, look, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at, visibility, visibility_level"
 
 func scanAgent(row pgx.Row) (Agent, error) {
 	var a Agent
 	err := row.Scan(&a.ID, &a.OrgID, &a.Slug, &a.DisplayName, &a.Runtime, &a.Model, &a.Effort, &a.MaxTurns, &a.Status,
-		&a.OwnerID, &a.SupervisorID, &a.DepartmentID, &a.JobTitle, &a.Identities, &a.Phone, &a.Responsibilities, &a.Custom,
+		&a.OwnerID, &a.SupervisorID, &a.DepartmentID, &a.JobTitle, &a.Identities, &a.Phone, &a.Responsibilities, &a.Custom, &a.Look,
 		&a.Killed, &a.BudgetUSD, &a.BudgetPeriod, &a.BudgetPausedUntil, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt, &a.Visibility, &a.VisibilityLevel)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
@@ -735,7 +737,16 @@ func (r *Registry) SetSlug(ctx context.Context, id uuid.UUID, slug string) error
 	if !slugRe.MatchString(slug) {
 		return fmt.Errorf("slug may only contain lowercase letters, digits and hyphens")
 	}
-	tag, err := r.pool.Exec(ctx, "UPDATE agents SET slug=$2, updated_at=now() WHERE id=$1", id, slug)
+	// The bird a colleague is known by outlives the slug it was drawn from.
+	a, err := r.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	look := a.Look
+	if a.Slug != slug {
+		look = look.Resolved(a.Slug)
+	}
+	tag, err := r.pool.Exec(ctx, "UPDATE agents SET slug=$2, look=$3, updated_at=now() WHERE id=$1", id, slug, look)
 	if err != nil {
 		if strings.Contains(err.Error(), "unique") || strings.Contains(err.Error(), "duplicate") {
 			return fmt.Errorf("slug already taken")
@@ -797,6 +808,8 @@ type ProfileUpdate struct {
 	Phone            *string
 	Responsibilities *string
 	Custom           map[string]string
+	// Look replaces the whole look; the zero value goes back to the slug's.
+	Look *Look
 }
 
 // UpdateProfile writes the agent's employee master data. orgID prevents
@@ -827,6 +840,12 @@ func (r *Registry) UpdateProfile(ctx context.Context, orgID, id uuid.UUID, upd P
 	if upd.Custom != nil {
 		a.Custom = org.NormalizeCustom(upd.Custom)
 	}
+	if upd.Look != nil {
+		if err := upd.Look.Check(); err != nil {
+			return Agent{}, err
+		}
+		a.Look = *upd.Look
+	}
 	if a.Identities == nil {
 		a.Identities = map[string]string{}
 	}
@@ -834,8 +853,8 @@ func (r *Registry) UpdateProfile(ctx context.Context, orgID, id uuid.UUID, upd P
 		a.Custom = map[string]string{}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE agents SET job_title=$2, identities=$3, phone=$4,
-			responsibilities=$5, custom=$6, updated_at=now() WHERE id=$1`,
-		id, a.JobTitle, a.Identities, a.Phone, a.Responsibilities, a.Custom); err != nil {
+			responsibilities=$5, custom=$6, look=$7, updated_at=now() WHERE id=$1`,
+		id, a.JobTitle, a.Identities, a.Phone, a.Responsibilities, a.Custom, a.Look); err != nil {
 		return Agent{}, err
 	}
 	return a, tx.Commit(ctx)

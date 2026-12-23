@@ -160,6 +160,7 @@ These rules come from real mistakes — always take them into account when desig
 
 ## Self-check before creating
 
+- [ ] Optional: a `look` in the `agent` block (`{"plumage": "teal", "build": "egg", "facing": "left"}`, names in `spec/02`); left out, the bird comes from the slug.
 - [ ] Bundle JSON valid, `kind`/`version` set, `agent.slug` + `agent.display_name` present?
 - [ ] All five files present, in one language throughout, in the template's tone?
 - [ ] Does `ACCESS.md` cover exactly the actions used in `PLAYBOOKS.md` — no more?

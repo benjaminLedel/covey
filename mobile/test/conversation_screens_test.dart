@@ -121,7 +121,7 @@ void main() {
 
     expect(asked, contains('/api/v1/conversations'), reason: 'it asks');
     await goTo(tester, AppIcons.chat);
-    await tester.tap(find.text('Bea'));
+    await tester.tap(find.byKey(const ValueKey('talk:$_bea')));
     await _settle(tester);
     final thread = tester.widget<ThreadScreen>(find.byType(ThreadScreen));
     expect(thread.conversation, isNull, reason: 'the agent’s thread, as before');

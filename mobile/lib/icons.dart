@@ -87,5 +87,6 @@ abstract final class AppIcons {
   static const chat = AppIcon(Icons.chat_bubble_outline_rounded, CupertinoIcons.chat_bubble);
   static const checked = AppIcon(Icons.check_box_outlined, CupertinoIcons.checkmark_square);
   static const sidebar = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_left);
+  static const dice = AppIcon(Icons.casino_outlined, CupertinoIcons.shuffle);
   static const laptop = AppIcon(Icons.laptop_mac_rounded, CupertinoIcons.device_laptop);
 }

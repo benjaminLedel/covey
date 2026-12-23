@@ -1,3 +1,4 @@
+import { learnLooks, type Look } from "./look";
 // Narrow, typed client for the covey API (session-cookie auth).
 
 export type Principal = {
@@ -36,6 +37,8 @@ export type Agent = {
   id: string;
   slug: string;
   display_name: string;
+  /** What was chosen of its bird; the rest comes from the slug. */
+  look?: Look;
   runtime: string;
   /** runtime_id: the seat where the agent really works. Absent =
    *  none assigned. Kept apart from `runtime` (the ENGINE), and that is exactly
@@ -1701,7 +1704,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   // 204/empty body (e.g. DELETE endpoints): res.json() would throw.
   if (res.status === 204) return undefined as T;
-  return res.json();
+  const body = await res.json();
+  learnLooks(body);
+  return body;
 }
 
 export const post = <T>(path: string, body?: unknown) =>

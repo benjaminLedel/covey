@@ -4338,5 +4338,47 @@
       "emulate": "正在切换设备视图",
       "console": "正在读取页面消息"
     }
+  },
+  "bird": {
+    "change": "更改外观",
+    "plumage": "羽色",
+    "build": "体形",
+    "facing": "朝向",
+    "shuffle": "随机外观",
+    "reset": "原始外观",
+    "yellow": "黄色",
+    "blue": "蓝色",
+    "green": "绿色",
+    "violet": "紫色",
+    "coral": "珊瑚色",
+    "rose": "粉色",
+    "teal": "青绿色",
+    "orange": "橙色",
+    "round": "圆形",
+    "egg": "蛋形",
+    "broad": "宽",
+    "tall": "高",
+    "right": "朝右",
+    "left": "朝左",
+    "oldServer": "此服务器尚不能保存外观，需要先更新。"
+  },
+  "newAgent": {
+    "title": "您的团队还缺谁？",
+    "lead": "选择一个角色，或自行描述工作内容。",
+    "own": "自行描述",
+    "ownText": "用两三句话说明要做什么。",
+    "who": "谁将加入？",
+    "whoLead": "名称和外观以后可以在个人资料中更改。",
+    "name": "名称",
+    "file": "从文件导入",
+    "draft": "保留为草稿",
+    "missing": "尚待完成",
+    "stepRole": "工作",
+    "stepWho": "名称和外观",
+    "stepStart": "开始"
+  },
+  "plus": {
+    "capture": "记录",
+    "lookBack": "回顾"
   }
 }

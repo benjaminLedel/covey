@@ -4338,5 +4338,47 @@
       "emulate": "cambia la vista de dispositivo",
       "console": "lee los mensajes de la página"
     }
+  },
+  "bird": {
+    "change": "Cambiar aspecto",
+    "plumage": "Plumaje",
+    "build": "Forma",
+    "facing": "Mirada",
+    "shuffle": "Aspecto al azar",
+    "reset": "Aspecto original",
+    "yellow": "Amarillo",
+    "blue": "Azul",
+    "green": "Verde",
+    "violet": "Violeta",
+    "coral": "Coral",
+    "rose": "Rosa",
+    "teal": "Turquesa",
+    "orange": "Naranja",
+    "round": "Redondo",
+    "egg": "Ovalado",
+    "broad": "Ancho",
+    "tall": "Alto",
+    "right": "A la derecha",
+    "left": "A la izquierda",
+    "oldServer": "Este servidor aún no guarda el aspecto. Primero hay que actualizarlo."
+  },
+  "newAgent": {
+    "title": "¿Quién falta en su equipo?",
+    "lead": "Elija un puesto o describa usted la tarea.",
+    "own": "Describirlo usted",
+    "ownText": "Diga en dos o tres frases qué hay que hacer.",
+    "who": "¿Quién se incorpora?",
+    "whoLead": "El nombre y el aspecto se pueden cambiar después en el perfil.",
+    "name": "Nombre",
+    "file": "Importar desde un archivo",
+    "draft": "Dejar como borrador",
+    "missing": "Queda por hacer",
+    "stepRole": "Tarea",
+    "stepWho": "Nombre y aspecto",
+    "stepStart": "Inicio"
+  },
+  "plus": {
+    "capture": "Anotar",
+    "lookBack": "Repaso"
   }
 }

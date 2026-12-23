@@ -1,3 +1,4 @@
+import { useLooks } from "../look";
 import { Suspense, lazy, useCallback, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -85,6 +86,7 @@ const einzigerAgent = (c: ConversationSummary) => {
 
 export default function Team({ me, onLogout }: { me: Principal; onLogout: () => void }) {
   const { t, i18n } = useTranslation();
+  useLooks();
   const [helpOpen, setHelpOpen] = useState(false);
 
   const agents = useQuery({

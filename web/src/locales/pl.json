@@ -4338,5 +4338,47 @@
       "emulate": "zmienia widok urządzenia",
       "console": "czyta komunikaty strony"
     }
+  },
+  "bird": {
+    "change": "Zmień wygląd",
+    "plumage": "Upierzenie",
+    "build": "Sylwetka",
+    "facing": "Kierunek",
+    "shuffle": "Losowy wygląd",
+    "reset": "Pierwotny wygląd",
+    "yellow": "Żółty",
+    "blue": "Niebieski",
+    "green": "Zielony",
+    "violet": "Fioletowy",
+    "coral": "Koralowy",
+    "rose": "Różowy",
+    "teal": "Turkusowy",
+    "orange": "Pomarańczowy",
+    "round": "Okrągły",
+    "egg": "Jajowaty",
+    "broad": "Szeroki",
+    "tall": "Wysoki",
+    "right": "W prawo",
+    "left": "W lewo",
+    "oldServer": "Ten serwer nie zapisuje jeszcze wyglądu. Najpierw trzeba go zaktualizować."
+  },
+  "newAgent": {
+    "title": "Kogo brakuje w zespole?",
+    "lead": "Proszę wybrać rolę albo samodzielnie opisać zadanie.",
+    "own": "Opisz samodzielnie",
+    "ownText": "Dwa, trzy zdania o tym, co jest do zrobienia.",
+    "who": "Kto dołącza?",
+    "whoLead": "Imię i wygląd można później zmienić w profilu.",
+    "name": "Imię",
+    "file": "Wczytaj z pliku",
+    "draft": "Zostaw jako szkic",
+    "missing": "Do zrobienia",
+    "stepRole": "Zadanie",
+    "stepWho": "Imię i wygląd",
+    "stepStart": "Start"
+  },
+  "plus": {
+    "capture": "Zapisz",
+    "lookBack": "Podsumowanie"
   }
 }

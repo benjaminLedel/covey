@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   api,
+  patch,
   put,
   type Agent,
   type AgentSystem,
@@ -16,11 +17,13 @@ import {
   type Principal,
 } from "../api";
 import { MetaOnlyNotice } from "../components/AgentAccess";
-import Gesicht, { type Zustand } from "../components/Gesicht";
+import { BirdEditor, randomLook } from "../components/BirdEditor";
+import Gesicht, { vollerLook, type Zustand } from "../components/Gesicht";
 import { Markdown } from "../components/Markdown";
 import { NavIcon } from "../components/navicons";
 import { fmtDelta, fmtUSD } from "../format";
 import { atLevel, useLevel } from "../level";
+import type { Look } from "../look";
 import { AufRechner, useHost } from "./Rechner";
 import { atLeast, canManage, canSecrets } from "../pages/agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "../pages/agent/Head";
@@ -177,7 +180,7 @@ export default function AgentProfil({
   return (
     <div className="tm-prof">
       <div className="tm-panel-person">
-        <Gesicht schluessel={a.slug} zustand={zustand} groesse={108} />
+        <Vogel agent={a} zustand={zustand} darf={darf} />
         <h2>{a.display_name}</h2>
         <div className="tm-panel-stand">
           <AgentState agent={a} />
@@ -243,6 +246,65 @@ export default function AgentProfil({
         <AgentActions agent={a} role={me.Role} />
       </div>
     </div>
+  );
+}
+
+/* The bird, and the way to another one. What is being chosen is drawn at once
+   and stored on "save". */
+function Vogel({ agent: a, zustand, darf }: { agent: Agent; zustand: Zustand; darf: boolean }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [look, setLook] = useState<Look | null>(null);
+  const save = useMutation({
+    mutationFn: () => patch<Agent>(`/agents/${a.id}/profile`, { look }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["agent", a.id] });
+      void qc.invalidateQueries({ queryKey: ["agents"] });
+      setLook(null);
+    },
+  });
+  if (!darf) return <Gesicht schluessel={a.slug} zustand={zustand} groesse={108} />;
+  if (!look) {
+    return (
+      <button
+        type="button"
+        className="bird-open"
+        title={t("bird.change")}
+        aria-label={t("bird.change")}
+        onClick={() => {
+          save.reset();
+          setLook(a.look ?? {});
+        }}
+      >
+        <Gesicht schluessel={a.slug} zustand={zustand} groesse={108} />
+        <NavIcon name="edit" />
+      </button>
+    );
+  }
+  return (
+    <>
+      <Gesicht schluessel={a.slug} look={look} groesse={108} />
+      <div className="bird-panel">
+        <BirdEditor slug={a.slug} look={look} onChange={setLook} />
+        <div className="bird-acts">
+          <button type="button" className="btn sm" onClick={() => setLook(randomLook(vollerLook(a.slug, look)))}>
+            {t("bird.shuffle")}
+          </button>
+          <button type="button" className="btn sm" disabled={Object.keys(look).length === 0} onClick={() => setLook({})}>
+            {t("bird.reset")}
+          </button>
+        </div>
+        {save.isError && <div className="danger-text text-xs">{(save.error as Error).message}</div>}
+        <div className="bird-acts">
+          <button type="button" className="btn" onClick={() => setLook(null)}>
+            {t("team.abbrechen")}
+          </button>
+          <button type="button" className="btn primary" disabled={save.isPending} onClick={() => save.mutate()}>
+            {t("team.profil.speichern")}
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 

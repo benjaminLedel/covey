@@ -1,0 +1,38 @@
+/* Choosing a bird (#888). */
+.bird-edit { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.bird-colours { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.bird-colours button {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); transition: transform 0.15s;
+}
+.bird-colours button:hover { transform: scale(1.08); }
+.bird-colours button[aria-checked="true"] { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.bird-shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; }
+.bird-shapes > div { display: flex; gap: 4px; }
+.bird-shapes button { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.bird-shapes button:hover { background: var(--fill); }
+.bird-shapes button[aria-checked="true"] { background: var(--fill-2); }
+.bird-edit button:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .bird-colours button { transition: none; } }
+
+/* In the profile the bird itself is the way in. */
+.bird-open { position: relative; padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; cursor: pointer; }
+.bird-open > .ic {
+  position: absolute; right: 0; bottom: 4px; box-sizing: border-box; width: 28px; height: 28px; padding: 7px; border-radius: 50%;
+  background: var(--surface-0); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.bird-open:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.bird-panel { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; margin: 6px 0; padding: 16px 12px; box-sizing: border-box; border-radius: 16px; background: var(--surface-0); }
+.bird-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* The guided creation: the bird on the ground of its own plumage. */
+.na-stage {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 18px 20px; border-radius: 24px;
+  background: color-mix(in srgb, var(--feder) 24%, var(--surface-0)); transition: background 0.3s;
+}
+.na-name { display: flex; align-items: center; gap: 8px; }
+.na-name input { flex: 1; }
+.na-name .btn { flex: none; width: 46px; min-height: 46px; padding: 0; display: grid; place-items: center; }
+.na-more { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+.na-more a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.na-missing { margin: 0; padding: 14px 18px 14px 34px; border-radius: 16px; background: var(--surface-2); font-size: 14px; line-height: 1.45; }

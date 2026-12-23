@@ -33,8 +33,10 @@ import '../mark.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'new_agent.dart';
 import 'notes.dart';
 import 'onboarding.dart';
+import 'plus_menu.dart';
 import 'review.dart';
 import 'suggestions.dart';
 import 'settings.dart';
@@ -197,6 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// it does not become a page where there is no pane.
   bool _areaByItself = false;
 
+  /// The same for the conversation the pane started on (#890).
+  bool _threadByItself = false;
+
   void _openArea(AdminArea a, {bool byItself = false}) => setState(() {
     _area = a;
     _areaByItself = byItself;
@@ -263,6 +268,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (pane && kind == _Kind.area && detail == null) {
       final first = adminGroups(_me!, LevelPref.level.value).firstOrNull?.$2.first;
       if (first != null) return _openArea(first, byItself: true);
+    }
+    // Beside its list, the conversations open on the one on top: whoever
+    // waits, then the newest.
+    if (pane && kind == _Kind.thread && detail == null) {
+      if (_talks.currentState?.openFirst() ?? false) {
+        _threadByItself = true;
+        return;
+      }
+    }
+    if (!pane && kind == _Kind.thread && detail != null && _threadByItself) {
+      return setState(() => _thread = null);
     }
     if (!pane && kind == _Kind.area && detail != null && _areaByItself) {
       return setState(() {
@@ -456,6 +472,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _place = Place.knowledge;
       } else {
         _thread = detail;
+        _threadByItself = false;
         _place = Place.talks;
       }
     });
@@ -498,88 +515,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool get _mayCreate => _team && AdminArea.templates.openTo(_me!);
 
-  /// A new colleague comes from a template: the page that keeps them.
-  void _createAgent() => unawaited(
-    Navigator.of(
+  /// A new colleague, page by page (#889); it ends in the conversation.
+  Future<void> _createAgent() async {
+    final agent = await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => AdminArea.templates.page((api: widget.api, me: _me!)))),
-  );
+    ).push(MaterialPageRoute<AgentDetail>(builder: (_) => NewAgentScreen(admin: (api: widget.api, me: _me!))));
+    if (agent != null && mounted) _openThread(agent.id, agent.displayName, agent.slug, FaceState.working);
+  }
 
-  /// The +: a conversation, or one of the ways to capture. What is captured
-  /// lands in the notes, and the app goes there to show it.
-  Future<void> _capture() async {
-    final kind = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: InsetGroup(
-            children: [
-              if (_team && (_me?.canChat ?? false))
-                GroupRow(
-                  key: const ValueKey('new-conversation'),
-                  leading: Icon(AppIcons.chat.of(context), color: context.colors.textAccent),
-                  title: context.t('conversation.new'),
-                  onTap: () => Navigator.pop(context, 'talk'),
-                ),
-              if (_mayCreate)
-                GroupRow(
-                  key: const ValueKey('new-agent'),
-                  leading: Icon(AppIcons.person.of(context), color: context.colors.textAccent),
-                  title: context.t('dashboard.createAgentBtn'),
-                  onTap: () => Navigator.pop(context, 'agent'),
-                ),
-              GroupRow(
-                leading: const KindMark(kind: 'text'),
-                title: context.t('mobile.notizNeu'),
-                subtitle: context.t('mobile.notizHinweis'),
-                onTap: () => Navigator.pop(context, 'note'),
-              ),
-              GroupRow(
-                leading: const KindMark(kind: 'meeting'),
-                title: context.t('mobile.meetingNeu'),
-                subtitle: context.t('mobile.meetingHinweis'),
-                onTap: () => Navigator.pop(context, 'meeting'),
-              ),
-              // A recording made elsewhere (#634), where the platform has a
-              // decoder for it.
-              if (PlatformAudioFileDecoder.supported)
-                GroupRow(
-                  leading: Icon(AppIcons.file.of(context), color: context.colors.textAccent),
-                  title: context.t('mobile.audioDatei'),
-                  subtitle: context.t('mobile.audioDateiHinweis'),
-                  onTap: () => Navigator.pop(context, 'audio'),
-                ),
-              // The day's review (#368), from what the Mac recorded — also on
-              // the phone, since the activity lives on the instance.
-              GroupRow(
-                leading: Icon(AppIcons.summary.of(context), color: context.colors.textAccent),
-                title: context.t('mobile.rueckblick'),
-                subtitle: context.t('mobile.rueckblickZeile'),
-                onTap: () => Navigator.pop(context, 'review'),
-              ),
-              // What an agent could take over, from two weeks of activity
-              // (#370).
-              GroupRow(
-                leading: Icon(AppIcons.team.of(context), color: context.colors.textAccent),
-                title: context.t('mobile.vorschlaege'),
-                subtitle: context.t('mobile.vorschlaegeZeile'),
-                onTap: () => Navigator.pop(context, 'suggestions'),
-              ),
-            ],
-          ),
-        ),
-      ),
+  /// The +, pressed on [button]: a conversation, a new colleague, or one of
+  /// the ways to capture. What is captured lands in the notes, and the app
+  /// goes there to show it.
+  Future<void> _capture([BuildContext? button]) async {
+    final box = button?.findRenderObject() as RenderBox?;
+    final over = Navigator.of(context).overlay?.context.findRenderObject();
+    final kind = await showPlusMenu(
+      context,
+      at: box == null ? null : box.localToGlobal(Offset.zero, ancestor: over) & box.size,
+      talk: _team && (_me?.canChat ?? false),
+      agent: _mayCreate,
+      audio: PlatformAudioFileDecoder.supported,
     );
     if (kind == null || !mounted) return;
-    if (kind == 'agent') return _createAgent();
-    if (kind == 'talk') {
+    if (kind == PlusChoice.agent) return _createAgent();
+    if (kind == PlusChoice.talk) {
       await _talks.currentState?.start();
       return;
     }
     _look(PlaceView.notes);
     void reload() => _notes.currentState?.reload();
-    if (kind == 'suggestions') {
+    if (kind == PlusChoice.suggestions) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => SuggestionsScreen(api: widget.api, canHire: _me?.canWrite ?? false),
@@ -587,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    if (kind == 'review') {
+    if (kind == PlusChoice.review) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (routeContext) => ReviewScreen(
@@ -602,14 +567,14 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    if (kind == 'note') {
+    if (kind == PlusChoice.note) {
       // A new note is the same page as an open one, empty; it comes into
       // being with its first words (#343).
       _show(NotePage(key: UniqueKey(), api: widget.api, onChanged: reload), note: true);
       return;
     }
     Widget? screen;
-    if (kind == 'audio') {
+    if (kind == PlusChoice.audio) {
       // Audio only; on iOS and Android the picker hands over a copy, which
       // the screen removes when it is done with it.
       final picked = (await FilePicker.pickFiles(type: FileType.audio)).firstOrNull;
@@ -683,6 +648,9 @@ class _HomeScreenState extends State<HomeScreen> {
       me: me,
       onOpen: _openThread,
       onOpenConversation: _openConversation,
+      onReady: () {
+        if (mounted && _place == Place.talks) setState(() {});
+      },
       // Beside the list, the open one is marked in it.
       open: hasPane && _place == Place.talks ? _thread?.key : null,
       bottomClearance: clearance,
@@ -801,7 +769,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               FilledButton(
                                 key: const ValueKey('create-agent'),
                                 style: FilledButton.styleFrom(minimumSize: const Size(44, 40)),
-                                onPressed: _createAgent,
+                                onPressed: () => unawaited(_createAgent()),
                                 child: Text(context.t('dashboard.createAgentBtn')),
                               ),
                           ]
@@ -809,12 +777,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (me.teamSurface)
                               TourAnker(
                                 id: 'plus',
-                                child: IconButton(
-                                  key: const ValueKey('plus'),
-                                  tooltip: context.t(_place == Place.talks ? 'conversation.new' : 'mobile.neu'),
-                                  icon: Icon(AppIcons.add.of(context), size: 26),
-                                  onPressed: () =>
-                                      _place == Place.talks ? unawaited(_talks.currentState?.start()) : _capture(),
+                                child: Builder(
+                                  builder: (button) => IconButton(
+                                    key: const ValueKey('plus'),
+                                    tooltip: context.t(_place == Place.talks ? 'conversation.new' : 'mobile.neu'),
+                                    icon: Icon(AppIcons.add.of(context), size: 26),
+                                    onPressed: () => _place == Place.talks
+                                        ? unawaited(_talks.currentState?.start())
+                                        : _capture(button),
+                                  ),
                                 ),
                               ),
                             const SizedBox(width: 4),
@@ -1198,7 +1169,9 @@ class _Sidebar extends StatelessWidget {
   final List<String?> anker;
   final int selected;
   final ValueChanged<int> onSelect;
-  final VoidCallback onAdd;
+
+  /// With the button it was pressed on: the menu opens there.
+  final ValueChanged<BuildContext> onAdd;
   final Widget account;
 
   TourAnker _item(int i, {required bool named}) => TourAnker(
@@ -1225,33 +1198,7 @@ class _Sidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (MacChrome.active) WindowDrag(child: SizedBox(height: MacChrome.height)) else const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 10, 10),
-              child: Row(
-                children: [
-                  const CoveyMark(size: 28),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      'covey',
-                      style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
-                    ),
-                  ),
-                  if (onFold != null) _foldButton(context, folded: false),
-                  TourAnker(
-                    id: 'plus',
-                    child: _RailItem(
-                      icon: AppIcons.add.of(context),
-                      label: context.t('mobile.neu'),
-                      selected: false,
-                      accent: true,
-                      onTap: onAdd,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _head(context),
             for (var i = 0; i < spaces.length; i++)
               Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _item(i, named: true)),
             SizedBox(height: nested == null ? 8 : 0),
@@ -1283,6 +1230,60 @@ class _Sidebar extends StatelessWidget {
       ),
     );
   }
+
+  /// The mark, the name, and what folds and adds. On macOS a row of its own
+  /// close under the traffic lights, not under the whole bar they sit in.
+  Widget _head(BuildContext context) {
+    final mac = MacChrome.active;
+    final row = Row(
+      children: [
+        // Lets the pointer through: the empty part of the band behind it moves
+        // the window.
+        Expanded(
+          child: IgnorePointer(
+            child: Row(
+              children: [
+                const CoveyMark(size: 28),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      'covey',
+                      style: context.type.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (onFold != null) _foldButton(context, folded: false),
+        TourAnker(id: 'plus', child: _plus(context, size: 40)),
+      ],
+    );
+    if (!mac) return Padding(padding: const EdgeInsets.fromLTRB(20, 12, 10, 8), child: row);
+    // Beside the buttons, not around them: the band's double click would hold
+    // back every tap on them.
+    return Stack(
+      children: [
+        const Positioned.fill(child: WindowDrag()),
+        Padding(padding: EdgeInsets.fromLTRB(20, MacChrome.lightsBottom + 10, 10, 8), child: row),
+      ],
+    );
+  }
+
+  Widget _plus(BuildContext context, {double size = 44}) => Builder(
+    builder: (button) => _RailItem(
+      icon: AppIcons.add.of(context),
+      label: context.t('mobile.neu'),
+      selected: false,
+      accent: true,
+      size: size,
+      onTap: () => onAdd(button),
+    ),
+  );
 
   Widget _foldButton(BuildContext context, {required bool folded}) => IconButton(
     key: const ValueKey('sidebar-fold'),
@@ -1324,16 +1325,7 @@ class _Sidebar extends StatelessWidget {
                       for (var i = 0; i < spaces.length; i++)
                         Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
                       const SizedBox(height: 6),
-                      TourAnker(
-                        id: 'plus',
-                        child: _RailItem(
-                          icon: AppIcons.add.of(context),
-                          label: context.t('mobile.neu'),
-                          selected: false,
-                          accent: true,
-                          onTap: onAdd,
-                        ),
-                      ),
+                      TourAnker(id: 'plus', child: _plus(context)),
                     ],
                   ),
                 ),
@@ -1409,7 +1401,11 @@ class _RailItem extends StatelessWidget {
     this.accent = false,
     this.waiting = false,
     this.named = false,
+    this.size = 44,
   });
+
+  /// The side of the square, without the name.
+  final double size;
 
   /// The name beside the icon and the count at the end of the row.
   final bool named;
@@ -1496,7 +1492,7 @@ class _RailItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: SizedBox.square(
-          dimension: 44,
+          dimension: size,
           child: Icon(icon, size: 22, color: accent ? c.textAccent : (selected ? c.textPrimary : c.textMuted)),
         ),
       ),

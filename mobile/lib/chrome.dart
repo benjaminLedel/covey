@@ -20,6 +20,9 @@ abstract final class MacChrome {
   /// zoomed points ([WindowZoom]): the window reports them in its own, and
   /// the lights stay where they are whatever the zoom.
   static double get height => _height / WindowZoom.scale.value;
+
+  /// Where the lights end below: they are 14 points high in the bar's middle.
+  static double get lightsBottom => (_height / 2 + 7) / WindowZoom.scale.value;
   static double get lightsRight => _lightsRight / WindowZoom.scale.value;
 
   // The values of a unified toolbar until the window reports its own.

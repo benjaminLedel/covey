@@ -117,10 +117,15 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 		Runtime     string `json:"runtime"`
 		// Visibility (FR-004): private, department or org. Empty: org for the
 		// manage roles, as before, private for everybody else.
-		Visibility string `json:"visibility"`
+		Visibility string      `json:"visibility"`
+		Look       agents.Look `json:"look"`
 	}
 	if err := readJSON(r, &in); err != nil || in.Slug == "" || in.DisplayName == "" {
 		writeErr(w, http.StatusBadRequest, "slug and display_name are required")
+		return
+	}
+	if err := in.Look.Check(); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	manages := slices.Contains(manageRoles, p.Role)
@@ -150,6 +155,12 @@ func (s *Server) handleCreateAgent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		mapErr(w, err)
 		return
+	}
+	if in.Look != (agents.Look{}) {
+		if a, err = s.Registry.UpdateProfile(r.Context(), p.OrgID, a.ID, agents.ProfileUpdate{Look: &in.Look}); err != nil {
+			mapErr(w, err)
+			return
+		}
 	}
 	if in.Visibility != string(access.Org) {
 		if err := s.accessStore().SetSettings(r.Context(), p.OrgID, a.ID, p.ID,
@@ -850,10 +861,19 @@ func (s *Server) handleUpdateAgentProfile(w http.ResponseWriter, r *http.Request
 		return
 	}
 	p := principalFrom(r)
-	var in profilePatch
+	var in struct {
+		profilePatch
+		Look *agents.Look `json:"look"`
+	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid request")
 		return
+	}
+	if in.Look != nil {
+		if err := in.Look.Check(); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 	a, err := s.Registry.UpdateProfile(r.Context(), p.OrgID, id, agents.ProfileUpdate{
 		JobTitle:         trimPtr(in.JobTitle),
@@ -861,6 +881,7 @@ func (s *Server) handleUpdateAgentProfile(w http.ResponseWriter, r *http.Request
 		Phone:            trimPtr(in.Phone),
 		Responsibilities: trimPtr(in.Responsibilities),
 		Custom:           in.Custom,
+		Look:             in.Look,
 	})
 	if err != nil {
 		mapErr(w, err)

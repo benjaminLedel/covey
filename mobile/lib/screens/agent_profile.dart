@@ -9,9 +9,11 @@ import '../i18n.dart';
 import '../icons.dart';
 import '../level.dart';
 import '../models.dart';
+import '../setup.dart';
 import '../theme.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
+import 'bird_editor.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
 // A way of working is a section under a second-level heading. Fenced code is
@@ -142,6 +144,10 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// The way of working whose text is unfolded for reading.
   int? _reading;
   bool _saving = false;
+
+  /// The look being chosen; null while the stored one stands.
+  BirdLook? _look;
+  String? _lookError;
   String? _saveError;
 
   /// The row that asked "really remove?".
@@ -221,6 +227,97 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           if (mounted) setState(() => _placement = p);
         })
         .catchError((Object _) {});
+  }
+
+  /// The bird, and the way to another one (#888). What is being chosen is
+  /// drawn at once and stored on "save".
+  List<Widget> _bird(BuildContext context) {
+    final look = _look;
+    if (look == null) {
+      final face = Face(slug: _a.slug, state: widget.faceState, size: 104);
+      if (!_may) return [Center(child: face)];
+      void open() => setState(() {
+        _look = birdLooks.value[_a.slug] ?? const BirdLook();
+        _lookError = null;
+      });
+      return [
+        Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GestureDetector(onTap: open, child: face),
+              Positioned(
+                right: -14,
+                bottom: -8,
+                child: IconButton(
+                  key: const ValueKey('bird-change'),
+                  tooltip: context.t('bird.change'),
+                  onPressed: open,
+                  icon: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(color: context.colors.surface2, shape: BoxShape.circle),
+                    child: Icon(AppIcons.edit.of(context), size: 16, color: context.colors.textSecondary),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    return [
+      BirdStage(
+        slug: _a.slug,
+        look: look,
+        size: 104,
+        child: Column(
+          children: [
+            BirdEditor(slug: _a.slug, look: look, onChanged: (l) => setState(() => _look = l)),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                TextButton(
+                  key: const ValueKey('bird-shuffle'),
+                  onPressed: () => setState(() => _look = BirdLook.random(look.resolved(_a.slug))),
+                  child: Text(context.t('bird.shuffle')),
+                ),
+                TextButton(
+                  key: const ValueKey('bird-reset'),
+                  onPressed: look.isEmpty ? null : () => setState(() => _look = const BirdLook()),
+                  child: Text(context.t('bird.reset')),
+                ),
+              ],
+            ),
+            if (_lookError != null) SheetError(_lookError!),
+            SheetButtons(
+              save: context.t('team.profil.speichern'),
+              onSave: _saving ? null : () => _saveLook(look),
+              onCancel: _saving ? null : () => setState(() => _look = null),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _saveLook(BirdLook look) async {
+    setState(() {
+      _saving = true;
+      _lookError = null;
+    });
+    try {
+      final kept = await widget.api.setLook(_a.id, look);
+      if (!mounted) return;
+      if (!kept) return setState(() => _lookError = context.t('bird.oldServer'));
+      setState(() => _look = null);
+      await widget.onChanged();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _lookError = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   void _edit(_Editing what, [String start = '', String title = '', int? way]) {
@@ -309,9 +406,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Who this is: the bird large, the name, the state in words.
-          Center(
-            child: Face(slug: _a.slug, state: widget.faceState, size: 104),
-          ),
+          ..._bird(context),
           const SizedBox(height: 10),
           Text(name, textAlign: TextAlign.center, style: context.type.headlineSmall),
           const SizedBox(height: 4),

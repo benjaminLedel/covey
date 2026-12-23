@@ -1,0 +1,321 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+import {
+  api,
+  hireAgent,
+  isDraft,
+  openDirect,
+  post,
+  postConversationMessage,
+  put,
+  type Agent,
+  type AgentTemplate,
+  type Principal,
+} from "../api";
+import { BirdEditor, randomLook } from "../components/BirdEditor";
+import { BirdMark } from "../components/BirdMark";
+import Gesicht, { gefiederfarbe, vollerLook } from "../components/Gesicht";
+import { Zeichen } from "../components/navicons";
+import i18n from "../i18n";
+import { atLevel, useLevel } from "../level";
+import type { Look } from "../look";
+import { rollAgentName, slugify } from "../names";
+import { Option } from "../onboarding/Option";
+import "../onboarding.css";
+
+/* A new colleague, in the manner of the first start (#889): what it is to do,
+ * who it is, the first task. The agent exists from the second page on, as a
+ * draft; hiring it is the last button and says so.
+ *
+ * The other ways in — a brief for the People department, every field by hand,
+ * a bundle — stand as links under the roles and open the dialog on the agents
+ * page. */
+
+const STEPS = ["role", "who", "start"] as const;
+const OWN = "own";
+const PEOPLE = "people";
+
+type Part = { agent?: { slug?: string; look?: Look } };
+const part = (v?: AgentTemplate) => (v?.bundle as Part | undefined)?.agent;
+const birdOf = (v: AgentTemplate) => part(v)?.slug || v.name;
+
+export default function NewAgent({ me }: { me: Principal }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const level = useLevel();
+  const [at, setAt] = useState(0);
+  const step = STEPS[at];
+
+  const templates = useQuery({
+    queryKey: ["templates", i18n.language],
+    queryFn: () => api<AgentTemplate[] | null>(`/templates?lang=${encodeURIComponent(i18n.language)}`),
+  });
+  /* The People department comes into being through the setup (/setup/people). */
+  const roles = (templates.data ?? []).filter((v) => birdOf(v) !== PEOPLE);
+  const [pick, setPick] = useState<string | null>(null);
+  const [job, setJob] = useState("");
+
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [look, setLook] = useState<Look>(() => randomLook());
+  /* A name that arrives late must not overwrite one that was typed. */
+  const typed = useRef(false);
+  const roll = async () => {
+    const g = await rollAgentName();
+    if (typed.current) return;
+    setName(g.name);
+    setSlug(g.slug);
+  };
+  useEffect(() => {
+    roll().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [made, setMade] = useState<{ agent: Agent; warnings: string[] } | null>(null);
+  const create = useMutation({
+    mutationFn: async () => {
+      const who = { slug: slug.trim(), display_name: name.trim(), look };
+      if (pick !== OWN) return post<{ agent: Agent; warnings: string[] }>(`/templates/${pick}/instantiate`, who);
+      const agent = await post<Agent>("/agents", who);
+      const soul = `# ${who.display_name}\n\n## ${t("dashboard.guided.configRole")}\n${job.trim()}\n`;
+      await put(`/agents/${agent.id}/config`, { files: { "SOUL.md": soul } });
+      return { agent, warnings: [] };
+    },
+    onSuccess: (r) => {
+      setMade({
+        agent: r.agent,
+        /* That it is a draft is what the page says anyway. */
+        warnings: (r.warnings ?? []).filter((w) => !w.startsWith("the agent was created as a draft")),
+      });
+      setAt(2);
+    },
+    /* Also after a failure: the agent may exist without its text. */
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["agents"] }),
+  });
+
+  const agent = made?.agent;
+  const page = agent ? (me.TeamSurface ? `/team/${agent.id}?panel=profil` : `/agents/${agent.id}`) : "/agents";
+  const [task, setTask] = useState("");
+  const start = useMutation({
+    mutationFn: async () => {
+      const a = agent!;
+      const text = task.trim();
+      if (isDraft(a)) await hireAgent(a.id);
+      if (me.TeamSurface) {
+        const c = await openDirect({ kind: "agent", id: a.id });
+        await postConversationMessage(c.id, text);
+        return `/team/${a.id}`;
+      }
+      await post(`/agents/${a.id}/tasks`, { title: text.split("\n")[0].slice(0, 120), body: text });
+      return `/agents/${a.id}`;
+    },
+    onSuccess: (to) => {
+      void qc.invalidateQueries({ queryKey: ["agents"] });
+      void qc.invalidateQueries({ queryKey: ["agent"] });
+      navigate(to);
+    },
+  });
+
+  const choose = (id: string) => {
+    setPick(id);
+    const theirs = part(roles.find((v) => v.id === id))?.look;
+    if (theirs) setLook(theirs);
+  };
+  const busy = create.isPending || start.isPending;
+  const error = step === "who" ? create.error : step === "start" ? start.error : null;
+  const primary = {
+    role: { label: t("setup.next"), off: !pick || (pick === OWN && !job.trim()), run: () => setAt(1) },
+    who: {
+      label: create.isPending ? t("setup.people.creating") : t("setup.agent.next"),
+      off: !name.trim() || !slug.trim(),
+      run: () => create.mutate(),
+    },
+    start: { label: t("setup.task.hireGo"), off: !task.trim(), run: () => start.mutate() },
+  }[step];
+  const position = t("setup.step", {
+    n: at + 1,
+    total: STEPS.length,
+    name: t(step === "role" ? "newAgent.stepRole" : step === "who" ? "newAgent.stepWho" : "newAgent.stepStart"),
+  });
+  const ideas = [t("setup.task.other1"), t("setup.task.other2")];
+
+  return (
+    <div className="ob">
+      <header className="ob-top">
+        <span className="ob-brand">
+          <BirdMark size={26} />
+          covey
+        </span>
+        <span className="ob-dots" role="img" aria-label={position}>
+          {STEPS.map((s, i) => (
+            <i key={s} className={i < at ? "done" : i === at ? "now" : ""} />
+          ))}
+        </span>
+        <Link className="btn sm" to={page}>
+          {agent ? t("newAgent.draft") : t("dashboard.cancel")}
+        </Link>
+      </header>
+
+      <form
+        className="ob-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!primary.off && !busy) primary.run();
+        }}
+      >
+        <main className="ob-body" key={step}>
+          {step === "role" && (
+            <>
+              <h1>{t("newAgent.title")}</h1>
+              <p>{t("newAgent.lead")}</p>
+              <div className="ob-grid">
+                {roles.map((v) => (
+                  <Option
+                    key={v.id}
+                    on={pick === v.id}
+                    title={v.name}
+                    text={v.description}
+                    bird={
+                      <Gesicht
+                        schluessel={birdOf(v)}
+                        look={part(v)?.look}
+                        zustand={pick === v.id ? "working" : "sleeping"}
+                        groesse={46}
+                      />
+                    }
+                    onClick={() => choose(v.id)}
+                  />
+                ))}
+                <Option
+                  on={pick === OWN}
+                  title={t("newAgent.own")}
+                  text={t("newAgent.ownText")}
+                  bird={<Gesicht schluessel="covey" zustand={pick === OWN ? "thinking" : "sleeping"} groesse={46} />}
+                  onClick={() => choose(OWN)}
+                />
+              </div>
+              {pick === OWN && (
+                <textarea
+                  rows={5}
+                  autoFocus
+                  value={job}
+                  aria-label={t("dashboard.guided.roleLabel")}
+                  placeholder={t("dashboard.guided.rolePlaceholder")}
+                  onChange={(e) => setJob(e.target.value)}
+                />
+              )}
+              <div className="na-more">
+                <Link to="/agents?create=brief">{t("dashboard.pathBrief")}</Link>
+                <Link to="/agents?create=manual">{t("dashboard.manualCreate")}</Link>
+                <Link to="/agents?create=import">{t("newAgent.file")}</Link>
+              </div>
+            </>
+          )}
+
+          {step === "who" && (
+            <>
+              <h1>{t("newAgent.who")}</h1>
+              <div
+                className="na-stage"
+                style={{ "--feder": gefiederfarbe(vollerLook(slug, look).plumage) } as CSSProperties}
+              >
+                <Gesicht schluessel={slug} look={look} zustand="waiting" groesse={148} />
+                <BirdEditor slug={slug} look={look} onChange={setLook} />
+                <button type="button" className="btn sm" onClick={() => setLook(randomLook(look))}>
+                  {t("bird.shuffle")}
+                </button>
+              </div>
+              <div>
+                <label htmlFor="na-name">{t("newAgent.name")}</label>
+                <div className="na-name">
+                  <input
+                    id="na-name"
+                    value={name}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      typed.current = true;
+                      setName(e.target.value);
+                      setSlug(slugify(e.target.value));
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    title={t("dashboard.rollDice")}
+                    aria-label={t("dashboard.rollDice")}
+                    onClick={() => {
+                      typed.current = false;
+                      roll().catch(() => {});
+                    }}
+                  >
+                    <Zeichen name="dice" />
+                  </button>
+                </div>
+              </div>
+              {(atLevel(level, "tech") || create.isError) && (
+                <div>
+                  <label htmlFor="na-slug">{t("dashboard.slug")}</label>
+                  <input id="na-slug" className="mono" value={slug} onChange={(e) => setSlug(e.target.value)} />
+                </div>
+              )}
+              <p className="ob-hint">{t("newAgent.whoLead")}</p>
+            </>
+          )}
+
+          {step === "start" && agent && (
+            <>
+              <h1>{t("setup.task.ready", { agent: agent.display_name })}</h1>
+              <div className="na-stage" style={{ "--feder": gefiederfarbe(vollerLook(agent.slug, look).plumage) } as CSSProperties}>
+                <Gesicht schluessel={agent.slug} look={look} zustand="waiting" groesse={120} />
+              </div>
+              {made!.warnings.length > 0 && (
+                <>
+                  <p className="ob-sub">{t("newAgent.missing")}</p>
+                  <ul className="na-missing">
+                    {made!.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <p className="ob-sub">{t("setup.task.question")}</p>
+              <div className="ob-opts">
+                {ideas.map((x) => (
+                  <Option key={x} on={task === x} title={x} onClick={() => setTask(x)} />
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                value={task}
+                aria-label={t("setup.task.own")}
+                placeholder={t("setup.task.own")}
+                onChange={(e) => setTask(e.target.value)}
+              />
+              <p className="ob-hint">{t("setup.task.draft", { agent: agent.display_name })}</p>
+            </>
+          )}
+          {error && (
+            <p className="pub-error" role="alert">
+              {(error as Error).message}
+            </p>
+          )}
+        </main>
+
+        <footer className="ob-foot">
+          <span className="ob-pos">{position}</span>
+          {at === 1 && (
+            <button type="button" className="btn" disabled={busy} onClick={() => setAt(0)}>
+              {t("setup.back")}
+            </button>
+          )}
+          <button className="btn primary" disabled={primary.off || busy}>
+            {primary.label}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}

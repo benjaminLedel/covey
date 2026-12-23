@@ -96,12 +96,10 @@ void main() {
     // The places by name (#878).
     expect(find.text('Aufgaben'), findsOneWidget);
     await goTo(tester, AppIcons.chat);
-    expect(find.textContaining('Wählen Sie links'), findsOneWidget);
-
-    await tester.tap(find.text('Bea'));
     await _settle(tester);
 
-    // Beside the list, not on a pushed route: the list is still there.
+    // The conversation on top opens by itself (#890). Beside the list, not on
+    // a pushed route: the list is still there.
     expect(find.text('Die Rechnung ist geprüft.'), findsOneWidget);
     expect(find.text('Bea'), findsWidgets);
     expect(find.textContaining('Wählen Sie links'), findsNothing);

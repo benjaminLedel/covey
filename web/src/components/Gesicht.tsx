@@ -1,4 +1,5 @@
 import { useId, useMemo } from "react";
+import { BUILDS, FACINGS, PLUMAGES, lookOf, useLook, type Look } from "../look";
 /* The stylesheet travels with the component: the signed-out pages show a bird
    without loading app.css. */
 import "./gesicht.css";
@@ -9,9 +10,10 @@ import "./gesicht.css";
  * a table gets treated as one. This product says agents are employees; then
  * one should be able to tell them apart without reading the name.
  *
- * What the bird is NOT: an avatar somebody picks. It is computed from the
- * agent's slug, so the same agent has the same bird on every device and in
- * every session — and nobody has to maintain one.
+ * Nobody has to maintain one: the bird is computed from the agent's slug, so
+ * the same agent has the same bird on every device and in every session. Who
+ * wants another picks plumage, build and direction in the profile (#888); that
+ * choice is stored with the agent and stands above the slug.
  *
  * It also shows the state the list otherwise carries only as a word, and each
  * state moves differently, so a glance tells them apart (gesicht.css, `.pip`):
@@ -79,14 +81,29 @@ function hash(text: string): number {
   return Math.abs(h);
 }
 
-/* Each trait comes from a different place in the hash, or two of them would
-   move in step. */
-function bauplan(schluessel: string) {
+/** The whole look: what was chosen, and the slug's for the rest. A name this
+ *  version does not know counts as not chosen. */
+export function vollerLook(schluessel: string, look?: Look) {
   const h = hash(schluessel);
   return {
-    gefieder: GEFIEDER[h % GEFIEDER.length],
-    form: Math.floor(h / 8) % 4,
-    gespiegelt: Math.floor(h / 32) % 2 === 1,
+    plumage: PLUMAGES.find((p) => p === look?.plumage) ?? PLUMAGES[h % 8],
+    build: BUILDS.find((b) => b === look?.build) ?? BUILDS[Math.floor(h / 8) % 4],
+    facing: FACINGS.find((f) => f === look?.facing) ?? FACINGS[Math.floor(h / 32) % 2],
+  };
+}
+
+/** The main colour of a plumage by its name. */
+export const gefiederfarbe = (name: (typeof PLUMAGES)[number]): string => GEFIEDER[PLUMAGES.indexOf(name)][0];
+
+/* Each trait comes from a different place in the hash, or two of them would
+   move in step. */
+function bauplan(schluessel: string, look?: Look) {
+  const h = hash(schluessel);
+  const l = vollerLook(schluessel, look);
+  return {
+    gefieder: GEFIEDER[PLUMAGES.indexOf(l.plumage)],
+    form: BUILDS.indexOf(l.build),
+    gespiegelt: l.facing === "left",
     /* So that the flock does not blink in step. */
     takt: (h % 9) * 0.6 + 0.5,
   };
@@ -94,21 +111,25 @@ function bauplan(schluessel: string) {
 
 /** The main colour of an agent's plumage — what tints a place that is its. */
 export function federfarbe(schluessel: string): string {
-  return bauplan(schluessel).gefieder[0];
+  return bauplan(schluessel, lookOf(schluessel)).gefieder[0];
 }
 
 export default function Gesicht({
   schluessel,
   zustand = "working",
   groesse = 26,
+  look,
 }: {
   /** The agent's slug — the bird is computed from it. */
   schluessel: string;
   zustand?: Zustand;
   groesse?: number;
+  /** A look that is not the agent's stored one: while one is being chosen. */
+  look?: Look;
 }) {
   const id = useId();
-  const g = useMemo(() => bauplan(schluessel), [schluessel]);
+  const eigener = useLook(schluessel);
+  const g = useMemo(() => bauplan(schluessel, look ?? eigener), [schluessel, look, eigener]);
   const [haupt, schatten, licht] = g.gefieder;
   const zu = zustand === "sleeping" || zustand === "killed";
   const y = AUGENHOEHE[g.form] + (zu ? 6 : 0);

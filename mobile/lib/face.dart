@@ -8,8 +8,9 @@ import 'package:flutter/scheduler.dart';
 /// An agent's face: a bird from the flock — the app's port of
 /// web/src/components/Gesicht.tsx (#337, redrawn for #864).
 ///
-/// Not an avatar somebody picks: it is computed from the agent's slug, so the
-/// same agent has the same bird on every device and in the browser. The
+/// Computed from the agent's slug, so the same agent has the same bird on
+/// every device and in the browser; what somebody chose in the profile
+/// ([BirdLook], #888) stands above it. The
 /// hash, the eight plumages, the four builds and every path are the web's
 /// numbers exactly; a test pins the hash against the web's own function, and
 /// another the traits it yields. The bird shows the state the list otherwise
@@ -174,15 +175,93 @@ class _Build {
   static final snore = [svgPath('M76 24h6l-6 7h6'), svgPath('M85 9h8l-8 9h8')];
 }
 
-/// What the slug decides. Each trait comes from a different place in the
+/// What an agent's bird looks like, in the names the instance stores and a
+/// bundle carries (internal/agents/look.go). A part that is null, or that this
+/// version does not know, comes from the slug.
+@immutable
+class BirdLook {
+  const BirdLook({this.plumage, this.build, this.facing});
+
+  factory BirdLook.fromJson(Map<String, dynamic> j) => BirdLook(
+    plumage: _known(plumages, j['plumage']),
+    build: _known(builds, j['build']),
+    facing: _known(facings, j['facing']),
+  );
+
+  /// Another bird than [not].
+  factory BirdLook.random([BirdLook? not]) {
+    final dice = math.Random();
+    String one(List<String> of) => of[dice.nextInt(of.length)];
+    return BirdLook(
+      plumage: one([
+        for (final p in plumages)
+          if (p != not?.plumage) p,
+      ]),
+      build: one(builds),
+      facing: one(facings),
+    );
+  }
+
+  static String? _known(List<String> list, Object? v) => list.contains(v) ? v as String : null;
+
+  static const plumages = ['yellow', 'blue', 'green', 'violet', 'coral', 'rose', 'teal', 'orange'];
+  static const builds = ['round', 'egg', 'broad', 'tall'];
+  static const facings = ['right', 'left'];
+
+  final String? plumage, build, facing;
+
+  bool get isEmpty => plumage == null && build == null && facing == null;
+
+  Map<String, Object?> toJson() => {'plumage': ?plumage, 'build': ?build, 'facing': ?facing};
+
+  BirdLook copyWith({String? plumage, String? build, String? facing}) =>
+      BirdLook(plumage: plumage ?? this.plumage, build: build ?? this.build, facing: facing ?? this.facing);
+
+  /// With what [slug] yields for the parts nobody chose.
+  BirdLook resolved(String slug) {
+    final h = faceHash(slug);
+    return BirdLook(
+      plumage: plumage ?? plumages[h % 8],
+      build: build ?? builds[(h ~/ 8) % 4],
+      facing: facing ?? facings[(h ~/ 32) % 2],
+    );
+  }
+
+  Color get tone => _plumages[plumages.indexOf(plumage!)].$1;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BirdLook && other.plumage == plumage && other.build == build && other.facing == facing;
+
+  @override
+  int get hashCode => Object.hash(plumage, build, facing);
+}
+
+/// The looks that were chosen, by slug. Most places that draw a bird know no
+/// more of the agent than its slug, so the looks are kept here and learnt from
+/// every answer that carries an agent (models.dart).
+final birdLooks = ValueNotifier<Map<String, BirdLook>>(const {});
+
+void learnLook(String slug, Object? look) {
+  final l = look is Map<String, dynamic> ? BirdLook.fromJson(look) : null;
+  final known = birdLooks.value[slug];
+  if (l == null || l.isEmpty) {
+    if (known != null) birdLooks.value = {...birdLooks.value}..remove(slug);
+  } else if (l != known) {
+    birdLooks.value = {...birdLooks.value, slug: l};
+  }
+}
+
+/// What the slug decides, and what was chosen above it. Each trait comes from a different place in the
 /// hash, or two of them would move in step.
 class _Features {
-  _Features(String slug) : this._(faceHash(slug));
+  _Features(String slug, [BirdLook? look])
+    : this._(faceHash(slug), (look ?? birdLooks.value[slug] ?? const BirdLook()).resolved(slug));
 
-  _Features._(int h)
-    : plumage = h % _plumages.length,
-      form = (h ~/ 8) % 4,
-      mirrored = (h ~/ 32) % 2 == 1,
+  _Features._(int h, BirdLook l)
+    : plumage = BirdLook.plumages.indexOf(l.plumage!),
+      form = BirdLook.builds.indexOf(l.build!),
+      mirrored = l.facing == 'left',
       // So that the flock does not blink in step.
       offset = (h % 9) * 0.6 + 0.5;
 
@@ -241,9 +320,13 @@ class Face extends StatefulWidget {
     this.talk,
     this.level = 0,
     this.mouth = 0,
+    this.look,
   });
 
   final String slug;
+
+  /// A look that is not the agent's stored one: while one is being chosen.
+  final BirdLook? look;
   final FaceState state;
   final double size;
 
@@ -261,13 +344,23 @@ class Face extends StatefulWidget {
 }
 
 class _FaceState extends State<Face> {
-  late _Features _f = _Features(widget.slug);
+  late _Features _f = _Features(widget.slug, widget.look);
   bool _attached = false;
+
+  @override
+  void initState() {
+    super.initState();
+    birdLooks.addListener(_relook);
+  }
+
+  void _relook() {
+    if (mounted) setState(() => _f = _Features(widget.slug, widget.look));
+  }
 
   @override
   void didUpdateWidget(Face old) {
     super.didUpdateWidget(old);
-    if (old.slug != widget.slug) _f = _Features(widget.slug);
+    if (old.slug != widget.slug || old.look != widget.look) _f = _Features(widget.slug, widget.look);
     if (old.state != widget.state) _sync();
   }
 
@@ -288,6 +381,7 @@ class _FaceState extends State<Face> {
 
   @override
   void dispose() {
+    birdLooks.removeListener(_relook);
     if (_attached) _FaceClock.instance.detach();
     super.dispose();
   }

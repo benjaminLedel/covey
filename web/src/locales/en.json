@@ -4338,5 +4338,47 @@
       "emulate": "switches the device view",
       "console": "reads the page’s messages"
     }
+  },
+  "bird": {
+    "change": "Change appearance",
+    "plumage": "Plumage",
+    "build": "Shape",
+    "facing": "Facing",
+    "shuffle": "Random appearance",
+    "reset": "Original appearance",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "green": "Green",
+    "violet": "Violet",
+    "coral": "Coral",
+    "rose": "Pink",
+    "teal": "Teal",
+    "orange": "Orange",
+    "round": "Round",
+    "egg": "Egg-shaped",
+    "broad": "Broad",
+    "tall": "Tall",
+    "right": "To the right",
+    "left": "To the left",
+    "oldServer": "This server does not store appearances yet. It has to be updated first."
+  },
+  "newAgent": {
+    "title": "Who is missing on your team?",
+    "lead": "Pick a role, or describe the job yourself.",
+    "own": "Describe it yourself",
+    "ownText": "Say in two or three sentences what there is to do.",
+    "who": "Who is joining you?",
+    "whoLead": "Name and appearance can be changed later in the profile.",
+    "name": "Name",
+    "file": "Bring one in from a file",
+    "draft": "Leave as a draft",
+    "missing": "Still to do",
+    "stepRole": "Job",
+    "stepWho": "Name and appearance",
+    "stepStart": "Start"
+  },
+  "plus": {
+    "capture": "Capture",
+    "lookBack": "Look back"
   }
 }

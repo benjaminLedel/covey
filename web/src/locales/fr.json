@@ -4338,5 +4338,47 @@
       "emulate": "change la vue d’appareil",
       "console": "lit les messages de la page"
     }
+  },
+  "bird": {
+    "change": "Modifier l’apparence",
+    "plumage": "Plumage",
+    "build": "Silhouette",
+    "facing": "Regard",
+    "shuffle": "Apparence au hasard",
+    "reset": "Apparence d’origine",
+    "yellow": "Jaune",
+    "blue": "Bleu",
+    "green": "Vert",
+    "violet": "Violet",
+    "coral": "Corail",
+    "rose": "Rose",
+    "teal": "Turquoise",
+    "orange": "Orange",
+    "round": "Rond",
+    "egg": "Ovale",
+    "broad": "Large",
+    "tall": "Grand",
+    "right": "Vers la droite",
+    "left": "Vers la gauche",
+    "oldServer": "Ce serveur n’enregistre pas encore l’apparence. Il faut d’abord le mettre à jour."
+  },
+  "newAgent": {
+    "title": "Qui manque à votre équipe ?",
+    "lead": "Choisissez un rôle ou décrivez vous-même la mission.",
+    "own": "Décrire soi-même",
+    "ownText": "Dites en deux ou trois phrases ce qu’il y a à faire.",
+    "who": "Qui rejoint l’équipe ?",
+    "whoLead": "Le nom et l’apparence se modifient plus tard dans le profil.",
+    "name": "Nom",
+    "file": "Importer depuis un fichier",
+    "draft": "Garder comme brouillon",
+    "missing": "Reste à faire",
+    "stepRole": "Mission",
+    "stepWho": "Nom et apparence",
+    "stepStart": "Départ"
+  },
+  "plus": {
+    "capture": "Noter",
+    "lookBack": "Rétrospective"
   }
 }

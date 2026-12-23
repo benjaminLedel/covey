@@ -1,3 +1,4 @@
+import { useLooks } from "../look";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ErwaehnungsListe, useErwaehnung, type Kandidat } from "./Erwaehnung";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -125,6 +126,7 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
 
   /* The conversation is tinted by its agent's plumage, where exactly one
      agent is in it. */
+  useLooks();
   const agenten = aktive.filter((m) => m.kind === "agent");
   const feder = agenten.length === 1 && agenten[0].slug ? federfarbe(agenten[0].slug) : undefined;
   /* The photo at a person's message, from the org chart. */

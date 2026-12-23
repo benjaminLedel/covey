@@ -26,6 +26,7 @@ class TeamSpace extends StatefulWidget {
     required this.me,
     required this.onOpen,
     this.onOpenConversation,
+    this.onReady,
     this.open,
     this.actions = const [],
     this.bottomClearance = capsuleClearance,
@@ -38,6 +39,10 @@ class TeamSpace extends StatefulWidget {
 
   /// Opens a conversation that is not an agent's thread.
   final void Function(Conversation c)? onOpenConversation;
+
+  /// Told once when the list is in its order: [TeamSpaceState.openFirst] has
+  /// something to open from then on.
+  final VoidCallback? onReady;
 
   /// The key of the conversation that stands beside the list (`thread:<agent>`
   /// or `conversation:<id>`); null where none does.
@@ -68,6 +73,29 @@ class TeamSpaceState extends State<TeamSpace> {
   /// The person's conversations (#440); null until read, and on an
   /// instance that has none (older than #440).
   List<Conversation>? _conversations;
+
+  /// Whether the threads were asked for and answered, or failed: without them
+  /// the list is not in its order yet.
+  bool _threadsRead = false;
+  bool _ready = false;
+  VoidCallback? _first;
+
+  /// Opens the conversation on top of the list; false while there is none.
+  bool openFirst() {
+    final open = _ready ? _first : null;
+    open?.call();
+    return open != null;
+  }
+
+  void _readyNow() {
+    if (_ready || !_threadsRead || _data == null || !mounted) return;
+    // After the frame that puts the rows in their order.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _ready) return;
+      _ready = true;
+      widget.onReady?.call();
+    });
+  }
 
   Timer? _poll;
   StreamSubscription<void>? _live;
@@ -136,11 +164,19 @@ class TeamSpaceState extends State<TeamSpace> {
         setState(() {
           _threads = t;
           _conversations = convs;
+          _threadsRead = true;
         });
+        _readyNow();
       }
     } catch (_) {
       // No badges rather than an error: the list itself is what matters.
-      if (mounted && _threadReads.isCurrent(ticket)) setState(() => _conversations = convs);
+      if (mounted && _threadReads.isCurrent(ticket)) {
+        setState(() {
+          _conversations = convs;
+          _threadsRead = true;
+        });
+        _readyNow();
+      }
     }
   }
 
@@ -212,6 +248,7 @@ class TeamSpaceState extends State<TeamSpace> {
         );
         if (freshRoster) _error = null;
       });
+      _readyNow();
     } catch (e) {
       if (mounted && _rosterReads.isCurrent(roster)) setState(() => _error = e);
     }
@@ -289,9 +326,12 @@ class TeamSpaceState extends State<TeamSpace> {
     // on top, then by the newest exchange, then those nobody has written to
     // yet, by name.
     final rows =
-        <({bool waits, DateTime? at, String name, Widget row})>[
+        <({bool waits, DateTime? at, String name, VoidCallback? tap, Widget row})>[
           for (final a in visible)
             (
+              tap: !open
+                  ? null
+                  : () => widget.onOpen(a.id, a.displayName, a.slug, faceStateOf(killed: a.killed, status: a.status)),
               waits: waits.contains(a.id),
               at: _threads[a.id]?.lastAt,
               name: a.displayName.toLowerCase(),
@@ -312,6 +352,7 @@ class TeamSpaceState extends State<TeamSpace> {
             ),
           for (final c in convs)
             (
+              tap: !open ? null : () => widget.onOpenConversation!(c),
               waits: false,
               at: c.latest,
               name: c.name(meId).toLowerCase(),
@@ -332,6 +373,7 @@ class TeamSpaceState extends State<TeamSpace> {
           if (x == null || y == null) return x == y ? a.name.compareTo(b.name) : (x == null ? 1 : -1);
           return y.compareTo(x);
         });
+    _first = rows.firstOrNull?.tap;
     return [
       SliverToBoxAdapter(
         child: Padding(

@@ -4338,5 +4338,47 @@
       "emulate": "wisselt de apparaatweergave",
       "console": "leest de meldingen van de pagina"
     }
+  },
+  "bird": {
+    "change": "Uiterlijk wijzigen",
+    "plumage": "Verenkleed",
+    "build": "Vorm",
+    "facing": "Kijkrichting",
+    "shuffle": "Willekeurig uiterlijk",
+    "reset": "Oorspronkelijk uiterlijk",
+    "yellow": "Geel",
+    "blue": "Blauw",
+    "green": "Groen",
+    "violet": "Violet",
+    "coral": "Koraal",
+    "rose": "Roze",
+    "teal": "Turquoise",
+    "orange": "Oranje",
+    "round": "Rond",
+    "egg": "Eivormig",
+    "broad": "Breed",
+    "tall": "Lang",
+    "right": "Naar rechts",
+    "left": "Naar links",
+    "oldServer": "Deze server bewaart het uiterlijk nog niet. Hij moet eerst worden bijgewerkt."
+  },
+  "newAgent": {
+    "title": "Wie ontbreekt er in uw team?",
+    "lead": "Kies een rol of beschrijf de taak zelf.",
+    "own": "Zelf beschrijven",
+    "ownText": "Zeg in twee of drie zinnen wat er te doen is.",
+    "who": "Wie komt erbij?",
+    "whoLead": "Naam en uiterlijk zijn later in het profiel te wijzigen.",
+    "name": "Naam",
+    "file": "Uit een bestand overnemen",
+    "draft": "Als concept laten staan",
+    "missing": "Nog te doen",
+    "stepRole": "Taak",
+    "stepWho": "Naam en uiterlijk",
+    "stepStart": "Start"
+  },
+  "plus": {
+    "capture": "Vastleggen",
+    "lookBack": "Terugblik"
   }
 }

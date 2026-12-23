@@ -12,6 +12,7 @@
    Whoever opens the overview does not need the platform administration — and
    whoever never opens it, never. */
 
+import { maySetUp } from "./onboarding/maySetUp";
 import { Suspense, lazy, useEffect, useRef, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from "react-router";
@@ -56,6 +57,7 @@ const Requests = lazy(() => import("./pages/Requests"));
 const Infrastructure = lazy(() => import("./pages/Infrastructure"));
 const Audit = lazy(() => import("./pages/Audit"));
 const Templates = lazy(() => import("./pages/Templates"));
+const NewAgent = lazy(() => import("./pages/NewAgent"));
 const Setup = lazy(() => import("./pages/Setup"));
 const Costs = lazy(() => import("./pages/Costs"));
 
@@ -272,6 +274,15 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
     return (
       <Suspense fallback={null}>
         <Setup me={me} />
+      </Suspense>
+    );
+  }
+
+  /* A new colleague is met the same way (#889). */
+  if (location.pathname === "/agents/new" && maySetUp(me)) {
+    return (
+      <Suspense fallback={null}>
+        <NewAgent me={me} />
       </Suspense>
     );
   }

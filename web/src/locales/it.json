@@ -4338,5 +4338,47 @@
       "emulate": "cambia la vista del dispositivo",
       "console": "legge i messaggi della pagina"
     }
+  },
+  "bird": {
+    "change": "Cambia aspetto",
+    "plumage": "Piumaggio",
+    "build": "Forma",
+    "facing": "Sguardo",
+    "shuffle": "Aspetto casuale",
+    "reset": "Aspetto originale",
+    "yellow": "Giallo",
+    "blue": "Blu",
+    "green": "Verde",
+    "violet": "Viola",
+    "coral": "Corallo",
+    "rose": "Rosa",
+    "teal": "Turchese",
+    "orange": "Arancione",
+    "round": "Tondo",
+    "egg": "A uovo",
+    "broad": "Largo",
+    "tall": "Alto",
+    "right": "A destra",
+    "left": "A sinistra",
+    "oldServer": "Questo server non salva ancora l’aspetto. Va prima aggiornato."
+  },
+  "newAgent": {
+    "title": "Chi manca nel vostro team?",
+    "lead": "Scegliete un ruolo o descrivete voi il compito.",
+    "own": "Descrivere da sé",
+    "ownText": "Dite in due o tre frasi che cosa c’è da fare.",
+    "who": "Chi inizia da voi?",
+    "whoLead": "Nome e aspetto si possono cambiare più tardi nel profilo.",
+    "name": "Nome",
+    "file": "Importa da un file",
+    "draft": "Lascia come bozza",
+    "missing": "Ancora da fare",
+    "stepRole": "Compito",
+    "stepWho": "Nome e aspetto",
+    "stepStart": "Avvio"
+  },
+  "plus": {
+    "capture": "Annotare",
+    "lookBack": "Riepilogo"
   }
 }

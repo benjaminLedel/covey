@@ -1,3 +1,4 @@
+import { useLooks } from "../look";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -410,6 +411,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
         ? "sleeping"
         : "working";
 
+  useLooks();
   const schliessePanel = () => {
     zeigePanel(null);
     /* The conversation is hidden under the panel on a narrow window until the

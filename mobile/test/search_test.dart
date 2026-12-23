@@ -81,12 +81,14 @@ void main() {
     await tester.pumpWidget(await tester.runAsync(() => _app(HomeScreen(api: api, onDisconnect: () {}))) as Widget);
     await _settle(tester);
     await goTo(tester, AppIcons.chat);
-    expect(find.text('Bea'), findsOneWidget);
+    // The rows: beside them stands the conversation that is open.
+    final bea = find.byKey(const ValueKey('talk:a1'));
+    expect(bea, findsOneWidget);
 
     await tester.enterText(find.byType(SearchField).first, 'qualit');
     await _settle(tester);
     expect(find.text('Otto'), findsOneWidget, reason: 'found by department');
-    expect(find.text('Bea'), findsNothing);
+    expect(bea, findsNothing);
 
     await tester.enterText(find.byType(SearchField).first, 'niemand');
     await _settle(tester);

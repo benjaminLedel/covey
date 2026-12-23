@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"covey/internal/agents"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -25,6 +26,9 @@ func TestExportImportRoundtrip(t *testing.T) {
 	c.expect(http.MethodPatch, "/api/v1/agents/"+id+"/max-turns", map[string]int{"max_turns": 7}, http.StatusOK)
 	c.expect(http.MethodPost, "/api/v1/agents/"+id+"/budget", map[string]any{"budget_usd": 12.5, "budget_period": "week"}, http.StatusBadRequest)
 	c.expect(http.MethodPost, "/api/v1/agents/"+id+"/budget", map[string]any{"budget_usd": 12.5, "budget_period": "month"}, http.StatusOK)
+	// The bird: one part chosen, the rest from the slug.
+	c.expect(http.MethodPatch, "/api/v1/agents/"+id+"/profile", map[string]any{"look": map[string]string{"plumage": "neon"}}, http.StatusBadRequest)
+	c.expect(http.MethodPatch, "/api/v1/agents/"+id+"/profile", map[string]any{"look": map[string]string{"plumage": "teal"}}, http.StatusOK)
 	webhook := c.expect(http.MethodPost, "/api/v1/agents/"+id+"/webhook", nil, http.StatusOK)
 	srcToken := webhook["token"].(string)
 
@@ -103,6 +107,11 @@ func TestExportImportRoundtrip(t *testing.T) {
 	if na["slug"] != "importling" || na["model"] != "claude-test-1" ||
 		na["max_turns"].(float64) != 7 || na["budget_usd"].(float64) != 12.5 || na["budget_period"] != "month" {
 		t.Fatalf("the imported agent is incomplete: %v", na)
+	}
+	// The same bird under another slug.
+	want := agents.Look{Plumage: "teal"}.Resolved("exportling")
+	if l, _ := na["look"].(map[string]any); l["plumage"] != want.Plumage || l["build"] != want.Build || l["facing"] != want.Facing {
+		t.Fatalf("look = %v, want %+v", na["look"], want)
 	}
 	warnJSON, _ := json.Marshal(imported["warnings"])
 	if !strings.Contains(string(warnJSON), "private_key") {

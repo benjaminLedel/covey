@@ -4338,5 +4338,47 @@
       "emulate": "wechselt die Geräteansicht",
       "console": "liest die Meldungen der Seite"
     }
+  },
+  "bird": {
+    "change": "Aussehen ändern",
+    "plumage": "Gefieder",
+    "build": "Gestalt",
+    "facing": "Blickrichtung",
+    "shuffle": "Zufälliges Aussehen",
+    "reset": "Ursprüngliches Aussehen",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "green": "Grün",
+    "violet": "Violett",
+    "coral": "Koralle",
+    "rose": "Rosa",
+    "teal": "Türkis",
+    "orange": "Orange",
+    "round": "Rund",
+    "egg": "Eiförmig",
+    "broad": "Breit",
+    "tall": "Groß",
+    "right": "Nach rechts",
+    "left": "Nach links",
+    "oldServer": "Dieser Server speichert das Aussehen noch nicht. Er muss erst aktualisiert werden."
+  },
+  "newAgent": {
+    "title": "Wer fehlt in Ihrem Team?",
+    "lead": "Suchen Sie eine Rolle aus oder beschreiben Sie die Aufgabe selbst.",
+    "own": "Selbst beschreiben",
+    "ownText": "Sie sagen in zwei, drei Sätzen, was zu tun ist.",
+    "who": "Wer fängt bei Ihnen an?",
+    "whoLead": "Name und Aussehen lassen sich später im Profil ändern.",
+    "name": "Name",
+    "file": "Aus einer Datei übernehmen",
+    "draft": "Als Entwurf lassen",
+    "missing": "Das ist noch zu tun",
+    "stepRole": "Aufgabe",
+    "stepWho": "Name und Aussehen",
+    "stepStart": "Start"
+  },
+  "plus": {
+    "capture": "Festhalten",
+    "lookBack": "Rückblick"
   }
 }

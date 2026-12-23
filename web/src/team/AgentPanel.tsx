@@ -1,3 +1,4 @@
+import { useLooks } from "../look";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -131,6 +132,7 @@ export default function AgentPanel({
     setBreite(neu);
     localStorage.setItem(BREITE, String(neu));
   };
+  useLooks();
   const ziehen = (e: PointerEvent<HTMLDivElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const panelRechts = e.currentTarget.parentElement!.getBoundingClientRect().right;

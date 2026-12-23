@@ -4338,5 +4338,47 @@
       "emulate": "muda a vista de dispositivo",
       "console": "lê as mensagens da página"
     }
+  },
+  "bird": {
+    "change": "Alterar aparência",
+    "plumage": "Plumagem",
+    "build": "Forma",
+    "facing": "Direção",
+    "shuffle": "Aparência aleatória",
+    "reset": "Aparência original",
+    "yellow": "Amarelo",
+    "blue": "Azul",
+    "green": "Verde",
+    "violet": "Violeta",
+    "coral": "Coral",
+    "rose": "Rosa",
+    "teal": "Turquesa",
+    "orange": "Laranja",
+    "round": "Redondo",
+    "egg": "Oval",
+    "broad": "Largo",
+    "tall": "Alto",
+    "right": "Para a direita",
+    "left": "Para a esquerda",
+    "oldServer": "Este servidor ainda não guarda a aparência. Primeiro tem de ser atualizado."
+  },
+  "newAgent": {
+    "title": "Quem falta na sua equipa?",
+    "lead": "Escolha uma função ou descreva a tarefa.",
+    "own": "Descrever",
+    "ownText": "Diga em duas ou três frases o que há para fazer.",
+    "who": "Quem se junta a vocês?",
+    "whoLead": "O nome e a aparência podem ser alterados depois no perfil.",
+    "name": "Nome",
+    "file": "Importar de um ficheiro",
+    "draft": "Deixar como rascunho",
+    "missing": "Ainda por fazer",
+    "stepRole": "Tarefa",
+    "stepWho": "Nome e aparência",
+    "stepStart": "Início"
+  },
+  "plus": {
+    "capture": "Registar",
+    "lookBack": "Retrospetiva"
   }
 }
