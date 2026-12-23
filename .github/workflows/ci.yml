@@ -80,15 +80,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # check-latest: otherwise setup-go takes the version preinstalled on
-      # the runner image as soon as it fits the "1.26" series — and that one
+      # the runner image as soon as it fits the "1.27" series — and that one
       # lags by one after every patch release. The run then fails on something
       # that is not in the source: govulncheck reports the standard library of
       # the build toolchain (go1.26.5 → five findings, all "Fixed in
-      # go1.26.6"). The golang:1.26 images on the GitLab side pull the newest
+      # go1.26.6"). The golang:1.27 images on the GitLab side pull the newest
       # patch on their own; here it has to be said.
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
           cache: true
       - uses: actions/download-artifact@v4
@@ -208,7 +208,7 @@ jobs:
       # checks the standard library of the toolchain this job builds with.
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
           cache: true
       - uses: actions/download-artifact@v4
@@ -220,7 +220,7 @@ jobs:
       # Version pinned: a tool that comes fresh off the network at every run is
       # itself an entry point.
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       # gosec complements govulncheck: the one knows known gaps in
       # DEPENDENCIES, the other looks for patterns in the OWN code. With
       # an explicit rule list instead of "everything except…" — unfiltered,
@@ -234,4 +234,4 @@ jobs:
       # through the module cache for 15 minutes. Both pipelines check the
       # same thing, so with the same flags too.
       - name: gosec
-        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.22.9 -quiet -exclude-dir=.go -include=G101,G102,G106,G107,G112,G114,G201,G202,G203,G303,G305,G401,G402,G403,G404,G501,G502,G503,G504,G601 ./...
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -quiet -exclude-dir=.go -include=G101,G102,G106,G107,G112,G114,G201,G202,G203,G303,G305,G401,G402,G403,G404,G501,G502,G503,G504,G601 ./...

@@ -129,7 +129,7 @@ Er installiert `covey` (den Server), `covey-runner` (Sandboxes auf einem anderen
 
 Issues, Fragen und Pull Requests sind willkommen. Issues mit dem Label [good first issue](https://github.com/benjaminLedel/covey/labels/good%20first%20issue) eignen sich gut für den Einstieg.
 
-**Einrichten** (Go 1.26+, Node 22+, Docker):
+**Einrichten** (Go 1.27+, Node 22+, Docker):
 
 ```bash
 make dev-db       # Postgres mit pgvector auf Port 5433

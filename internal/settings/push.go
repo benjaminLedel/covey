@@ -128,6 +128,7 @@ func ParseServiceAccount(raw string) (ServiceAccount, error) {
 		return ServiceAccount{}, fmt.Errorf("%w: expected a service account key file (type service_account, project_id, client_email, private_key)", ErrInvalid)
 	}
 	if sa.TokenURI == "" {
+		// #nosec G101 — Google's public token address, not a token.
 		sa.TokenURI = "https://oauth2.googleapis.com/token"
 	}
 	block, _ := pem.Decode([]byte(sa.PrivateKey))

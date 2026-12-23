@@ -55,8 +55,10 @@ func init() {
 		Credentials: []RuntimeCredential{
 			// API key before subscription token: whoever has both should use
 			// the one they are billed for on purpose, not by accident.
+			// #nosec G101 — where the credential is kept and delivered, not the credential.
 			{Kind: CredAPIKey, Label: "API key",
 				Secret: "anthropic_api_key", EnvVar: "ANTHROPIC_API_KEY"},
+			// #nosec G101 — where the credential is kept and delivered, not the credential.
 			{Kind: CredSubscription, Label: "Subscription",
 				Secret: "claude_code_oauth_token", EnvVar: "CLAUDE_CODE_OAUTH_TOKEN"},
 		},

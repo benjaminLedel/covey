@@ -50,7 +50,7 @@ jobs:
       # the standard library is linked into the binary as well.
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
           cache: true
 
@@ -203,7 +203,7 @@ jobs:
       # computer (#885).
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
           cache: true
 
