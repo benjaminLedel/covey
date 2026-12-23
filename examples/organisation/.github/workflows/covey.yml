@@ -2,7 +2,7 @@
 #
 # To set up once, in the repository's settings:
 #   Variables:    COVEY_URL      address of the instance
-#                 COVEY_VERSION  version of the instance, e.g. v0.19.0
+#                 COVEY_VERSION  version of the instance, e.g. v0.20.0
 #   Environment:  "covey", limited to the branch main, with the secret
 #                 COVEY_TOKEN. Required reviewers there add a second look at
 #                 the moment of applying.

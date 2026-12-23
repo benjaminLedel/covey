@@ -16,7 +16,7 @@ stays in covey: hiring, tasks, approvals, conversations.
 What the files look like is on [Agents as code](agents-as-code.md). This page is
 about setting it up and living with it.
 
-> You need covey in a version that has `covey config apply` (after v0.18.0), and
+> You need covey in a version that has `covey config apply` (after v0.19.0), and
 > the same version of the binary in the pipeline.
 
 ## 1. Create the repository

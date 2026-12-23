@@ -2,7 +2,7 @@
 #
 # To set up once, under Settings > CI/CD > Variables:
 #   COVEY_URL      address of the instance
-#   COVEY_VERSION  version of the instance, e.g. v0.19.0
+#   COVEY_VERSION  version of the instance, e.g. v0.20.0
 #   COVEY_TOKEN    the API key: masked and protected, so that only protected
 #                  branches read it
 default:
