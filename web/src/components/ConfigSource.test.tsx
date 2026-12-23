@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
+import type { Agent } from "../api";
 import Guardrails from "../pages/Guardrails";
+import AgentProfil from "../team/AgentProfil";
 import { ConfigSourceNotice, ConfigSourceSettings } from "./ConfigSource";
 
 // An organisation managed from a repository (#915): the pages say so, offer no
@@ -39,6 +41,26 @@ describe("ConfigSource", () => {
     await screen.findByText("jira");
     await expect.poll(() => qc.getQueryData(["config-source"])).toBeTruthy();
     await expect.poll(() => screen.queryAllByRole("button").length).toBeLessThan(offen);
+  });
+
+  it("zeigt das Agenten-Blatt der Team-Oberfläche nur zum Lesen", async () => {
+    const agent = {
+      id: "a1", slug: "ada", display_name: "Ada", runtime: "mock", phase: "sleep", access: "own",
+      visibility: "org", budget_usd: 0, killed: false,
+    } as unknown as Agent;
+    const routes = { "/api/v1/agents/a1/config": { version: 1, files: { "SOUL.md": "# Ada\n\nTriagiert Tickets." } } };
+    const sheet = () => <AgentProfil agent={agent} me={testPrincipal()} zustand="sleeping" sub={null} zeige={() => {}} />;
+    mockFetch({ ...routes, "/api/v1/org/config-source": { managed: false, mine: false, key_gone: false } });
+    const { unmount } = renderWithProviders(sheet());
+    await screen.findByText("Triagiert Tickets.");
+    expect(screen.getAllByRole("button", { name: "Ändern" }).length).toBeGreaterThan(0);
+    unmount();
+    mockFetch({ ...routes, "/api/v1/org/config-source": MANAGED });
+    renderWithProviders(sheet());
+    await screen.findByText("Triagiert Tickets.");
+    expect(await screen.findByRole("note")).toHaveTextContent("git.example.org/acme/covey-config");
+    expect(screen.queryByRole("button", { name: "Ändern" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hinzufügen" })).toBeNull();
   });
 
   it("öffnet erst nach einer Rückfrage", async () => {
