@@ -136,7 +136,10 @@ class _AgentBrowserState extends State<AgentBrowser> {
           if (!_addressFocus.hasFocus) _address.text = _page?.url ?? '';
         }
       } on ApiException catch (e) {
-        if (mounted) setState(() => _error = e.message);
+        // An instance from before the live browser knows no such address and
+        // says so in plain text; its own refusals carry a sentence (#904).
+        final unknown = e.status == 404 && e.message.startsWith('HTTP 404');
+        if (mounted) setState(() => _error = unknown ? Strings.of(context).t('liveBrowser.tooOld') : e.message);
       } finally {
         _asking = false;
       }

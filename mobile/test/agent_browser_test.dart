@@ -24,7 +24,7 @@ class _Instance {
   String state;
   bool mayAct;
   String mode = 'agent';
-  bool mine = false;
+  bool mine = false, missing = false;
   int looks = 0;
   final sent = <Map<String, dynamic>>[];
 
@@ -49,6 +49,7 @@ class _Instance {
         return http.Response('', 204);
       }
       looks++;
+      if (missing) return http.Response('404 page not found\n', 404);
       return json({
         'state': state,
         if (state == 'open')
@@ -163,6 +164,14 @@ void main() {
     expect(i.looks, looks, reason: 'nobody is looking, so nothing is asked');
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('an instance without the live browser is said to be older, not "404" (#904)', (tester) async {
+    final i = _Instance()..missing = true;
+    await _show(tester, i);
+    expect(find.textContaining('älter als die App'), findsOneWidget);
+    expect(find.textContaining('404'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('says why there is nothing to see', (tester) async {
