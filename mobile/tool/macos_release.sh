@@ -22,7 +22,10 @@ zip="$out/covey-app_${version}_macos.zip"
 
 [ -d "$app" ] || { echo "no $app — run flutter build macos --release first" >&2; exit 1; }
 helper="$app/Contents/Helpers/covey-runner"
-[ -x "$helper" ] || { echo "the app carries no covey-runner — build it with Go installed" >&2; exit 1; }
+daemon="$app/Contents/Helpers/coveyd"
+for program in "$helper" "$daemon"; do
+  [ -x "$program" ] || { echo "the app carries no $(basename "$program") — build it with Go installed" >&2; exit 1; }
+done
 mkdir -p "$out"
 
 if [ -n "${MACOS_SIGNING_IDENTITY:-}" ]; then
@@ -33,7 +36,7 @@ if [ -n "${MACOS_SIGNING_IDENTITY:-}" ]; then
   find "$app/Contents/Frameworks" -depth \( -name '*.dylib' -o -name '*.framework' \) -print | while read -r part; do
     codesign --force --timestamp --options runtime --sign "$MACOS_SIGNING_IDENTITY" "$part"
   done
-  codesign --force --timestamp --options runtime --sign "$MACOS_SIGNING_IDENTITY" "$helper"
+  codesign --force --timestamp --options runtime --sign "$MACOS_SIGNING_IDENTITY" "$helper" "$daemon"
   codesign --force --timestamp --options runtime \
     --entitlements macos/Runner/Release.entitlements \
     --sign "$MACOS_SIGNING_IDENTITY" "$app"

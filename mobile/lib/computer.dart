@@ -52,13 +52,13 @@ class SharedFolder {
   /// Not shared any more; the copy still has to be taken back.
   final bool removed;
 
-  SharedFolder change({bool? onComputer, bool? removed}) => SharedFolder(
+  SharedFolder change({bool? readOnly, bool? onComputer, bool? removed}) => SharedFolder(
     id: id,
     agentId: agentId,
     agentName: agentName,
     name: name,
     path: path,
-    readOnly: readOnly,
+    readOnly: readOnly ?? this.readOnly,
     onComputer: onComputer ?? this.onComputer,
     removed: removed ?? this.removed,
   );
@@ -80,6 +80,7 @@ class HelperReport {
   const HelperReport(
     this.state, {
     this.error = '',
+    this.way = '',
     this.done = 0,
     this.total = 0,
     this.skipped = 0,
@@ -89,6 +90,7 @@ class HelperReport {
   factory HelperReport.fromJson(Map<String, dynamic> j) => HelperReport(
     j['state'] as String? ?? '',
     error: j['error'] as String? ?? '',
+    way: j['way'] as String? ?? '',
     done: j['done'] as int? ?? 0,
     total: j['total'] as int? ?? 0,
     skipped: j['skipped'] as int? ?? 0,
@@ -97,6 +99,9 @@ class HelperReport {
 
   final String state;
   final String error;
+
+  /// How agents run here: `docker`, or `system` in the sandbox of macOS (#922).
+  final String way;
   final int done;
   final int total;
   final int skipped;
@@ -185,6 +190,9 @@ class ThisComputer extends ChangeNotifier {
   String memory = '';
   String cpus = '';
 
+  /// Docker is used where it runs; false: never.
+  bool docker = true;
+
   /// Whether the organisation lets people use their own computers.
   bool allowed = false;
 
@@ -236,6 +244,7 @@ class ThisComputer extends ChangeNotifier {
     _api = api;
     _store = store;
     _seat = _id = _orgId = _token = name = memory = cpus = '';
+    docker = true;
     _agents = {};
     _moving = {};
     _folders = [];
@@ -272,6 +281,7 @@ class ThisComputer extends ChangeNotifier {
     name = j['name'] as String? ?? '';
     memory = j['memory'] as String? ?? '';
     cpus = j['cpus'] as String? ?? '';
+    docker = j['docker'] as bool? ?? true;
     _agents = {for (final a in j['agents'] as List? ?? const []) '$a'};
     _moving = {for (final a in j['moving'] as List? ?? const []) '$a'};
     _folders = [
@@ -335,6 +345,7 @@ class ThisComputer extends ChangeNotifier {
       'name': name,
       'memory': memory,
       'cpus': cpus,
+      'docker': docker,
       'agents': _agents.toList(),
       'moving': _moving.toList(),
       'folders': [for (final f in _folders) f.toJson()],
@@ -401,6 +412,7 @@ class ThisComputer extends ChangeNotifier {
             'agents': _agents.toList(),
             'memory': memory,
             'cpus': cpus,
+            'no_docker': !docker,
           },
       }),
     );
@@ -499,6 +511,16 @@ class ThisComputer extends ChangeNotifier {
     if (onComputer) await _api?.setAgentHost(agentId, _id);
   }
 
+  /// Whether the agent may write in the folder.
+  Future<void> mayWrite(SharedFolder f, bool write) async {
+    final i = _folders.indexWhere((x) => x.id == f.id);
+    if (i < 0) return;
+    _folders[i] = f.change(readOnly: !write);
+    await _changed();
+    // As with a new folder: an idle agent is started anew and then knows.
+    if (f.onComputer) await _api?.setAgentHost(f.agentId, _id);
+  }
+
   /// Ends the sharing. A copy at covey is taken back; the folder stays as it
   /// is. An agent that was here for its folders alone goes back, unless
   /// [stay].
@@ -573,9 +595,10 @@ class ThisComputer extends ChangeNotifier {
     }
   }
 
-  Future<void> limit({String? memory, String? cpus}) async {
+  Future<void> limit({String? memory, String? cpus, bool? docker}) async {
     this.memory = memory ?? this.memory;
     this.cpus = cpus ?? this.cpus;
+    this.docker = docker ?? this.docker;
     await _changed();
   }
 

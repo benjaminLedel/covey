@@ -94,12 +94,12 @@ Einiges beginnt im Browser, weil die Instanz dafür eine Browser-Anmeldung verla
 
 ## Ordner und Agenten auf dem eigenen Rechner
 
-In der Mac-App hat der Reiter **Dateien** eines Agenten den Punkt **Ordner teilen**, für alle, die für den Agenten zuständig sind. Der Agent findet den Ordner unter `~/shared/<Name>`, zum Lesen oder zum Lesen und Schreiben, auf einem von zwei Wegen:
+In der Mac-App hat der Reiter **Dateien** eines Agenten zwei Wege, einen Ordner zu teilen, für alle, die für den Agenten zuständig sind. Der Ordner ist geteilt, sobald er ausgewählt ist, zum Lesen und Schreiben; das Schloss daneben beschränkt ihn auf das Lesen. Der Agent findet ihn unter `~/shared/<Name>`:
 
-- **Auf diesem Rechner lassen.** Der Agent arbeitet ab dann auf diesem Mac. Der Ordner wird nicht zu covey kopiert; was der Agent liest, geht wie immer an sein Sprachmodell. Das braucht Docker auf dem Mac und läuft, solange die covey-App geöffnet ist; dazwischen warten Nachrichten.
+- **Ordner teilen.** Der Agent arbeitet ab dann auf diesem Mac. Der Ordner wird nicht zu covey kopiert; was der Agent liest, geht wie immer an sein Sprachmodell. Das läuft, solange die covey-App geöffnet ist; dazwischen warten Nachrichten. Docker ist nicht nötig: Ohne Docker läuft der Agent in der Sandbox von macOS und sieht sein eigenes Verzeichnis und die geteilten Ordner, sonst nichts vom Mac. In Docker, wenn es läuft, hat er mehr Werkzeuge, zum Beispiel einen Browser.
 - **Mit covey abgleichen.** Die App hält eine Kopie im Home des Agenten aktuell, höchstens 20.000 Dateien und 10 GB, 64 MB je Datei. Der Agent arbeitet damit, ob der Mac an ist oder nicht. Eine auf beiden Seiten geänderte Datei bleibt in beiden Fassungen erhalten, und was der Agent löscht, landet im Papierkorb des Macs.
 
-Den ersten Weg muss die Administration erlauben: **Verwaltung → Administration**, Reiter **Profil**, **Eigene Rechner**. Er ist zunächst aus, denn wem ein Rechner gehört, der kann dort alles lesen, was der Agent bei sich hat, während der Arbeit auch dessen Zugänge.
+Die Administration kann den ersten Weg abschalten: **Verwaltung → Administration**, Reiter **Profil**, **Eigene Rechner**. Ein Grund dafür: Wem ein Rechner gehört, der kann dort alles lesen, was der Agent bei sich hat, während der Arbeit auch dessen Zugänge.
 
 Das Profil des Agenten nennt den Rechner, auf dem er arbeitet, und verschiebt ihn zurück in die Cloud, in der App wie in der Weboberfläche. Wie viel Arbeitsspeicher und wie viele Kerne ein Agent vom Mac bekommt, steht in den Einstellungen der App, auf der technischen Stufe. Der Build für den Mac App Store kann nichts davon, die Windows-App noch nicht.
 

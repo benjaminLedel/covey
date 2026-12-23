@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../admin/members_parts.dart' show AdminSelect;
+import '../admin/members_parts.dart' show AdminSelect, AdminSwitch;
 import '../api.dart';
 import '../computer.dart';
 import '../face.dart';
@@ -162,25 +162,34 @@ class _MyComputerState extends State<MyComputer> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AdminSelect<String>(
-                        label: context.t('computer.memory'),
-                        value: pc.memory,
-                        items: [
-                          ('', context.t('computer.noLimit')),
-                          for (final g in [2, 4, 8, 16, 32]) ('${g}g', '$g GB'),
-                        ],
-                        onChanged: pc.ready ? (v) => pc.limit(memory: v) : null,
+                      AdminSwitch(
+                        key: const ValueKey('use-docker'),
+                        title: context.t('computer.useDocker'),
+                        text: context.t('computer.useDockerText'),
+                        value: pc.docker,
+                        onChanged: pc.ready ? (v) => pc.limit(docker: v) : null,
                       ),
-                      AdminSelect<String>(
-                        label: context.t('computer.cpus'),
-                        value: pc.cpus,
-                        items: [
-                          ('', context.t('computer.noLimit')),
-                          for (final n in [1, 2, 4, 8, 16])
-                            if (n <= Platform.numberOfProcessors) ('$n', '$n'),
-                        ],
-                        onChanged: pc.ready ? (v) => pc.limit(cpus: v) : null,
-                      ),
+                      if (pc.docker) ...[
+                        AdminSelect<String>(
+                          label: context.t('computer.memory'),
+                          value: pc.memory,
+                          items: [
+                            ('', context.t('computer.noLimit')),
+                            for (final g in [2, 4, 8, 16, 32]) ('${g}g', '$g GB'),
+                          ],
+                          onChanged: pc.ready ? (v) => pc.limit(memory: v) : null,
+                        ),
+                        AdminSelect<String>(
+                          label: context.t('computer.cpus'),
+                          value: pc.cpus,
+                          items: [
+                            ('', context.t('computer.noLimit')),
+                            for (final n in [1, 2, 4, 8, 16])
+                              if (n <= Platform.numberOfProcessors) ('$n', '$n'),
+                          ],
+                          onChanged: pc.ready ? (v) => pc.limit(cpus: v) : null,
+                        ),
+                      ],
                     ],
                   ),
                 ),

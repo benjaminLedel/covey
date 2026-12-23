@@ -23,6 +23,9 @@ type sandboxProvider interface {
 
 func (d *Docker) workDir() string { return d.DataDir }
 
+// imageless is a provider that starts no container and so no image.
+type imageless interface{ imageless() }
+
 // A remote home is never mounted into the runner. Its helper operates on
 // just one volume and reaches the block store over the runner's pipe.
 type remoteHomes interface {

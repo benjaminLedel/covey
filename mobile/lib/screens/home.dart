@@ -15,7 +15,6 @@ import '../admin/workflows.dart';
 import '../anywhere.dart';
 import '../api.dart';
 import '../audio_file.dart';
-import '../computer.dart';
 import '../live.dart';
 import '../chrome.dart';
 import '../face.dart';
@@ -931,7 +930,6 @@ class _HomeScreenState extends State<HomeScreen> {
             onSelect: (i) => _select(places[i].place),
             onAdd: _capture,
             account: account,
-            onComputer: me.teamSurface ? () => person(row: true)._settings(context, area: 'computer') : null,
             anker: anker,
             // As wide as the web's.
             width: isRoomy ? (width * 0.23).clamp(264.0, 304.0) : null,
@@ -1176,7 +1174,6 @@ class _Sidebar extends StatelessWidget {
     required this.onSelect,
     required this.onAdd,
     required this.account,
-    this.onComputer,
     this.anker = const [],
     this.width,
     this.list,
@@ -1206,7 +1203,6 @@ class _Sidebar extends StatelessWidget {
   /// With the button it was pressed on: the menu opens there.
   final ValueChanged<BuildContext> onAdd;
   final Widget account;
-  final VoidCallback? onComputer;
 
   TourAnker _item(int i, {required bool named}) => TourAnker(
     id: (i < anker.length ? anker[i] : null) ?? 'space-$i',
@@ -1257,7 +1253,6 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
             const Divider(height: 0.6),
-            _ComputerRow(onOpen: onComputer),
             Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 10), child: account),
           ],
         ),
@@ -1370,65 +1365,6 @@ class _Sidebar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// How it stands with what this computer does for covey (#885): its folders in
-/// step, or on the technical level how many agents work here. The way to the
-/// page about it, also while it does nothing yet (#905).
-class _ComputerRow extends StatelessWidget {
-  const _ComputerRow({required this.onOpen});
-
-  /// Opens the page about this computer; null: the seat has none.
-  final VoidCallback? onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!ThisComputer.able || onOpen == null) return const SizedBox.shrink();
-    return ListenableBuilder(
-      listenable: Listenable.merge([ThisComputer.instance, LevelPref.level]),
-      builder: (context, _) {
-        final pc = ThisComputer.instance;
-        final folders = pc.folders;
-        final idle = folders.isEmpty && pc.agentCount == 0;
-        final c = context.colors;
-        final agents = pc.agentCount > 0 && (LevelPref.level.value == Level.tech || folders.every((f) => f.onComputer));
-        final good = agents
-            ? pc.computer.state == 'on'
-            : folders.where((f) => !f.onComputer).every((f) => pc.report(f.id)?.state == 'ok');
-        return InkWell(
-          key: const ValueKey('this-computer'),
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(21, 12, 21, 4),
-            child: Row(
-              children: [
-                Icon(AppIcons.laptop.of(context), size: 20, color: c.textMuted),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    idle
-                        ? context.t('computer.page')
-                        : agents
-                        ? context.t('place.agentsHere', args: {'n': pc.agentCount})
-                        : context.t(good ? 'place.foldersSynced' : 'place.foldersSyncing'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.type.bodyMedium,
-                  ),
-                ),
-                if (!idle)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: good ? c.textSuccess : c.textMuted, shape: BoxShape.circle),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

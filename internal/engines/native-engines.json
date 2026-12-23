@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-23T22:00:00Z",
+  "engines": [
+    {
+      "name": "claude-code-darwin-arm64",
+      "versions": [
+        {
+          "version": "2.1.357",
+          "kind": "tarball",
+          "url": "https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-arm64/-/claude-code-darwin-arm64-2.1.357.tgz",
+          "integrity": "sha256:a187aece737a90f70840832a72605a0c5d67983dd15ea33000d3fa61b0b60c68",
+          "binary": "package/claude",
+          "binary_env": "COVEY_CLAUDE_BIN",
+          "env": ["DISABLE_AUTOUPDATER=1"]
+        }
+      ]
+    },
+    {
+      "name": "claude-code-darwin-amd64",
+      "versions": [
+        {
+          "version": "2.1.357",
+          "kind": "tarball",
+          "url": "https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-x64/-/claude-code-darwin-x64-2.1.357.tgz",
+          "integrity": "sha256:891be8a722dea25cbbf4f3c117dcc12b44fea816e530387157565506c4a12ec6",
+          "binary": "package/claude",
+          "binary_env": "COVEY_CLAUDE_BIN",
+          "env": ["DISABLE_AUTOUPDATER=1"]
+        }
+      ]
+    }
+  ]
+}
