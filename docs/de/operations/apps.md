@@ -13,7 +13,7 @@ faq:
 
 # Die covey-App
 
-Eine Flutter-App, gebaut aus [`mobile/`](../../../mobile/README.md), für iPhone und iPad, Android, den Mac und Windows; ein Linux-Build ist angelegt. Sie ist der Ort, an dem ein Mensch *mit* den Agenten arbeitet, nicht der, von dem aus sie betrieben werden: Sie koppelt sich mit einer Instanz, zeigt die Agenten und was auf diesen Menschen wartet, bringt eine Nachricht zu einem Agenten und eine Antwort zurück und diktiert auf dem Gerät. Agenten, Secrets, Guard-Rails oder die Plattform einrichten bleibt Sache der Weboberfläche — die App hat nichts davon, mit Absicht ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)).
+Eine Flutter-App, gebaut aus [`mobile/`](../../../mobile/README.md), für iPhone und iPad, Android, den Mac und Windows; ein Linux-Build ist angelegt. Sie koppelt sich mit einer Instanz, zeigt die Agenten und was auf diesen Menschen wartet, bringt eine Nachricht zu einem Agenten und eine Antwort zurück und diktiert auf dem Gerät. Sie deckt ab, was die Weboberfläche abdeckt, die Verwaltung eingeschlossen ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)); auf dem Mac teilt sie außerdem Ordner mit Agenten und lässt sie auf diesem Rechner arbeiten.
 
 **Stand: ein Prototyp.** Sie meldet sich mit einem API-Schlüssel an, den ihr das Koppeln gibt; die gerätegebundene Anmeldung, die die Spezifikation verlangt, gibt es noch nicht. Einem Agenten schreiben setzt voraus, dass die Team-Oberfläche der Organisation eingeschaltet ist (**Verwaltung → Administration**, Reiter **Profil**, Karte **Team-Oberfläche**); ausgeschaltet liest die App mit und sagt, warum sie nicht schreiben kann.
 
@@ -86,6 +86,23 @@ Wie die Instanz Firebase erreicht — **direkt** mit einem eigenen Dienstkonto, 
 
 Eine Mitteilung öffnet den Verlauf mit dem Agenten, um den es geht. Die App bietet covey-eigene Mitteilungstöne, den Ton des Systems oder keinen.
 
+## Die Verwaltung
+
+Wer dort etwas zu tun hat, sieht einen vierten Bereich, **Verwaltung**: Organigramm, Abläufe, Stimmen, Vorlagen und Skills, verbundene Systeme und Zugangsdaten, Kosten, Guard-Rails, Internetzugriff, Protokoll und Anfragen, Mitglieder, die Organisation, Infrastruktur und die Plattform. Jede Rolle sieht dieselben Seiten wie in der Weboberfläche.
+
+Einiges beginnt im Browser, weil die Instanz dafür eine Browser-Anmeldung verlangt: das eigene Passwort ändern, API-Schlüssel anlegen, ein weiteres Gerät koppeln, das Konto löschen, Single Sign-on vorschreiben und GitHub oder Teams für sich selbst verbinden. Die App sagt das an der jeweiligen Stelle.
+
+## Ordner und Agenten auf dem eigenen Rechner
+
+In der Mac-App hat der Reiter **Dateien** eines Agenten den Punkt **Ordner teilen**, für alle, die für den Agenten zuständig sind. Der Agent findet den Ordner unter `~/shared/<Name>`, zum Lesen oder zum Lesen und Schreiben, auf einem von zwei Wegen:
+
+- **Auf diesem Rechner lassen.** Der Agent arbeitet ab dann auf diesem Mac. Der Ordner wird nicht zu covey kopiert; was der Agent liest, geht wie immer an sein Sprachmodell. Das braucht Docker auf dem Mac und läuft, solange die covey-App geöffnet ist; dazwischen warten Nachrichten.
+- **Mit covey abgleichen.** Die App hält eine Kopie im Home des Agenten aktuell, höchstens 20.000 Dateien und 10 GB, 64 MB je Datei. Der Agent arbeitet damit, ob der Mac an ist oder nicht. Eine auf beiden Seiten geänderte Datei bleibt in beiden Fassungen erhalten, und was der Agent löscht, landet im Papierkorb des Macs.
+
+Den ersten Weg muss die Administration erlauben: **Verwaltung → Administration**, Reiter **Profil**, **Eigene Rechner**. Er ist zunächst aus, denn wem ein Rechner gehört, der kann dort alles lesen, was der Agent bei sich hat, während der Arbeit auch dessen Zugänge.
+
+Das Profil des Agenten nennt den Rechner, auf dem er arbeitet, und verschiebt ihn zurück in die Cloud, in der App wie in der Weboberfläche. Wie viel Arbeitsspeicher und wie viele Kerne ein Agent vom Mac bekommt, steht in den Einstellungen der App, auf der technischen Stufe. Der Build für den Mac App Store kann nichts davon, die Windows-App noch nicht.
+
 ## Einen Agenten anrufen (Test)
 
 Auf dem Mac hat der Verlauf mit einem Agenten einen **Anrufen**-Knopf (⌘⇧C). Der Anruf füllt das Fenster mit dem Gesicht des Agenten, das zuhört, nachdenkt und spricht; die Person redet, und der Agent antwortet laut. Es ist ein Test: nur auf dem Mac, geschaltet unter **Einstellungen → Anrufe (Test)**, voreingestellt an, für dieses Gerät allein.
@@ -108,6 +125,7 @@ Die App ist eine Codebasis, aber mehrere Funktionen beruhen auf macOS-Schnittste
 | Diktat in der App | ja | ja | ja | ja |
 | Überall diktieren (globales Tastenkürzel) | — | — | ja | — |
 | Aktivitätsprotokoll | — | — | ja | — |
+| Ordner teilen, Agenten auf diesem Rechner | — | — | ja | — |
 | Einen Agenten anrufen (Test) | — | — | ja | — |
 | Der eigene Ton des Computers neben dem Mikrofon in einer Notiz | — | — | ja | — |
 | Eine Audiodatei in eine Notiz transkribieren | ja | ja | ja | — |
@@ -120,5 +138,5 @@ Das Diktat wird auf dem Gerät mit sherpa-onnx erkannt; das Sprachmodell kommt v
 ## Weiter
 
 - [`mobile/README.md`](../../../mobile/README.md) — die App bauen und an ihr arbeiten, die Desktop-Builds, die Firebase-Konfiguration
-- [`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md) — was die App ist, was sie nicht ist, was sie nie tun darf
+- [`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md) — was die App abdeckt und was sie nie tun darf
 - [Betrieb](operations.md#push-mitteilungen) — Push, App-Links, das Sprachmodell

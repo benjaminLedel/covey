@@ -7,8 +7,8 @@ import 'dart:io';
 
 const languages = ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ja', 'zh'];
 
-/// Keys the code builds at runtime (`status.${state}`) and a scan for
-/// literals therefore cannot see. Every key under these prefixes is carried.
+/// Keys the code builds at runtime in a way the scan below does not see.
+/// Every key under these prefixes is carried.
 const dynamicPrefixes = [
   'activity.phase.',
   'agent.record.abort.',
@@ -22,7 +22,11 @@ const dynamicPrefixes = [
 Set<String> usedKeys(Directory lib, Map<String, String> english) {
   final literal = RegExp(r"""\bt\(\s*'([A-Za-z0-9_.]+)'""");
   final named = RegExp(r"""'([a-z][A-Za-z0-9_]*\.[A-Za-z0-9_.]+)'""");
+  // `t('role.$r')`: what stands before the variable names a group of keys, and
+  // every one of it is carried.
+  final built = RegExp(r"""['"]([a-z][A-Za-z0-9_]*\.(?:[A-Za-z0-9_.]*[._])?)\$""");
   final keys = <String>{};
+  final prefixes = <String>{...dynamicPrefixes};
   for (final f in lib.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
     final code = f.readAsStringSync();
     for (final m in literal.allMatches(code)) {
@@ -31,8 +35,9 @@ Set<String> usedKeys(Directory lib, Map<String, String> english) {
     for (final m in named.allMatches(code)) {
       if (english.containsKey(m[1])) keys.add(m[1]!);
     }
+    prefixes.addAll(built.allMatches(code).map((m) => m[1]!));
   }
-  keys.addAll(english.keys.where((k) => dynamicPrefixes.any(k.startsWith)));
+  keys.addAll(english.keys.where((k) => prefixes.any(k.startsWith)));
   for (final k in keys.toList()) {
     final forms = [for (final f in pluralForms) '${k}_$f'].where(english.containsKey);
     keys.addAll(forms);

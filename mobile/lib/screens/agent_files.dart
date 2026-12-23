@@ -12,6 +12,7 @@ import '../icons.dart';
 import '../models.dart';
 import '../pdf.dart';
 import '../theme.dart';
+import 'agent_computer.dart';
 import 'agent_parts.dart';
 
 enum _FileAct { download, rename, delete }
@@ -256,6 +257,7 @@ class _AgentFilesState extends State<AgentFiles> {
           ),
         if (l != null && l.truncated)
           Padding(padding: const EdgeInsets.only(top: 8), child: SheetHint(context.t('agent.files.tooManyEntries'))),
+        if (_dir.isEmpty && widget.mayWrite) SharedFolders(agent: widget.agent),
         if (_dir.isEmpty) ...[_disk(context), _snapshots(context)],
       ],
     );

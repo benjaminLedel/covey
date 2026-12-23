@@ -21,6 +21,7 @@ import { Markdown } from "../components/Markdown";
 import { NavIcon } from "../components/navicons";
 import { fmtDelta, fmtUSD } from "../format";
 import { atLevel, useLevel } from "../level";
+import { AufRechner, useHost } from "./Rechner";
 import { atLeast, canManage, canSecrets } from "../pages/agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "../pages/agent/Head";
 import { CostBar } from "../pages/agent/CostBar";
@@ -190,7 +191,7 @@ export default function AgentProfil({
       </div>
 
       <DraftBanner agent={a} />
-      <Daten agent={a} />
+      <Daten agent={a} darf={darf} />
 
       {!sieht ? (
         <MetaOnlyNotice agent={a} role={me.Role} />
@@ -246,7 +247,7 @@ export default function AgentProfil({
 }
 
 /* Role, who answers for it, where it runs, what it thinks with, what it cost. */
-function Daten({ agent: a }: { agent: Agent }) {
+function Daten({ agent: a, darf }: { agent: Agent; darf: boolean }) {
   const { t } = useTranslation();
   const level = useLevel();
   const sieht = atLeast(a.access, "view");
@@ -262,6 +263,7 @@ function Daten({ agent: a }: { agent: Agent }) {
     enabled: level === "tech" && sieht,
     retry: false,
   });
+  const host = useHost(a.id, sieht);
   const kosten = useQuery({
     queryKey: ["cost", a.id],
     queryFn: () => api<CostSummary>(`/agents/${a.id}/cost`),
@@ -279,7 +281,13 @@ function Daten({ agent: a }: { agent: Agent }) {
   if (owner || (chart.data && !a.owner_id)) {
     zeilen.push([t("team.profil.zustaendig"), owner ? owner.display_name || owner.email : t("team.profil.niemand")]);
   }
-  if (level === "tech" && ort.data?.runner_name) {
+  if (host.data?.computer) {
+    /* Said on every level: whether the agent answers depends on it. */
+    zeilen.push([
+      t("team.profil.laeuftAuf"),
+      <AufRechner agentId={a.id} name={a.display_name} host={host.data} darf={darf} />,
+    ]);
+  } else if (level === "tech" && ort.data?.runner_name) {
     zeilen.push([t(ort.data.live ? "team.profil.laeuftAuf" : "team.profil.liefAuf"), ort.data.runner_name]);
   }
   if (atLevel(level, "standard")) {

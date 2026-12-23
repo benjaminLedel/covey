@@ -10,7 +10,7 @@ The cost of that is measurable in the object: a task in `blocked` costs nothing 
 
 So the app has exactly one job: **carry the question to the person and the answer back**. Everything else it does is in service of that.
 
-The web has the same split since #298: the team surface is its own shell there, not a page in the console — same surfaces, same rule about what belongs in neither. The app inherits that division rather than inventing one.
+The web has the same split since #298: the team surface is its own shell there, not a page in the console — same surfaces, same rule about what belongs in neither. The app inherits that division: the administration is a space beside the others (#884).
 
 ## What the app is
 
@@ -20,14 +20,31 @@ Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surf
 2. **The conversation.** Its members and its messages: what was handed over, what an agent answered, what it asked, what came out of a task opened here, and the entries waiting for a decision — with the decision where this person may take it, and the name of who decides where they may not. The compose box at the bottom does what the web's does: a message is handed to the agent, a reply answers the parked task. In a direct conversation the agent answers every message; in a group only when it is addressed — mentioned, or replied to on its own message. A notification opens the conversation it is about.
 3. **The people and agents** this person may write to — the place a direct conversation is opened or a group started, not a surface of its own weight.
 
-## What the app is not
+## What the app covers
 
-It is **not the console**. Nobody reads a secret there, nobody changes a guard rail, nobody administers the organisation. The console is the view of somebody who runs a workforce, the app is the view of somebody who works with one. What belongs to working with one agent is in the app as it is in the web's team surface (#869, #873):
+**Everything the web does** (#884). An earlier version of this document drew a line between the console, for whoever runs a workforce, and the app, for whoever works with one, and kept the administration in the browser. That line is gone: a person who runs the organisation has the same phone as everybody else, and on the desktop there is no reason to leave the app for a browser tab. What stays of the reasoning is the order — the conversations come first, and the administration is a space of its own, seen by the seats that have something to do there.
 
-- **The agent beside its conversation**, in six tabs: profile, tasks, files, memory, tools and skills, activity. Which of them a seat sees and what it may change there follows the same access the web asks for (`access` on the agent, the seat role) — a seat that sees metadata only gets the profile. A task can be discarded (after a question), put back, archived, and followed into its recording. A file opens the way the web shows it, a PDF page by page, drawn by the system on the device; what the system cannot open is offered for saving. A way of working is read, changed and removed where it stands (#881). A system that is enabled for the organisation is connected to the agent under tools and skills: the scopes are chosen, the access is written, and whoever may hand out the organisation's stored key does so in the same step (#882); setting a system up stays in the browser. Beside a conversation the agent's sheet takes any share of the width that leaves both readable (#883). A skill is edited whole, with its additional files and the optional fields of its format, and imported from a link or a ZIP file, checked before anything is stored.
+- **The agent beside its conversation**, in six tabs: profile, tasks, files, memory, tools and skills, activity. Which of them a seat sees and what it may change there follows the same access the web asks for (`access` on the agent, the seat role) — a seat that sees metadata only gets the profile. A task can be discarded (after a question), put back, archived, and followed into its recording. A file opens the way the web shows it, a PDF page by page, drawn by the system on the device; what the system cannot open is offered for saving. A way of working is read, changed and removed where it stands (#881). A system that is enabled for the organisation is connected to the agent under tools and skills: the scopes are chosen, the access is written, and whoever may hand out the organisation's stored key does so in the same step (#882); a system the organisation has not turned on yet is set up from the same place (#884). Beside a conversation the agent's sheet takes any share of the width that leaves both readable (#883). A skill is edited whole, with its additional files and the optional fields of its format, and imported from a link or a ZIP file, checked before anything is stored.
 - **The first start.** Everybody is asked once per device how much they want to see (simple, standard, technical). Whoever may set the organisation up is led through the steps still open — name, model credential, organisation, first agent, first task (`/setup/…`) — and finds the way back to them in the settings. A credential typed there goes to the instance and is neither kept nor shown again. The system's question about notifications comes after these, not over them.
+- **The administration** (#884), the fourth space, grouped as the web groups it: the org chart, workflows, voices, templates and skills; connected systems and credentials; costs, guard rails, internet access, audit and requests; members, the organisation, infrastructure and the platform. A page is shown to the seats the web shows it to, and the instance decides what they may change. Tables of the web are rows here, at every width.
+- **This computer** (#885), in the Mac app: folders shared with agents, and agents that work here — see below.
 
-Out of scope: secrets beyond that one, guard rails and egress, runners, workplaces, the marketplace, org-chart editing, user administration, the platform level. Costs are open — see the decisions.
+**What still begins in the browser**, because the instance asks for a browser session and not for a key: the own password, creating and rotating API keys, pairing another device, deleting the account, requiring SSO for everybody, and the sign-ins at another provider whose answer comes back to the browser that started them (the GitHub App, connecting Teams for oneself). The app says so where the action would be and names the address.
+
+## This computer
+
+The agents live at covey, and the desktop app is a runner ([`16-runner.md`](16-runner.md), "A person's own computer"). It does nothing until somebody shares a folder, and then in one of two ways:
+
+- **The folder stays on this computer.** The agent works here from then on, in a sandbox like any other, with the folder mounted under `~/shared/<name>`. Nothing is copied to covey — what the agent reads goes to its language model, as anything it reads does. The default for an agent one is responsible for; there is no size limit, and no agent while the computer is off or the app closed. Messages wait.
+- **A copy is kept in step with covey.** The agent stays where it is and works with the copy in its home, whether this computer is on or not. At most 20,000 files and 10 GB, 64 MB per file.
+
+Either way the person says whether the agent may write. **Keeping in step** compares three states — the folder, the copy, and what both were at the last round — so a deletion is told from a file never seen. A file changed on both sides is kept twice. What the agent deletes goes to the trash of the computer, never away; a folder that is suddenly empty or missing (an unplugged drive) deletes nothing at covey; links are not followed; a home read from its last snapshot is not mistaken for what the agent did. In a read-only folder the agent's changes stay in its copy. Ending the sharing removes the copy and leaves the folder.
+
+The whole disk, a home directory, `~/Library` and hidden directories cannot be shared. The paths stay on the computer: the instance learns a folder's name, not where it lies.
+
+An agent that works here can be moved to covey at any time. With folders that lie only here the app asks: keep them in step first — the agent moves once they are there — or go without them. Elsewhere, on the phone and in the browser, the agent's profile names the computer and offers the way back, and a line in the conversation says whether the computer is on.
+
+The work is done by `covey-runner` inside the app's bundle, started by the app and ending with it. It reads what is wanted as JSON lines on its standard input, tokens included, so none of them is an argument or an environment variable another process could read. The app of the Mac App Store runs in a sandbox that lets it start nothing and has none of this; the Windows app does not carry it yet. With several organisations connected, the one on screen is the one whose folders and agents run.
 
 ## The server: there is none
 
@@ -171,8 +188,8 @@ One thing the app adds that the web does not need: **the thumb**. The compose bo
 ## What the app must never do
 
 - Never store a long-lived organisation secret. The badge is device-bound and revocable, or there is no badge.
-- Never show a secret or a credential, and never cache one or an agent's config on the device.
-- Never send content to anything but the instance. No crash reporter that ships a screen, no analytics on what was typed.
+- Never show a secret or a credential the web would not show, and never cache one or an agent's config on the device. The one token it keeps beside its own badge is that of this computer as a runner (#885), in the keychain.
+- Never send content to anything but the instance, and nothing of a folder nobody shared. No crash reporter that ships a screen, no analytics on what was typed.
 - Never put content in a notification.
 - Never decide on the client what a role may do. The instance answers 403; the app hides what it knows is hidden and believes the server on everything else.
 
@@ -186,7 +203,7 @@ One thing the app adds that the web does not need: **the thumb**. The compose bo
 | 4 | A certificate the app cannot verify: refuse, or trust per host after an explicit dialogue | mobile + security |
 | 5 | Which role may write from the app. Settled by #440 for reading and writing a conversation: membership decides, not the seat role. Still open: which seat roles may start a conversation with an agent, and the seat role that sees only the chat (decision 1 of #298) | covey |
 | 6 | Whether an approval needs a biometric confirmation before it is sent | product |
-| 7 | Whether costs appear at all — a figure per agent is harmless, a cost centre on a phone is a different product | product |
+| 7 | ~~Whether costs appear at all~~ — they do, for the seats that see them on the web (#884) | product |
 
 Decisions 1, 3 and 5 are prerequisites: an app built before them is a prototype, and it should be called one.
 

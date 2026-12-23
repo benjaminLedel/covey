@@ -47,6 +47,9 @@ dependencies:
   hotkey_manager: ^0.2.3
   image_picker: ^1.2.3
   auto_updater: ^1.0.0
+  # Opens the system browser for the steps of the administration that need
+  # the web's own session (#884).
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

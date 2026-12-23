@@ -653,7 +653,7 @@ void main() {
     expect(find.text('ticket_search'), findsOneWidget);
     // Off for the organisation: said, and where to set it up; no button (#882).
     expect(find.text('Jira'), findsOneWidget);
-    expect(find.textContaining('Einrichten geht im Browser'), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-up:jira')), findsOneWidget);
     expect(find.byKey(const ValueKey('connect:jira')), findsNothing);
 
     // One that is on is connected here: scopes, the line, the stored key.

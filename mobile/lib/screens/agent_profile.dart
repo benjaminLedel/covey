@@ -10,6 +10,7 @@ import '../icons.dart';
 import '../level.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'agent_computer.dart';
 import 'agent_parts.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
@@ -107,7 +108,14 @@ class AgentProfile extends StatefulWidget {
 
 enum _Editing { brief, way }
 
-class _AgentProfileState extends State<AgentProfile> {
+class _AgentProfileState extends State<AgentProfile> with HostWatch {
+  @override
+  CoveyApi get hostApi => widget.api;
+  @override
+  String get hostAgent => widget.agent.id;
+  @override
+  bool get hostWanted => _sees;
+
   AgentConfig? _config;
   bool _configRead = false;
   List<AgentSystem>? _systems;
@@ -413,7 +421,25 @@ class _AgentProfileState extends State<AgentProfile> {
       }
     }
     final placement = _placement;
-    if (level == Level.tech && placement != null) {
+    final away = host;
+    if (away != null || (level == Level.tech && _sees)) {
+      // Somebody's computer is said on every level: whether the agent
+      // answers depends on it.
+      rows.add((
+        away == null && placement != null && !placement.live
+            ? context.t('team.profil.liefAuf')
+            : context.t('team.profil.laeuftAuf'),
+        RunsOn(
+          api: widget.api,
+          agentId: _a.id,
+          name: _a.displayName,
+          mayMove: _may,
+          host: away,
+          runner: placement?.runner ?? '',
+          onChanged: askHost,
+        ),
+      ));
+    } else if (level == Level.tech && placement != null) {
       rows.add((
         placement.live ? context.t('team.profil.laeuftAuf') : context.t('team.profil.liefAuf'),
         word(placement.runner),

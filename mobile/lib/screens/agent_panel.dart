@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../admin/kit.dart';
+import '../admin/targets_setup.dart';
 import '../api.dart';
 import '../chrome.dart';
 import '../face.dart';
@@ -236,6 +238,9 @@ class _AgentPanelState extends State<AgentPanel> {
         mayManage: manage,
         mayAssign: AgentAccess.canSecrets(widget.me.role, a.access, a.visibility),
         maySetUp: widget.me.role == 'org_admin' || widget.me.role == 'security',
+        onSetUp: widget.me.isSecurity
+            ? (system) => openAdminPage<void>(context, TargetSetupPage((api: widget.api, me: widget.me), system))
+            : null,
       ),
       AgentPanelTab.activity => AgentActivity(key: key, api: widget.api, me: widget.me, agent: a, filter: _recording),
     };

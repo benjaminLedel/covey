@@ -26,6 +26,7 @@ import '../theme.dart';
 import '../enter_sends.dart';
 import '../steps.dart';
 import '../ui.dart';
+import 'agent_computer.dart';
 import 'agent_panel.dart';
 import 'decision_cards.dart';
 
@@ -648,7 +649,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 // agent runs is a technical line.
                 line: [
                   stateWord,
-                  if (level == Level.tech && placement != null)
+                  if (level == Level.tech && placement != null && placement.live)
                     context.t('conversation.runsOn', args: {'where': placement.runner}),
                 ].join(' · '),
                 tooltip: _hasPanel ? context.t(panelOpen ? 'team.panel.schliessen' : 'team.panel.oeffnen') : null,
@@ -658,6 +659,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            if (_hasPanel) HostLine(api: widget.api, agentId: widget.agentId, name: widget.agentName),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(12),

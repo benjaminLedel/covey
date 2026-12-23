@@ -70,6 +70,10 @@ class CoveyApi {
   /// the app keeps what it has seen per connection, outside the keychain.
   String get fingerprint => sha256.convert(utf8.encode('$base|$_key')).toString().substring(0, 16);
 
+  /// For the helper that keeps folders in step (#885), which acts with this
+  /// connection's rights. Handed over its standard input, never logged.
+  String get key => _key;
+
   static const _timeout = Duration(seconds: 20);
 
   /// The API address for [path], which may carry a query. The query has to
@@ -595,6 +599,45 @@ class CoveyApi {
     if (out is! Map<String, dynamic>) return null;
     final runner = out['runner_name'] as String? ?? '';
     return runner.isEmpty ? null : (runner: runner, live: out['live'] as bool? ?? false);
+  }
+
+  /// This person's computers (#885), and whether the organisation allows any.
+  Future<({bool allowed, Set<String> ids})> myComputers() async {
+    final out = await get('/me/computers') as Map<String, dynamic>;
+    return (
+      allowed: out['allowed'] as bool? ?? false,
+      ids: {for (final c in out['computers'] as List? ?? const []) (c as Map)['id'] as String},
+    );
+  }
+
+  /// Registers this computer; the token is in this answer only.
+  Future<({String id, String orgId, String name, String token})> addComputer(String name) async {
+    final out = await post('/me/computers', {'name': name}) as Map<String, dynamic>;
+    return (
+      id: out['id'] as String,
+      orgId: out['org_id'] as String,
+      name: out['name'] as String,
+      token: out['token'] as String,
+    );
+  }
+
+  Future<void> removeComputer(String id) => delete('/me/computers/$id');
+
+  /// The computer the agent works on, or null: the organisation's own.
+  Future<AgentHost?> agentHost(String id) async => _host(await get('/agents/$id/host'));
+
+  Future<AgentHost?> setAgentHost(String id, String? computer) async =>
+      _host(await put('/agents/$id/host', {'computer_id': computer}));
+
+  static AgentHost? _host(Object? out) {
+    final c = out is Map<String, dynamic> ? out['computer'] : null;
+    if (c is! Map<String, dynamic>) return null;
+    return (
+      id: c['id'] as String,
+      name: c['name'] as String? ?? '',
+      connected: c['connected'] as bool? ?? false,
+      mine: (out as Map<String, dynamic>)['mine'] as bool? ?? false,
+    );
   }
 
   /// What the agent has cost so far, in USD.

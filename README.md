@@ -65,7 +65,7 @@ The platform, not the prompt, decides what an agent may reach:
 | 🔌 **Target systems as plugins** | Jira, Confluence, GitLab, GitHub, Zammad, Zendesk, Salesforce, Microsoft 365, Teams, SharePoint, Nextcloud, Kubernetes, email, browser and MCP. Each is a separate module built on a [public SDK](https://github.com/benjaminLedel/covey-plugin-sdk). |
 | ⚙️ **Swappable engines** | Claude Code, Codex, SevenCode and Seven AI behind one daemon protocol, chosen per agent. |
 | 🧠 **Memory you can read** | A wiki of linked Markdown pages with a pgvector index. You can read and correct it by hand. |
-| 📱 **Desktop and mobile app** | Mac, Windows, iPhone and Android, paired by QR code. You get a notification when an agent asks something. |
+| 📱 **Desktop and mobile app** | Mac, Windows, iPhone and Android, paired by QR code. You get a notification when an agent asks something. On a Mac you can share folders with an agent or let it work on your own computer. |
 | 📦 **One binary** | The frontend and the migrations are compiled in. Run `covey serve` with PostgreSQL next to it. |
 
 **Status:** usable and young. The first release was in August 2026. [app.covey.work](https://app.covey.work) runs `main` and is redeployed on every push.

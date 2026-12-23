@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 
 DateTime? _time(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
 
+/// Whose computer an agent works on, as the instance knows it (#885).
+typedef AgentHost = ({String id, String name, bool connected, bool mine});
+
 /// GET /auth/me — the seat this key works from.
 class Me {
   Me({

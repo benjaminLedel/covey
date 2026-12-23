@@ -269,6 +269,10 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
         <p className="muted text-xs mb-3">{t("agent.files.wikiHint")}</p>
       )}
 
+      {canWrite && dir === "" && (
+        <p className="muted text-xs mb-3">{t("computer.onDesktop")}</p>
+      )}
+
       <DiskGauge usage={usage.data} onOpenRepos={() => setParam("dir", "repos")} />
 
       {/* Path bar and tools in one row: where you are and

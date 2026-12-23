@@ -1,6 +1,6 @@
 ---
 name: covey mobile
-description: The Flutter companion to the covey control plane — two spaces, Team and Notes, under a floating glass capsule.
+description: The Flutter companion to the covey control plane — four spaces, Inbox, Team, Notes and Administration, under a floating glass capsule.
 colors:
   surface-0: "#FFFFFF"
   surface-1: "#ECEAE7"
@@ -224,9 +224,9 @@ Scope: the Flutter app under `mobile/` only. The web interface at the repository
 
 ## Overview
 
-**Creative North Star: "Two Spaces and a Capsule"**
+**Creative North Star: "A Few Spaces and a Capsule"**
 
-The app is a few spaces — the Inbox (what waits for the person, first), Team and Notes — each a single scroll under a large left-aligned title, with a frosted capsule floating over the content to switch between them and a round + beside it for capture. It deliberately reads as a native app rather than stock Material: iOS large-title metrics (44 pt bar, 34 pt title, collapse after ~40 pt of scroll), grouped lists, Cupertino icons on Apple platforms, bouncing scroll.
+The app is a few spaces — the Inbox (what waits for the person, first), Team, Notes and, for the seats that have something to do there, the Administration — each a single scroll under a large left-aligned title, with a frosted capsule floating over the content to switch between them and a round + beside it for capture. It deliberately reads as a native app rather than stock Material: iOS large-title metrics (44 pt bar, 34 pt title, collapse after ~40 pt of scroll), grouped lists, Cupertino icons on Apple platforms, bouncing scroll.
 
 The page is white (`#1C1C1B` in dark) and what stands on it is a soft warm fill: a card, a group, a sheet is `surface-2`, a control or a field the translucent `fill`. Structure comes from these fills, not from strokes; a hairline remains only between the rows of one list. The accent is ink. Orange says one thing only — an agent is waiting for the person. Every other colour belongs to the birds, which are computed from each agent's slug, and a place that belongs to an agent may take its tint from the plumage.
 

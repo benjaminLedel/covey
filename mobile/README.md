@@ -46,8 +46,11 @@ it builds and keeps the files on the run, and publishes nothing.
 - **Mac** (#406): `covey-app_<version>_macos.zip`, signed and notarised when
   the repository holds the certificate, and updating itself through Sparkle
   (#421). `tool/macos_release.sh` packs it.
+  It carries `covey-runner` as `Contents/Helpers/covey-runner` (#885), built
+  from this repository by a build phase (`tool/macos_helper.sh`), so building
+  a release needs Go; without it the app builds and shares no folders.
 - **Mac App Store** (#486): a second Mac build, sandboxed, without
-  dictate-anywhere, the activity log and Sparkle (`COVEY_STORE=true`),
+  dictate-anywhere, the activity log, shared folders and Sparkle (`COVEY_STORE=true`),
   signed for the store and uploaded to App Store Connect on a tag; not
   attached to the release. `tool/macos_store_release.sh` builds it, and
   [`store/README.md`](store/README.md#mac-app-store-build) has the details.

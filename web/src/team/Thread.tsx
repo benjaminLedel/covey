@@ -13,6 +13,7 @@ import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
 import Schritte, { useSchritte } from "./Schritte";
 import { atLevel, useLevel } from "../level";
+import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
 import Attachments, { attachmentLimit } from "./Attachments";
 
@@ -510,6 +511,9 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
           ]}
         />
 
+        {agent.data && !istPeople && atLeast(agent.data.access, "view") && (
+          <RechnerZeile agentId={agent.data.id} name={agent.data.display_name} />
+        )}
         <div className="tm-verlauf" ref={verlaufRef}>
           {thread.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
           {!thread.isLoading && leitfaden && (

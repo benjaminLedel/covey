@@ -28,7 +28,10 @@ class Strings {
   }
 
   static Future<Map<String, String>> _read(String lang) async {
-    final raw = await rootBundle.loadString('assets/locales/$lang.json');
+    // Not loadString: past 50 kB that decodes in an isolate of its own, which
+    // costs more than the decoding and never ends under a widget test's clock.
+    final bytes = await rootBundle.load('assets/locales/$lang.json');
+    final raw = utf8.decode(Uint8List.sublistView(bytes));
     return (jsonDecode(raw) as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String));
   }
 

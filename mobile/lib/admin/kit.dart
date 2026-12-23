@@ -53,7 +53,7 @@ class AdminPage extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: sheetPadding(context, top: 4),
       children: [
-        if (intro != null) SheetHint(intro!),
+        if (intro != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: SheetHint(intro!)),
         if (error != null) SheetError(error!),
         if (loading && error == null)
           Padding(padding: const EdgeInsets.only(top: 10), child: SheetHint(context.t('common.loading'))),

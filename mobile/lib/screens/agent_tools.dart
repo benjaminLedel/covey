@@ -26,7 +26,12 @@ class AgentTools extends StatefulWidget {
     required this.mayManage,
     required this.mayAssign,
     required this.maySetUp,
+    this.onSetUp,
   });
+
+  /// To the setup of a system the organisation has not turned on yet; null
+  /// where this person may not.
+  final Future<void> Function(String system)? onSetUp;
 
   /// Turn systems on for the organisation and hand out its keys.
   final bool maySetUp;
@@ -73,6 +78,7 @@ class _AgentToolsState extends State<AgentTools> {
           agentId: widget.agentId,
           mayManage: widget.mayManage,
           maySetUp: widget.maySetUp,
+          onSetUp: widget.onSetUp,
         ),
         _Kind.mcp => _Mcp(api: widget.api, agentId: widget.agentId, mayAssign: widget.mayAssign),
         _Kind.skills => _Skills(api: widget.api, agentId: widget.agentId, mayManage: widget.mayManage),
@@ -136,7 +142,15 @@ String withAccess(String text, String system, List<String> scopes) {
 // --- Systems -----------------------------------------------------------------
 
 class _Systems extends StatefulWidget {
-  const _Systems({required this.api, required this.agentId, required this.mayManage, required this.maySetUp});
+  const _Systems({
+    required this.api,
+    required this.agentId,
+    required this.mayManage,
+    required this.maySetUp,
+    this.onSetUp,
+  });
+
+  final Future<void> Function(String system)? onSetUp;
 
   final CoveyApi api;
   final String agentId;
@@ -272,18 +286,22 @@ class _SystemsState extends State<_Systems> with _Reads {
                 for (final s in others)
                   SheetLine(
                     title: s.label.isEmpty ? s.name : s.label,
-                    small: s.enabled
-                        ? null
-                        : context.t(
-                            widget.maySetUp && widget.mayManage
-                                ? 'mobile.systemImBrowser'
-                                : 'agent.tooling.askToEnable',
-                          ),
+                    small: s.enabled || widget.onSetUp != null ? null : context.t('agent.tooling.askToEnable'),
                     trailing: widget.mayManage && s.enabled && _connecting != s.name
                         ? SheetLink(
                             key: ValueKey('connect:${s.name}'),
                             label: context.t('team.profil.verbinden'),
                             onTap: busy ? null : () => _connect(s),
+                          )
+                        : !s.enabled && widget.onSetUp != null
+                        ? SheetLink(
+                            key: ValueKey('set-up:${s.name}'),
+                            label: context.t('targets.wizard.open'),
+                            quiet: true,
+                            onTap: () async {
+                              await widget.onSetUp!(s.name);
+                              if (mounted) await _guard(read);
+                            },
                           )
                         : null,
                     below: _connecting == s.name ? _connectForm(context, s) : null,

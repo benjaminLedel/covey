@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'api.dart';
 import 'call/call.dart';
 import 'chrome.dart';
+import 'computer.dart';
 import 'diagnostics.dart';
 import 'face.dart';
 import 'i18n.dart';
@@ -43,8 +44,8 @@ void main() {
 
 /// The covey mobile app (spec/27): the chat where the person is.
 ///
-/// Three surfaces and nothing of the console — what waits, the colleagues,
-/// the thread. The app starts at the question no consumer app asks, "where
+/// What waits, the colleagues, the notes and the administration, with the
+/// thread at the centre. The app starts at the question no consumer app asks, "where
 /// is your covey?", because every installation is somebody else's machine.
 class CoveyApp extends StatefulWidget {
   const CoveyApp({super.key, required this.profiles, this.links});
@@ -253,7 +254,12 @@ class _CoveyAppState extends State<CoveyApp> {
       _api = api;
     });
     _loaded.complete();
+    _attach();
   }
+
+  /// This computer's folders and agents follow the connection on screen
+  /// (#885).
+  void _attach() => unawaited(ThisComputer.instance.attach(_api, widget.profiles));
 
   /// The connections saved on this device (#417), for the settings' list.
   List<Profile> _profiles = const [];
@@ -294,6 +300,7 @@ class _CoveyAppState extends State<CoveyApp> {
     }
     _nav.currentState?.popUntil((r) => r.isFirst);
     setState(() => _api = api);
+    _attach();
     try {
       await widget.profiles.activate(p);
     } catch (e) {
@@ -327,6 +334,7 @@ class _CoveyAppState extends State<CoveyApp> {
   Future<void> _connected(Uri instance, String key) async {
     final api = CoveyApi(instance, key);
     setState(() => _api = api);
+    _attach();
     await Prefs.instance.write(_disconnected, null);
     var orgId = '', label = '';
     try {
@@ -352,7 +360,10 @@ class _CoveyAppState extends State<CoveyApp> {
   /// switches to the next, and the connect screen comes when none is left.
   Future<void> _disconnect() async {
     final others = _profiles.length > 1;
-    if (!others) setState(() => _api = null);
+    if (!others) {
+      setState(() => _api = null);
+      _attach();
+    }
     try {
       await widget.profiles.clear();
     } catch (e) {
