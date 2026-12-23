@@ -1820,7 +1820,10 @@ final class StreamDecoder {
 
 /// A panel that takes the keyboard without bringing its app forward.
 final class CornerPanelWindow: NSPanel {
-  override var canBecomeKey: Bool { true }
+  /// Only while a conversation is open: a click on a bird alone leaves the
+  /// keyboard where it is.
+  var takesKeys = false
+  override var canBecomeKey: Bool { takesKeys }
   override var canBecomeMain: Bool { false }
 }
 
@@ -1829,7 +1832,7 @@ final class CornerPanelWindow: NSPanel {
 /// apart from the app's window, which may be closed meanwhile, and carries no
 /// plugins. The engine starts when the birds are switched on and ends with
 /// them; the connection it speaks through stays in this process.
-final class CornerBirds: NSObject, NSWindowDelegate {
+final class CornerBirds: NSObject {
   private let app: FlutterMethodChannel
   /// Brings the app forward, for "open in covey".
   private let activate: () -> Void
@@ -1838,8 +1841,8 @@ final class CornerBirds: NSObject, NSWindowDelegate {
   private var channel: FlutterMethodChannel?
   private var config: [String: Any]?
   private var size = NSSize.zero
-  private var placing = false
-  private var snap: Timer?
+  /// Where the panel and the pointer were when a drag began.
+  private var grip: (origin: NSPoint, pointer: NSPoint)?
 
   private static let cornerKey = "covey.corner"
   /// `left`, `top` or both; right below unless it was dragged elsewhere.
@@ -1875,6 +1878,9 @@ final class CornerBirds: NSObject, NSWindowDelegate {
     let engine = FlutterEngine(name: "corner", project: nil, allowHeadlessExecution: true)
     let controller = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
     controller.backgroundColor = .clear
+    // The panel is hardly ever the key window, and the birds answer the pointer
+    // all the same.
+    controller.mouseTrackingMode = .always
     let channel = FlutterMethodChannel(name: "covey/corner-panel", binaryMessenger: engine.binaryMessenger)
     channel.setMethodCallHandler { [weak self] call, result in self?.handle(call, result) }
 
@@ -1891,7 +1897,6 @@ final class CornerBirds: NSObject, NSWindowDelegate {
     // The birds and the conversation draw their own.
     panel.hasShadow = false
     panel.animationBehavior = .none
-    panel.delegate = self
 
     self.engine = engine
     self.channel = channel
@@ -1903,11 +1908,9 @@ final class CornerBirds: NSObject, NSWindowDelegate {
 
   private func hide() {
     config = nil
-    snap?.invalidate()
-    snap = nil
+    grip = nil
     channel?.setMethodCallHandler(nil)
     channel = nil
-    panel?.delegate = nil
     panel?.orderOut(nil)
     panel?.contentViewController = nil
     panel = nil
@@ -1928,14 +1931,13 @@ final class CornerBirds: NSObject, NSWindowDelegate {
       place()
       result(nil)
     case "drag":
-      if let event = NSApp.currentEvent { panel?.performDrag(with: event) }
+      // Moved from here and not with performDrag: that takes the button's
+      // release for itself, and Flutter, which never hears of it, then takes no
+      // further click.
+      drag(call.arguments as? String ?? "")
       result(nil)
     case "focus":
-      if call.arguments as? Bool == true {
-        panel?.makeKey()
-      } else {
-        panel?.resignKey()
-      }
+      focus(call.arguments as? Bool == true)
       result(nil)
     case "open":
       activate()
@@ -1961,28 +1963,43 @@ final class CornerBirds: NSObject, NSWindowDelegate {
 
   /// Puts the panel into its corner, at its size.
   @objc private func place() {
-    guard let panel else { return }
+    guard let panel, grip == nil else { return }
     guard size.width > 0, size.height > 0 else { return panel.orderOut(nil) }
     guard let area = (panel.isVisible ? panel.screen : nil)?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
     let origin = NSPoint(
       x: left ? area.minX : area.maxX - size.width, y: top ? area.maxY - size.height : area.minY)
-    placing = true
     panel.setFrame(NSRect(origin: origin, size: size), display: true)
-    placing = false
     if !panel.isVisible { panel.orderFrontRegardless() }
   }
 
-  /// Dragged: once it is let go, it goes to the corner it is nearest to.
-  func windowDidMove(_ notification: Notification) {
-    guard !placing else { return }
-    snap?.invalidate()
-    snap = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] timer in
-      guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
-      timer.invalidate()
-      self?.settle()
+  private func focus(_ on: Bool) {
+    guard let panel else { return }
+    panel.takesKeys = on
+    if on { return panel.makeKey() }
+    guard panel.isKeyWindow else { return }
+    // Taken away and put back, the keyboard goes to the window in front.
+    panel.orderOut(nil)
+    panel.orderFrontRegardless()
+  }
+
+  private func drag(_ phase: String) {
+    guard let panel else { return }
+    let pointer = NSEvent.mouseLocation
+    switch phase {
+    case "start":
+      grip = (panel.frame.origin, pointer)
+    case "move":
+      guard let grip else { return }
+      panel.setFrameOrigin(
+        NSPoint(x: grip.origin.x + pointer.x - grip.pointer.x, y: grip.origin.y + pointer.y - grip.pointer.y))
+    default:
+      guard grip != nil else { return }
+      grip = nil
+      settle()
     }
   }
 
+  /// Let go, it goes to the corner it is nearest to.
   private func settle() {
     guard let panel, let area = panel.screen?.visibleFrame else { return }
     left = panel.frame.midX < area.midX

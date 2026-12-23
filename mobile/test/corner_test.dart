@@ -9,7 +9,7 @@ import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/prefs.dart';
 import 'package:covey_mobile/theme.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +36,8 @@ class _Window extends CornerWindow {
   Future<void> size(Size s) async => sizes.add(s);
   @override
   void focus(bool on) => did.add('focus $on');
+  @override
+  void drag(String phase) => did.add('drag $phase');
   @override
   void open(String agentId) => did.add('open $agentId');
   @override
@@ -150,13 +152,36 @@ void main() {
     expect(find.byKey(const ValueKey('corner-unread:bea')), findsOneWidget);
     expect(find.byKey(const ValueKey('corner-unread:cem')), findsNothing);
 
-    await tester.tap(find.byTooltip('Bea'));
+    // The pointer over a bird names it.
+    final bea = tester.getCenter(find.byKey(const ValueKey('corner-bird:bea')));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    expect(find.text('Bea'), findsNothing);
+    await mouse.moveTo(bea);
+    await settle();
+    expect(find.text('Bea'), findsOneWidget);
+
+    // A drag moves the window and opens nothing.
+    await mouse.down(bea);
+    await mouse.moveTo(bea + const Offset(9, 0));
+    await mouse.moveTo(bea + const Offset(12, 0));
+    await mouse.up();
+    await settle();
+    expect(window.did, ['drag start', 'drag move', 'drag end']);
+    expect(find.byType(CornerChat), findsNothing);
+    window.did.clear();
+
+    // A click with a hand that is not quite still is a click.
+    await mouse.down(bea);
+    await mouse.moveTo(bea + const Offset(3, 2));
+    await mouse.up();
     await settle();
     expect(window.sizes.last, Corner.sizeFor(2, open: true));
     expect(window.did, containsAllInOrder(['focus true', 'read']));
     expect(find.text('In welchen Ordner?'), findsOneWidget);
     expect(posts.single, startsWith('/agents/a1/thread/read'));
 
+    await mouse.removePointer();
     await tester.tap(find.text('Rechnungen'));
     await settle();
     expect(posts.last, '/tasks/t1/reply {"text":"Rechnungen"}');

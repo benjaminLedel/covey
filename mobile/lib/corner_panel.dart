@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -118,7 +120,10 @@ class CornerWindow {
   const CornerWindow();
 
   Future<void> size(Size s) => cornerChannel.invokeMethod<void>('size', {'width': s.width, 'height': s.height});
-  void drag() => cornerChannel.invokeMethod<void>('drag').ignore();
+
+  /// `start`, `move` or `end`: the window follows the pointer, and goes to the
+  /// nearest corner when it is let go.
+  void drag(String phase) => cornerChannel.invokeMethod<void>('drag', phase).ignore();
 
   /// Takes the keyboard, without bringing the app forward, or gives it back.
   void focus(bool on) => cornerChannel.invokeMethod<void>('focus', on).ignore();
@@ -151,12 +156,15 @@ class Corner extends StatefulWidget {
   static const bird = 58.0;
   static const _overlap = 8.0;
   static const _pad = 14.0;
+
+  /// Above the birds: where the name of the one under the pointer stands.
+  static const _names = 22.0;
   static const chat = Size(348, 452);
 
   static Size sizeFor(int birds, {required bool open}) {
     if (birds == 0) return Size.zero;
     final row = birds * bird - (birds - 1) * _overlap + 2 * _pad;
-    const height = bird + 2 * _pad;
+    const height = _names + bird + 2 * _pad;
     return open
         ? Size(row > chat.width + 2 * _pad ? row : chat.width + 2 * _pad, height + chat.height)
         : Size(row, height);
@@ -171,6 +179,33 @@ class _CornerState extends State<Corner> {
   Map<String, ThreadState> _threads = const {};
   String? _open;
   bool _over = false;
+
+  /// The bird under the pointer.
+  String? _at;
+
+  /// Where the button went down, and whether the pointer has since gone far
+  /// enough to mean a drag. A click with a hand that is not quite still is a
+  /// click.
+  Offset? _down;
+  bool _dragging = false;
+  static const _slack = 6.0;
+
+  void _move(PointerMoveEvent e) {
+    final down = _down;
+    if (down == null) return;
+    if (_dragging) return widget.window.drag('move');
+    if ((e.position - down).distance < _slack) return;
+    _dragging = true;
+    widget.window.drag('start');
+  }
+
+  void _up() {
+    _down = null;
+    if (!_dragging) return;
+    widget.window.drag('end');
+    // The tap that belongs to this release comes after it.
+    Timer.run(() => _dragging = false);
+  }
 
   /// The birds move for a moment now and then, while the pointer is on them,
   /// and while a conversation is open. Four birds drawn at every frame all day
@@ -262,7 +297,7 @@ class _CornerState extends State<Corner> {
     }
   }
 
-  Future<void> _menu(Offset at) async {
+  Future<void> _menu() async {
     // The menu needs the room the conversation takes.
     final closed = _open == null;
     if (closed) await widget.window.size(Corner.sizeFor(_birds.length, open: true));
@@ -274,7 +309,7 @@ class _CornerState extends State<Corner> {
       context: context,
       position: RelativeRect.fromLTRB(
         widget.left ? Corner._pad : box.width - Corner._pad,
-        widget.top ? Corner.bird + Corner._pad : box.height - Corner.bird - 80,
+        widget.top ? Corner.bird + Corner._names + Corner._pad : box.height - Corner.bird - 80,
         widget.left ? box.width : Corner._pad,
         0,
       ),
@@ -297,22 +332,49 @@ class _CornerState extends State<Corner> {
         child: CustomPaint(
           painter: _birds.isEmpty ? null : BranchPainter(fromLeft: widget.left),
           child: Padding(
-            padding: const EdgeInsets.all(Corner._pad),
-            child: GestureDetector(
-              onPanStart: (_) => widget.window.drag(),
-              onSecondaryTapUp: (d) => _menu(d.globalPosition),
-              child: SizedBox(
-                height: Corner.bird,
-                width: _birds.isEmpty ? 0 : _birds.length * Corner.bird - (_birds.length - 1) * Corner._overlap,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (final (i, a) in _birds.indexed)
-                      Positioned(
-                        left: i * (Corner.bird - Corner._overlap),
-                        child: _Bird(agent: a, thread: _threads[a.id], open: a.id == _open, onTap: () => _toggle(a.id)),
-                      ),
-                  ],
+            padding: const EdgeInsets.fromLTRB(Corner._pad, 0, Corner._pad, Corner._pad),
+            child: Listener(
+              onPointerDown: (e) => _down = e.buttons == kPrimaryButton ? e.position : null,
+              onPointerMove: _move,
+              onPointerUp: (_) => _up(),
+              onPointerCancel: (_) => _up(),
+              child: GestureDetector(
+                onSecondaryTapUp: (_) => _menu(),
+                child: SizedBox(
+                  height: Corner._names + Corner._pad + Corner.bird,
+                  width: _birds.isEmpty ? 0 : _birds.length * Corner.bird - (_birds.length - 1) * Corner._overlap,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final (i, a) in _birds.indexed)
+                        Positioned(
+                          left: i * (Corner.bird - Corner._overlap),
+                          bottom: 0,
+                          child: _Bird(
+                            agent: a,
+                            thread: _threads[a.id],
+                            open: a.id == _open,
+                            over: a.id == _at,
+                            onOver: (on) => setState(() => _at = on ? a.id : (_at == a.id ? null : _at)),
+                            onTap: () {
+                              if (!_dragging) unawaited(_toggle(a.id));
+                            },
+                          ),
+                        ),
+                      for (final (i, a) in _birds.indexed)
+                        if (a.id == _at && _open == null)
+                          Positioned.fill(
+                            left: -Corner._pad,
+                            right: -Corner._pad,
+                            child: IgnorePointer(
+                              child: CustomSingleChildLayout(
+                                delegate: _Over(Corner._pad + i * (Corner.bird - Corner._overlap) + Corner.bird / 2),
+                                child: _Name(a.displayName),
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -392,7 +454,7 @@ class BranchPainter extends CustomPainter {
     }
     final w = size.width;
     // Where the feet stand (face.dart: 95 of 100).
-    const y = Corner._pad + Corner.bird * 0.95;
+    const y = Corner._names + Corner._pad + Corner.bird * 0.95;
     final wood = Path()
       ..moveTo(w, y - 3)
       ..cubicTo(w * 0.72, y - 1, w * 0.4, y - 1.5, 7, y - 0.5)
@@ -455,71 +517,122 @@ class BranchPainter extends CustomPainter {
   bool shouldRepaint(BranchPainter old) => old.fromLeft != fromLeft;
 }
 
-class _Bird extends StatefulWidget {
-  const _Bird({required this.agent, required this.thread, required this.open, required this.onTap});
+/// Centred over [x], within the row.
+class _Over extends SingleChildLayoutDelegate {
+  const _Over(this.x);
 
-  final Agent agent;
-  final ThreadState? thread;
-  final bool open;
-  final VoidCallback onTap;
+  final double x;
 
   @override
-  State<_Bird> createState() => _BirdState();
+  BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints(maxWidth: c.maxWidth - 4);
+
+  @override
+  Offset getPositionForChild(Size size, Size child) =>
+      Offset((x - child.width / 2).clamp(2, math.max(2, size.width - child.width - 2)), 1);
+
+  @override
+  bool shouldRelayout(_Over old) => old.x != x;
 }
 
-class _BirdState extends State<_Bird> {
-  bool _over = false;
+/// Who it is, over the bird under the pointer. On a ground of its own: what
+/// is behind the panel may have any colour.
+class _Name extends StatelessWidget {
+  const _Name(this.name);
+
+  final String name;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final a = widget.agent;
-    final unread = (widget.thread?.unread ?? 0) > 0;
-    final asks = unread && widget.thread?.lastKind == 'question';
-    final still = MediaQuery.disableAnimationsOf(context);
-    return Tooltip(
-      message: a.displayName,
-      child: Semantics(
-        button: true,
-        label: a.displayName,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _over = true),
-          onExit: (_) => setState(() => _over = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
-            child: AnimatedSlide(
-              duration: still ? Duration.zero : const Duration(milliseconds: 160),
-              curve: Curves.easeOutCubic,
-              offset: Offset(0, _over || widget.open ? -0.08 : 0),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Face(
-                    slug: a.slug,
-                    size: Corner.bird,
-                    state: asks && !a.killed
-                        ? FaceState.waiting
-                        : faceStateOf(killed: a.killed, status: unread ? 'working' : a.status),
-                  ),
-                  if (unread)
-                    Positioned(
-                      right: 6,
-                      top: 2,
-                      child: Container(
-                        key: ValueKey('corner-unread:${a.slug}'),
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: c.signal,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.surface0, width: 2),
-                        ),
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: c.surface0,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: c.hairline),
+        ),
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.type.labelMedium?.copyWith(color: c.textPrimary),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bird extends StatelessWidget {
+  const _Bird({
+    required this.agent,
+    required this.thread,
+    required this.open,
+    required this.over,
+    required this.onOver,
+    required this.onTap,
+  });
+
+  final Agent agent;
+  final ThreadState? thread;
+  final bool open, over;
+  final ValueChanged<bool> onOver;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final a = agent;
+    final unread = (thread?.unread ?? 0) > 0;
+    final asks = unread && thread?.lastKind == 'question';
+    final up = over || open;
+    return Semantics(
+      button: true,
+      label: a.displayName,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => onOver(true),
+        onExit: (_) => onOver(false),
+        child: GestureDetector(
+          key: ValueKey('corner-bird:${a.slug}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          // Under the pointer it hops up from the branch and grows a little.
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: up ? 1 : 0),
+            duration: const Duration(milliseconds: 220),
+            curve: up ? Curves.easeOutBack : Curves.easeOutCubic,
+            builder: (context, t, child) => Transform.translate(
+              offset: Offset(0, -5 * t),
+              child: Transform.scale(scale: 1 + 0.12 * t, alignment: Alignment.bottomCenter, child: child),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Face(
+                  slug: a.slug,
+                  size: Corner.bird,
+                  state: asks && !a.killed
+                      ? FaceState.waiting
+                      // Woken by the pointer: a sleeping one opens its eyes.
+                      : faceStateOf(killed: a.killed, status: unread || up ? 'working' : a.status),
+                ),
+                if (unread)
+                  Positioned(
+                    right: 6,
+                    top: 2,
+                    child: Container(
+                      key: ValueKey('corner-unread:${a.slug}'),
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: c.signal,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.surface0, width: 2),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
