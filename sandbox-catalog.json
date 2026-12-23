@@ -266,6 +266,15 @@
             "linux/amd64",
             "linux/arm64"
           ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:af28e19b9d36f66b9da12f921f9e2436e4cfa395252cf3ed9493890356eedf60",
+          "tag": "base-v0.19.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
         }
       ]
     },
@@ -534,6 +543,15 @@
             "linux/amd64",
             "linux/arm64"
           ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:2a7402c3409edb723162012bdcc1b38dba0618d027e465b28f41d464de16d9a2",
+          "tag": "dev-v0.19.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
         }
       ]
     },
@@ -726,6 +744,15 @@
           "covey_version": "v0.18.0",
           "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:6a733bc7d0952d1d8c684434ac76c710437759caaa53d4c8a089ffb749bcfde8",
           "tag": "dev-flutter-v0.18.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:681e09959b0db5adf36904618f1f99611543c9c44ea4bcf2b02faba467e14fa2",
+          "tag": "dev-flutter-v0.19.0",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -926,6 +953,15 @@
             "linux/amd64",
             "linux/arm64"
           ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:954f3fcc11548126426461364b41377996a1c52b6f7c63029fdb9eecb309c8b2",
+          "tag": "dev-php-v0.19.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
         }
       ]
     },
@@ -996,6 +1032,15 @@
             "linux/amd64",
             "linux/arm64"
           ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:5126633bfb570cc393d352a2ec3ea90313e4df4b3d2bd62b78a7b9f20a26e964",
+          "tag": "dev-php84-v0.19.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
         }
       ]
     },
@@ -1017,6 +1062,15 @@
           "covey_version": "v0.18.0",
           "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:c94aa18379d7d82a2a9836af923538283d6872c03f904948e34bdc4c58c54d85",
           "tag": "dev-go-v0.18.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:4ee8062877c426f1c2f0bafb226709f18d2b6b5b4957356f3211737aa272c60f",
+          "tag": "dev-go-v0.19.0",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -1217,6 +1271,15 @@
             "linux/amd64",
             "linux/arm64"
           ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:f59af4665e149dad5dbab2fbe5b41d59cfc25930ea7af80bec584f639efbc51d",
+          "tag": "dev-web-v0.19.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
         }
       ]
     },
@@ -1413,9 +1476,18 @@
             "linux/amd64",
             "linux/arm64"
           ]
+        },
+        {
+          "covey_version": "v0.19.0",
+          "ref": "ghcr.io/benjaminledel/covey-sandbox@sha256:ca2d5c2c2608c56318feba6a51756a7bd11799a7329a3c1094df7a976335676b",
+          "tag": "dev-full-v0.19.0",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
         }
       ]
     }
   ],
-  "generated_at": "2026-12-23T20:43:53Z"
+  "generated_at": "2026-12-23T20:52:52Z"
 }
