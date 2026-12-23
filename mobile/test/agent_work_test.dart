@@ -6,12 +6,14 @@ import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/feed.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
+import 'package:covey_mobile/pdf.dart';
 import 'package:covey_mobile/screens/agent_files.dart';
 import 'package:covey_mobile/screens/agent_panel.dart';
 import 'package:covey_mobile/screens/agent_tools.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:covey_mobile/wiki.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -85,8 +87,32 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
     if (req.method != 'GET') {
       sent?.add((
         '${req.method} $p${req.url.hasQuery ? '?${Uri.decodeQueryComponent(req.url.query)}' : ''}',
-        req.body.isEmpty ? null : jsonDecode(req.body),
+        req.bodyBytes.isEmpty
+            ? null
+            : req.headers['content-type']!.startsWith('application/json')
+            ? jsonDecode(req.body)
+            : req.bodyBytes,
       ));
+      if (p.endsWith('/skills/import')) {
+        return _json({
+          'dry_run': q['dry_run'] == '1',
+          'imported': q['dry_run'] == '1' ? 0 : 1,
+          'skills': [
+            {
+              'name': 'bericht',
+              'description': 'Freitags',
+              'files': 2,
+              'problems': [],
+              'skipped': ['.DS_Store'],
+            },
+            {
+              'name': 'Kaputt',
+              'files': 1,
+              'problems': ['invalid skill name'],
+            },
+          ],
+        });
+      }
       return _json({});
     }
     read?.add('$p?${req.url.query}');
@@ -151,6 +177,7 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
           'entries': [
             {'name': 'berichte', 'path': 'berichte', 'is_dir': true, 'size': 0},
             {'name': 'notiz.txt', 'path': 'notiz.txt', 'is_dir': false, 'size': 2048},
+            {'name': 'angebot.pdf', 'path': 'angebot.pdf', 'is_dir': false, 'size': 4096},
           ],
         },
       }),
@@ -164,9 +191,14 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
       '/agents/a1/files/content' => _json({
         'path': q['path'],
         'size': 20,
-        'preview': q['path']!.endsWith('.csv') ? 'csv' : 'text',
+        'preview': switch (q['path']!.split('.').last) {
+          'csv' => 'csv',
+          'pdf' => 'pdf',
+          _ => 'text',
+        },
         'content': q['path']!.endsWith('.csv') ? 'Monat,Summe\nMai,"1,5"' : 'Hallo',
       }),
+      '/agents/a1/files/preview' => http.Response.bytes([1, 2, 3], 200),
       '/agents/a1/memories' => _json([
         if (q['q'] == null || q['q'] == 'globex')
           {
@@ -255,6 +287,7 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
         'files': [
           {'path': 'SKILL.md', 'content': 'Freundlich bleiben.'},
           {'path': 'vorlage.txt', 'content': 'Sehr geehrte'},
+          {'path': 'logo.png', 'content': 'AAAA', 'encoding': 'base64'},
         ],
       }),
       _ => http.Response('', 404),
@@ -628,8 +661,105 @@ void main() {
     expect((body as Map)['files'], [
       {'path': 'SKILL.md', 'content': 'Bestimmt bleiben.'},
       {'path': 'vorlage.txt', 'content': 'Sehr geehrte'},
-    ], reason: 'what the form does not show goes back as it came');
+      {'path': 'logo.png', 'content': 'AAAA', 'encoding': 'base64'},
+    ], reason: 'what was not touched goes back as it came');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a skill: its files changed, added and removed, the name stands', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent), AgentPanelTab.tools);
+    await _tap(tester, 'tools:skills');
+    await _tap(tester, 'skill-edit:s1');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('skill-name'))).enabled, isFalse);
+    expect(find.byKey(const ValueKey('skill-file-remove:SKILL.md')), findsNothing);
+    expect(find.byKey(const ValueKey('skill-file:logo.png')), findsNothing, reason: 'no text, nothing to edit');
+    expect(find.textContaining('3 B'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('skill-file:vorlage.txt')), 'Guten Tag');
+    await _tap(tester, 'skill-file-remove:logo.png');
+    await _tap(tester, 'skill-file-add');
+    await tester.enterText(find.byKey(const ValueKey('ask-text')), 'vorlage.txt');
+    await tester.pump();
+    expect(tester.widget<TextButton>(find.byKey(const ValueKey('ask-ok'))).onPressed, isNull, reason: 'taken');
+    await tester.enterText(find.byKey(const ValueKey('ask-text')), 'refs/fristen.md');
+    await tester.pump();
+    await _tap(tester, 'ask-ok');
+    await tester.enterText(find.byKey(const ValueKey('skill-file:refs/fristen.md')), '14 Tage');
+    // Open from the start: the skill has a licence.
+    await tester.enterText(find.byKey(const ValueKey('skill-metadata')), 'version: 1.0\nohne\nurl: https://a.example');
+    await tester.pump();
+    await _tap(tester, 'sheet-save');
+    final body = sent.last.$2! as Map;
+    expect(body['files'], [
+      {'path': 'SKILL.md', 'content': 'Freundlich bleiben.'},
+      {'path': 'vorlage.txt', 'content': 'Guten Tag'},
+      {'path': 'refs/fristen.md', 'content': '14 Tage'},
+    ]);
+    expect(body['metadata'], {'version': '1.0', 'url': 'https://a.example'});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('skills from a ZIP file: checked first, then what is ticked', (tester) async {
+    final before = pickArchive;
+    addTearDown(() => pickArchive = before);
+    pickArchive = () async => (name: 'skills.zip', bytes: Uint8List.fromList([80, 75]));
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent), AgentPanelTab.tools);
+    await _tap(tester, 'tools:skills');
+    await _tap(tester, 'skill-import');
+    await _tap(tester, 'skill-from:file');
+    await _tap(tester, 'skill-zip');
+    expect(find.textContaining('skills.zip'), findsOneWidget);
+    await _tap(tester, 'sheet-save');
+    expect(sent.last.$1, 'POST /agents/a1/skills/import?dry_run=1&replace=0');
+    expect(sent.last.$2, [80, 75]);
+    expect(find.text('invalid skill name'), findsOneWidget);
+    expect(find.textContaining('.DS_Store'), findsOneWidget);
+    await _tap(tester, 'sheet-save');
+    expect(sent.last.$1, 'POST /agents/a1/skills/import?dry_run=0&replace=0&names=bericht');
+    expect(find.text('1 Skill importiert.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a PDF: its pages, one full screen; one the system refuses is offered for saving', (tester) async {
+    final calls = <String>[];
+    var refuse = false;
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(PdfDoc.channel, (call) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        'open' when refuse => throw PlatformException(code: 'unsupported'),
+        'open' => {
+          'id': 1,
+          'pages': [595.0, 842.0, 842.0, 595.0],
+        },
+        'page' => png,
+        _ => null,
+      };
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(PdfDoc.channel, null));
+    for (refuse in [false, true]) {
+      await _pump(tester, _api(), AgentPanelTab.files);
+      await _tap(tester, 'entry:angebot.pdf');
+      if (refuse) {
+        expect(find.byType(PdfPage), findsNothing);
+        expect(find.byKey(const ValueKey('file-download')), findsOneWidget);
+        expect(find.textContaining('Binärdatei'), findsOneWidget);
+      } else {
+        expect(find.byType(PdfPage), findsNWidgets(2));
+        expect(tester.getSize(find.byType(PdfPage).last).aspectRatio, closeTo(842 / 595, 0.01));
+        await _tap(tester, 'pdf-page:0');
+        expect(find.byType(InteractiveViewer), findsOneWidget);
+        await tester.tap(find.byType(CloseButton));
+        await _settle(tester);
+        await _tap(tester, 'sheet-back');
+        expect(calls.last, 'close');
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   // The iPhone Duo's displays and the edges the system keeps on them, as the

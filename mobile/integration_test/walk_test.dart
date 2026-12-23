@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/main.dart' as app;
+import 'package:covey_mobile/pdf.dart';
+import 'package:covey_mobile/photo.dart';
 import 'package:covey_mobile/profile.dart';
+import 'package:covey_mobile/screens/agent_tools.dart';
 import 'package:covey_mobile/screens/onboarding.dart';
+import 'package:covey_mobile/screens/settings.dart';
 import 'package:covey_mobile/screens/thread.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -26,6 +31,16 @@ import 'package:integration_test/integration_test.dart';
 // the device shows the status bar, the safe areas and the real blur, which a
 // picture taken from inside the app does not. The test keeps one of those as
 // well and prints `FILE <path>`.
+
+/// A ZIP with two skills, one of them with a name the server refuses.
+const _archive =
+    'UEsDBBQAAAAIAHE+l12yB6PwVwAAAGYAAAAWAAAAd2Vla2x5LXJlcG9ydC9TS0lMTC5tZC3MwQ2AIBBE0TtVbAGuBXC1BgswMIlE'
+    'XMiyhti9GL1N8l+GmZ1sJzx14Mg3K2pRcxEtaKqWinhaG8j21KjvkLHwY/owjRIvzI7H2VJyRrDpZUJdk43wAFBLAwQUAAAACABx'
+    'PpddGr+eygkAAAAHAAAAGQAAAHdlZWtseS1yZXBvcnQvdGVtcGxhdGUubWRTVghPTc3mAgBQSwMEFAAAAAgAcT6XXc/o7zwZAAAA'
+    'GgAAAA8AAABicm9rZW4vU0tJTEwubWTT1dXlykvMTbVScCrKz07NU/ADcrh0gaIAUEsBAhQDFAAAAAgAcT6XXbIHo/BXAAAAZgAA'
+    'ABYAAAAAAAAAAAAAAIABAAAAAHdlZWtseS1yZXBvcnQvU0tJTEwubWRQSwECFAMUAAAACABxPpddGr+eygkAAAAHAAAAGQAAAAAA'
+    'AAAAAAAAgAGLAAAAd2Vla2x5LXJlcG9ydC90ZW1wbGF0ZS5tZFBLAQIUAxQAAAAIAHE+l13P6O88GQAAABoAAAAPAAAAAAAAAAAA'
+    'AACAAcsAAABicm9rZW4vU0tJTEwubWRQSwUGAAAAAAMAAwDIAAAAEQEAAAAA';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -66,6 +81,73 @@ void main() {
         await settle(tester);
       }
     }
+  }
+
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    final at = find.byKey(ValueKey(key));
+    await tester.ensureVisible(at);
+    await tester.tap(at);
+    await settle(tester);
+  }
+
+  Finder keyed(bool Function(String key) which) =>
+      find.byWidgetPredicate((w) => w.key is ValueKey<String> && which((w.key! as ValueKey<String>).value));
+
+  /// The first PDF in the agent's home (#874), where there is one: drawn by
+  /// the system itself, which no widget test has.
+  Future<void> aPdf(WidgetTester tester) async {
+    final pdf = keyed((k) => k.startsWith('entry:') && k.endsWith('.pdf'));
+    if (pdf.evaluate().isEmpty) return;
+    await tester.ensureVisible(pdf.first);
+    await tester.tap(pdf.first);
+    await settle(tester, 3);
+    expect(find.descendant(of: find.byType(PdfPage), matching: find.byType(Image)), findsWidgets);
+    await shot(tester, '4-agent-files-pdf');
+    await tapKey(tester, 'pdf-page:0');
+    await settle(tester, 2);
+    await shot(tester, '4-agent-files-pdf-page');
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    await tester.drag(find.byType(PdfPage).first, const Offset(0, -700));
+    await settle(tester, 2);
+    await shot(tester, '4-agent-files-pdf-further');
+    // The way back stands above the pages, which are only built in view.
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('sheet-back')),
+      find.ancestor(of: find.byType(PdfPage), matching: find.byType(ListView)).first,
+      const Offset(0, 300),
+    );
+    await tapKey(tester, 'sheet-back');
+  }
+
+  /// A skill's form and the check of an archive; nothing is stored.
+  Future<void> skills(WidgetTester tester) async {
+    await tapKey(tester, 'tools:skills');
+    await settle(tester, 2);
+    await shot(tester, '4-agent-skills');
+    final edit = keyed((k) => k.startsWith('skill-edit:'));
+    if (edit.evaluate().isNotEmpty) {
+      await tester.ensureVisible(edit.first);
+      await tester.tap(edit.first);
+      await settle(tester, 2);
+      await tester.ensureVisible(find.byKey(const ValueKey('skill-name')));
+      await settle(tester);
+      await shot(tester, '4-agent-skill');
+      await tester.ensureVisible(find.byKey(const ValueKey('skill-file-add')));
+      await settle(tester);
+      await shot(tester, '4-agent-skill-files');
+      await tapKey(tester, 'sheet-cancel');
+    }
+    if (find.byKey(const ValueKey('skill-import')).evaluate().isEmpty) return;
+    // The system's file dialog is not the app's to press.
+    pickArchive = () async => (name: 'skills.zip', bytes: base64Decode(_archive));
+    await tapKey(tester, 'skill-import');
+    await tapKey(tester, 'skill-from:file');
+    await tapKey(tester, 'skill-zip');
+    await tapKey(tester, 'sheet-save');
+    await settle(tester, 2);
+    expect(find.text('weekly-report'), findsOneWidget);
+    await shot(tester, '4-agent-skill-import');
   }
 
   testWidgets('inbox, team, a conversation, the agent beside it, notes', (tester) async {
@@ -125,6 +207,8 @@ void main() {
       await tester.tap(at);
       await settle(tester, 3);
       await shot(tester, '4-agent-$tab');
+      if (tab == 'files') await aPdf(tester);
+      if (tab == 'tools') await skills(tester);
     }
 
     // Back to the list where the conversation and the agent were pages.
@@ -138,6 +222,12 @@ void main() {
     await tester.tap(find.byIcon(icon(AppIcons.notes)).first);
     await settle(tester, 3);
     await shot(tester, '5-notes');
+
+    // The settings, behind the person's own picture.
+    await tester.tap(find.byType(PersonPhoto).first);
+    await settle(tester, 3);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await shot(tester, '6-settings');
     expect(tester.takeException(), isNull);
   });
 }

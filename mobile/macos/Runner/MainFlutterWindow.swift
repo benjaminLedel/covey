@@ -18,6 +18,7 @@ class MainFlutterWindow: NSWindow {
   private var notices: LocalNotices?
   private var voice: SpeechVoice?
   private var audioFiles: AudioFileDecoder?
+  private var pdf: PdfPages?
 
   /// The name the window's frame is kept under in the user defaults.
   private static let frameName = "covey.main"
@@ -94,6 +95,9 @@ class MainFlutterWindow: NSWindow {
     // An audio file transcribed into a note (#634): decoded here, recognised
     // in Dart like a meeting (mobile/darwin/AudioFileDecoder.swift).
     audioFiles = AudioFileDecoder(messenger: flutterViewController.engine.binaryMessenger)
+
+    // A PDF's pages as pictures (#874, mobile/darwin/PdfPages.swift).
+    pdf = PdfPages(messenger: flutterViewController.engine.binaryMessenger)
 
     // The profile photo (#377): the Mac has no system camera screen to
     // borrow, so the app opens a small camera sheet of its own.

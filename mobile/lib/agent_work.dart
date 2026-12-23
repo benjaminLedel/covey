@@ -298,14 +298,27 @@ class SkillImport {
         (s) => (
           name: _s(s['name']),
           description: _s(s['description']),
+          files: _n(s['files']),
           exists: s['exists'] as bool? ?? false,
           problems: _strings(s['problems']),
+          skipped: _strings(s['skipped']),
         ),
       );
 
   final int imported;
-  final List<({String name, String description, bool exists, List<String> problems})> skills;
+  final List<FoundSkill> skills;
 }
+
+/// A skill of an archive: what is wrong with it, and which of its files are
+/// left out.
+typedef FoundSkill = ({
+  String name,
+  String description,
+  int files,
+  bool exists,
+  List<String> problems,
+  List<String> skipped,
+});
 
 // --- Record ------------------------------------------------------------------
 
@@ -436,16 +449,27 @@ extension AgentWork on CoveyApi {
   Future<void> createSkill(String agent, Map<String, Object?> skill) => post('/agents/$agent/skills', skill);
   Future<void> saveSkill(String id, Map<String, Object?> skill) => put('/skills/$id', skill);
   Future<void> deleteSkill(String id) => delete('/skills/$id');
+
+  /// From a link, or from a ZIP archive ([zip]); one of the two.
   Future<SkillImport> importSkills(
     String agent, {
-    required String url,
+    String url = '',
+    Uint8List? zip,
     required bool dryRun,
     required bool replace,
     List<String>? names,
-  }) async => SkillImport.fromJson(
-    await post('/agents/$agent/skills/import', {'url': url, 'dry_run': dryRun, 'replace': replace, 'names': ?names})
-        as Map<String, dynamic>,
-  );
+  }) async {
+    final route = '/agents/$agent/skills/import';
+    final answer = zip == null
+        ? await post(route, {'url': url, 'dry_run': dryRun, 'replace': replace, 'names': ?names})
+        : await postBytes(
+            '$route?dry_run=${dryRun ? 1 : 0}&replace=${replace ? 1 : 0}'
+                '${names == null ? '' : '&names=${_q(names.join(','))}'}',
+            zip,
+            'application/zip',
+          );
+    return SkillImport.fromJson(answer as Map<String, dynamic>);
+  }
 
   // Record.
   Future<WorkRecord> workRecord(String agent, int days) =>

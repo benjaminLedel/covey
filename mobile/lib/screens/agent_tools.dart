@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../agent_work.dart';
 import '../api.dart';
+import '../format.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../models.dart';
@@ -510,9 +515,10 @@ class _SkillsState extends State<_Skills> with _Reads {
   );
 }
 
-/// A skill of the agent's own: name, when to use it, and its instructions.
-/// Its other files and fields go back untouched; adding files stays with the
-/// web, where they are at hand.
+/// A skill of the agent's own, as the web's editor has it: name, when to use
+/// it, its files, and the optional fields of the format behind "Advanced".
+/// The name is the skill's directory and its slash command, so it stands once
+/// the skill exists; a file that is no text is kept or removed, not edited.
 class _SkillForm extends StatefulWidget {
   const _SkillForm({super.key, this.skill, required this.busy, required this.onSave, required this.onCancel});
 
@@ -525,61 +531,232 @@ class _SkillForm extends StatefulWidget {
   State<_SkillForm> createState() => _SkillFormState();
 }
 
+/// A file in the form: its text to edit, or, for what is no text, itself.
+class _DraftFile {
+  _DraftFile(this.path, String content) : text = TextEditingController(text: content), raw = null;
+  _DraftFile.from(Map<String, dynamic> f)
+    : path = f['path'] as String? ?? '',
+      raw = f['encoding'] == 'base64' ? f : null,
+      text = TextEditingController(text: f['encoding'] == 'base64' ? '' : f['content'] as String? ?? '');
+
+  final String path;
+  final TextEditingController text;
+  final Map<String, dynamic>? raw;
+
+  Map<String, Object?> get body => raw ?? {'path': path, 'content': text.text};
+}
+
 class _SkillFormState extends State<_SkillForm> {
+  late final Map<String, dynamic> _raw = widget.skill?.raw ?? const {};
   late final _name = TextEditingController(text: widget.skill?.name);
   late final _description = TextEditingController(text: widget.skill?.description);
-  late final _text = TextEditingController(
-    text: widget.skill?.files.where((f) => f.path == _entry).firstOrNull?.content,
+  late final _license = TextEditingController(text: _raw['license'] as String?);
+  late final _tools = TextEditingController(text: _raw['allowed_tools'] as String?);
+  late final _needs = TextEditingController(text: _raw['compatibility'] as String?);
+
+  /// Edited as "key: value" lines, the way it reads in SKILL.md.
+  late final _metadata = TextEditingController(
+    text: [for (final e in (_raw['metadata'] as Map? ?? const {}).entries) '${e.key}: ${e.value}'].join('\n'),
   );
+  late final _files = [
+    for (final f in _raw['files'] as List? ?? const [])
+      if (f is Map<String, dynamic>) _DraftFile.from(f),
+  ];
+  late bool _advanced = [_license, _tools, _needs, _metadata].any((f) => f.text.isNotEmpty);
+
+  @override
+  void initState() {
+    super.initState();
+    // Without it the runtime does not know the directory as a skill.
+    final at = _files.indexWhere((f) => f.path == _entry);
+    _files.insert(0, at < 0 ? _DraftFile(_entry, '') : _files.removeAt(at));
+  }
 
   @override
   void dispose() {
-    _name.dispose();
-    _description.dispose();
-    _text.dispose();
+    for (final c in [_name, _description, _license, _tools, _needs, _metadata, for (final f in _files) f.text]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  Map<String, Object?> get _body {
-    final raw = widget.skill?.raw ?? const {};
-    return {
-      'name': _name.text.trim(),
-      'description': _description.text.trim(),
-      'license': raw['license'] ?? '',
-      'compatibility': raw['compatibility'] ?? '',
-      'allowed_tools': raw['allowed_tools'] ?? '',
-      'metadata': raw['metadata'] ?? const <String, String>{},
-      'files': [
-        {'path': _entry, 'content': _text.text},
-        for (final f in raw['files'] as List? ?? const [])
-          if (f is Map && f['path'] != _entry) f,
-      ],
-    };
+  Map<String, String> get _details => {
+    for (final line in _metadata.text.split('\n'))
+      if (line.indexOf(':') case final at when at > 0 && line.substring(0, at).trim().isNotEmpty)
+        line.substring(0, at).trim(): line.substring(at + 1).trim(),
+  };
+
+  Map<String, Object?> get _body => {
+    'name': _name.text.trim(),
+    'description': _description.text.trim(),
+    'license': _license.text.trim(),
+    'compatibility': _needs.text.trim(),
+    'allowed_tools': _tools.text.trim(),
+    'metadata': _details,
+    'files': [for (final f in _files) f.body],
+  };
+
+  Future<void> _add() async {
+    final path = await askText(
+      context,
+      title: context.t('skills.addFile'),
+      label: context.t('skills.name'),
+      check: (p) => _files.any((f) => f.path == p) ? '„$p“: ${context.t('skills.importExists')}' : null,
+    );
+    if (path != null && mounted) setState(() => _files.add(_DraftFile(path, '')));
+  }
+
+  void _drop(_DraftFile f) {
+    setState(() => _files.remove(f));
+    // Its field is still on the screen until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => f.text.dispose());
   }
 
   @override
   Widget build(BuildContext context) {
     final style = context.type.bodyMedium?.copyWith(color: context.colors.textPrimary);
-    final ready = [_name, _description, _text].every((f) => f.text.trim().isNotEmpty);
-    Widget field(TextEditingController at, String hint, String key, {int lines = 1}) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: TextField(
-        key: ValueKey(key),
-        controller: at,
-        minLines: lines,
-        maxLines: lines == 1 ? 1 : 16,
-        autocorrect: false,
-        onChanged: (_) => setState(() {}),
-        style: style,
-        decoration: sheetField(context, hint),
+    final code = style?.copyWith(fontFamily: 'Menlo', fontSize: 12.5, height: 1.45);
+    final small = context.type.labelLarge?.copyWith(color: context.colors.textPrimary);
+    final fresh = widget.skill == null;
+    final ready = [_name, _description, _files.first.text].every((f) => f.text.trim().isNotEmpty);
+    Widget field(
+      TextEditingController at,
+      String key, {
+      String? label,
+      String hint = '',
+      String? help,
+      int lines = 1,
+      bool mono = false,
+      bool enabled = true,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (label != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(label, style: small),
+            ),
+          Semantics(
+            label: label,
+            child: TextField(
+              key: ValueKey(key),
+              controller: at,
+              enabled: enabled,
+              minLines: lines,
+              maxLines: lines == 1 ? 1 : 16,
+              autocorrect: false,
+              enableSuggestions: !mono,
+              smartQuotesType: mono ? SmartQuotesType.disabled : null,
+              smartDashesType: mono ? SmartDashesType.disabled : null,
+              onChanged: (_) => setState(() {}),
+              style: mono ? code : style,
+              decoration: sheetField(context, hint),
+            ),
+          ),
+          if (help != null) Padding(padding: const EdgeInsets.only(top: 4), child: SheetHint(help)),
+        ],
       ),
     );
     return SheetCard(
       title: widget.skill?.name ?? context.t('agent.skills.newOwn'),
       children: [
-        field(_name, context.t('skills.name'), 'skill-name'),
-        field(_description, context.t('skills.descriptionPlaceholder'), 'skill-description', lines: 2),
-        field(_text, _entry, 'skill-text', lines: 8),
+        field(
+          _name,
+          'skill-name',
+          label: context.t('skills.name'),
+          mono: true,
+          enabled: fresh,
+          help: fresh ? null : context.t('skills.nameLocked'),
+        ),
+        field(
+          _description,
+          'skill-description',
+          label: context.t('skills.description'),
+          hint: context.t('skills.descriptionPlaceholder'),
+          help: context.t('skills.descriptionHint'),
+          lines: 2,
+        ),
+        for (final f in _files) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(f.path, style: small?.copyWith(fontFamily: 'Menlo', fontSize: 12.5)),
+              ),
+              if (f.path != _entry)
+                SheetLink(
+                  key: ValueKey('skill-file-remove:${f.path}'),
+                  label: context.t('skills.removeFile'),
+                  quiet: true,
+                  onTap: widget.busy ? null : () => _drop(f),
+                ),
+            ],
+          ),
+          if (f.path == _entry) const SizedBox(height: 4),
+          if (f.raw case final raw?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SheetHint(
+                context.t(
+                  'skills.binaryFile',
+                  args: {'size': fmtBytes((raw['content'] as String? ?? '').length * 3 ~/ 4)},
+                ),
+              ),
+            )
+          else
+            field(
+              f.text,
+              f.path == _entry ? 'skill-text' : 'skill-file:${f.path}',
+              lines: f.path == _entry ? 8 : 5,
+              mono: true,
+            ),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SheetLink(
+            key: const ValueKey('skill-file-add'),
+            label: context.t('skills.addFile'),
+            quiet: true,
+            onTap: widget.busy ? null : _add,
+          ),
+        ),
+        SheetHint(context.t('skills.filesHint')),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SheetLink(
+            key: const ValueKey('skill-advanced'),
+            label: context.t('skills.advanced'),
+            quiet: true,
+            onTap: () => setState(() => _advanced = !_advanced),
+          ),
+        ),
+        if (_advanced) ...[
+          field(_license, 'skill-license', label: context.t('skills.license'), hint: 'Apache-2.0'),
+          field(
+            _tools,
+            'skill-tools',
+            label: context.t('skills.allowedTools'),
+            hint: 'Bash(git:*) Read',
+            help: context.t('skills.allowedToolsHint'),
+            mono: true,
+          ),
+          field(
+            _needs,
+            'skill-needs',
+            label: context.t('skills.compatibility'),
+            help: context.t('skills.compatibilityHint'),
+          ),
+          field(
+            _metadata,
+            'skill-metadata',
+            label: context.t('skills.metadata'),
+            hint: 'version: 1.0',
+            help: context.t('skills.metadataHint'),
+            lines: 3,
+            mono: true,
+          ),
+        ],
         SheetButtons(
           save: context.t('skills.save'),
           onSave: ready && !widget.busy ? () => widget.onSave(_body) : null,
@@ -590,8 +767,25 @@ class _SkillFormState extends State<_SkillForm> {
   }
 }
 
-/// Skills from a link, in two steps: first what is there and what is wrong
-/// with it, storing nothing, then those that are ticked.
+enum _From { url, file }
+
+/// Asks for the archive a skill import reads; null when nothing was chosen.
+/// Swapped in tests.
+typedef ArchivePicker = Future<({String name, Uint8List bytes})?> Function();
+
+Future<({String name, Uint8List bytes})?> _systemArchive() async {
+  final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['zip']);
+  final f = files.firstOrNull;
+  if (f == null) return null;
+  final bytes = BytesBuilder(copy: false);
+  await f.readAsByteStream().forEach(bytes.add);
+  return (name: f.name, bytes: bytes.takeBytes());
+}
+
+ArchivePicker pickArchive = _systemArchive;
+
+/// Skills from a link or a ZIP file, in two steps: first what is there and
+/// what is wrong with it, storing nothing, then those that are ticked.
 class _Import extends StatefulWidget {
   const _Import({required this.api, required this.agentId, required this.onImported, required this.onClose});
 
@@ -606,6 +800,8 @@ class _Import extends StatefulWidget {
 
 class _ImportState extends State<_Import> {
   final _url = TextEditingController();
+  _From _from = _From.url;
+  ({String name, Uint8List bytes})? _zip;
   bool _replace = false;
   bool _busy = false;
   SkillImport? _check;
@@ -619,6 +815,23 @@ class _ImportState extends State<_Import> {
     super.dispose();
   }
 
+  bool get _ready => _from == _From.url ? _url.text.trim().isNotEmpty : _zip != null;
+
+  Future<void> _pick() async {
+    final t = Strings.of(context).t;
+    try {
+      final zip = await pickArchive();
+      if (zip == null || !mounted) return;
+      setState(() {
+        _zip = zip;
+        _check = null;
+        _error = null;
+      });
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = t('mobile.fehler', args: {'error': e.message ?? e.code}));
+    }
+  }
+
   Future<void> _go({required bool dryRun}) async {
     setState(() {
       _busy = true;
@@ -627,7 +840,8 @@ class _ImportState extends State<_Import> {
     try {
       final r = await widget.api.importSkills(
         widget.agentId,
-        url: _url.text.trim(),
+        url: _from == _From.url ? _url.text.trim() : '',
+        zip: _from == _From.file ? _zip?.bytes : null,
         dryRun: dryRun,
         replace: _replace,
         names: dryRun ? null : _picked.toList(),
@@ -668,15 +882,47 @@ class _ImportState extends State<_Import> {
         if (done != null)
           Text(context.t('skills.importDone', count: done), style: style)
         else ...[
-          TextField(
-            key: const ValueKey('skill-url'),
-            controller: _url,
-            autocorrect: false,
-            keyboardType: TextInputType.url,
-            onChanged: (_) => setState(() => _check = null),
-            style: style,
-            decoration: sheetField(context, context.t('skills.importFromUrl')),
+          SheetHint(context.t('skills.importIntro')),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: CapsuleTabs(
+              name: 'skill-from',
+              small: true,
+              selected: _from,
+              onSelect: (f) => setState(() {
+                if (_busy || f == _from) return;
+                _from = f;
+                _check = null;
+                _error = null;
+              }),
+              tabs: [(_From.url, context.t('skills.importFromUrl')), (_From.file, context.t('skills.importFromFile'))],
+            ),
           ),
+          const SizedBox(height: 8),
+          if (_from == _From.url) ...[
+            TextField(
+              key: const ValueKey('skill-url'),
+              controller: _url,
+              enabled: !_busy,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() => _check = null),
+              style: style,
+              decoration: sheetField(context, 'https://'),
+            ),
+            const SizedBox(height: 4),
+            SheetHint(context.t('skills.importUrlHint')),
+          ] else
+            OutlinedButton.icon(
+              key: const ValueKey('skill-zip'),
+              onPressed: _busy ? null : _pick,
+              icon: Icon(AppIcons.file.of(context), size: 18),
+              label: Text(
+                _zip == null ? context.t('targets.chooseFile') : '${_zip!.name} · ${fmtBytes(_zip!.bytes.length)}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: Text(context.t('skills.importReplace'), style: style),
@@ -689,15 +935,23 @@ class _ImportState extends State<_Import> {
                   }),
           ),
           if (_error != null) SheetError(_error!),
-          for (final s
-              in check?.skills ?? const <({String name, String description, bool exists, List<String> problems})>[])
+          for (final s in check?.skills ?? const <FoundSkill>[])
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text(s.exists ? '${s.name} · ${context.t('skills.importExists')}' : s.name, style: style),
-              subtitle: Text(
-                s.problems.isEmpty ? s.description : s.problems.join('\n'),
-                style: context.type.bodySmall?.copyWith(color: s.problems.isEmpty ? null : context.colors.textDanger),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Enough to tell skills apart; published descriptions run
+                  // to a paragraph.
+                  if (s.description.isNotEmpty)
+                    Text(s.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.type.bodySmall),
+                  SheetHint(context.t('skills.importFiles', count: s.files)),
+                  for (final p in s.problems)
+                    Text(p, style: context.type.bodySmall?.copyWith(color: context.colors.textDanger)),
+                  for (final p in s.skipped) SheetHint(context.t('skills.importSkipped', args: {'what': p})),
+                ],
               ),
               value: _picked.contains(s.name),
               onChanged: s.problems.isNotEmpty || _busy
@@ -708,9 +962,7 @@ class _ImportState extends State<_Import> {
             save: check == null
                 ? context.t('skills.importCheck')
                 : context.t('skills.importRun', count: _picked.length),
-            onSave: _busy || _url.text.trim().isEmpty || (check != null && _picked.isEmpty)
-                ? null
-                : () => _go(dryRun: check == null),
+            onSave: _busy || !_ready || (check != null && _picked.isEmpty) ? null : () => _go(dryRun: check == null),
             onCancel: _busy ? null : widget.onClose,
           ),
         ],

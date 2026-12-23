@@ -26,6 +26,8 @@ import UserNotifications
   /// An audio file transcribed into a note (#634): decoded here, recognised
   /// in Dart like a meeting (mobile/darwin/AudioFileDecoder.swift).
   private var audioFiles: AudioFileDecoder?
+  /// A PDF's pages as pictures (#874, mobile/darwin/PdfPages.swift).
+  private var pdf: PdfPages?
 
   override func application(
     _ application: UIApplication,
@@ -44,6 +46,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let files = engineBridge.pluginRegistry.registrar(forPlugin: "CoveyAudioFile") {
       audioFiles = AudioFileDecoder(messenger: files.messenger())
+    }
+    if let pages = engineBridge.pluginRegistry.registrar(forPlugin: "CoveyPdf") {
+      pdf = PdfPages(messenger: pages.messenger())
     }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CoveyPush") else { return }
     let channel = FlutterMethodChannel(name: "covey/push", binaryMessenger: registrar.messenger())

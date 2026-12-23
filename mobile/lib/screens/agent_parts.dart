@@ -371,6 +371,7 @@ class SheetButtons extends StatelessWidget {
           ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: size, padding: pad),
+            key: const ValueKey('sheet-cancel'),
             onPressed: onCancel,
             child: Text(context.t('modal.cancel')),
           ),

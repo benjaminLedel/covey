@@ -10,6 +10,7 @@ import '../format.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../models.dart';
+import '../pdf.dart';
 import '../theme.dart';
 import 'agent_parts.dart';
 
@@ -506,7 +507,7 @@ List<List<String>> csvRows(String text, {String separator = ',', int most = 200}
 }
 
 /// One file, each kind the way one looks at it: Markdown drawn, a picture as a
-/// picture, a table as a table, everything else as its text. What has a
+/// picture, a PDF page by page, a table as a table, everything else as its text. What has a
 /// source keeps it one tap away, and there it can be changed.
 class _FileView extends StatefulWidget {
   const _FileView({
@@ -531,6 +532,10 @@ class _FileView extends StatefulWidget {
 class _FileViewState extends State<_FileView> {
   FileContent? _file;
   Uint8List? _picture;
+
+  /// The open PDF, and whether the system refused it.
+  PdfDoc? _pdf;
+  bool _noPdf = false;
   String? _error;
   bool _source = false;
   bool _saving = false;
@@ -545,6 +550,7 @@ class _FileViewState extends State<_FileView> {
 
   @override
   void dispose() {
+    _pdf?.close();
     _text.dispose();
     super.dispose();
   }
@@ -562,6 +568,14 @@ class _FileViewState extends State<_FileView> {
       if (f.preview == 'image') {
         final bytes = await widget.api.filePreview(widget.agentId, widget.path);
         if (mounted) setState(() => _picture = bytes);
+      }
+      if (f.preview == 'pdf' && _pdf == null) {
+        final pdf = await PdfDoc.open(await widget.api.filePreview(widget.agentId, widget.path));
+        if (!mounted) return pdf?.close();
+        setState(() {
+          _pdf = pdf;
+          _noPdf = pdf == null;
+        });
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -636,6 +650,13 @@ class _FileViewState extends State<_FileView> {
                     errorBuilder: (context, _, _) => SheetHint(context.t('agent.files.binary')),
                   ),
                 )
+              else if (_error == null)
+                SheetHint(context.t('common.loading')),
+            ],
+            'pdf' when !_noPdf => [
+              if (_pdf case final pdf?)
+                for (var i = 0; i < pdf.pages.length; i++)
+                  PdfSheetPage(key: ValueKey('pdf-page:$i'), doc: pdf, at: i, title: widget.path.split('/').last)
               else if (_error == null)
                 SheetHint(context.t('common.loading')),
             ],

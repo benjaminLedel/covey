@@ -186,6 +186,12 @@ class CoveyApi {
     () => _http.put(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
   );
 
+  /// [bytes] as the body itself, as a route takes an archive.
+  Future<dynamic> postBytes(String path, Uint8List bytes, String type) => _send(
+    () => _http.post(_url(path), headers: {..._headers, 'Content-Type': type}, body: bytes),
+    timeout: _uploadTimeout,
+  );
+
   Future<dynamic> post(String path, Map<String, Object?> body) => _send(
     () => _http.post(_url(path), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body)),
   );
