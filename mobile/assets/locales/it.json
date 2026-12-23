@@ -1794,6 +1794,7 @@
   "runners.outdated": "protocollo superato",
   "runners.paused": "in pausa",
   "runners.pausedSince": "dal {{when}}",
+  "runners.personalHint": "Computer personale di {{name}}: qui girano solo gli agenti che {{name}} gli ha assegnato.",
   "runners.previewCleanup": "Anteprima",
   "runners.problemsIntro": "Finché la cosa resta così, ogni risveglio la cui postazione nessun runner può fornire fallisce — gli agenti aspettano invece di fallire.",
   "runners.problemsTitle": "Il piano dati segnala problemi",

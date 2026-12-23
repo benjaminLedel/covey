@@ -1794,6 +1794,7 @@
   "runners.outdated": "协议过旧",
   "runners.paused": "已暂停",
   "runners.pausedSince": "自 {{when}} 起",
+  "runners.personalHint": "{{name}} 的个人电脑：这里只运行 {{name}} 分配给它的智能体。",
   "runners.previewCleanup": "预览",
   "runners.problemsIntro": "只要这种状况还在，凡是没有 runner 能提供其工位的唤醒都会失败——智能体会等待，而不是报错。",
   "runners.problemsTitle": "数据平面报告了问题",

@@ -1794,6 +1794,7 @@
   "runners.outdated": "przestarzały protokół",
   "runners.paused": "wstrzymany",
   "runners.pausedSince": "od {{when}}",
+  "runners.personalHint": "Komputer osobisty ({{name}}): działają tu tylko agenci przypisani przez tę osobę.",
   "runners.previewCleanup": "Podgląd",
   "runners.problemsIntro": "Dopóki tak jest, każde obudzenie, którego stanowiska nie potrafi zapewnić żaden runner, kończy się niepowodzeniem — agenci czekają, zamiast się wywalać.",
   "runners.problemsTitle": "Warstwa danych zgłasza problemy",

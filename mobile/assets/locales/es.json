@@ -1794,6 +1794,7 @@
   "runners.outdated": "protocolo anticuado",
   "runners.paused": "en pausa",
   "runners.pausedSince": "desde {{when}}",
+  "runners.personalHint": "Ordenador personal de {{name}}: aquí solo se ejecutan los agentes que {{name}} le ha asignado.",
   "runners.previewCleanup": "Vista previa",
   "runners.problemsIntro": "Mientras esto siga así, todo despertar cuyo puesto de trabajo ningún runner pueda ofrecer fallará: los agentes esperan en vez de fallar.",
   "runners.problemsTitle": "El plano de datos informa de problemas",

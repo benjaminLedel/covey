@@ -2730,6 +2730,7 @@
     "colVersion": "Version",
     "builtin": "This host (built-in)",
     "builtinHint": "Runs beside your own hosts and is asked last: as long as a registered host can carry the work, it does. Whoever wants no compute here at all pauses it.",
+    "personalHint": "Personal computer of {{name}}: only agents {{name}} assigned to it run here.",
     "connected": "connected",
     "offline": "offline",
     "paused": "paused",

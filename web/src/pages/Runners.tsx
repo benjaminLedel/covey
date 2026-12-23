@@ -14,6 +14,8 @@ type RunnerView = {
   id: string;
   kind: "builtin" | "remote";
   name: string;
+  /** Whose computer it is; missing on the organisation's own hosts (#935). */
+  owner_name?: string;
   description?: string;
   tags?: string[];
   extra_tags?: string[];
@@ -187,6 +189,9 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
                     {r.kind === "builtin" && (
                       <div className="muted text-xs">{t("runners.builtinHint")}</div>
                     )}
+                    {r.owner_name && (
+                      <div className="muted text-xs">{t("runners.personalHint", { name: r.owner_name })}</div>
+                    )}
                     {r.capacity?.work_dir && <div className="muted text-xs mono">{r.capacity.work_dir}</div>}
                   </td>
                   <td>
@@ -214,7 +219,7 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
                       )
                     ) : (
                       <>
-                        <span className="pill mut" title={t("runners.offlineHint")}>
+                        <span className="pill mut" title={r.owner_name ? undefined : t("runners.offlineHint")}>
                           {t("runners.offline")}
                         </span>
                         {/* For a runner that is gone, "since when" is the

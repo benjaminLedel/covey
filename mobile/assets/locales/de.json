@@ -1794,6 +1794,7 @@
   "runners.outdated": "veraltetes Protokoll",
   "runners.paused": "pausiert",
   "runners.pausedSince": "seit {{when}}",
+  "runners.personalHint": "Persönlicher Rechner von {{name}}: Hier laufen nur Agenten, die {{name}} ihm zugewiesen hat.",
   "runners.previewCleanup": "Vorschau",
   "runners.problemsIntro": "So lange das steht, schlägt jeder Weckruf fehl, dessen Arbeitsplatz kein Runner bereitstellen kann — die Agenten warten, statt zu scheitern.",
   "runners.problemsTitle": "Die Datenebene meldet Probleme",

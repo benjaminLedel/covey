@@ -2730,6 +2730,7 @@
     "colVersion": "Version",
     "builtin": "Cet hôte (intégré)",
     "builtinHint": "Il tourne à côté de vos propres hôtes et n'est sollicité qu'en dernier : tant qu'un hôte enregistré peut porter le travail, c'est lui qui le porte. Qui ne veut aucun calcul ici le met en pause.",
+    "personalHint": "Ordinateur personnel de {{name}} : seuls les agents que {{name}} lui a attribués s'exécutent ici.",
     "connected": "connecté",
     "offline": "hors ligne",
     "paused": "en pause",

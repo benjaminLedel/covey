@@ -1794,6 +1794,7 @@
   "runners.outdated": "outdated protocol",
   "runners.paused": "paused",
   "runners.pausedSince": "since {{when}}",
+  "runners.personalHint": "Personal computer of {{name}}: only agents {{name}} assigned to it run here.",
   "runners.previewCleanup": "Preview",
   "runners.problemsIntro": "While this stands, every wake whose workplace no runner can provide fails — the agents wait rather than fail.",
   "runners.problemsTitle": "The data plane reports problems",

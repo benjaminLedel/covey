@@ -2730,6 +2730,7 @@
     "colVersion": "Version",
     "builtin": "Dieser Host (eingebaut)",
     "builtinHint": "Läuft neben den eigenen Hosts und wird als Letzter gefragt: Solange ein registrierter Host tragen kann, trägt er. Wer hier gar keine Rechenlast will, pausiert ihn.",
+    "personalHint": "Persönlicher Rechner von {{name}}: Hier laufen nur Agenten, die {{name}} ihm zugewiesen hat.",
     "connected": "verbunden",
     "offline": "offline",
     "paused": "pausiert",

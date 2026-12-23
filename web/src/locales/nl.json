@@ -2730,6 +2730,7 @@
     "colVersion": "Versie",
     "builtin": "Deze host (ingebouwd)",
     "builtinHint": "Draait naast uw eigen hosts en komt als laatste aan de beurt: zolang een geregistreerde host het werk kan dragen, doet die het. Wie hier helemaal geen rekenwerk wil, pauzeert hem.",
+    "personalHint": "Persoonlijke computer van {{name}}: hier draaien alleen agents die {{name}} eraan heeft toegewezen.",
     "connected": "verbonden",
     "offline": "offline",
     "paused": "gepauzeerd",

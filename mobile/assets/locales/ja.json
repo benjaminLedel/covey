@@ -1794,6 +1794,7 @@
   "runners.outdated": "プロトコルが古い",
   "runners.paused": "一時停止",
   "runners.pausedSince": "{{when}} から",
+  "runners.personalHint": "{{name}} の個人用コンピューター。{{name}} が割り当てたエージェントだけがここで動きます。",
   "runners.previewCleanup": "プレビュー",
   "runners.problemsIntro": "この状態が続くかぎり、どのランナーも作業場を用意できない起床はすべて失敗します。エージェントは失敗する代わりに待ちます。",
   "runners.problemsTitle": "データプレーンが問題を報告しています",

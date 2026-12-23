@@ -1794,6 +1794,7 @@
   "runners.outdated": "verouderd protocol",
   "runners.paused": "gepauzeerd",
   "runners.pausedSince": "sinds {{when}}",
+  "runners.personalHint": "Persoonlijke computer van {{name}}: hier draaien alleen agents die {{name}} eraan heeft toegewezen.",
   "runners.previewCleanup": "Voorbeeld",
   "runners.problemsIntro": "Zolang dit zo staat, mislukt elk wekken waarvan geen runner de werkplek kan leveren — de agenten wachten in plaats van te falen.",
   "runners.problemsTitle": "Het datavlak meldt problemen",

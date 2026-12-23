@@ -1794,6 +1794,7 @@
   "runners.outdated": "protocolo ultrapassado",
   "runners.paused": "em pausa",
   "runners.pausedSince": "desde {{when}}",
+  "runners.personalHint": "Computador pessoal de {{name}}: aqui só correm os agentes que {{name}} lhe atribuiu.",
   "runners.previewCleanup": "Pré-visualizar",
   "runners.problemsIntro": "Enquanto isto se mantiver, todo o despertar cujo posto de trabalho nenhum runner consiga fornecer falha — os agentes esperam em vez de falhar.",
   "runners.problemsTitle": "O plano de dados reporta problemas",

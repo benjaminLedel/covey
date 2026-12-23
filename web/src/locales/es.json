@@ -2730,6 +2730,7 @@
     "colVersion": "Versión",
     "builtin": "Este host (integrado)",
     "builtinHint": "Corre junto a tus propios hosts y se le pregunta el último: mientras un host registrado pueda llevar el trabajo, lo lleva él. Quien no quiera ningún cálculo aquí, lo pausa.",
+    "personalHint": "Ordenador personal de {{name}}: aquí solo se ejecutan los agentes que {{name}} le ha asignado.",
     "connected": "conectado",
     "offline": "desconectado",
     "paused": "en pausa",

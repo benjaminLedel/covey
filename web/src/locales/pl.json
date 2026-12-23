@@ -2730,6 +2730,7 @@
     "colVersion": "Wersja",
     "builtin": "Ten host (wbudowany)",
     "builtinHint": "Działa obok Twoich własnych hostów i jest pytany na końcu: dopóki pracę może wziąć zarejestrowany host, bierze ją on. Kto nie chce tu żadnych obliczeń, wstrzymuje go.",
+    "personalHint": "Komputer osobisty ({{name}}): działają tu tylko agenci przypisani przez tę osobę.",
     "connected": "połączony",
     "offline": "offline",
     "paused": "wstrzymany",

@@ -267,16 +267,19 @@ func (s *Sender) stillOpen(ctx context.Context, tx pgx.Tx, it item) (bool, error
 		// A host that came back needs no mail about having been away. The
 		// timestamp is written when a runner connects (runner store, Seen), so
 		// "seen since we noticed it was gone" is exactly the question.
+		// A person's own computer is nobody's outage (#935); one noted down
+		// before that was known is dropped here.
 		var seen *time.Time
+		var personal bool
 		err := tx.QueryRow(ctx,
-			`SELECT last_seen_at FROM runners WHERE id=$1`, *it.subjectID).Scan(&seen)
+			`SELECT last_seen_at, owner_id IS NOT NULL FROM runners WHERE id=$1`, *it.subjectID).Scan(&seen, &personal)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil // deleted in the meantime
 		}
 		if err != nil {
 			return false, err
 		}
-		return seen == nil || !seen.After(it.createdAt), nil
+		return !personal && (seen == nil || !seen.After(it.createdAt)), nil
 	default:
 		return true, nil
 	}

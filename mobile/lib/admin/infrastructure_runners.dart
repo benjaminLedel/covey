@@ -159,6 +159,8 @@ class _ListState extends State<_List> with Acting {
               tags.join(', '),
               strings(live['images']).join(', '),
               if (r['kind'] == 'builtin') context.t('runners.builtinHint'),
+              if (str(r['owner_name']).isNotEmpty)
+                context.t('runners.personalHint', args: {'name': str(r['owner_name'])}),
             ].where((s) => s.isNotEmpty).join(' · '),
             trailing: _manages(widget.admin)
                 ? SheetIcon(

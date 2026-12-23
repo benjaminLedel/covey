@@ -2730,6 +2730,7 @@
     "colVersion": "Versão",
     "builtin": "Este anfitrião (integrado)",
     "builtinHint": "Corre ao lado dos seus próprios anfitriões e é chamado por último: enquanto um anfitrião registado puder levar o trabalho, é ele que o leva. Quem não quiser aqui nenhum cálculo, põe-no em pausa.",
+    "personalHint": "Computador pessoal de {{name}}: aqui só correm os agentes que {{name}} lhe atribuiu.",
     "connected": "ligado",
     "offline": "offline",
     "paused": "em pausa",

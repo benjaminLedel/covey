@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,6 +31,8 @@ func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
 	dir := t.TempDir()
 	s, pool, _ := remoteStack(t, dir)
 	pool.Personal = s.runners.IsPersonal
+	var gone atomic.Int32
+	pool.RunnerGone = func(uuid.UUID, uuid.UUID) { gone.Add(1) }
 	pool.Placement = s.runners.Placement(access.NewStore(s.pool))
 	s.mitglied(t, "ada@example.org", "Ada", "agent_owner", "ada-passwort")
 	s.mitglied(t, "bo@example.org", "Bo", "agent_owner", "bo-passwort")
@@ -123,6 +126,20 @@ func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
 	admin.expect(http.MethodPut, "/api/v1/org/access", map[string]any{"personal_computers": false}, http.StatusOK)
 	if err := start(agent.ID); !errors.Is(err, runner.ErrNoRunner) {
 		t.Errorf("switched off: %v", err)
+	}
+
+	// The list of runners says whose it is, and its going to sleep is nobody's
+	// outage (#935).
+	for _, r := range admin.expectList(http.MethodGet, "/api/v1/runners", nil, http.StatusOK) {
+		if r["id"] == id.String() && r["owner_name"] != "Ada" {
+			t.Errorf("whose computer: %v", r["owner_name"])
+		}
+	}
+	cancel()
+	waitFor(t, "the computer has gone", 15*time.Second, func() bool { return !pool.LiveFor(s.orgID)[id].Connected })
+	time.Sleep(100 * time.Millisecond)
+	if n := gone.Load(); n != 0 {
+		t.Errorf("reported as gone %d times", n)
 	}
 
 	ada.expect(http.MethodDelete, "/api/v1/me/computers/"+id.String(), nil, http.StatusOK)

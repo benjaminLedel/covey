@@ -1794,6 +1794,7 @@
   "runners.outdated": "protocole dépassé",
   "runners.paused": "en pause",
   "runners.pausedSince": "depuis {{when}}",
+  "runners.personalHint": "Ordinateur personnel de {{name}} : seuls les agents que {{name}} lui a attribués s'exécutent ici.",
   "runners.previewCleanup": "Aperçu",
   "runners.problemsIntro": "Tant que cela dure, chaque réveil dont aucun runner ne peut fournir le poste de travail échoue — les agents attendent plutôt que d'échouer.",
   "runners.problemsTitle": "Le plan de données signale des problèmes",
