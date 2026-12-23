@@ -11,6 +11,8 @@ import 'api.dart';
 import 'call/call.dart';
 import 'chrome.dart';
 import 'computer.dart';
+import 'corner.dart';
+import 'corner_panel.dart' show runCorner;
 import 'diagnostics.dart';
 import 'face.dart';
 import 'i18n.dart';
@@ -44,6 +46,11 @@ void main() {
   runApp(CoveyApp(profiles: ProfileStore(), links: AppLinks().uriLinkStream));
 }
 
+/// The birds in the corner of the Mac's screen (#913), started by the panel's
+/// own engine (MainFlutterWindow.swift).
+@pragma('vm:entry-point')
+void cornerMain() => runCorner();
+
 /// The covey mobile app (spec/27): the chat where the person is.
 ///
 /// What waits, the colleagues, the notes and the administration, with the
@@ -75,6 +82,7 @@ class _CoveyAppState extends State<CoveyApp> {
   final _nav = GlobalKey<NavigatorState>();
   StreamSubscription<Uri>? _linkSub;
   StreamSubscription<String>? _pushSub;
+  StreamSubscription<Uri>? _cornerSub;
   // A link that arrived while the splash still stood — the app started BY the
   // link — waits until there is a screen to act from.
   Uri? _pendingLink;
@@ -86,12 +94,14 @@ class _CoveyAppState extends State<CoveyApp> {
     _linkSub = widget.links?.listen(_onLink);
     // A tapped notification opens its thread the way a link to it does (#379).
     _pushSub = PushNotices.instance.opens.listen((target) => _onLink(PushNotices.linkFor(target)));
+    _cornerSub = CornerBirds.instance.opens.listen(_onLink);
   }
 
   @override
   void dispose() {
     _linkSub?.cancel();
     _pushSub?.cancel();
+    _cornerSub?.cancel();
     super.dispose();
   }
 
@@ -272,8 +282,11 @@ class _CoveyAppState extends State<CoveyApp> {
   }
 
   /// This computer's folders and agents follow the connection on screen
-  /// (#885).
-  void _attach() => unawaited(ThisComputer.instance.attach(_api, widget.profiles));
+  /// (#885), and so do the birds in the corner (#913).
+  void _attach() {
+    unawaited(ThisComputer.instance.attach(_api, widget.profiles));
+    unawaited(CornerBirds.instance.attach(_api, _strings));
+  }
 
   /// The connections saved on this device (#417), for the settings' list.
   List<Profile> _profiles = const [];

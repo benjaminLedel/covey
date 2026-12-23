@@ -13,6 +13,7 @@ import '../profile.dart';
 import '../updater.dart';
 import '../activity.dart';
 import '../anywhere.dart';
+import '../corner.dart';
 import '../computer.dart';
 import '../diagnostics.dart';
 import '../dictation.dart';
@@ -674,6 +675,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
                 child: Text(context.t('mobile.mitteilungenHinweis'), style: small),
+              ),
+            ],
+          ],
+          [
+            // The birds in a corner of the Mac's screen (#913).
+            if (CornerBirds.supported && me.teamSurface) ...[
+              SectionTitle(context.t('mobile.ecke')),
+              InsetGroup(
+                children: [
+                  GroupRow(
+                    title: context.t('mobile.eckeAnzahl'),
+                    trailing: ListenableBuilder(
+                      listenable: CornerBirds.instance,
+                      // None is off.
+                      builder: (context, _) => CupertinoSlidingSegmentedControl<int>(
+                        key: const ValueKey('corner-count'),
+                        groupValue: CornerBirds.instance.count,
+                        backgroundColor: c.fill,
+                        thumbColor: c.surface0,
+                        children: {
+                          for (var n = 0; n <= CornerBirds.most; n++)
+                            n: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              child: Text('$n', style: context.type.bodyMedium?.copyWith(color: c.textPrimary)),
+                            ),
+                        },
+                        onValueChanged: (n) => CornerBirds.instance.setCount(n ?? 0),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                child: Text(context.t('mobile.eckeHinweis'), style: small),
               ),
             ],
           ],

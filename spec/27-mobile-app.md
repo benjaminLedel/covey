@@ -47,6 +47,8 @@ Two surfaces, and a directory to start from ([`28-team-surface.md`](28-team-surf
 
 **Creating an agent** (#889) is a path of three pages, in the app as on the web (`/agents/new`): the job — in one's own words, in a field that stands open at the top, or a ready-made role from the templates under it (#894) — then name and bird ([`02-…`](02-agent-model.md)), then the first task. The agent exists as a draft from the second page on; the last button hires it, and until then it can be left as it is.
 
+**The birds on the desktop** (#913), macOS only: the agents last written with sit as their birds on a branch in a corner of the screen, above other windows — as many as the person wants, from none, which is the default, to four —, with their state and a mark for what is unread. A click opens a small conversation there — the last lines, an agent's suggested answers, a line to write in — that takes the keyboard without bringing the app forward; everything else is in the app, one click away. They are drawn by an engine of their own, so they stay while the window is closed. They speak through the connection on screen, handed over inside the process, and go when it is disconnected. At rest they are still and stir only now and then, for the battery's sake.
+
 **What still begins in the browser**, because the instance asks for a browser session and not for a key: the own password, creating and rotating API keys, pairing another device, deleting the account, requiring SSO for everybody, and the sign-ins at another provider whose answer comes back to the browser that started them (the GitHub App, connecting Teams for oneself). The app says so where the action would be and names the address.
 
 ## This computer
