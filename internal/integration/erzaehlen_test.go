@@ -26,6 +26,9 @@ type redendesModell struct {
 func (m *redendesModell) Name() string { return "test" }
 
 func (m *redendesModell) Complete(_ context.Context, req llm.Request) (string, error) {
+	if isSuggesting(req) {
+		return "[]", nil
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.gesehen = append(m.gesehen, req.Messages[0].Content)
