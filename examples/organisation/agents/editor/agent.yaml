@@ -1,0 +1,12 @@
+display_name: Emil
+job_title: Editor
+department: Editorial
+supervisor: lead
+max_turns: 30
+budget_usd: 30
+budget_period: month
+library_skills: [source-check]
+# A limit for this agent alone, on top of the ones in covey.yaml.
+guardrails:
+  - rule_type: deny_action
+    pattern: "*:publish*"

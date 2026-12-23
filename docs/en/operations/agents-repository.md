@@ -21,21 +21,47 @@ about setting it up and living with it.
 
 ## 1. Create the repository
 
-Take over what you already have:
-
-```bash
-export COVEY_URL=https://covey.example
-export COVEY_TOKEN=covey_…
-covey config export ./covey-config
-```
-
-Starting from nothing, copy
-[`examples/organisation`](https://github.com/benjaminLedel/covey/tree/main/examples/organisation).
-Take the pipeline files from there in both cases: `.github/` or
-`.gitlab-ci.yml`, `get-covey.sh` and `.gitignore`.
+Copy [`examples/organisation`](https://github.com/benjaminLedel/covey/tree/main/examples/organisation)
+into a repository of your own and replace the example team with yours. The
+pipelines are part of it.
 
 Make the repository private. It holds no credentials, but it does say who works
 on what and where your agents may connect.
+
+An agent is a folder. This is a complete one:
+
+```yaml
+# agents/researcher/agent.yaml
+display_name: Robin
+job_title: Research
+supervisor: lead
+budget_usd: 50
+budget_period: month
+```
+
+```markdown
+<!-- agents/researcher/SOUL.md -->
+# Research
+
+## Role
+You answer questions from the organisation with facts and their sources.
+
+## Limits
+- No claim without a source.
+```
+
+Check it on your machine, without an instance and without a key:
+
+```bash
+covey config validate .
+```
+
+What else a folder can hold is on
+[Agents as code](agents-as-code.md#2-the-directory).
+
+> **Moving an existing installation?** `covey config export ./covey-config`
+> writes once what is there. After that the repository is the original, and
+> nobody exports any more.
 
 ## 2. Create the key
 
@@ -87,11 +113,16 @@ the secrets it gets.
 
 ## 5. Close the interface
 
-Look at the difference first. After an export there should be none:
+Look at the difference first:
 
 ```bash
+export COVEY_URL=https://covey.example
+export COVEY_TOKEN=covey_…
 covey config plan -prune .
 ```
+
+A new instance comes with a few guard rails of its own. The plan lists them with
+a `-`: put the ones you want to keep into `covey.yaml`.
 
 Then name the repository in `covey.yaml` and merge:
 

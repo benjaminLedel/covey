@@ -335,3 +335,17 @@ func TestOrgConfigChecksReferencesFirst(t *testing.T) {
 		}
 	}
 }
+
+// The example is what a company starts from: it has to build on a fresh
+// instance without an error or a warning about something missing.
+func TestOrgConfigBuildsTheExample(t *testing.T) {
+	s := newStack(t)
+	c := orgClient(t, s, login(t, s, "admin@test.local", "admin-passwort"))
+	const dir = "../../examples/organisation"
+	first := planOf(t, c, dir, orgconfig.Options{Prune: true})
+	if len(first.Warnings) > 0 {
+		t.Errorf("the example asks for what a fresh instance lacks: %v", first.Warnings)
+	}
+	applyPlan(t, first)
+	wantNoSteps(t, "after applying the example", planOf(t, c, dir, orgconfig.Options{Prune: true}))
+}

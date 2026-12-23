@@ -176,7 +176,7 @@ func TestTheExampleLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Agents) != 1 || len(c.Skills) != 1 {
-		t.Errorf("the example holds %d agents and %d skills", len(c.Agents), len(c.Skills))
+	if len(c.Agents) != 3 || len(c.Skills) != 1 || len(c.Workflows) != 1 {
+		t.Errorf("the example holds %d agents, %d skills and %d workflows", len(c.Agents), len(c.Skills), len(c.Workflows))
 	}
 }

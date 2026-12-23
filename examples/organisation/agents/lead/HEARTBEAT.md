@@ -1,0 +1,1 @@
+- every: 7d   title: Plan the week   task: Look through the open tasks of the team, name what is stuck, and suggest up to three topics for next week.

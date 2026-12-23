@@ -13,6 +13,9 @@ default:
 
 validate:
   rules:
+    # Nothing runs until the project is set up.
+    - if: $COVEY_VERSION == null
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
@@ -21,6 +24,8 @@ validate:
 apply:
   needs: [validate]
   rules:
+    - if: $COVEY_VERSION == null
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: covey
   # Two applies at the same time would get in each other's way.

@@ -9,8 +9,10 @@ agents with everything that belongs to them, departments, egress, guard rails,
 skills and workflows. A second instance, a test organisation or a rebuild is
 then one command, and a change is a pull request.
 
-> Short version: `covey config export ./org` writes what you have. Commit it,
-> change it, then `covey config plan ./org` and `covey config apply ./org`.
+> Short version: write the files, check them with `covey config validate .`,
+> look at the difference with `covey config plan .` and carry it out with
+> `covey config apply .`. How a company runs this day to day:
+> [Run covey from a repository](agents-repository.md).
 
 ## 1. Set up
 
@@ -123,7 +125,7 @@ without a budget.
 | `covey config validate <dir>` | Checks the files. Needs no instance and no key. |
 | `covey config plan <dir>` | Shows what an apply would change. Changes nothing. |
 | `covey config apply <dir>` | Shows the plan, asks, and carries it out. `-yes` answers the question. |
-| `covey config export <dir>` | Writes the organisation as a directory. `-force` writes over an existing one. |
+| `covey config export <dir>` | Writes an existing organisation as a directory, to move it into a repository once. `-force` writes over an existing one. |
 
 ```
 $ covey config plan ./org

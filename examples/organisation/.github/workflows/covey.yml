@@ -26,6 +26,8 @@ env:
 jobs:
   # No key in here: whoever may open a pull request may also change this file.
   validate:
+    # Skipped until the repository is set up.
+    if: vars.COVEY_VERSION != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

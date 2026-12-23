@@ -1,0 +1,60 @@
+# From a question to a released briefing. "mode: off" keeps it from running until
+# somebody sets it to watch or steer.
+workflow: Briefing
+owner: lead
+mode: off
+
+roles:
+  Research: [researcher]
+  Editing: [editor]
+  Lead: [lead]
+
+steps:
+  start:
+    type: trigger
+    title: A question comes in
+    next: research
+  research:
+    type: agent
+    title: Collect the facts
+    role: Research
+    task: "Answer {{case.title}} with facts and their sources."
+    result: [facts]
+    limit: 4h
+    next: write
+  write:
+    type: agent
+    title: Write the briefing
+    role: Editing
+    task: "Write a briefing from these facts: {{research.facts}}"
+    result: [briefing]
+    limit: 2h
+    next: judge
+  judge:
+    type: agent
+    title: Judge the briefing
+    role: Lead
+    task: "Judge this briefing. Report verdict: good or rework. {{write.briefing}}"
+    result: [verdict]
+    limit: 2h
+    next: good
+  good:
+    type: condition
+    title: Good enough?
+    on: judge.verdict
+    max_rounds: 2
+    next:
+      good: release
+      rework: write
+      limit: release
+  release:
+    type: approval
+    title: Release it?
+    who: admin
+    ask: "Briefing on {{case.title}}: {{write.briefing}}"
+    next:
+      release: done
+      drop: done
+  done:
+    type: end
+    title: Done
