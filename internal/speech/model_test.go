@@ -1,11 +1,14 @@
 package speech
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 )
@@ -124,5 +127,45 @@ func TestAModelOfSeveralFilesIsFetchedFileByFile(t *testing.T) {
 	}
 	if d := m.Digest(); d == m.Files[0].SHA256 || len(d) != 64 {
 		t.Fatalf("digest of several files = %q", d)
+	}
+}
+
+// TestTheAddressNamesARevision is #911: a file pinned by digest and fetched
+// from a branch is gone the day the branch moves.
+func TestTheAddressNamesARevision(t *testing.T) {
+	for _, m := range Models {
+		for _, f := range m.Files {
+			if strings.Contains(f.URL, "huggingface.co") && !regexp.MustCompile("/resolve/[0-9a-f]{40}/").MatchString(f.URL) {
+				t.Errorf("%s/%s is fetched from %s", m.Name, f.Name, f.URL)
+			}
+		}
+	}
+}
+
+func TestAnUnfinishedFetchIsClearedAway(t *testing.T) {
+	s, err := New("parakeet", t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old, running := s.Path("encoder.int8.onnx.1.part"), s.Path("encoder.int8.onnx.2.part")
+	for _, p := range []string{old, running} {
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Chtimes(old, time.Now(), time.Now().Add(-3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_ = s.prepare(ctx)
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Error("the file of a dead process is still there")
+	}
+	if _, err := os.Stat(running); err != nil {
+		t.Error("a file another process may be writing was removed")
 	}
 }
