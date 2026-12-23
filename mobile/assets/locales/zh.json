@@ -1116,6 +1116,7 @@
   "mobile.nurNotizen": "此组织尚未开启同事与对话功能。",
   "mobile.orgKoppeln": "关联另一个组织",
   "mobile.orgNichtGekoppelt": "尚未在应用中。请在浏览器中切换到该组织，在个人资料 → 移动应用中关联。",
+  "mobile.orgOffen": "尚未连接",
   "mobile.propDatum": "日期",
   "mobile.propStatus": "状态",
   "mobile.propTags": "标签",

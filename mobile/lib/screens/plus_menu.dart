@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../face.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../theme.dart';
+import 'popover.dart';
 
 enum PlusChoice { talk, agent, note, meeting, audio, review, suggestions }
 
@@ -20,64 +19,7 @@ Future<PlusChoice?> showPlusMenu(
   required bool audio,
 }) {
   final menu = _PlusMenu(talk: talk, agent: agent, audio: audio);
-  final window = MediaQuery.sizeOf(context);
-  if (at == null || window.width < 600) {
-    return showModalBottomSheet<PlusChoice>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: menu),
-      ),
-    );
-  }
-  const width = 340.0;
-  final left = math.max(12.0, math.min(at.left, window.width - width - 12));
-  // Under the button where there is room, otherwise from the top edge.
-  final top = at.bottom + 8 + 420 < window.height ? at.bottom + 8 : math.max(12.0, window.height - 432);
-  return showGeneralDialog<PlusChoice>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: context.t('modal.cancel'),
-    barrierColor: Colors.transparent,
-    transitionDuration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-        ? Duration.zero
-        : const Duration(milliseconds: 140),
-    transitionBuilder: (context, a, _, child) {
-      final curve = CurvedAnimation(parent: a, curve: Curves.easeOut);
-      return FadeTransition(
-        opacity: curve,
-        child: ScaleTransition(
-          alignment: Alignment((at.center.dx / window.width) * 2 - 1, (at.bottom / window.height) * 2 - 1),
-          scale: Tween(begin: 0.96, end: 1.0).animate(curve),
-          child: child,
-        ),
-      );
-    },
-    pageBuilder: (context, _, _) => Stack(
-      children: [
-        Positioned(
-          left: left,
-          top: top,
-          width: width,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: context.colors.shadow, blurRadius: 36, offset: const Offset(0, 12))],
-            ),
-            child: Material(
-              color: context.colors.surface0,
-              borderRadius: BorderRadius.circular(20),
-              clipBehavior: Clip.antiAlias,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: window.height - top - 12),
-                child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: menu),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  return showMenuAt<PlusChoice>(context, at: at, menu: menu);
 }
 
 class _PlusMenu extends StatelessWidget {
@@ -136,14 +78,14 @@ class _PlusMenu extends StatelessWidget {
           ),
           heading(context.t('plus.capture')),
         ],
-        _Row(AppIcons.kindText, context.t('mobile.notizNeu'), () => pick(PlusChoice.note)),
-        _Row(AppIcons.kindMeeting, context.t('mobile.meetingNeu'), () => pick(PlusChoice.meeting)),
+        MenuRow(AppIcons.kindText, context.t('mobile.notizNeu'), () => pick(PlusChoice.note)),
+        MenuRow(AppIcons.kindMeeting, context.t('mobile.meetingNeu'), () => pick(PlusChoice.meeting)),
         // A recording made elsewhere (#634), where the platform has a decoder.
-        if (audio) _Row(AppIcons.kindVoice, context.t('mobile.audioDatei'), () => pick(PlusChoice.audio)),
+        if (audio) MenuRow(AppIcons.kindVoice, context.t('mobile.audioDatei'), () => pick(PlusChoice.audio)),
         heading(context.t('plus.lookBack')),
         // The day's review (#368), and what an agent could take over (#370).
-        _Row(AppIcons.clock, context.t('mobile.rueckblick'), () => pick(PlusChoice.review)),
-        _Row(AppIcons.summary, context.t('mobile.vorschlaege'), () => pick(PlusChoice.suggestions)),
+        MenuRow(AppIcons.clock, context.t('mobile.rueckblick'), () => pick(PlusChoice.review)),
+        MenuRow(AppIcons.summary, context.t('mobile.vorschlaege'), () => pick(PlusChoice.suggestions)),
       ],
     );
   }
@@ -173,33 +115,6 @@ class _Tile extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(label, textAlign: TextAlign.center, style: context.type.titleSmall),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.icon, this.label, this.onTap);
-
-  final AppIcon icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(12),
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 46),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Row(
-          children: [
-            SizedBox(width: 28, child: Icon(icon.of(context), size: 21, color: context.colors.textSecondary)),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: context.type.bodyLarge)),
           ],
         ),
       ),

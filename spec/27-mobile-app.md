@@ -70,7 +70,7 @@ The work is done by `covey-runner` inside the app's bundle, started by the app a
 
 What follows from it:
 
-- **The instance URL is part of the account.** A person may hold seats in two organisations on two hosts; profiles sit side by side and are switched like accounts, not like settings. Inside one host, organisations are switched over the existing membership endpoints.
+- **The instance URL is part of the account.** A person may hold seats in two organisations on two hosts; profiles sit side by side and are switched like accounts, not like settings. Inside one host a pairing covers every organisation of the account (#895): with `all_orgs`, `POST /auth/pair` answers one key per seat, each bound to its own organisation, because the browser session that made the code may switch to each of them. No key can widen itself later, so an organisation joined afterwards is paired once more. The person's photo opens the menu that switches, as on the web; disconnecting takes the login out of the instance with all its organisations.
 - **The handshake is the open question.** Before a login, the only thing an instance answers without a badge is `GET /healthz` — and "ok" does not say that a covey is behind it. `GET /api/v1/version` does, and it sits behind the badge deliberately: which commit runs on somebody's instance is nobody else's business (`internal/httpapi/server.go`). So the app can check reachability before the login and the build only after it — and it then says which minimum build it needs, rather than failing feature by feature. Making version public would reverse a decision that was taken on purpose; if a pre-login handshake is wanted, it belongs to decision 1 and gets its own answer there.
 - **HTTPS only.** A hostname without a dot, a `.local`, a company VPN and a self-signed certificate are all normal for a self-hosted product and all abnormal for an app store. How the app handles a certificate it cannot verify is decision 4 — it is not "just allow it".
 - **No telemetry to us from the app.** The instance has its own channel to the project, with its own switch (`docs/operations/telemetry.md`). The app adds nothing to it. An app that phones home about a self-hosted product breaks the promise the product is sold on.
@@ -100,7 +100,7 @@ Paths are relative to `/api/v1`, all of them behind the badge, all scoped to the
 |---|---|---|
 | handshake | `GET /version` | build and commit of the instance |
 | who am I | `GET /auth/me` | includes the seat role — it decides what the app may show |
-| organisations | `GET /auth/memberships`, `POST /auth/switch-org` | switching organisations inside one host |
+| organisations | `GET /auth/memberships` | the organisations of the account; switching is choosing another key (`POST /auth/switch-org` is for browser sessions) |
 | colleagues | `GET /agents` | filter out `status = applicant`: a draft is not a colleague |
 | conversations | `GET /conversations` | this person's direct and group conversations, newest first, with the unread count and whether one holds an open entry |
 | messages | `GET /conversations/{id}/messages` | a page of messages; members only |

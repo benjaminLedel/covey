@@ -2228,6 +2228,7 @@
     "pairing": {
       "title": "Mobiele app",
       "intro": "Koppel de covey-app op uw telefoon: scan de code met de app, en die krijgt een eigen API-sleutel, genoemd naar het apparaat. De code werkt één keer en vijf minuten lang. De sleutel verschijnt in de lijst hieronder, waar u hem kunt intrekken.",
+      "allOrgs": "De app krijgt toegang tot al uw organisaties: {{orgs}}. Elke organisatie krijgt een eigen sleutel.",
       "start": "Mobiele app koppelen",
       "scan": "Open de covey-app en tik op ‘QR-code scannen’.",
       "waiting": "Wachten op de app … de code is nog {{time}} geldig.",
@@ -3436,6 +3437,7 @@
     "notizWaehlen": "Kies links een notitie of maak een nieuwe.",
     "notizMenue": "Meer acties",
     "statusLeer": "Geen notities met deze status.",
+    "orgOffen": "Nog niet verbonden",
     "orgKoppeln": "Nog een organisatie koppelen",
     "orgNichtGekoppelt": "Nog niet in de app. Koppel haar in de browser, in die organisatie, onder profiel → mobiele app.",
     "updatesSuchen": "Zoeken naar updates",

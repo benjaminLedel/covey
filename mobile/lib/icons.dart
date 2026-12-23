@@ -78,6 +78,7 @@ abstract final class AppIcons {
   static const log = AppIcon(Icons.assignment_outlined, CupertinoIcons.doc_text);
   static const traffic = AppIcon(Icons.swap_horiz_rounded, CupertinoIcons.arrow_right_arrow_left);
   static const person = AppIcon(Icons.person_outline_rounded, CupertinoIcons.person);
+  static const organisation = AppIcon(Icons.apartment_rounded, CupertinoIcons.building_2_fill);
   static const gear = AppIcon(Icons.settings_outlined, CupertinoIcons.gear);
   static const server = AppIcon(Icons.dns_outlined, CupertinoIcons.rectangle_stack);
   static const sliders = AppIcon(Icons.tune_rounded, CupertinoIcons.slider_horizontal_3);

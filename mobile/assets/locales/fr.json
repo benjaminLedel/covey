@@ -1116,6 +1116,7 @@
   "mobile.nurNotizen": "Les collègues et les conversations ne sont pas activés dans cette organisation.",
   "mobile.orgKoppeln": "Associer une autre organisation",
   "mobile.orgNichtGekoppelt": "Pas encore dans l'application. Associez-la dans le navigateur, dans cette organisation, sous profil → application mobile.",
+  "mobile.orgOffen": "Pas encore connectée",
   "mobile.propDatum": "Date",
   "mobile.propStatus": "Statut",
   "mobile.propTags": "Étiquettes",

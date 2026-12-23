@@ -1069,6 +1069,7 @@ class _OrganisationsState extends State<_Organisations> {
                 title: m.orgName,
                 subtitle: context.t('mobile.orgNichtGekoppelt'),
                 trailing: Icon(Icons.link_off_rounded, color: c.textMuted, size: 20),
+                onTap: widget.onAdd,
               ),
             if (widget.onAdd != null)
               GroupRow(

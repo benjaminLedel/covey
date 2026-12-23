@@ -2228,6 +2228,7 @@
     "pairing": {
       "title": "Mobile app",
       "intro": "Pair the covey app on your phone: scan the code with the app, and it gets an API key of its own, named after the device. The code works once and for five minutes. The key appears in the list below, where you can revoke it.",
+      "allOrgs": "The app gets access to all your organisations: {{orgs}}. Each has a key of its own.",
       "start": "Pair the mobile app",
       "scan": "Open the covey app and tap “Scan QR code”.",
       "waiting": "Waiting for the app … the code is valid for {{time}}.",
@@ -3436,6 +3437,7 @@
     "notizWaehlen": "Pick a note on the left, or start a new one.",
     "notizMenue": "More actions",
     "statusLeer": "No notes with this status.",
+    "orgOffen": "Not connected yet",
     "orgKoppeln": "Pair another organisation",
     "orgNichtGekoppelt": "Not in the app yet. Pair it in the browser, in that organisation, under profile → mobile app.",
     "updatesSuchen": "Check for updates",

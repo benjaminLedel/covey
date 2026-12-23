@@ -36,7 +36,9 @@ import '../ui.dart';
 import 'new_agent.dart';
 import 'notes.dart';
 import 'onboarding.dart';
+import 'person_menu.dart';
 import 'plus_menu.dart';
+import 'popover.dart';
 import 'review.dart';
 import 'suggestions.dart';
 import 'settings.dart';
@@ -527,11 +529,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// the ways to capture. What is captured lands in the notes, and the app
   /// goes there to show it.
   Future<void> _capture([BuildContext? button]) async {
-    final box = button?.findRenderObject() as RenderBox?;
-    final over = Navigator.of(context).overlay?.context.findRenderObject();
     final kind = await showPlusMenu(
       context,
-      at: box == null ? null : box.localToGlobal(Offset.zero, ancestor: over) & box.size,
+      at: button == null ? null : menuAnchor(button),
       talk: _team && (_me?.canChat ?? false),
       agent: _mayCreate,
       audio: PlatformAudioFileDecoder.supported,
@@ -1018,8 +1018,9 @@ class _Nothing extends StatelessWidget {
   );
 }
 
-/// The person, as initials in a circle at the top right: the way into the
-/// settings (#349) — who is signed in where, speech recognition, the way out.
+/// The person, as initials in a circle at the top right or as a row at the
+/// sidebar's foot: the menu with the organisations (#895) and the way into the
+/// settings (#349).
 class _AccountButton extends StatelessWidget {
   const _AccountButton({
     required this.me,
@@ -1051,7 +1052,25 @@ class _AccountButton extends StatelessWidget {
   final ValueChanged<Profile>? onSwitch;
   final VoidCallback? onAddOrganisation;
 
-  void _open(BuildContext context) => Navigator.of(context).push(
+  /// The menu, as on the web (#895). Without a saved connection there is
+  /// nothing to switch, and the settings open at once.
+  Future<void> _open(BuildContext context) async {
+    final to = onSwitch;
+    if (to == null || profiles.isEmpty) return _settings(context);
+    final choice = await showPersonMenu(
+      context,
+      at: menuAnchor(context),
+      api: api,
+      me: me,
+      profiles: profiles,
+      active: active,
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice.to case final p?) return to(p);
+    choice.add ? onAddOrganisation?.call() : _settings(context);
+  }
+
+  void _settings(BuildContext context) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => SettingsScreen(
         api: api,

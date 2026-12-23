@@ -2228,6 +2228,7 @@
     "pairing": {
       "title": "Aplicação móvel",
       "intro": "Emparelhe a aplicação covey do seu telemóvel: leia o código com a aplicação e ela recebe uma chave API própria, com o nome do dispositivo. O código funciona uma vez e durante cinco minutos. A chave aparece na lista abaixo, onde a pode revogar.",
+      "allOrgs": "A aplicação terá acesso a todas as suas organizações: {{orgs}}. Cada uma recebe a sua própria chave.",
       "start": "Emparelhar a aplicação móvel",
       "scan": "Abra a aplicação covey e toque em «Ler código QR».",
       "waiting": "À espera da aplicação … o código é válido durante {{time}}.",
@@ -3436,6 +3437,7 @@
     "notizWaehlen": "Escolha uma nota à esquerda ou crie uma nova.",
     "notizMenue": "Mais ações",
     "statusLeer": "Não há notas com este estado.",
+    "orgOffen": "Ainda não ligada",
     "orgKoppeln": "Associar outra organização",
     "orgNichtGekoppelt": "Ainda não está na aplicação. Associe-a no navegador, nessa organização, em perfil → aplicação móvel.",
     "updatesSuchen": "Procurar atualizações",

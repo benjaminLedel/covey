@@ -2228,6 +2228,7 @@
     "pairing": {
       "title": "App mobile",
       "intro": "Associ l'app covey del suo telefono: scansioni il codice con l'app e riceverà una propria chiave API, con il nome del dispositivo. Il codice vale una volta e per cinque minuti. La chiave compare nell'elenco qui sotto, dove può revocarla.",
+      "allOrgs": "L'app avrà accesso a tutte le sue organizzazioni: {{orgs}}. Ognuna riceve una chiave propria.",
       "start": "Associa l'app mobile",
       "scan": "Apra l'app covey e tocchi «Scansiona codice QR».",
       "waiting": "In attesa dell'app … il codice vale ancora {{time}}.",
@@ -3436,6 +3437,7 @@
     "notizWaehlen": "Scelga una nota a sinistra o ne crei una nuova.",
     "notizMenue": "Altre azioni",
     "statusLeer": "Nessuna nota con questo stato.",
+    "orgOffen": "Non ancora collegata",
     "orgKoppeln": "Collega un'altra organizzazione",
     "orgNichtGekoppelt": "Non ancora nell'app. La colleghi nel browser, in quell'organizzazione, in profilo → app mobile.",
     "updatesSuchen": "Cerca aggiornamenti",

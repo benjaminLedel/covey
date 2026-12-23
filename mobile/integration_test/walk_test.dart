@@ -285,6 +285,10 @@ void main() {
 
     // The settings, behind the person's own picture.
     await tester.tap(find.byType(PersonPhoto).first);
+    await settle(tester);
+    // The menu stands before the settings where a connection is saved (#895).
+    final entry = find.byKey(const ValueKey('person-settings'));
+    if (entry.evaluate().isNotEmpty) await tester.tap(entry);
     await settle(tester, 3);
     expect(find.byType(SettingsScreen), findsOneWidget);
     await shot(tester, '8-settings');

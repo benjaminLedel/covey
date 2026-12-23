@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'profile.dart';
 
 /// A pairing, in either of the two shapes the web hands out
 /// (web/src/components/MobilePairing.tsx):
@@ -53,9 +54,14 @@ String deviceName() {
   return host.isEmpty || host == 'localhost' ? os : '$host ($os)';
 }
 
-/// Exchanges the code for an API key. The one request the app makes without
+/// What a pairing brings: the key of the seat the code was made from, and one
+/// for each further organisation of the person (#895) — none from an instance
+/// older than that.
+typedef Paired = ({String key, List<Profile> others});
+
+/// Exchanges the code for API keys. The one request the app makes without
 /// a badge — the code is the badge, and it works once.
-Future<String> redeemPairing(PairingCode p, {http.Client? client, String? device}) async {
+Future<Paired> redeemPairing(PairingCode p, {http.Client? client, String? device}) async {
   final c = client ?? http.Client();
   final http.Response res;
   try {
@@ -63,7 +69,7 @@ Future<String> redeemPairing(PairingCode p, {http.Client? client, String? device
         .post(
           p.instance.replace(path: '${p.instance.path}/api/v1/auth/pair'),
           headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-          body: jsonEncode({'code': p.code, 'device': device ?? deviceName()}),
+          body: jsonEncode({'code': p.code, 'device': device ?? deviceName(), 'all_orgs': true}),
         )
         .timeout(const Duration(seconds: 20));
   } catch (e) {
@@ -75,7 +81,19 @@ Future<String> redeemPairing(PairingCode p, {http.Client? client, String? device
   final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
   final token = body['token'] as String? ?? '';
   if (!token.startsWith('covey_')) throw ApiException(res.statusCode, 'no key in the answer');
-  return token;
+  return (
+    key: token,
+    others: [
+      for (final o in (body['others'] as List? ?? const []).cast<Map<String, dynamic>>())
+        if ((o['token'] as String? ?? '').startsWith('covey_'))
+          Profile(
+            instance: p.instance.toString(),
+            key: o['token'] as String,
+            orgId: o['org_id'] as String? ?? '',
+            label: o['org_name'] as String? ?? '',
+          ),
+    ],
+  );
 }
 
 /// The agent a thread link points at — `https://<instance>/team/<id>`, the

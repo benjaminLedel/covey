@@ -2228,6 +2228,7 @@
     "pairing": {
       "title": "Aplikacja mobilna",
       "intro": "Aplikację covey na telefonie można sparować: po zeskanowaniu kodu aplikacja otrzyma własny klucz API nazwany od urządzenia. Kod działa raz i przez pięć minut. Klucz pojawi się na liście poniżej, gdzie można go unieważnić.",
+      "allOrgs": "Aplikacja otrzyma dostęp do wszystkich Państwa organizacji: {{orgs}}. Każda ma własny klucz.",
       "start": "Sparuj aplikację mobilną",
       "scan": "Proszę otworzyć aplikację covey i stuknąć „Skanuj kod QR”.",
       "waiting": "Czekam na aplikację … kod jest ważny jeszcze {{time}}.",
@@ -3436,6 +3437,7 @@
     "notizWaehlen": "Wybierz notatkę po lewej lub utwórz nową.",
     "notizMenue": "Więcej działań",
     "statusLeer": "Brak notatek o tym statusie.",
+    "orgOffen": "Jeszcze niepołączona",
     "orgKoppeln": "Połącz kolejną organizację",
     "orgNichtGekoppelt": "Jeszcze nie w aplikacji. Proszę połączyć ją w przeglądarce, w tej organizacji, w profilu → aplikacja mobilna.",
     "updatesSuchen": "Sprawdź aktualizacje",

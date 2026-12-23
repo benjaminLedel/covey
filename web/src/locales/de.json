@@ -2228,6 +2228,7 @@
     "pairing": {
       "title": "Mobile App",
       "intro": "Koppeln Sie die covey-App auf Ihrem Telefon: Scannen Sie den Code mit der App, und sie erhält einen eigenen API-Schlüssel, benannt nach dem Gerät. Der Code gilt einmal und fünf Minuten lang. Der Schlüssel erscheint in der Liste darunter, wo Sie ihn widerrufen können.",
+      "allOrgs": "Die App erhält Zugang zu allen Ihren Organisationen: {{orgs}}. Jede bekommt einen eigenen Schlüssel.",
       "start": "Mobile App koppeln",
       "scan": "Öffnen Sie die covey-App und tippen Sie auf „QR-Code scannen“.",
       "waiting": "Warte auf die App … der Code gilt noch {{time}}.",
@@ -3436,6 +3437,7 @@
     "notizWaehlen": "Wählen Sie links eine Notiz oder legen Sie eine neue an.",
     "notizMenue": "Weitere Aktionen",
     "statusLeer": "Keine Notizen mit diesem Status.",
+    "orgOffen": "Noch nicht verbunden",
     "orgKoppeln": "Weitere Organisation koppeln",
     "orgNichtGekoppelt": "Noch nicht in der App. Im Browser in dieser Organisation unter Profil → Mobile App koppeln.",
     "updatesSuchen": "Nach Updates suchen",

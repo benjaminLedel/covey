@@ -4,6 +4,7 @@ import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/pairing.dart';
+import 'package:covey_mobile/profile.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/thread.dart';
 import 'package:covey_mobile/theme.dart';
@@ -192,7 +193,7 @@ void main() {
                 },
                 scan: (_) async =>
                     PairingCode.parse('covey://pair?instance=https%3A%2F%2Fapp.covey.work&code=coveypair_x'),
-                redeem: (code) async => 'covey_paired',
+                redeem: (code) async => (key: 'covey_paired', others: const <Profile>[]),
               ),
             ),
           )

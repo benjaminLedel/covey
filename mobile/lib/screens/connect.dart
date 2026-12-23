@@ -5,6 +5,7 @@ import '../i18n.dart';
 import '../icons.dart';
 import '../mark.dart';
 import '../pairing.dart';
+import '../profile.dart';
 import '../theme.dart';
 import 'scan.dart';
 import '../host.dart';
@@ -21,6 +22,7 @@ class ConnectScreen extends StatefulWidget {
   ConnectScreen({
     super.key,
     required this.onConnected,
+    this.onOthers,
     this.makeApi = CoveyApi.new,
     this.scan,
     this.redeem = redeemPairing,
@@ -32,11 +34,15 @@ class ConnectScreen extends StatefulWidget {
 
   final Future<void> Function(Uri instance, String key) onConnected;
 
+  /// Told before [onConnected] of the person's further organisations a
+  /// pairing brought along (#895).
+  final Future<void> Function(List<Profile> others)? onOthers;
+
   /// Swapped in tests, so the screen can be driven without a network or a
   /// camera.
   final CoveyApi Function(Uri base, String key) makeApi;
   final Future<PairingCode?> Function(BuildContext context)? scan;
-  final Future<String> Function(PairingCode code) redeem;
+  final Future<Paired> Function(PairingCode code) redeem;
 
   static const defaultInstance = 'app.covey.work';
 
@@ -77,9 +83,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
       _error = null;
     });
     String? error;
-    String? key;
+    Paired? paired;
     try {
-      key = await widget.redeem(code);
+      paired = await widget.redeem(code);
     } on ApiException catch (e) {
       error = e.status == 401 ? t('mobile.koppelnFehler') : (e.status == 0 ? t('mobile.nichtErreichbar') : e.message);
     }
@@ -92,7 +98,8 @@ class _ConnectScreenState extends State<ConnectScreen> {
       });
       return;
     }
-    await widget.onConnected(code.instance, key!);
+    await widget.onOthers?.call(paired!.others);
+    await widget.onConnected(code.instance, paired!.key);
   }
 
   Future<void> _connect() async {

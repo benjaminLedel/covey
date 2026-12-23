@@ -42,22 +42,36 @@ void main() {
 
   test('redeeming posts the code and the device, without a badge, and returns the key', () async {
     late http.Request seen;
-    final token = await redeemPairing(
+    final paired = await redeemPairing(
       PairingCode(Uri.parse('https://app.covey.work'), 'coveypair_x'),
       device: 'Adas iPhone (iOS)',
       client: MockClient((req) async {
         seen = req;
         // UTF-8 as the instance sends it — the key name carries a '·'.
         return http.Response.bytes(
-          utf8.encode(jsonEncode({'token': 'covey_new', 'name': 'Mobile app · Adas iPhone (iOS)'})),
+          utf8.encode(
+            jsonEncode({
+              'token': 'covey_new',
+              'name': 'Mobile app · Adas iPhone (iOS)',
+              'others': [
+                {'org_id': 'org-b', 'org_name': 'Globex', 'token': 'covey_b'},
+              ],
+            }),
+          ),
           201,
         );
       }),
     );
-    expect(token, 'covey_new');
+    expect(paired.key, 'covey_new');
+    // One connection per organisation of the person (#895).
+    final other = paired.others.single;
+    expect(
+      (other.instance, other.key, other.orgId, other.label),
+      ('https://app.covey.work', 'covey_b', 'org-b', 'Globex'),
+    );
     expect(seen.url.toString(), 'https://app.covey.work/api/v1/auth/pair');
     expect(seen.headers.containsKey('Authorization'), isFalse);
-    expect(jsonDecode(seen.body), {'code': 'coveypair_x', 'device': 'Adas iPhone (iOS)'});
+    expect(jsonDecode(seen.body), {'code': 'coveypair_x', 'device': 'Adas iPhone (iOS)', 'all_orgs': true});
   });
 
   test('a refused code is an ApiException with its status', () async {

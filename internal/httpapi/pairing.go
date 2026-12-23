@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -25,7 +26,7 @@ import (
 // ordinary API key, named after the device, listed and revocable beside the
 // others. The pairing changes how a key reaches the phone, not what it is.
 //
-// Three rules carry it:
+// Four rules carry it:
 //
 //   - Creating a code needs the browser session (sessionOnly), exactly like
 //     minting a key. A code IS a key a few minutes before it exists, and a
@@ -33,6 +34,9 @@ import (
 //   - The code is stored as a hash and redeemed atomically: one UPDATE that
 //     matches only an unused, unexpired code. Two phones scanning the same
 //     code get one key between them.
+//   - One key, one seat. An app that asks for all organisations gets a key for
+//     each seat of the account (#895), because the session that made the code
+//     may switch to each of them. No key can widen itself afterwards.
 //   - An unknown, used and expired code get the same answer, so that probing
 //     tells nothing.
 const (
@@ -113,11 +117,14 @@ func (s *Server) handlePairingState(w http.ResponseWriter, r *http.Request) {
 
 // handleRedeemPairing is the app's side, and the one route here without a
 // badge: the code is the badge. It answers with an API key for the seat that
-// created the code.
+// created the code, and with all_orgs one for every other seat of the account.
 func (s *Server) handleRedeemPairing(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Code   string `json:"code"`
 		Device string `json:"device"`
+		// AllOrgs is asked for by an app that keeps several connections; an
+		// older one would leave the further keys lying about unused.
+		AllOrgs bool `json:"all_orgs"`
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body: expected {\"code\": \"…\", \"device\": \"…\"}")
@@ -167,14 +174,67 @@ func (s *Server) handleRedeemPairing(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
+	var others []pairedOrg
+	if body.AllOrgs {
+		if others, err = pairOtherSeats(ctx, tx, accountID, humanID, key.Name); err != nil {
+			mapErr(w, err)
+			return
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		mapErr(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, struct {
 		APIKey
-		Token string `json:"token"`
-	}{key, token})
+		Token  string      `json:"token"`
+		Others []pairedOrg `json:"others,omitempty"`
+	}{key, token, others})
+}
+
+// pairedOrg is the key of a further seat of the account that paired (#895).
+type pairedOrg struct {
+	OrgID   uuid.UUID `json:"org_id"`
+	OrgName string    `json:"org_name"`
+	Token   string    `json:"token"`
+}
+
+// pairOtherSeats mints a key for every seat of the account but the one the
+// code was made from.
+func pairOtherSeats(ctx context.Context, tx pgx.Tx, accountID, humanID uuid.UUID, name string) ([]pairedOrg, error) {
+	rows, err := tx.Query(ctx, `SELECT h.id, h.org_id, o.name
+		FROM humans h JOIN organizations o ON o.id = h.org_id
+		WHERE h.account_id=$1 AND h.id<>$2 ORDER BY h.created_at`, accountID, humanID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []pairedOrg
+	var seats []uuid.UUID
+	for rows.Next() {
+		var seat uuid.UUID
+		var o pairedOrg
+		if err := rows.Scan(&seat, &o.OrgID, &o.OrgName); err != nil {
+			return nil, err
+		}
+		seats, out = append(seats, seat), append(out, o)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i, seat := range seats {
+		token, err := newAPIKeyToken()
+		if err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO api_keys (id, account_id, human_id, name, prefix, token_hash)
+			VALUES ($1, $2, $3, $4, $5, $6)`,
+			uuid.New(), accountID, seat, name, token[:apiKeyShownPrefix], hashToken(token)); err != nil {
+			return nil, err
+		}
+		out[i].Token = token
+	}
+	return out, nil
 }
 
 // deviceName keeps what the app calls itself printable and short. It ends up

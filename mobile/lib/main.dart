@@ -147,8 +147,9 @@ class _CoveyAppState extends State<CoveyApp> {
       );
       if (ok != true) return;
       try {
-        final key = await redeemPairing(pairing);
-        await _connected(pairing.instance, key);
+        final paired = await redeemPairing(pairing);
+        await _keepOthers(paired.others);
+        await _connected(pairing.instance, paired.key);
       } on ApiException catch (e) {
         messenger?.showSnackBar(
           SnackBar(content: Text(e.status == 401 ? t('mobile.koppelnFehler') : t('mobile.nichtErreichbar'))),
@@ -315,6 +316,7 @@ class _CoveyAppState extends State<CoveyApp> {
     _nav.currentState?.push(
       MaterialPageRoute<void>(
         builder: (context) => ConnectScreen(
+          onOthers: _keepOthers,
           onConnected: (instance, key) async {
             _nav.currentState?.popUntil((r) => r.isFirst);
             await _connected(instance, key);
@@ -322,6 +324,20 @@ class _CoveyAppState extends State<CoveyApp> {
         ),
       ),
     );
+  }
+
+  /// The further organisations a pairing brought along (#895): saved, so that
+  /// the menu at the person switches to them. The one on screen follows.
+  Future<void> _keepOthers(List<Profile> others) async {
+    for (final p in others) {
+      try {
+        // Whose login it is stands in the seat, and is the same for all.
+        final account = (await CoveyApi(parseInstance(p.instance), p.key).me()).accountId;
+        await widget.profiles.write(p.instance, p.key, orgId: p.orgId, label: p.label, account: account);
+      } catch (e) {
+        diag('profile', 'a further organisation could not be saved: $e');
+      }
+    }
   }
 
   /// Connects, and keeps the connection for the next start. A keychain that
@@ -336,15 +352,17 @@ class _CoveyAppState extends State<CoveyApp> {
     setState(() => _api = api);
     _attach();
     await Prefs.instance.write(_disconnected, null);
-    var orgId = '', label = '';
+    var orgId = '', label = '', account = '';
     try {
-      orgId = (await api.me()).orgId;
+      final me = await api.me();
+      orgId = me.orgId;
+      account = me.accountId;
       label = (await api.memberships()).where((m) => m.orgId == orgId).firstOrNull?.orgName ?? '';
     } catch (e) {
       diag('profile', 'the organisation of the new connection is not known: $e');
     }
     try {
-      await widget.profiles.write(instance.toString(), key, orgId: orgId, label: label);
+      await widget.profiles.write(instance.toString(), key, orgId: orgId, label: label, account: account);
     } catch (e) {
       diag('profile', 'the connection could not be saved: $e');
     }
@@ -356,10 +374,11 @@ class _CoveyAppState extends State<CoveyApp> {
   /// delete of an item an earlier, differently signed build wrote — the
   /// button then did nothing at all.
   ///
-  /// Only the active connection goes (#417); with others saved, the app
-  /// switches to the next, and the connect screen comes when none is left.
+  /// The login goes with all its organisations (#895); with another one saved,
+  /// the app switches to it, and the connect screen comes when none is left.
   Future<void> _disconnect() async {
-    final others = _profiles.length > 1;
+    final gone = _active;
+    final others = _profiles.any((p) => gone == null || (p.key != gone.key && !p.sameLogin(gone)));
     if (!others) {
       setState(() => _api = null);
       _attach();
@@ -421,7 +440,7 @@ class _CoveyAppState extends State<CoveyApp> {
         child: _splash
             ? Splash(key: const ValueKey('splash'), ready: _loaded.future, onDone: _splashDone)
             : _api == null
-            ? ConnectScreen(key: const ValueKey('connect'), onConnected: _connected)
+            ? ConnectScreen(key: const ValueKey('connect'), onOthers: _keepOthers, onConnected: _connected)
             : HomeScreen(
                 key: ValueKey(_api),
                 api: _api!,

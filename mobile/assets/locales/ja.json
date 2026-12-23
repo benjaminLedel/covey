@@ -1116,6 +1116,7 @@
   "mobile.nurNotizen": "この組織では同僚と会話の機能がオンになっていません。",
   "mobile.orgKoppeln": "別の組織を連携",
   "mobile.orgNichtGekoppelt": "まだアプリにありません。ブラウザでその組織に切り替え、プロフィール → モバイルアプリから連携してください。",
+  "mobile.orgOffen": "未接続",
   "mobile.propDatum": "日付",
   "mobile.propStatus": "ステータス",
   "mobile.propTags": "タグ",

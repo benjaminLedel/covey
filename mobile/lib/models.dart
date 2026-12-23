@@ -24,6 +24,7 @@ class Me {
     this.photoId,
     this.orgId = '',
     this.systemAdmin = false,
+    this.accountId = '',
   }) : canChat = canChat ?? canWrite;
 
   factory Me.fromJson(Map<String, dynamic> j) => Me(
@@ -42,11 +43,15 @@ class Me {
     photoId: j['PhotoID'] as String?,
     orgId: j['OrgID'] as String? ?? '',
     systemAdmin: j['PlatformRole'] == 'system_admin',
+    accountId: j['AccountID'] as String? ?? '',
   );
 
   /// Runs the installation, not only an organisation on it: the account's
   /// level, which no organisation hands out.
   final bool systemAdmin;
+
+  /// The login behind the seat, the same in every organisation.
+  final String accountId;
 
   /// The organisation of the seat this key works from (#417).
   final String orgId;
@@ -85,6 +90,8 @@ class Me {
     id: id,
     photoId: photoId,
     orgId: orgId,
+    systemAdmin: systemAdmin,
+    accountId: accountId,
   );
 }
 

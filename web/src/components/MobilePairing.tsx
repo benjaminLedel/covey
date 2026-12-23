@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import QRCode from "qrcode";
 import { api, buildInfo, post } from "../api";
+import { useMemberships } from "./OrgSwitcher";
 
 type Pairing = {
   id: string;
@@ -61,6 +62,8 @@ export default function MobilePairing({ bare = false }: { bare?: boolean }) {
   const build = useQuery({ queryKey: ["version"], queryFn: buildInfo, staleTime: Infinity, retry: false });
   const macApp = build.data ? desktopAppLink(build.data.source, build.data.version, "macos") : null;
   const qc = useQueryClient();
+  const seats = useMemberships().data;
+  const orgs = Array.isArray(seats) && seats.length > 1 ? seats.map((m) => m.org_name).join(", ") : "";
   const [pairing, setPairing] = useState<Pairing | null>(null);
   const [qr, setQr] = useState("");
   const [error, setError] = useState("");
@@ -137,6 +140,9 @@ export default function MobilePairing({ bare = false }: { bare?: boolean }) {
         </p>
       )}
       {error && <p className="danger-text text-xs mb-2">{error}</p>}
+
+      {/* Said before the code exists (#895): one code opens them all. */}
+      {orgs && !paired && <p className="muted text-xs mt-0 mb-2">{t("account.pairing.allOrgs", { orgs })}</p>}
 
       {!pairing && (
         <button className="btn sm primary" type="button" onClick={start} disabled={busy}>
