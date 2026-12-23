@@ -132,6 +132,16 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   });
   const andere = (gespraeche.data ?? []).filter(unterLeuten);
   const [neuOffen, setNeuOffen] = useState(false);
+  /* The sidebar's "+" asks for a new conversation from any page (#940); asked
+     once, not again on a reload. */
+  const ort = useLocation();
+  const gehe = useNavigate();
+  const neuGefragt = !!(ort.state as { neu?: boolean } | null)?.neu;
+  useEffect(() => {
+    if (!neuGefragt) return;
+    setNeuOffen(true);
+    gehe(ort.pathname + ort.search, { replace: true, state: null });
+  }, [neuGefragt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Suchen. Ein Feld links oben war ein Möbelstück — immer da, selten
      benutzt, und es nahm der Liste die Zeile, die sie zum Atmen braucht.
@@ -163,7 +173,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const people = liste.find((a) => a.slug === PEOPLE_SLUG && !a.killed);
   const peopleEntwurf = !!people && isDraft(people);
   const darfEinstellen = canManage(me.Role);
-  /* Where hiring starts, for the column's "+" and the team page alike. */
+  /* Where hiring starts, for the team page. */
   const einstellen = darfEinstellen
     ? {
         to: !people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`,
@@ -386,28 +396,6 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
               >
                 <NavIcon name="search" />
               </button>
-            )}
-            {/* Hiring is the column's "+" (#395), as a new note is the notes'
-                — the conversation with the People department, who drafts;
-                her draft page while she is one; or setup without her. */}
-            {/* A new conversation (#440): with a person, a colleague, or a group. */}
-            <button
-              className="tm-spalte-plus tm-spalte-neu"
-              onClick={() => setNeuOffen(true)}
-              title={t("conversation.new")}
-              aria-label={t("conversation.new")}
-            >
-              <NavIcon name="chat" />
-            </button>
-            {einstellen && (
-              <Link
-                to={einstellen.to}
-                className="tm-spalte-plus"
-                title={einstellen.title}
-                aria-label={t("team.einstellen")}
-              >
-                +
-              </Link>
             )}
             {phone && nurListe && <div className="kopf-werkzeug" ref={setToolsSlot} />}
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { MenuButton } from "../components/Menu";
 import { NavIcon } from "../components/navicons";
 
 /* The head of a conversation (#440): who one talks to, and what one can do
@@ -23,8 +24,6 @@ export type Aktion = {
   to?: string;
   /** A toggle that is on (muted, a panel open). */
   an?: boolean;
-  /** A small number on the button (tasks in the background). */
-  zahl?: number;
   danger?: boolean;
   /** Only where the window has room beside the conversation: a narrow head
    *  keeps its few buttons. */
@@ -52,7 +51,6 @@ export default function Kopf({
 }) {
   const { t } = useTranslation();
   const [darunter, setDarunter] = useState(false);
-  const [menueOffen, setMenueOffen] = useState(false);
 
   useEffect(() => {
     const el = verlauf.current;
@@ -81,54 +79,14 @@ export default function Kopf({
             <Knopf key={a.label} a={a} />
           ))}
           {menue.length > 0 && (
-            <div className="tm-kopf-mehr">
-              <button
-                className={`tm-knopf${menueOffen ? " an" : ""}`}
-                onClick={() => setMenueOffen((v) => !v)}
-                aria-label={t("conversation.more")}
-                aria-expanded={menueOffen}
-                aria-haspopup="menu"
-                data-tip={menueOffen ? undefined : t("conversation.more")}
-              >
-                <NavIcon name="dots" />
-              </button>
-              {menueOffen && (
-                <>
-                  <div className="foot-menu-backdrop" onClick={() => setMenueOffen(false)} />
-                  <div className="foot-menu" role="menu">
-                    {menue.map((a, i) => {
-                      const inhalt = (
-                        <>
-                          <NavIcon name={a.icon} />
-                          <span>{a.label}</span>
-                        </>
-                      );
-                      return (
-                        <span key={a.label} style={{ display: "contents" }}>
-                          {a.danger && i > 0 && <div className="sep" />}
-                          {a.to ? (
-                            <Link to={a.to} role="menuitem" className="tm-menue-link" onClick={() => setMenueOffen(false)}>
-                              {inhalt}
-                            </Link>
-                          ) : (
-                            <button
-                              role="menuitem"
-                              className={a.danger ? "danger" : a.an ? "on" : undefined}
-                              onClick={() => {
-                                setMenueOffen(false);
-                                a.onClick?.();
-                              }}
-                            >
-                              {inhalt}
-                            </button>
-                          )}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
+            <MenuButton
+              icon="dots"
+              label={t("conversation.more")}
+              className="tm-knopf"
+              wrap="tm-kopf-mehr"
+              tip
+              items={menue.map((a) => ({ icon: a.icon, label: a.label, to: a.to, onClick: a.onClick, on: a.an, danger: a.danger }))}
+            />
           )}
         </div>
       </div>
@@ -141,7 +99,6 @@ function Knopf({ a }: { a: Aktion }) {
   const inhalt = (
     <>
       <NavIcon name={a.icon} />
-      {a.zahl ? <span className="tm-knopf-zahl">{a.zahl}</span> : null}
     </>
   );
   if (a.to) {

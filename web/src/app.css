@@ -3777,11 +3777,6 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .tm-knopf:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 1px; }
 .tm-knopf.an { background: var(--accent-solid); color: var(--on-accent); }
 .tm-knopf .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tm-knopf-zahl {
-  position: absolute; top: 3px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px;
-  border-radius: 8px; background: var(--accent-solid); color: var(--on-accent);
-  box-shadow: 0 0 0 2px var(--surface-0); font-size: 10px; font-weight: 650; line-height: 15px; text-align: center;
-}
 .tm-knopf[data-tip]:hover::after,
 .tm-knopf[data-tip]:focus-visible::after {
   content: attr(data-tip);
@@ -4588,7 +4583,7 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   }
   .seite .tm-rail-punkt { position: static; order: 2; box-shadow: none; }
   /* Search sits in the mark's row, placed against the sidebar. */
-  .seite .tm-rail > button.tm-rail-item { position: absolute; top: 12px; right: 10px; width: 34px; padding: 0; justify-content: center; }
+  .seite .tm-rail > button.tm-rail-item { position: absolute; top: 10px; right: 48px; width: 34px; padding: 0; justify-content: center; }
   .seite .tm-rail > button.tm-rail-item .tm-rail-wort { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
   /* The person stands at the foot, below the area's own navigation — or at
      the foot all the same where the area has none. */
@@ -4838,19 +4833,7 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .tm-panel .wiki-pane { max-height: none; }
 .tm-panel .rec-grid { grid-template-columns: minmax(0, 1fr); }
 /* A table wider than the column scrolls in itself. */
-.tm-panel .tbl:not(.files-tbl) { display: block; overflow-x: auto; }
-/* The file list would cut every name in the column, so each file takes three
-   lines: name and size, date, actions. The cells carry inline widths for the
-   wide table, hence the !important. */
-.tm-panel .files-tbl, .tm-panel .files-tbl :is(thead, tbody) { display: block; }
-.tm-panel .files-tbl tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
-.tm-panel .files-tbl tbody tr + tr { border-top: 0.5px solid var(--border); }
-.tm-panel .files-tbl td { border: 0; padding: 3px 8px; width: auto !important; }
-.tm-panel .files-tbl td:nth-child(2) { max-width: none !important; padding-top: 10px; }
-.tm-panel .files-tbl td:nth-child(3) { padding-top: 10px; }
-.tm-panel .files-tbl td:nth-child(n + 4) { grid-column: 2 / -1; }
-.tm-panel .files-tbl td:nth-child(5) { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
-.tm-panel .files-tbl th:nth-child(n + 3) { display: none; }
+.tm-panel .tbl { display: block; overflow-x: auto; }
 
 @media (max-width: 900px) {
   .tm-panel { position: absolute; inset: 0; width: auto; max-width: none; margin: 0; border: 0; border-radius: 0; }
@@ -4912,9 +4895,7 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
   .seite .tm-sidebar .tm-spalte-titel { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); padding-left: 2px; }
   .seite .tm-sidebar .tm-spalte-kopf { gap: 4px; }
   .seite .tm-sidebar .tm-spalte-filter button { padding: 2px 8px; }
-  /* Where no list is below, the magnifier stands beside the mark. */
   .seite .tm-rail { position: relative; }
-  .seite .tm-rail-item.tm-rail-lupe { position: absolute; top: 0; right: 0; width: 34px; padding: 0; justify-content: center; }
   .seite .tm-sidebar .tm-spalte-plus { width: 28px; height: 28px; background: none; color: var(--text-secondary); box-shadow: none; }
   .seite .tm-sidebar .tm-spalte-plus:hover { background: var(--fill); color: var(--text-primary); }
 }
@@ -5159,3 +5140,77 @@ button.tm-vorgang-titel { border: 0; background: none; padding: 0; font: inherit
   .tm-panel { background: var(--surface-2); }
   .tm-schritte { padding-left: 0; }
 }
+
+/* A button with a menu under it (components/Menu.tsx). */
+.menu-ort { position: relative; flex: none; }
+.menu-ort > .foot-menu { top: calc(100% + 4px); bottom: auto; }
+
+/* The sidebar's "+" (#940): beside the mark, as in the apps. */
+@media (min-width: 901px) {
+  .seite .tm-rail-plus { position: absolute; top: 10px; right: 10px; }
+  .seite .tm-rail-item.tm-rail-neu { width: 34px; height: 34px; margin: 0; padding: 0; justify-content: center; border-radius: 10px; background: var(--fill); color: var(--text-primary); }
+  .seite .tm-rail-item.tm-rail-neu:is(:hover, .an) { background: var(--fill-2); }
+}
+/* From the narrow rail the menu opens beside it; in a phone's bar under it. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .tm-rail-plus > .foot-menu { top: 0; right: auto; left: calc(100% + 8px); }
+}
+
+/* The files of an agent (#940): one line for the path, one entry a row. */
+.dt { display: flex; flex-direction: column; gap: 8px; }
+.dt-hinweis { margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+.dt-hinweis.warn { color: var(--text-warning); }
+.dt-leiste { display: flex; align-items: center; min-height: 32px; padding: 0 2px 0 4px; }
+.dt-leiste .tm-sekt-knopf { margin: 0; }
+.dt-neu.tm-sekt-knopf { background: var(--fill); color: var(--text-primary); margin-left: 4px; }
+.dt-pfad { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; font-size: 14px; }
+.dt-pfad span { display: inline-flex; align-items: center; min-width: 0; }
+.dt-pfad i { color: var(--text-muted); font-style: normal; }
+.dt-pfad button { min-width: 0; padding: 4px 6px; border: 0; border-radius: 7px; background: none; font: inherit; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.dt-pfad button:hover { background: var(--fill); color: var(--text-primary); }
+.dt-pfad button[aria-current] { font-weight: 600; color: var(--text-primary); }
+.dt-liste, .dt-platte, .dt-speicher { border-radius: 12px; }
+/* On the wide page, which has no ground of its own, they are filled. */
+.dt-liste, .dt-platte, .dt-speicher { background: var(--surface-2); }
+.tm-panel :is(.dt-liste, .dt-platte, .dt-speicher) { background: var(--surface-0); }
+.dt-liste.ziel { outline: 2px dashed var(--text-accent); outline-offset: -3px; }
+.dt-leer { margin: 0; padding: 14px; font-size: 13px; color: var(--text-secondary); }
+.dt-liste ul, .dt-ordner { margin: 0; padding: 0; list-style: none; }
+.dt-liste li { display: flex; align-items: center; gap: 10px; padding: 2px 8px 2px 12px; }
+.dt-liste li + li { border-top: 0.5px solid var(--border); }
+.dt-liste li .tm-sekt-knopf { margin: 0; }
+.dt-zeichen { position: relative; flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-secondary); }
+.dt-zeichen .file-ic { width: 18px; height: 18px; opacity: 1; }
+/* The box to choose with takes the icon's place when it is wanted. */
+.dt :is(.dt-zeichen, .dt-auswahl) input { width: 16px; height: 16px; accent-color: var(--accent-solid); }
+.dt-zeichen input { position: absolute; inset: 0; margin: auto; opacity: 0; }
+.dt-liste :is(li:hover, .waehlt li) .dt-zeichen input:not(:disabled), .dt-zeichen input:focus-visible { opacity: 1; }
+.dt-liste :is(li:hover, .waehlt li) .dt-zeichen:has(input:not(:disabled)) .file-ic, .dt-zeichen:has(input:focus-visible) .file-ic { visibility: hidden; }
+@media (hover: none) { .dt-zeichen { width: 44px; justify-items: end; } .dt-zeichen input { inset: 0 auto 0 0; opacity: 1; } .dt-liste li .dt-zeichen .file-ic { visibility: visible; } }
+.dt-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.dt-name:disabled { cursor: default; color: var(--text-muted); }
+.dt-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-name small { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.dt-auswahl { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+.dt-auswahl > span { flex: 1; }
+.dt-auswahl .tm-sekt-knopf { margin: 0; }
+.dt-platte { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; font-size: 12px; color: var(--text-secondary); }
+.dt-platte .tm-prof-balken { width: 100%; }
+.dt-platte .tm-prof-link { font-size: 12px; }
+.dt-platte-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.dt-platte-kopf .warn { color: var(--text-warning); }
+.dt-platte strong, .dt-speicher strong { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.dt-speicher { padding: 0 14px; font-size: 12px; }
+.dt-speicher > summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; list-style: none; cursor: pointer; color: var(--text-secondary); }
+.dt-speicher > summary::-webkit-details-marker { display: none; }
+.dt-speicher > summary > strong { flex: 1; }
+.dt-speicher > summary .ic { width: 14px; height: 14px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.dt-speicher[open] > summary .ic { transform: rotate(90deg); }
+.dt-speicher[open] { padding-bottom: 12px; }
+.dt-speicher > :not(summary) { margin: 0 0 10px; }
+.dt-speicher > :last-child { margin-bottom: 0; }
+.dt-ordner li { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; }
+.dt-ordner li + li { border-top: 0.5px solid var(--border); }
+.dt-ordner span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dt-ordner small { font-size: 12px; color: var(--text-secondary); }
+.dt-ordner b { min-width: 60px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
