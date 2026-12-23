@@ -1,4 +1,4 @@
-import TeamAnsichten from "../components/TeamAnsichten";
+import PlaceViews from "../components/PlaceViews";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -102,7 +102,7 @@ export default function Ueberblick({ me, einstellen }: { me: Principal; einstell
     <div className="tm-ueberblick">
       <header className="tm-ueberblick-kopf">
         <div className="tm-titelzeile">
-          <TeamAnsichten aktuell="live" />
+          <PlaceViews place="team" view="live" />
           {/* What the page says in one line stands beside its title, as the
               draft has it — not as a greeting on a line of its own. */}
           <p className="tm-stand">

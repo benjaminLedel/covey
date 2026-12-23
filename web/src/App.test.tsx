@@ -225,8 +225,8 @@ describe("App und die Team-Oberfläche", () => {
     expect((await screen.findByRole("link", { name: "Team" })).getAttribute("href")).toBe("/");
     // Administration is a row among the places (#387).
     // The agent list is a view of the team here, so the console opens on its
-    // first page of its own.
-    expect(screen.getByRole("link", { name: "Verwaltung" }).getAttribute("href")).toBe("/costs");
+    // first page of its own, as the apps do (#926).
+    expect(screen.getByRole("link", { name: "Verwaltung" }).getAttribute("href")).toBe("/guardrails");
   });
 });
 

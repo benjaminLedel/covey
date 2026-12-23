@@ -64,11 +64,7 @@
     "templates": "Modèles",
     "org": "Organigramme",
     "costs": "Coûts",
-    "setup": "Outils",
-    "control": "Sécurité",
-    "guardrails": "Règles",
     "secrets": "Identifiants",
-    "targets": "Systèmes connectés",
     "egress": "Accès internet",
     "platform": "Plateforme",
     "users": "Utilisateurs",
@@ -79,18 +75,13 @@
     "profile": "Profil et réglages",
     "audit": "Journal",
     "requests": "Trafic",
-    "skills": "Compétences",
     "voices": "Voix",
     "setupPage": "Mise en place",
     "inbox": "Boîte de réception",
-    "administrationSection": "Organisation",
-    "administration": "Paramètres",
     "approvals": "Validations",
-    "infrastructure": "Infrastructure",
     "apps": "App covey",
     "helpShort": "Aide",
     "menu": "Menu",
-    "workflows": "Workflows",
     "members": "Membres"
   },
   "costs": {
@@ -868,7 +859,7 @@
       "slugError": "Slug déjà pris",
       "slugHint": "Minuscules, chiffres et tirets uniquement. Doit être unique.",
       "runtime": "Moteur",
-      "runtimeHint": "Prend effet à la prochaine distribution de tâche. Réglages par moteur : Infrastructure → Moteurs.",
+      "runtimeHint": "Prend effet à la prochaine distribution de tâche. Réglages par moteur : Postes → Moteurs.",
       "model": "Modèle",
       "modelPlaceholder": "vide = valeur par défaut du moteur",
       "modelHint": "Identifiant ou alias du modèle, p. ex. claude-opus-4-8 ou sonnet.",
@@ -1139,7 +1130,6 @@
     "appliedAs": "Appliquée en version {{v}}"
   },
   "guardrails": {
-    "title": "Règles",
     "subtitle": "Des limites valables pour tous les agents — et qu'ils ne peuvent pas contourner",
     "desc": "Les règles s'appliquent en dehors du moteur — au courtier et dans la couche outils. Une portée plus étroite peut resserrer une règle ; une règle globale d'interdiction ne peut jamais être desserrée. Les règles en pause sont conservées mais ne s'appliquent pas.",
     "noneByDefault": "Aucune règle définie — par défaut, le courtier reste en fail-closed.",
@@ -1830,7 +1820,6 @@
     }
   },
   "skills": {
-    "title": "Compétences",
     "subtitle": "Capacités que les agents chargent à la demande",
     "desc": "La configuration d'un agent est dans le prompt de chaque exécution. Une compétence inverse cela : seule sa description est toujours visible, tandis que les instructions et les fichiers annexes sont lus quand le moteur va la chercher. Une compétence de cette bibliothèque ne prend effet qu'une fois liée à un agent — chaque description coûte du contexte à chacune des exécutions de cet agent, aussi le lien est-il explicite plutôt qu'automatique.",
     "new": "Nouvelle compétence",
@@ -1881,7 +1870,6 @@
     "importSkipped": "ignoré : {{what}}"
   },
   "targets": {
-    "title": "Systèmes connectés",
     "subtitle": "Ce dans quoi vos agents travaillent — depuis la boutique, connecté par vous, ou livré avec covey",
     "desc": "Les systèmes cibles sont des greffons. La plupart viennent de la boutique : un catalogue depuis lequel vous installez, sans déploiement et sans nouvelle version de covey. Seul ce qui exige vraiment du code est compilé dedans — protocoles au-delà de REST, flux OAuth, travail à l'intérieur du bac à sable. Un système REST à vous se connecte sous forme de manifeste JSON.",
     "noAccess": "Votre rôle ({{role}}) peut consulter les systèmes cibles mais pas les gérer.",
@@ -2544,10 +2532,8 @@
     "failed": "Le brief a échoué."
   },
   "administration": {
-    "title": "Organisation",
     "subtitle": "Cette organisation",
     "tabProfile": "Général",
-    "tabMembers": "Membres",
     "tabUsage": "Utilisation",
     "profileDesc": "Qui est votre organisation et comment elle travaille avec ses agents.",
     "usageDesc": "Ce que cette organisation consomme. Les quotas auxquels ces chiffres seront un jour confrontés n'existent pas encore.",
@@ -2555,8 +2541,6 @@
     "agents": "Agents",
     "agentsActive": "dont occupés",
     "cost30d": "Coût (30 jours)",
-    "tabDiagnostics": "Diagnostic",
-    "tabSignIn": "Connexion",
     "groupCompany": "Entreprise",
     "groupWork": "Collaboration",
     "groupVoice": "Langue et voix",
@@ -2938,7 +2922,6 @@
     "serviceImagesNote": "pour quoi (facultatif)"
   },
   "infra": {
-    "title": "Infrastructure",
     "subtitle": "ce avec quoi un agent pense, ce dans quoi il travaille, et ce sur quoi il tourne",
     "tabRuntimes": "Moteurs",
     "tabWorkplaces": "Postes de travail",
@@ -3024,6 +3007,7 @@
     "working": "En cours …",
     "suggestions": "Suggestions",
     "suggest": {
+      "help": "Que peux-tu faire pour moi ?",
       "progress": "Où en est-on ?",
       "next": "Quelle est la suite ?",
       "summary": "Un bref résumé pour la direction, s’il vous plaît."
@@ -3101,7 +3085,6 @@
     "gestopptHinweis": "{{name}} est arrêté. Tant que l'arrêt d'urgence est actif, {{name}} n'accepte aucun message.",
     "zuletzt": "Récents",
     "ansicht": "Affichage",
-    "ansichtLive": "En direct",
     "ansichtListe": "Liste",
     "ruht": "Au repos",
     "gestoppt": "Arrêtés",
@@ -3497,6 +3480,10 @@
     "missing": "Ce lien ne contient aucun code d'association. Créez-en un nouveau dans covey, sous Profil et paramètres → Application mobile."
   },
   "tour": {
+    "wissen": {
+      "titel": "Savoir",
+      "text": "Ce que les agents découvrent en travaillant se trouve ici, sous forme de pages. À côté, vos propres notes, pour vous seul, et les compétences."
+    },
     "titel": "Présentation",
     "schritt": "{{n}} sur {{m}}",
     "weiter": "Suivant",
@@ -3523,10 +3510,6 @@
       "titel": "Quand quelqu'un a besoin de vous",
       "text": "Lorsqu'un collègue ne peut pas avancer, il vous pose la question. Tout ce qui vous attend est réuni sur la page « Équipe » ; la question apparaît aussi sous forme de carte au-dessus du champ de saisie de la conversation. Dès que vous répondez ou décidez, il reprend le travail."
     },
-    "notizen": {
-      "titel": "Notes",
-      "text": "Vos propres notes, pour vous seul. covey peut résumer une note ; les notes vocales et les réunions s'enregistrent dans l'application."
-    },
     "suche": {
       "titel": "Rechercher",
       "text": "Trouve des collègues et, une fois l'un d'eux sélectionné, des passages de votre conversation avec lui. Aussi avec ⌘K ou /."
@@ -3538,10 +3521,6 @@
     "teamApp": {
       "titel": "L'équipe",
       "text": "Touchez un collègue pour lui parler. Le nombre compte les réponses que vous n'avez pas encore lues."
-    },
-    "notizenApp": {
-      "titel": "Notes",
-      "text": "Vos propres notes, pour vous seul, écrites ou dictées. La parole est reconnue sur l'appareil."
     },
     "plus": {
       "titel": "Noter rapidement",
@@ -4322,6 +4301,11 @@
     "tour": "Les validations et questions figurent en haut de l’équipe. Décidez-y ou dans la conversation."
   },
   "liveBrowser": {
+    "unequipped": "{{name}} n’a pas encore de navigateur.",
+    "give": "Donner un navigateur",
+    "giveHint": "{{name}} pourra ensuite ouvrir, lire et utiliser des pages. Les règles réseau déterminent les adresses accessibles.",
+    "giveAsk": "La personne qui gère {{name}} peut lui donner un navigateur.",
+    "last": "Dernière page ouverte",
     "tooOld": "Ce serveur covey est plus ancien que l’app et n’affiche pas encore le navigateur. Il apparaîtra ici après la prochaine mise à jour du serveur.",
     "tab": "Navigateur",
     "agentHas": "{{name}} a la main",

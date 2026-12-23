@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import '../level.dart';
 import '../icons.dart';
 import '../screens/agent_parts.dart';
 import '../theme.dart';
@@ -126,11 +127,13 @@ class OrganisationProfile extends StatelessWidget {
             _Access(key: ValueKey(jsonEncode(p.access)), admin: admin, access: p.access!, reload: reload),
           _Group(context.t('administration.groupVoice')),
           OrganisationVoice(admin, teamOn: teamOn),
-          _Group(context.t('administration.advanced')),
-          SheetHint(context.t('administration.advancedDesc')),
-          if (p.recording != null)
-            _Recording(key: ValueKey(jsonEncode(p.recording)), admin: admin, data: p.recording!, reload: reload),
-          _Repo(admin: admin, org: p.org, reload: reload),
+          if (LevelPref.level.value.atLeast(Level.tech)) ...[
+            _Group(context.t('administration.advanced')),
+            SheetHint(context.t('administration.advancedDesc')),
+            if (p.recording != null)
+              _Recording(key: ValueKey(jsonEncode(p.recording)), admin: admin, data: p.recording!, reload: reload),
+            _Repo(admin: admin, org: p.org, reload: reload),
+          ],
         ],
       );
     },
@@ -775,7 +778,7 @@ class _RepoState extends State<_Repo> with Acting {
         children: [
           SheetError(context.t('org.repo.stateDisabled', args: {'system': label})),
           SheetLink(
-            label: context.t('nav.targets'),
+            label: context.t('place.connections'),
             quiet: true,
             onTap: () => openAdminPage<void>(context, TargetsPage(widget.admin)),
           ),

@@ -77,7 +77,7 @@ class _SkillsPageState extends State<SkillsPage> with AdminReads {
   Widget build(BuildContext context) {
     final skills = _skills;
     return AdminPage(
-      title: context.t('nav.skills'),
+      title: context.t('place.skills'),
       intro: context.t('skills.desc'),
       error: error,
       loading: loading,

@@ -64,11 +64,7 @@
     "templates": "Vorlagen",
     "org": "Organigramm",
     "costs": "Kosten",
-    "setup": "Werkzeuge",
-    "control": "Sicherheit",
-    "guardrails": "Regeln",
     "secrets": "Zugangsdaten",
-    "targets": "Angebundene Systeme",
     "egress": "Internetzugriff",
     "platform": "Plattform",
     "users": "Benutzer",
@@ -79,18 +75,13 @@
     "profile": "Profil & Einstellungen",
     "audit": "Protokoll",
     "requests": "Datenverkehr",
-    "skills": "Fähigkeiten",
     "voices": "Stimmen",
     "setupPage": "Einrichtung",
     "inbox": "Posteingang",
-    "administrationSection": "Organisation",
-    "administration": "Einstellungen",
     "approvals": "Freigaben",
-    "infrastructure": "Infrastruktur",
     "apps": "covey-App",
     "helpShort": "Hilfe",
     "menu": "Menü",
-    "workflows": "Abläufe",
     "members": "Mitglieder"
   },
   "costs": {
@@ -868,7 +859,7 @@
       "slugError": "Slug bereits vergeben",
       "slugHint": "Nur Kleinbuchstaben, Ziffern, Bindestriche. Muss eindeutig sein.",
       "runtime": "Engine",
-      "runtimeHint": "Greift beim nächsten Task-Dispatch. Einrichtung je Engine: Infrastruktur → Engines.",
+      "runtimeHint": "Greift beim nächsten Task-Dispatch. Einrichtung je Engine: Plätze → Engines.",
       "model": "Modell",
       "modelPlaceholder": "leer = Engine-Default",
       "modelHint": "Modell-ID oder Alias, z. B. claude-opus-4-8 oder sonnet.",
@@ -1139,7 +1130,6 @@
     "appliedAs": "Übernommen als Version {{v}}"
   },
   "guardrails": {
-    "title": "Regeln",
     "subtitle": "Grenzen, die für alle Agenten gelten — und an die sie sich halten müssen",
     "desc": "Regeln greifen außerhalb der Runtime — am Broker und im Tool-Layer. Eine engere Ebene kann verschärfen, eine globale Deny-Regel nie aufgeweicht werden. Pausierte Regeln bleiben erhalten, greifen aber nicht.",
     "noneByDefault": "Keine Regeln definiert — Default ist trotzdem fail-closed am Broker.",
@@ -1830,7 +1820,6 @@
     }
   },
   "skills": {
-    "title": "Fähigkeiten",
     "subtitle": "Fähigkeiten, die Agenten bei Bedarf laden",
     "desc": "Die Agenten-Config steht in jedem Lauf vollständig im Prompt. Ein Skill dreht das um: Nur seine Beschreibung ist immer sichtbar, Anleitung und Zusatzdateien liest die Runtime erst, wenn sie ihn zieht. Ein Skill aus dieser Bibliothek wirkt erst, wenn du ihn einem Agenten verlinkst — jede Beschreibung kostet Kontext in jedem seiner Läufe, deshalb ausdrücklich statt automatisch.",
     "new": "Neuer Skill",
@@ -1881,7 +1870,6 @@
     "importSkipped": "ausgelassen: {{what}}"
   },
   "targets": {
-    "title": "Angebundene Systeme",
     "subtitle": "Was deine Agenten bedienen — aus dem Store, selbst angebunden oder mitgeliefert",
     "desc": "Zielsysteme sind Plugins. Die meisten holst du aus dem Store: ein Katalog, aus dem installiert wird, ohne Deploy und ohne neue covey-Fassung. Mitgeliefert ist nur, was echten Code braucht — Protokolle jenseits von REST, OAuth-Flüsse, Arbeit in der Sandbox. Ein eigenes REST-System bindest du als JSON-Manifest an.",
     "noAccess": "Deine Rolle ({{role}}) kann Zielsysteme ansehen, aber nicht verwalten.",
@@ -2544,10 +2532,8 @@
     "failed": "Die Ausschreibung ist fehlgeschlagen."
   },
   "administration": {
-    "title": "Organisation",
     "subtitle": "Diese Organisation",
     "tabProfile": "Allgemein",
-    "tabMembers": "Mitglieder",
     "tabUsage": "Verbrauch",
     "profileDesc": "Wer deine Organisation ist und wie die Zusammenarbeit mit den Agenten aussieht.",
     "usageDesc": "Was diese Organisation beansprucht. Kontingente, gegen die diese Zahlen einmal geprüft werden, gibt es noch nicht.",
@@ -2555,8 +2541,6 @@
     "agents": "Agenten",
     "agentsActive": "davon beschäftigt",
     "cost30d": "Kosten (30 Tage)",
-    "tabDiagnostics": "Diagnose",
-    "tabSignIn": "Anmeldung",
     "groupCompany": "Unternehmen",
     "groupWork": "Zusammenarbeit",
     "groupVoice": "Sprache und Stimme",
@@ -2938,7 +2922,6 @@
     "serviceImagesNote": "wofür (optional)"
   },
   "infra": {
-    "title": "Infrastruktur",
     "subtitle": "womit, worin und wo ein Agent arbeitet",
     "tabRuntimes": "Engines",
     "tabWorkplaces": "Arbeitsplätze",
@@ -3024,6 +3007,7 @@
     "working": "In Arbeit …",
     "suggestions": "Vorschläge",
     "suggest": {
+      "help": "Was kannst du für mich tun?",
       "progress": "Wie ist der Stand?",
       "next": "Was steht als Nächstes an?",
       "summary": "Bitte eine kurze Zusammenfassung für die Leitung."
@@ -3101,7 +3085,6 @@
     "gestopptHinweis": "{{name}} ist gestoppt. Solange der Notaus steht, nimmt {{name}} keine Nachrichten an.",
     "zuletzt": "Zuletzt",
     "ansicht": "Ansicht",
-    "ansichtLive": "Live",
     "ansichtListe": "Liste",
     "ruht": "In Ruhe",
     "gestoppt": "Gestoppt",
@@ -3497,6 +3480,10 @@
     "missing": "Dieser Link enthält keinen Kopplungscode. Erzeuge in covey unter Profil & Einstellungen → Mobile App einen neuen."
   },
   "tour": {
+    "wissen": {
+      "titel": "Wissen",
+      "text": "Was die Agenten bei der Arbeit herausfinden, steht hier als Seiten. Daneben liegen deine eigenen Notizen, nur für dich, und die Fähigkeiten."
+    },
     "titel": "Einführung",
     "schritt": "{{n}} von {{m}}",
     "weiter": "Weiter",
@@ -3523,10 +3510,6 @@
       "titel": "Wenn jemand dich braucht",
       "text": "Kommt eine Kollegin nicht weiter, fragt sie dich. Alles, was auf dich wartet, steht auf der Seite „Team“; die Frage steht auch als Karte über dem Eingabefeld der Unterhaltung. Sobald du antwortest oder entscheidest, arbeitet sie weiter."
     },
-    "notizen": {
-      "titel": "Notizen",
-      "text": "Deine eigenen Notizen, nur für dich. covey kann eine Notiz zusammenfassen; Sprachnotizen und Besprechungen nimmst du in der App auf."
-    },
     "suche": {
       "titel": "Suchen",
       "text": "Findet Kolleginnen, und wenn du eine markiert hast, Stellen in der Unterhaltung mit ihr. Auch mit ⌘K oder /."
@@ -3538,10 +3521,6 @@
     "teamApp": {
       "titel": "Das Team",
       "text": "Tippe auf eine Kollegin, um mit ihr zu sprechen. Die Zahl zählt Antworten, die du noch nicht gelesen hast."
-    },
-    "notizenApp": {
-      "titel": "Notizen",
-      "text": "Deine eigenen Notizen, nur für dich, geschrieben oder diktiert. Die Sprache wird auf dem Gerät erkannt."
     },
     "plus": {
       "titel": "Schnell festhalten",
@@ -4322,6 +4301,11 @@
     "tour": "Freigaben und Rückfragen stehen im Team ganz oben. Du entscheidest dort oder direkt im Gespräch."
   },
   "liveBrowser": {
+    "unequipped": "{{name}} hat noch keinen Browser.",
+    "give": "Browser geben",
+    "giveHint": "Mit einem Browser kann {{name}} Seiten öffnen, lesen und bedienen. Welche Adressen erreichbar sind, regeln die Netzfreigaben.",
+    "giveAsk": "Wer {{name}} verwaltet, kann einen Browser geben.",
+    "last": "Zuletzt offen",
     "tooOld": "Dieser covey-Server ist älter als die App und zeigt den Browser noch nicht. Nach dem nächsten Update des Servers erscheint er hier.",
     "tab": "Browser",
     "agentHas": "{{name}} steuert",

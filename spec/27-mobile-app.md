@@ -10,7 +10,7 @@ The cost of that is measurable in the object: a task in `blocked` costs nothing 
 
 So the app has exactly one job: **carry the question to the person and the answer back**. Everything else it does is in service of that.
 
-The web has the same split since #298: the team surface is its own shell there, not a page in the console — same surfaces, same rule about what belongs in neither. The app inherits that division: the administration is a place beside the others (#884).
+The web has the same places under the same names since #926 (`web/src/places.ts` beside `mobile/lib/admin/areas.dart`): what is learned in one is found in the other.
 
 ## The places
 

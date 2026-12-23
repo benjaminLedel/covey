@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, del, post, put, type Agent, type Principal, type Skill } from "../api";
 import { SkillEditor, type SkillDraft } from "../components/SkillEditor";
 import { useConfigClosed } from "../components/ConfigSource";
+import PlaceViews from "../components/PlaceViews";
 import { SkillImport } from "../components/SkillImport";
 
 const canEdit = (role: string) => role === "org_admin" || role === "agent_owner";
@@ -32,7 +33,7 @@ export default function Skills({ me }: { me: Principal }) {
   if (skills.isError) {
     return (
       <div>
-        <h1 className="page-title mb-3">{t("skills.title")}</h1>
+        <PlaceViews place="knowledge" view="skills" />
         <p className="muted">{(skills.error as Error).message}</p>
       </div>
     );
@@ -41,7 +42,7 @@ export default function Skills({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 flex-wrap mb-2">
-        <h1 className="page-title">{t("skills.title")}</h1>
+        <PlaceViews place="knowledge" view="skills" />
         <span className="muted">{t("skills.subtitle")}</span>
         {editable && (
           <div className="flex gap-2 ml-auto self-center">

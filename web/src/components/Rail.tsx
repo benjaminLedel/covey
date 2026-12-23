@@ -10,8 +10,8 @@ import { useNarrow } from "./ConsoleDrawer";
 import ShellFoot from "./ShellFoot";
 import Tour, { TEAM_TOUR, tourGesehen } from "./Tour";
 
-/* The areas of every signed-in page (#388, #389): team, conversations,
- * workflows, notes, administration — with search and the person. Both shells
+/* The areas of every signed-in page (#388, #389, #926): team, conversations,
+ * tasks, knowledge, administration — with search and the person. Both shells
  * use it, so it stays when one moves from a conversation to the settings:
  * what changes is the column beside it, which the shell passes as children.
  *
@@ -24,7 +24,7 @@ import Tour, { TEAM_TOUR, tourGesehen } from "./Tour";
  *
  * Without the team surface (#328) there is no team to go to, and the notes
  * live in the console. */
-export type RailPlace = "live" | "team" | "workflows" | "notes" | "admin";
+export type RailPlace = "live" | "team" | "tasks" | "knowledge" | "admin";
 
 /** Below this width the rail is a tab bar. The team shell lets list and
  *  conversation take turns at the same break; app.css has the same number. */
@@ -132,21 +132,20 @@ export default function Rail({
         {wide && search}
         {setupOpen && (
           <Link to="/setup" className="tm-rail-item tm-rail-setup" title={t("nav.setupPage")} aria-label={t("nav.setupPage")}>
-            <NavIcon name="checklist" />
+            <NavIcon name="compass" />
             <span className="tm-rail-punkt" aria-hidden="true" />
             <span className="tm-rail-wort">{t("nav.setupPage")}</span>
           </Link>
         )}
         {team && item("live", "/", "team", t("team.workspace"), pending)}
         {team && item("team", "/team", "chat", t("conversation.title"), unread)}
-        {/* Workflows (#560) are their own place, not a setting: the live view
-            is daily work, and a workflow crosses departments rather than
-            belonging to one. */}
-        {item("workflows", "/workflows", "flow", t("nav.workflows"))}
-        {item("notes", team ? "/team/notes" : "/notes", "note", t("mobile.notizen"))}
+        {/* The places the apps have, by the same names (#926): what the agents
+            do, workflows included, and what they know, notes and skills with it. */}
+        {item("tasks", "/tasks", "checklist", t("place.tasks"))}
+        {item("knowledge", "/knowledge", "book", t("place.knowledge"))}
         {/* With the team surface the agent list is a view of the team, so the
             console opens on its first page of its own. */}
-        {item("admin", team ? "/costs" : "/agents", "sliders", t("team.verwaltung"))}
+        {item("admin", team ? "/guardrails" : "/agents", "cog", t("team.verwaltung"))}
         {!wide && !phone && (
           <>
             <span className="tm-rail-luft" />

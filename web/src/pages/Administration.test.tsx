@@ -50,7 +50,7 @@ describe("Administrations-Panel", () => {
     // Twice: in the panel header and on the master-data card it shares with
     // the org chart.
     expect(await screen.findAllByText("Northgate Systems")).toHaveLength(2);
-    expect(screen.getByRole("heading", { name: "Organisation" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Einstellungen" })).toBeInTheDocument();
   });
 
   it("zählt beschäftigte Agenten ohne die schlafenden und gestoppten", async () => {

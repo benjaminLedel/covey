@@ -1,6 +1,7 @@
 import 'package:covey_mobile/admin/organisation.dart';
 import 'package:covey_mobile/admin/organisation_diagnostics.dart';
 import 'package:covey_mobile/admin/organisation_sso.dart';
+import 'package:covey_mobile/level.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -109,6 +110,8 @@ Instance _instance({Map<String, String> failing = const {}}) => Instance({
 
 void main() {
   testWidgets('the master data is read and each setting writes its route', (tester) async {
+    LevelPref.level.value = Level.tech;
+    addTearDown(() => LevelPref.level.value = Level.standard);
     final i = _instance();
     await show(tester, OrganisationPage(i.admin()), size: const Size(800, 9000));
     expect(find.text('We make things'), findsOneWidget);

@@ -157,7 +157,7 @@ export default function Targets({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="page-title">{t("targets.title")}</h1>
+        <h1 className="page-title">{t("place.connections")}</h1>
         <span className="muted">{t("targets.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>
@@ -168,7 +168,7 @@ export default function Targets({ me }: { me: Principal }) {
       <GitHubAppOutcome />
       <TeamsUserPanel me={me} />
 
-      <nav className="subnav" role="tablist" aria-label={t("targets.title")}>
+      <nav className="subnav" role="tablist" aria-label={t("place.connections")}>
         {(["available", "active", "store"] as Tab[]).map((tb) => (
           <button
             key={tb}

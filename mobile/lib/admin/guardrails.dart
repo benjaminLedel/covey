@@ -122,7 +122,7 @@ class _GuardrailsPageState extends State<GuardrailsPage> with AdminReads, AdminP
         if (edit) _CreateRule(api: _api, agents: _agents, onCreated: reload),
         if (!loading)
           SheetCard(
-            title: context.t('guardrails.title'),
+            title: context.t('place.guardrails'),
             children: [
               if (_rules.isEmpty) Quiet(context.t('guardrails.noneByDefault')),
               SheetRows([

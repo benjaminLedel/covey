@@ -33,7 +33,7 @@ export const TEAM_TOUR: TourSchritt[] = [
   { id: "team", ziel: "team" },
   { id: "gespraech", ziel: "eingabe" },
   { id: "entscheiden", ziel: "entscheiden" },
-  { id: "notizen", ziel: "notes" },
+  { id: "wissen", ziel: "knowledge" },
   { id: "suche", ziel: "search" },
   { id: "person", ziel: "person" },
 ];

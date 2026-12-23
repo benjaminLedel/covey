@@ -64,11 +64,7 @@
     "templates": "Sjablonen",
     "org": "Organigram",
     "costs": "Kosten",
-    "setup": "Hulpmiddelen",
-    "control": "Beveiliging",
-    "guardrails": "Regels",
     "secrets": "Inloggegevens",
-    "targets": "Gekoppelde systemen",
     "egress": "Internettoegang",
     "platform": "Platform",
     "users": "Gebruikers",
@@ -79,18 +75,13 @@
     "profile": "Profiel en instellingen",
     "audit": "Logboek",
     "requests": "Verkeer",
-    "skills": "Vaardigheden",
     "voices": "Stemmen",
     "setupPage": "Inrichting",
     "inbox": "Postvak in",
-    "administrationSection": "Organisatie",
-    "administration": "Instellingen",
     "approvals": "Goedkeuringen",
-    "infrastructure": "Infrastructuur",
     "apps": "covey-app",
     "helpShort": "Help",
     "menu": "Menu",
-    "workflows": "Workflows",
     "members": "Leden"
   },
   "costs": {
@@ -868,7 +859,7 @@
       "slugError": "Slug is al bezet",
       "slugHint": "Alleen kleine letters, cijfers en koppeltekens. Moet uniek zijn.",
       "runtime": "Engine",
-      "runtimeHint": "Werkt bij de volgende taakuitgifte. Instellingen per engine: Infrastructuur → Engines.",
+      "runtimeHint": "Werkt bij de volgende taakuitgifte. Instellingen per engine: Werkplekken → Engines.",
       "model": "Model",
       "modelPlaceholder": "leeg = standaard van de engine",
       "modelHint": "Model-ID of alias, bijv. claude-opus-4-8 of sonnet.",
@@ -1139,7 +1130,6 @@
     "appliedAs": "Toegepast als versie {{v}}"
   },
   "guardrails": {
-    "title": "Regels",
     "subtitle": "Grenzen die voor alle agents gelden — en waar ze niet omheen kunnen",
     "desc": "Regels gelden buiten de engine — bij de broker en in de gereedschapslaag. Een nauwere reikwijdte kan regels aanscherpen; een globale weigerregel kan nooit worden losgelaten. Gepauzeerde regels blijven bewaard maar gelden niet.",
     "noneByDefault": "Geen regels vastgelegd — standaard blijft de broker fail-closed.",
@@ -1830,7 +1820,6 @@
     }
   },
   "skills": {
-    "title": "Vaardigheden",
     "subtitle": "Capaciteiten die agenten laden wanneer ze nodig zijn",
     "desc": "De configuratie van een agent staat in de prompt van elke afzonderlijke run. Een vaardigheid keert dat om: alleen haar beschrijving is altijd zichtbaar, terwijl de instructies en eventuele extra bestanden pas worden gelezen als de engine haar erbij haalt. Een vaardigheid uit deze bibliotheek werkt pas nadat u haar aan een agent koppelt — elke beschrijving kost context in elke run van die agent, dus koppelen is uitdrukkelijk en niet automatisch.",
     "new": "Nieuwe vaardigheid",
@@ -1881,7 +1870,6 @@
     "importSkipped": "weggelaten: {{what}}"
   },
   "targets": {
-    "title": "Gekoppelde systemen",
     "subtitle": "Waar uw agenten in werken — uit de winkel, zelf aangesloten, of met covey meegeleverd",
     "desc": "Doelsystemen zijn plug-ins. De meeste haalt u uit de winkel: een catalogus waaruit u installeert, zonder deploy en zonder een nieuwe covey-release. Alleen wat echt code nodig heeft, zit meegecompileerd: protocollen voorbij REST, OAuth-stromen, werk binnen de sandbox. Een eigen REST-systeem sluit u aan als JSON-manifest.",
     "noAccess": "Uw rol ({{role}}) mag doelsystemen inzien maar niet beheren.",
@@ -2544,10 +2532,8 @@
     "failed": "De opdracht is mislukt."
   },
   "administration": {
-    "title": "Organisatie",
     "subtitle": "Deze organisatie",
     "tabProfile": "Algemeen",
-    "tabMembers": "Leden",
     "tabUsage": "Gebruik",
     "profileDesc": "Wie uw organisatie is en hoe ze met haar agents samenwerkt.",
     "usageDesc": "Wat deze organisatie verbruikt. De quota waaraan deze cijfers ooit worden getoetst, bestaan nog niet.",
@@ -2555,8 +2541,6 @@
     "agents": "Agenten",
     "agentsActive": "daarvan bezig",
     "cost30d": "Kosten (30 dagen)",
-    "tabDiagnostics": "Diagnostiek",
-    "tabSignIn": "Aanmelden",
     "groupCompany": "Bedrijf",
     "groupWork": "Samenwerking",
     "groupVoice": "Taal en stem",
@@ -2938,7 +2922,6 @@
     "serviceImagesNote": "waarvoor (optioneel)"
   },
   "infra": {
-    "title": "Infrastructuur",
     "subtitle": "waarmee een agent denkt, waarin hij werkt en waarop hij draait",
     "tabRuntimes": "Engines",
     "tabWorkplaces": "Werkplekken",
@@ -3024,6 +3007,7 @@
     "working": "Bezig …",
     "suggestions": "Suggesties",
     "suggest": {
+      "help": "Wat kun je voor me doen?",
       "progress": "Hoe staat het ervoor?",
       "next": "Wat staat er als volgende op de planning?",
       "summary": "Graag een korte samenvatting voor de leiding."
@@ -3101,7 +3085,6 @@
     "gestopptHinweis": "{{name}} is gestopt. Zolang de noodstop actief is, neemt {{name}} geen berichten aan.",
     "zuletzt": "Recent",
     "ansicht": "Weergave",
-    "ansichtLive": "Live",
     "ansichtListe": "Lijst",
     "ruht": "In rust",
     "gestoppt": "Gestopt",
@@ -3497,6 +3480,10 @@
     "missing": "Deze link bevat geen koppelcode. Maak een nieuwe aan in covey onder Profiel & instellingen → Mobiele app."
   },
   "tour": {
+    "wissen": {
+      "titel": "Kennis",
+      "text": "Wat de agents tijdens het werk ontdekken, staat hier als pagina's. Daarnaast staan uw eigen notities, alleen voor u, en de vaardigheden."
+    },
     "titel": "Introductie",
     "schritt": "{{n}} van {{m}}",
     "weiter": "Volgende",
@@ -3523,10 +3510,6 @@
       "titel": "Als iemand u nodig heeft",
       "text": "Kan een collega niet verder, dan vraagt die het u. Alles wat op u wacht, staat op de pagina ‘Team’; de vraag staat ook als kaart boven het invoerveld van het gesprek. Zodra u antwoordt of beslist, gaat het werk verder."
     },
-    "notizen": {
-      "titel": "Notities",
-      "text": "Uw eigen notities, alleen voor u. covey kan een notitie samenvatten; spraaknotities en vergaderingen neemt u op in de app."
-    },
     "suche": {
       "titel": "Zoeken",
       "text": "Vindt collega's en, als u er een hebt gemarkeerd, passages in uw gesprek met die collega. Ook met ⌘K of /."
@@ -3538,10 +3521,6 @@
     "teamApp": {
       "titel": "Het team",
       "text": "Tik op een collega om met die collega te praten. Het getal telt antwoorden die u nog niet hebt gelezen."
-    },
-    "notizenApp": {
-      "titel": "Notities",
-      "text": "Uw eigen notities, alleen voor u, getypt of ingesproken. Spraak wordt op het apparaat herkend."
     },
     "plus": {
       "titel": "Snel vastleggen",
@@ -4322,6 +4301,11 @@
     "tour": "Goedkeuringen en vragen staan bovenaan bij Team. Beslis daar of in het gesprek zelf."
   },
   "liveBrowser": {
+    "unequipped": "{{name}} heeft nog geen browser.",
+    "give": "Browser geven",
+    "giveHint": "Daarna kan {{name}} pagina’s openen, lezen en bedienen. De netwerkregels bepalen welke adressen bereikbaar zijn.",
+    "giveAsk": "Wie {{name}} beheert, kan een browser geven.",
+    "last": "Laatst geopend",
     "tooOld": "Deze covey-server is ouder dan de app en toont de browser nog niet. Na de volgende update van de server verschijnt hij hier.",
     "tab": "Browser",
     "agentHas": "{{name}} heeft de besturing",

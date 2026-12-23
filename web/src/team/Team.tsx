@@ -349,7 +349,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
       <div className="seite">
         <Rail
           me={me}
-          active={notizenOffen ? "notes" : live ? "live" : "team"}
+          active={notizenOffen ? "knowledge" : live ? "live" : "team"}
           onLogout={onLogout}
           onHelp={() => setHelpOpen(true)}
           onSearch={() => sucheOeffnen()}

@@ -1374,6 +1374,16 @@ export type MemoryEntry = {
   updated_at: string;
 };
 
+/** A page of any agent (#926). */
+export type LibraryPage = MemoryEntry & { agent_id: string };
+
+/** Every agent's tasks: the open ones, or the finished. */
+export const allTasks = async (finished: boolean) =>
+  (await api<Task[] | null>(finished ? "/tasks?state=finished" : "/tasks")) ?? [];
+/** Every agent's pages, newest first; with words, those that hold them. */
+export const allPages = async (q: string) =>
+  (await api<LibraryPage[] | null>(q ? `/wiki/pages?q=${encodeURIComponent(q)}` : "/wiki/pages")) ?? [];
+
 // A quality finding about the wiki of an agent (spec/05).
 export type WikiFinding = {
   kind: "orphan" | "dead_link" | "untyped" | "episodic" | "duplicate" | "stub";

@@ -25,7 +25,7 @@ class _InfrastructurePageState extends State<InfrastructurePage> {
 
   @override
   Widget build(BuildContext context) => AdminPage(
-    title: context.t('infra.title'),
+    title: context.t('place.machines'),
     intro: context.t('infra.subtitle'),
     onRefresh: () async => setState(() => _generation++),
     children: [

@@ -362,7 +362,7 @@ function Editor({ me }: { me: Principal }) {
     return (
       <div className="wf-page wf-center">
         <p className="wf-muted">{isNotFound(wfQ.error) ? t("workflows.notFound") : (wfQ.error as Error).message}</p>
-        <Link to="/workflows">{t("nav.workflows")}</Link>
+        <Link to="/workflows">{t("place.flows")}</Link>
       </div>
     );
   }
@@ -510,7 +510,7 @@ function Editor({ me }: { me: Principal }) {
     <div className="wf-page">
       <div className="wf-editor-head">
         <div className="wf-crumb">
-          <Link to="/workflows">{t("nav.workflows")}</Link>
+          <Link to="/workflows">{t("place.flows")}</Link>
           <span>/</span>
           <b>{doc.meta.name}</b>
           <span className="wf-pill mute">{t("workflows.versionN", { n: wfQ.data.version })}</span>

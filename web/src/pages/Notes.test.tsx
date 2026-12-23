@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import Notes from "./Notes";
 import { Markdown } from "../components/Markdown";
 import { mockFetch, useGerman } from "../test/render";
@@ -10,7 +11,9 @@ beforeEach(() => useGerman());
 const renderNotes = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
-      <Notes />
+      <MemoryRouter>
+        <Notes />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 

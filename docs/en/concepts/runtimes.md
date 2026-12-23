@@ -15,14 +15,14 @@ faq:
 
 The **runtime** drives the model loop — it sits between the model and the tool call and decides the next step. covey does not do that itself; it starts a runtime inside the sandbox and speaks to it through a thin adapter in the daemon (`coveyd`). The interface calls such an adapter an **engine**. Every engine is a plugin that registers itself in the daemon, with its setup instructions, the credentials it can run on and what it can and cannot do; the control plane reads the same registry, so there is no second list to keep in step.
 
-**Infrastructure → Engines** shows the engines this build registers, and the ⓘ beside each one opens its setup instructions step by step.
+**Workplaces → Engines** shows the engines this build registers, and the ⓘ beside each one opens its setup instructions step by step.
 
 ## Engine, seat, agent
 
 Three things, and they are kept apart on purpose:
 
 - The **engine** is code — the adapter for one CLI (`claude-code`, `codex`, `sevencode`, `educa-ai`, `mock`).
-- A **seat** is configuration — an engine plus the credentials that pay for it, and optionally a model. Seats are listed under **Infrastructure → Engines → Seats**.
+- A **seat** is configuration — an engine plus the credentials that pay for it, and optionally a model. Seats are listed under **Workplaces → Engines → Seats**.
 - The **agent** carries the name of its engine and, separately, the seat it works on.
 
 For the simple case there is nothing to configure: store a credential under **Secrets** under the name the engine declares (the table below), create an agent, and the seat appears by itself. The seat matters from the second credential on. Several credentials under one seat are used in a fixed order — a subscription is filled before anything metered is touched, an agent keeps its credential while that one is healthy (the engine caches its prompt per credential), and among equal credentials the least loaded wins. Each credential can carry a limit in a rolling window (dollars for an API key, tokens for a subscription) and can be paused by hand.
