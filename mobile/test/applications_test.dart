@@ -287,7 +287,7 @@ void main() {
     await _space(tester, inst, 'auditor');
     expect(inst.gets.any((p) => p.endsWith('/applications')), isFalse, reason: 'not even asked');
     expect(find.text('Neue Kollegen'), findsNothing);
-    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf dich.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -295,7 +295,7 @@ void main() {
     final inst = _Instance([_ready()], refuse: true);
     await _space(tester, inst, 'agent_owner');
     expect(find.text('Neue Kollegen'), findsNothing);
-    expect(find.text('Nichts wartet auf Sie.'), findsOneWidget);
+    expect(find.text('Nichts wartet auf dich.'), findsOneWidget);
     expect(inboxOpen.value, 0);
     await tester.pumpWidget(const SizedBox());
   });

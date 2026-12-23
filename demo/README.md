@@ -60,7 +60,7 @@ unlimited one.
 
 **The seed turns the team workspace on.** The root then belongs to it, so the
 tour starts there — the overview with what waits for a decision, a conversation
-with Ada, and the office below the overview — and finds the agent list under
+with Ada — and finds the agent list, the team's "List" view, under
 `/agents`. The approval, the open question and the two conversations it shows
 are written by the seed as well.
 

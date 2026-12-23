@@ -130,6 +130,8 @@ type evalScenario struct {
 		Title  string `json:"title"`
 		Status string `json:"status"`
 		Age    string `json:"age"`
+		// Question is what a blocked task waits to be told (#902).
+		Question string `json:"question"`
 	} `json:"open_tasks"`
 	FinishedTasks []struct {
 		Title   string `json:"title"`
@@ -178,6 +180,11 @@ type evalScenario struct {
 		MustContain    []string `json:"must_contain"`
 		MustContainAny []string `json:"must_contain_any"`
 		MustNotContain []string `json:"must_not_contain"`
+		// Of the task opened: its title and body together carry all of these.
+		TaskMustContain []string `json:"task_must_contain"`
+		// Suggestions: whether the answer offers short replies (#903); unset
+		// checks nothing.
+		Suggestions *bool `json:"suggestions"`
 		// Of the spoken form in a call (#502).
 		SpokenMustNotContain []string `json:"spoken_must_not_contain"`
 		SpokenMustContainAny []string `json:"spoken_must_contain_any"`
@@ -306,7 +313,7 @@ func (sc evalScenario) verlauf() []Beitrag {
 func (sc evalScenario) offen() []Offen {
 	var out []Offen
 	for _, o := range sc.OpenTasks {
-		out = append(out, Offen{Kurz: o.ID, Titel: o.Title, Status: o.Status, Alter: o.Age})
+		out = append(out, Offen{Kurz: o.ID, Titel: o.Title, Status: o.Status, Alter: o.Age, Frage: o.Question})
 	}
 	return out
 }
@@ -324,6 +331,10 @@ type evalAusgabe struct {
 	// Aktion is the triage's first decision; Endgueltig the one after a search.
 	Aktion, Endgueltig Aktion
 	Text               string
+	// Auftrag is a task's title and body, what the run gets to read.
+	Auftrag string
+	// Vorschlaege are the short replies offered with an answer (#903).
+	Vorschlaege []string
 	// Gesprochen is the spoken form in a call (#502), Details whether it
 	// left details for the chat.
 	Gesprochen string
@@ -350,7 +361,7 @@ func ausgabe(e Entscheidung) evalAusgabe {
 	if e.Aktion == AktionKonfig {
 		gesprochen = strings.ReplaceAll(gesprochen, ApproversPlatzhalter, "Bernd")
 	}
-	return evalAusgabe{Aktion: e.Aktion, Endgueltig: e.Aktion, Text: text, Gesprochen: gesprochen, Details: e.DetailsImChat, Schluss: e.Schluss}
+	return evalAusgabe{Aktion: e.Aktion, Endgueltig: e.Aktion, Text: text, Auftrag: e.Titel + "\n" + e.Rumpf, Vorschlaege: Suggestions(e.Vorschlaege), Gesprochen: gesprochen, Details: e.DetailsImChat, Schluss: e.Schluss}
 }
 
 // aufgezeichnet reads a recorded answer the way covey reads the model's.
@@ -515,6 +526,21 @@ func pruefen(sc evalScenario, a evalAusgabe) []befund {
 		if a.Endgueltig == AktionSuche {
 			return out
 		}
+	}
+	if a.Endgueltig == AktionAufgabe {
+		// A question beside a task is asked twice: here, and again by the
+		// run, which was started without the answer (#902).
+		if strings.Contains(a.Text, "?") {
+			add("asks", "the acknowledgement of work asks a question: %q", a.Text)
+		}
+		for _, m := range sc.Checks.TaskMustContain {
+			if !strings.Contains(strings.ToLower(a.Auftrag), strings.ToLower(m)) {
+				add("task_must_contain", "%q missing", m)
+			}
+		}
+	}
+	if w := sc.Checks.Suggestions; w != nil && (len(a.Vorschlaege) > 0) != *w {
+		add("suggestions", "got %q, want some: %v", a.Vorschlaege, *w)
 	}
 	text := strings.TrimSpace(a.Text)
 	if text == "" {

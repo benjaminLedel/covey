@@ -124,7 +124,7 @@ function BriefProgress({ result, onOpen }: { result: BriefResult; onOpen: (a: Ag
   return (
     <div>
       {result.waiting_for_hire && (
-        <div className="card mb-3" style={{ borderStyle: "dashed" }}>
+        <div className="card mb-3">
           <p className="text-xs">{t("brief.waitingForHire", { name: result.agent.display_name })}</p>
           <Link className="btn sm primary" style={{ marginTop: 8 }} to={`/agents/${result.agent.id}`}>
             {t("brief.openPeople")}

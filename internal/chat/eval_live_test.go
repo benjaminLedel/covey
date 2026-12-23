@@ -2,10 +2,13 @@ package chat
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +38,9 @@ import (
 const evalDefaultDB = "postgres://covey:covey@localhost:5433/covey?sslmode=disable"
 
 func evalProvider(ctx context.Context) (llm.Provider, string, error) {
+	if dir := strings.TrimSpace(os.Getenv("COVEY_EVAL_DIR")); dir != "" {
+		return evalOrdner(dir), "answers in " + dir, os.MkdirAll(dir, 0o755)
+	}
 	if k := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")); k != "" {
 		return evalAnthropic(k, false), "ANTHROPIC_API_KEY", nil
 	}
@@ -67,6 +73,31 @@ func evalProvider(ctx context.Context) (llm.Provider, string, error) {
 		return nil, "", err
 	}
 	return p, "organisation " + org, nil
+}
+
+// evalOrdner answers from files, for a machine without a credential
+// (COVEY_EVAL_DIR): a prompt without an answer is written to <hash>.prompt.txt
+// and fails, and what somebody puts into <hash>.answer.txt is the model's
+// answer in the next run. The name follows the content, so a changed prompt
+// never reads an old answer.
+type evalOrdner string
+
+func (evalOrdner) Name() string { return "files" }
+
+func (d evalOrdner) Complete(_ context.Context, req llm.Request) (string, error) {
+	var b strings.Builder
+	b.WriteString("=== SYSTEM ===\n" + req.System + "\n")
+	for _, m := range req.Messages {
+		fmt.Fprintf(&b, "=== %s ===\n%s\n", strings.ToUpper(m.Role), m.Content)
+	}
+	stamm := filepath.Join(string(d), fmt.Sprintf("%x", sha256.Sum256([]byte(b.String())))[:12])
+	if a, err := os.ReadFile(stamm + ".answer.txt"); err == nil {
+		return string(a), nil
+	}
+	if err := os.WriteFile(stamm+".prompt.txt", []byte(b.String()), 0o644); err != nil {
+		return "", err
+	}
+	return "", fmt.Errorf("no answer yet: %s.prompt.txt", stamm)
 }
 
 // live runs one scenario the way covey runs it: a turn, once more on
@@ -103,7 +134,8 @@ func live(ctx context.Context, p llm.Provider, sc evalScenario) evalAusgabe {
 			return a
 		}
 		zweiter := ausgabe(e2)
-		a.Endgueltig, a.Text = zweiter.Endgueltig, zweiter.Text
+		a.Endgueltig, a.Text, a.Auftrag = zweiter.Endgueltig, zweiter.Text, zweiter.Auftrag
+		a.Vorschlaege = zweiter.Vorschlaege
 		a.Gesprochen, a.Details = zweiter.Gesprochen, zweiter.Details
 		a.Schluss = zweiter.Schluss
 	}
@@ -203,6 +235,11 @@ func TestEvalLive(t *testing.T) {
 	rep.WriteString("| scenario | action | checks | judge | said |\n|---|---|---|---|---|\n")
 	var ok, aktionOK, triagen, summe, gerichtet int
 	szenarien := ladeSzenarien(t)
+	// COVEY_EVAL_ONLY, a regular expression, runs the scenarios it matches.
+	if only := os.Getenv("COVEY_EVAL_ONLY"); only != "" {
+		re := regexp.MustCompile(only)
+		szenarien = slices.DeleteFunc(szenarien, func(sc evalScenario) bool { return !re.MatchString(sc.Name) })
+	}
 	for _, sc := range szenarien {
 		a := live(ctx, p, sc)
 		befunde := pruefen(sc, a)
@@ -234,7 +271,8 @@ func TestEvalLive(t *testing.T) {
 		richt := "–"
 		// Only what is said in the chat is judged: a note goes onto the task.
 		gesprochen := sc.Kind == "narration" || a.Endgueltig != AktionSuche
-		if a.Fehler == nil && gesprochen && strings.TrimSpace(a.Text) != "" {
+		_, dateien := p.(evalOrdner)
+		if a.Fehler == nil && gesprochen && !dateien && strings.TrimSpace(a.Text) != "" {
 			if u, err := richten(ctx, p, sc, a); err == nil {
 				richt = fmt.Sprintf("%d — %s", u.Score, u.Reason)
 				summe += u.Score

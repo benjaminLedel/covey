@@ -100,7 +100,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
     await _settle(tester);
     expect(find.text('Schreiben ist noch nicht freigeschaltet'), findsOneWidget);
-    expect(find.textContaining('Ihre Rolle'), findsNothing);
+    expect(find.textContaining('Deine Rolle'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

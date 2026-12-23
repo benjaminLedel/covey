@@ -24,7 +24,7 @@ export default function Attachments({ files }: { files?: ChatAttachment[] }) {
            and the file has no address yet. */
         !a.mime ? (
           <span key={a.id} className="tm-anhang tm-file">
-            <NavIcon name="clip" />
+            <NavIcon name="doc" />
             <span className="tm-anhang-name">{a.name}</span>
           </span>
         ) : isImage(a) ? (
@@ -41,7 +41,7 @@ export default function Attachments({ files }: { files?: ChatAttachment[] }) {
             download={a.name}
             title={t("chat.files.download", { name: a.name })}
           >
-            <NavIcon name="clip" />
+            <NavIcon name="doc" />
             <span className="tm-anhang-name">{a.name}</span>
             <span className="tm-leise">{size(a.size)}</span>
           </a>

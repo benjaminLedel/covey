@@ -8,23 +8,21 @@ import { useMemberships, useSwitchOrg } from "./OrgSwitcher";
 import { NavIcon, initials } from "./navicons";
 import GitHubLink from "./GitHubLink";
 import AppsDialog from "./AppsDialog";
+import { LEVELS, setLevel, useLevel } from "../level";
 
-/* Der Fuß der linken Spalte: wer angemeldet ist, und dahinter alles, was man
- * selten braucht — Organisation wechseln, die App, Hilfe,
- * abmelden.
+/* Who is signed in, and behind it everything one needs rarely: the profile,
+ * switching the organisation, the apps, help, signing out.
  *
- * Er liegt hier und nicht in einer der beiden Schalen, weil beide ihn tragen
- * und er in beiden derselbe sein muss. Bis dahin hatte der Workspace eine
- * eigene Kopfzeile mit Erscheinungsbild, Sprache und einem Abmelden-Knopf
- * daneben — zwei Grundgerüste für eine Anwendung, und an zwei Stellen
- * gepflegt.
+ * One component for both shells and all widths: a row at the foot of the
+ * sidebar, or only the avatar in the icon rail and in the phone's top bar.
+ * Either opens the same menu, with the profile as its first entry.
  */
 export default function ShellFoot({
   me,
   onLogout,
   onHelp,
   onTour,
-  compact = false,
+  row = false,
 }: {
   me: Principal;
   onLogout: () => void;
@@ -32,17 +30,21 @@ export default function ShellFoot({
   onHelp: () => void;
   /** Starts the tour again (#402); only where there is one to start. */
   onTour?: () => void;
-  /** In the team shell's icon rail (#388): only the avatar, which opens
-      the same menu — with the profile as its first entry. */
-  compact?: boolean;
+  /** With name and organisation beside the avatar (the wide sidebar). */
+  row?: boolean;
 }) {
   const { t } = useTranslation();
   const [userMenu, setUserMenu] = useState(false);
   const [apps, setApps] = useState(false);
+  const level = useLevel();
   const memberships = useMemberships();
   const seats = memberships.data ?? [];
   const switchOrg = useSwitchOrg(onLogout);
-  const activeOrg = seats.length > 1 ? seats.find((m) => m.org_id === me.OrgID) : undefined;
+  /* The row names the organisation always, so a list of one is read too. */
+  const seat = Array.isArray(seats) ? seats.find((m) => m.org_id === me.OrgID) : undefined;
+  /* In the menu the organisation is only worth naming where there is more
+     than one to be in. */
+  const activeOrg = seats.length > 1 ? seat : undefined;
   const build = useQuery({ queryKey: ["version"], queryFn: buildInfo, staleTime: Infinity, retry: false });
 
   const logout = async () => {
@@ -57,61 +59,39 @@ export default function ShellFoot({
   );
 
   return (
-    <div className={`side-foot${compact ? " compact" : ""}`}>
+    <div className={`side-foot${row ? "" : " compact"}`}>
   <div className="suser-row">
-    {compact ? (
-      <button
-        className={`rail-avatar${userMenu ? " open" : ""}`}
-        data-tour="person"
-        onClick={() => setUserMenu((v) => !v)}
-        title={`${me.DisplayName} — ${t("nav.userMenu")}`}
-        aria-label={t("nav.userMenu")}
-        aria-expanded={userMenu}
-      >
-        {avatar}
-      </button>
-    ) : (
-    <>
-    <NavLink to="/profile" className="suser" title={t("nav.profile")}>
-      {avatar}
-      <span className="min-w-0">
-        <span className="nm truncate block">{me.DisplayName}</span>
-        <span className="rl block truncate">
-          {t(`role.${me.Role}`, me.Role)}
-          {activeOrg && ` · ${activeOrg.org_name}`}
-        </span>
-      </span>
-    </NavLink>
     <button
-      className={`icon-btn foot-menu-btn${userMenu ? " open" : ""}`}
-      onClick={() => setUserMenu(v => !v)}
-      title={t("nav.userMenu")}
-      aria-label={t("nav.userMenu")}
+      className={`${row ? "foot-zeile" : "rail-avatar"}${userMenu ? " open" : ""}`}
+      data-tour="person"
+      onClick={() => setUserMenu((v) => !v)}
+      title={`${me.DisplayName} — ${t("nav.userMenu")}`}
+      aria-label={`${me.DisplayName} — ${t("nav.userMenu")}`}
       aria-expanded={userMenu}
     >
-      <NavIcon name="dots" />
+      {avatar}
+      {row && (
+        <span className="min-w-0">
+          <span className="nm truncate block">{me.DisplayName}</span>
+          <span className="rl truncate block">{seat?.org_name ?? t(`role.${me.Role}`, me.Role)}</span>
+        </span>
+      )}
     </button>
-    </>
-    )}
     {userMenu && (
       <>
         <div className="foot-menu-backdrop" onClick={() => setUserMenu(false)} />
         <div className="foot-menu">
-          {compact && (
-            <>
-              <NavLink to="/profile" className="foot-menu-person" onClick={() => setUserMenu(false)}>
-                {avatar}
-                <span className="min-w-0">
-                  <span className="nm truncate block">{me.DisplayName}</span>
-                  <span className="rl block truncate">
-                    {t(`role.${me.Role}`, me.Role)}
-                    {activeOrg && ` · ${activeOrg.org_name}`}
-                  </span>
-                </span>
-              </NavLink>
-              <div className="sep" />
-            </>
-          )}
+          <NavLink to="/profile" className="foot-menu-person" onClick={() => setUserMenu(false)}>
+            {avatar}
+            <span className="min-w-0">
+              <span className="nm truncate block">{me.DisplayName}</span>
+              <span className="rl block truncate">
+                {t(`role.${me.Role}`, me.Role)}
+                {activeOrg && ` · ${activeOrg.org_name}`}
+              </span>
+            </span>
+          </NavLink>
+          <div className="sep" />
           {seats.length > 1 && (
             <>
               <div className="foot-menu-sec">{t("nav.orgSwitch")}</div>
@@ -133,6 +113,24 @@ export default function ShellFoot({
               <div className="sep" />
             </>
           )}
+          {/* How much of an agent's work is shown (#864): a choice one
+              changes while working, so it stands in the menu itself. */}
+          <div className="foot-menu-sec" id="foot-level">{t("level.label")}</div>
+          <div className="foot-menu-stufen" role="radiogroup" aria-labelledby="foot-level">
+            {LEVELS.map((l) => (
+              <button
+                key={l}
+                role="radio"
+                aria-checked={level === l}
+                className={level === l ? "on" : undefined}
+                title={t(`level.${l}Text`)}
+                onClick={() => setLevel(l)}
+              >
+                {t(`level.${l}`)}
+              </button>
+            ))}
+          </div>
+          <div className="sep" />
           <button onClick={() => { setUserMenu(false); setApps(true); }}>
             <NavIcon name="phone" />
             {t("nav.apps")}

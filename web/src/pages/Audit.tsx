@@ -45,7 +45,7 @@ export default function Audit({ embedded }: { embedded?: boolean }) {
   return (
     <div>
       <div className="flex items-center gap-3 mb-1 flex-wrap">
-        {!embedded && <h1 className="text-[22px]">{t("audit.title")}</h1>}
+        {!embedded && <h1 className="page-title">{t("audit.title")}</h1>}
         {/* While the query ran, this read "0 entries" — for an audit
             trail the worst conceivable false statement: its absence looks
             like "nothing happened". */}

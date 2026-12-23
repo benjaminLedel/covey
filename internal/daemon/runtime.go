@@ -118,6 +118,7 @@ type RunResult struct {
 	Error          string
 	CorrelationKey string
 	Question       string
+	Suggestions    []string // short answers offered beside Question (#903)
 	Memory         string
 	SessionID      string
 	CostUSD        float64
@@ -189,11 +190,24 @@ func childEnv(extra ...string) []string {
 // covey_status is the closing line the compiled config demands from the runtime
 // (see agents.ProtocolInstructions).
 type covey_status struct {
-	Status         string `json:"status"`
-	Result         string `json:"result"`
-	CorrelationKey string `json:"correlation_key"`
-	Question       string `json:"question"`
-	Memory         string `json:"memory"`
+	Status         string         `json:"status"`
+	Result         string         `json:"result"`
+	CorrelationKey string         `json:"correlation_key"`
+	Question       string         `json:"question"`
+	Suggestions    suggestionList `json:"suggestions"`
+	Memory         string         `json:"memory"`
+}
+
+// suggestionList reads a list of strings and takes anything else for none: a
+// nicety written in the wrong shape must not cost the run its status line.
+type suggestionList []string
+
+func (l *suggestionList) UnmarshalJSON(b []byte) error {
+	var list []string
+	if json.Unmarshal(b, &list) == nil {
+		*l = list
+	}
+	return nil
 }
 
 const statusMarker = "COVEY_STATUS:"
@@ -252,6 +266,7 @@ func applyStatus(res *RunResult, output string) {
 		res.Status = "blocked"
 		res.CorrelationKey = st.CorrelationKey
 		res.Question = st.Question
+		res.Suggestions = st.Suggestions
 	case "done", "escalated":
 		res.Status = st.Status
 		res.Result = st.Result

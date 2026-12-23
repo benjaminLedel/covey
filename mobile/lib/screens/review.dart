@@ -97,61 +97,63 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final days = _days;
     return Scaffold(
       appBar: ChromeAppBar(title: Text(context.t('mobile.rueckblickTage'))),
-      body: _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(_error!, style: context.type.bodyLarge?.copyWith(color: c.textDanger)),
-              ),
-            )
-          : days == null
-          ? Center(child: Text(context.t('common.loading')))
-          : days.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  context.t('mobile.rueckblickLeer'),
-                  textAlign: TextAlign.center,
-                  style: context.type.bodyLarge?.copyWith(color: c.textMuted),
+      body: PageColumn(
+        child: _error != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(_error!, style: context.type.bodyLarge?.copyWith(color: c.textDanger)),
                 ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.only(top: 12, bottom: 40),
-              children: [
-                InsetGroup(
-                  dividerIndent: 14,
-                  children: [
-                    for (final d in days)
-                      GroupRow(
-                        title: _dayLabel(context, d.day),
-                        subtitle: [
-                          context.t('mobile.rueckblickAbschnitte', args: {'count': d.sessions}),
-                          if (d.review != null)
-                            context.t(d.stale ? 'mobile.rueckblickVeraltet' : 'mobile.rueckblickVorhanden'),
-                        ].join(' · '),
-                        onTap: _busy == null ? () => _open(d) : null,
-                        trailing: _busy == d.day
-                            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                            : d.review == null
-                            ? Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18)
-                            : TextButton(
-                                onPressed: _busy == null ? () => _write(d) : null,
-                                child: Text(context.t('mobile.rueckblickNeu')),
-                              ),
-                      ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              )
+            : days == null
+            ? Center(child: Text(context.t('common.loading')))
+            : days.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
                   child: Text(
-                    context.t('mobile.rueckblickHinweis'),
-                    style: context.type.bodySmall?.copyWith(color: c.textMuted),
+                    context.t('mobile.rueckblickLeer'),
+                    textAlign: TextAlign.center,
+                    style: context.type.bodyLarge?.copyWith(color: c.textMuted),
                   ),
                 ),
-              ],
-            ),
+              )
+            : ListView(
+                padding: const EdgeInsets.only(top: 12, bottom: 40),
+                children: [
+                  InsetGroup(
+                    dividerIndent: 14,
+                    children: [
+                      for (final d in days)
+                        GroupRow(
+                          title: _dayLabel(context, d.day),
+                          subtitle: [
+                            context.t('mobile.rueckblickAbschnitte', args: {'count': d.sessions}),
+                            if (d.review != null)
+                              context.t(d.stale ? 'mobile.rueckblickVeraltet' : 'mobile.rueckblickVorhanden'),
+                          ].join(' · '),
+                          onTap: _busy == null ? () => _open(d) : null,
+                          trailing: _busy == d.day
+                              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                              : d.review == null
+                              ? Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 18)
+                              : TextButton(
+                                  onPressed: _busy == null ? () => _write(d) : null,
+                                  child: Text(context.t('mobile.rueckblickNeu')),
+                                ),
+                        ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+                    child: Text(
+                      context.t('mobile.rueckblickHinweis'),
+                      style: context.type.bodySmall?.copyWith(color: c.textMuted),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

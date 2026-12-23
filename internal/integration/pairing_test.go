@@ -128,3 +128,83 @@ func TestPairingExpiresAndIsRedeemedOnce(t *testing.T) {
 		t.Fatalf("one code, one key — %d redemptions succeeded", won)
 	}
 }
+
+// TestPairingCoversEveryOrganisationOfTheAccount is #895: an app that asks
+// gets a key per seat, each bound to its own organisation; one that does not
+// ask gets the one key as before, and nobody else's seat is ever among them.
+func TestPairingCoversEveryOrganisationOfTheAccount(t *testing.T) {
+	s := newStack(t)
+	s.alsSystemadmin(t)
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	second := admin.expect(http.MethodPost, "/api/v1/platform/orgs", map[string]string{
+		"name": "Second Org", "admin_email": "chef@second.local", "admin_name": "Chef",
+		"admin_password": "chef-passwort",
+	}, http.StatusCreated)["id"].(string)
+	s.mitglied(t, "anna@test.local", "Anna", "agent_owner", "anna-passwort")
+	for _, a := range admin.expectList(http.MethodGet, "/api/v1/platform/accounts", nil, http.StatusOK) {
+		if a["email"] == "anna@test.local" {
+			admin.expect(http.MethodPost, "/api/v1/platform/orgs/"+second+"/members",
+				map[string]any{"account_id": a["id"], "role": "auditor"}, http.StatusCreated)
+		}
+	}
+	anna := login(t, s, "anna@test.local", "anna-passwort")
+	pair := func(c *apiClient, all bool) map[string]any {
+		t.Helper()
+		code := c.expect(http.MethodPost, "/api/v1/auth/pairings", nil, http.StatusCreated)["code"]
+		raw, _ := json.Marshal(map[string]any{"code": code, "device": "phone", "all_orgs": all})
+		resp, err := http.Post(s.http.URL+"/api/v1/auth/pair", "application/json", bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		out := map[string]any{}
+		_ = json.NewDecoder(resp.Body).Decode(&out)
+		if resp.StatusCode != http.StatusCreated {
+			t.Fatalf("redeem: %d %v", resp.StatusCode, out)
+		}
+		return out
+	}
+	seat := func(token any) (org, role any) {
+		t.Helper()
+		resp := bearer(t, s, token.(string), http.MethodGet, "/api/v1/auth/me", nil)
+		defer resp.Body.Close()
+		me := map[string]any{}
+		_ = json.NewDecoder(resp.Body).Decode(&me)
+		if me["Email"] != "anna@test.local" {
+			t.Fatalf("a key of somebody else: %v", me)
+		}
+		return me["OrgID"], me["Role"]
+	}
+
+	if out := pair(anna, false); out["others"] != nil {
+		t.Fatalf("an app that does not ask gets one key: %v", out)
+	}
+	out := pair(anna, true)
+	others, _ := out["others"].([]any)
+	if len(others) != 1 {
+		t.Fatalf("one further seat, got %v", out["others"])
+	}
+	other := others[0].(map[string]any)
+	if other["org_id"] != second || other["org_name"] != "Second Org" {
+		t.Fatalf("the further organisation: %v", other)
+	}
+	if org, role := seat(out["token"]); org != s.orgID.String() || role != "agent_owner" {
+		t.Fatalf("the first key stays the seat of the code: %v %v", org, role)
+	}
+	if org, role := seat(other["token"]); org != second || role != "auditor" {
+		t.Fatalf("the second key carries the role held there: %v %v", org, role)
+	}
+	// Neither of them moves.
+	if resp := bearer(t, s, other["token"].(string), http.MethodPost, "/api/v1/auth/switch-org",
+		map[string]string{"org_id": s.orgID.String()}); resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("a key must not switch its seat: %d", resp.StatusCode)
+	}
+	// Listed per organisation, so each can be revoked.
+	orgs := map[any]int{}
+	for _, k := range anna.expectList(http.MethodGet, "/api/v1/auth/api-keys", nil, http.StatusOK) {
+		orgs[k["org_id"]]++
+	}
+	if orgs[second] != 1 || orgs[s.orgID.String()] != 2 {
+		t.Fatalf("the keys per organisation: %v", orgs)
+	}
+}

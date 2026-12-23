@@ -29,7 +29,7 @@ type fakeVoiceProvider struct {
 	// gate, so a test sees the first arrive before the rest is sent.
 	chunks [][]byte
 	gate   chan struct{}
-	// voiceList, when set, is served at GET /api/tts/voices as educa AI
+	// voiceList, when set, is served at GET /api/tts/voices as Seven AI
 	// lists its voices (#518); listReads counts the requests.
 	voiceList string
 	listReads int
@@ -140,7 +140,7 @@ func wavOf(n int) []byte {
 }
 
 // TestTheVoiceProviderSpeaksAndHears walks #497's and #498's one voice
-// source: an organisation holding an educa AI token speaks through educa AI
+// source: an organisation holding a Seven AI token speaks through Seven AI
 // without further setup, its own server and key override that, the requests
 // reach the provider in the OpenAI shape with the key as a bearer —
 // buffered and streamed, with the speed held to what the provider honours
@@ -258,7 +258,7 @@ func TestTheVoiceProviderSpeaksAndHears(t *testing.T) {
 	post(ada, synth, map[string]any{"text": "x", "speed": -1}, http.StatusBadRequest)
 	post(ada, synth, map[string]any{"text": "x", "voice": strings.Repeat("v", 101)}, http.StatusBadRequest)
 
-	// The organisation's own server and key override educa AI.
+	// The organisation's own server and key override Seven AI.
 	expect(ada, http.MethodPatch, "/api/v1/org/voice-provider", map[string]any{"base_url": own.URL}, http.StatusForbidden)
 	expect(admin, http.MethodPatch, "/api/v1/org/voice-provider", map[string]any{"base_url": "ftp://x"}, http.StatusBadRequest)
 	view = expect(admin, http.MethodPatch, "/api/v1/org/voice-provider", map[string]any{
@@ -401,7 +401,7 @@ func TestTheVoiceProviderSpeaksAndHears(t *testing.T) {
 		}
 	}
 
-	// Removing the own server removes its key; educa AI applies again.
+	// Removing the own server removes its key; Seven AI applies again.
 	view = expect(admin, http.MethodPatch, "/api/v1/org/voice-provider", map[string]any{"base_url": ""}, http.StatusOK)
 	if view["key_set"] != false || view["effective"].(map[string]any)["source"] != "educa" {
 		t.Fatalf("cleared: %v", view)

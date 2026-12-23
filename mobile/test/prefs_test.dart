@@ -17,7 +17,7 @@ void main() {
   });
 
   tearDown(() async {
-    Prefs.instance.inMemory({'tour.team': '1'});
+    Prefs.instance.inMemory({'tour.team': '1', 'level': 'standard'});
     await dir.delete(recursive: true);
   });
 

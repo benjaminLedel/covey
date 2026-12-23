@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>covey – Dein Team für den Alltag</title>
+  <link rel="icon" href="covey-mark-tile.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="flock.css">
+  <link rel="stylesheet" href="website.css">
+  <script src="flock.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="website-direction-a.html" aria-label="covey Startseite"><svg aria-hidden="true" viewBox="7 8 80 80" width="20" height="20" fill="currentColor"><circle cx="18.3" cy="64.6" r="6.66"/><circle cx="35.4" cy="45.7" r="7.94"/><circle cx="35.8" cy="72.5" r="5.49"/><circle cx="53.7" cy="38.7" r="7.13"/><circle cx="57.6" cy="58.5" r="5.32"/><circle cx="63.3" cy="24.8" r="6.74"/><circle cx="75.6" cy="65.9" r="7.88"/></svg> covey</a>
+    <a class="tl" href="website-direction-a.html" aria-current="page">Übersicht</a><a class="tl" href="app-clickdummy.html">App</a><a class="tl" href="feld-animation.html">Live-Ansicht</a>
+    <span class="grow"></span>
+    <a class="tl" href="https://github.com/benjaminLedel/covey">GitHub ↗</a>
+    <a class="btn sm primary" href="app-clickdummy.html">Demo öffnen</a>
+    <button class="themebtn" type="button" data-theme-toggle aria-label="Hell oder dunkel" aria-pressed="false"></button>
+  </header>
+  <main>
+    <section class="intro" id="start">
+      <div class="sky" aria-hidden="true">
+        <svg viewBox="0 0 1440 550" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <path id="cloud" d="M0 49C2 39 15 34 31 35C39 12 55 10 69 14C91-17 133-3 139 27C161 20 171 31 175 39C191 38 199 42 204 49Q114 55 0 49Z"/>
+            <path id="flying" d="M0 1q8-1 13 7 3-10 14-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </defs>
+          <g class="clouds">
+            <use href="#cloud" transform="translate(-65 106) scale(1.63)"/>
+            <use href="#cloud" transform="translate(178 247) scale(.5)"/>
+            <use href="#cloud" transform="translate(1100 109) scale(.65)"/>
+            <use href="#cloud" transform="translate(1230 203) scale(1.35)"/>
+          </g>
+          <g opacity=".6">
+            <use href="#flying" transform="translate(308 109) rotate(-13) scale(.8)"/>
+            <use href="#flying" transform="translate(347 91) rotate(6) scale(.46)"/>
+            <use href="#flying" transform="translate(1110 296) rotate(15) scale(.8)"/>
+            <use href="#flying" transform="translate(1147 319) rotate(-9) scale(.56)"/>
+            <use href="#flying" transform="translate(1082 326) rotate(4) scale(.44)"/>
+          </g>
+        </svg>
+      </div>
+      <h1>Wer übernimmt <em>das?</em></h1>
+      <p>Mira holt Angebote ein. Ada kümmert sich um Kundenfragen. In covey bestimmst du, welche Aufgaben deine KI‑Agenten übernehmen und wann sie dich fragen.</p>
+      <div class="actions">
+        <a class="btn primary" href="app-clickdummy.html#mira">Miras Anfrage prüfen</a>
+        <a class="meet" href="#team">Das Team kennenlernen</a>
+      </div>
+      <div class="wire" role="group" aria-label="Ein Teammitglied auswählen">
+        <svg class="line" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-1 0 Q500 150 1001 0" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+    </section>
+    <section id="team" class="wrap">
+      <div class="conversation">
+        <div class="speaker" id="role"></div>
+        <div class="exchange" aria-live="polite">
+          <p id="request"></p>
+          <p id="reply"></p>
+          <div class="choices">
+            <button type="button" class="btn primary" id="accept">Freigeben</button>
+            <button type="button" class="btn" id="decline">Ablehnen</button>
+            <button type="button" class="btn" id="again" hidden>Noch einmal</button>
+          </div>
+          <small>Beispiel mit fiktiven Daten. Alle Aktionen sind simuliert.</small>
+        </div>
+      </div>
+      <a href="feld-animation.html" class="watch">Dem Team bei der Arbeit zusehen →</a>
+    </section>
+    <section id="betrieb" class="wrap">
+      <h2>Wie arbeitet ihr mit covey?</h2>
+      <div>
+        <details open>
+          <summary>Wie verteilen wir die Arbeit?</summary>
+          <p>Ihr gebt jedem Agenten eine Rolle und eine feste Ansprechperson. Ada liest zum Beispiel eure Supportanfragen. Bei einem Fehler im Shop kann sie Egon dazuholen.</p>
+          <a href="app-clickdummy.html#team">Teamansicht öffnen →</a>
+        </details>
+        <details>
+          <summary>Wer entscheidet, was erlaubt ist?</summary>
+          <p>Ihr legt gemeinsame Regeln fest. So darf Mira Angebote einholen, aber keine Bestellung aufgeben. Für E-Mails an neue Kontakte könnt ihr eine Freigabe verlangen. Offene Entscheidungen seht ihr direkt im Gespräch.</p>
+        </details>
+        <details>
+          <summary>Wo läuft covey?</summary>
+          <p>Ihr könnt covey auf eurem Server mit PostgreSQL betreiben. Jeder Agent arbeitet in einer eigenen Umgebung. Ihr wählt das Sprachmodell, die Zugänge und das monatliche Budget pro Agent.</p>
+          <a href="https://github.com/benjaminLedel/covey/blob/main/README.de.md">Zur Installationsanleitung ↗</a>
+        </details>
+        <details>
+          <summary>Welche Werkzeuge können wir verbinden?</summary>
+          <p>Für E-Mail, Zammad, GitHub, GitLab, Jira und Confluence gibt es fertige Anbindungen. Eigene Werkzeuge könnt ihr über das Plugin-SDK ergänzen.</p>
+          <a href="https://github.com/benjaminLedel/covey-plugin-sdk">Zum Plugin-SDK ↗</a>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#start"><svg aria-hidden="true" viewBox="7 8 80 80" width="20" height="20" fill="currentColor"><circle cx="18.3" cy="64.6" r="6.66"/><circle cx="35.4" cy="45.7" r="7.94"/><circle cx="35.8" cy="72.5" r="5.49"/><circle cx="53.7" cy="38.7" r="7.13"/><circle cx="57.6" cy="58.5" r="5.32"/><circle cx="63.3" cy="24.8" r="6.74"/><circle cx="75.6" cy="65.9" r="7.88"/></svg> covey</a>
+    <span>Open Source · AGPL-3.0</span>
+    <span class="space"></span>
+    <a href="app-clickdummy.html#start">Ersten Agenten einrichten →</a>
+  </footer>
+  <script>
+    const team = [
+      { name:'Jonte', job:'Posteingang', state:'sleeping', size:.77,
+        request:'Welche Mails brauchen heute eine Antwort?',
+        reply:'Ich habe drei markiert. Für die Terminanfrage ist noch ein Platz am Freitag frei. Soll ich 11 Uhr vorschlagen?',
+        done:'Ich habe den Freitag um 11 Uhr vorgeschlagen.' },
+      { name:'Ada', job:'Kundendienst', state:'working', size:.91,
+        request:'Schau bitte nach, was mit der letzten Lieferung passiert ist.',
+        reply:'Das Paket kam zwei Tage zu spät. Laut unserer Liefergarantie können wir 40 € erstatten. Soll ich die Gutschrift senden?',
+        done:'Die Gutschrift über 40 € ist unterwegs. Ich habe sie im Vorgang vermerkt.' },
+      { name:'Mira', job:'Recherche', state:'waiting', size:1.15,
+        request:'Wer kann für uns 100 Pakete im Monat verschicken?',
+        reply:'Ich habe drei passende Anbieter gefunden. Darf ich bei Versand Nord, Paketwerk und Stadtpost nach einem Angebot fragen?',
+        done:'Alle drei Anfragen sind raus. Sobald die Angebote da sind, vergleiche ich sie für dich.' },
+      { name:'Egon', job:'Qualitätssicherung', state:'working', size:.93,
+        request:'Warum fehlen im Export die Umlaute?',
+        reply:'Die Datei war falsch kodiert. Ich habe das korrigiert und alle sechs Tests sind grün. Soll ich die Änderung zur Prüfung einreichen?',
+        done:'Der Merge Request steht zur Prüfung bereit.' },
+      { name:'Tomke', job:'Entwicklung', state:'thinking', size:.8,
+        request:'Betrifft der Fehler noch andere Exporte?',
+        reply:'Beim Kundenexport fehlen die Umlaute ebenfalls. Ich habe einen Test geschrieben. Soll ich ein Ticket für die Entwicklung anlegen?',
+        done:'Das Ticket ist angelegt. Den Test habe ich direkt angehängt.' }
+    ];
+    const byId = id => document.getElementById(id);
+    const wire = document.querySelector('.wire');
+    let current;
+    const birds = team.map((person,i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'perched';
+      button.setAttribute('aria-controls','team');
+      button.style.setProperty('--size',person.size);
+      button.innerHTML = coveyBird(person.name,person.state) + '<span>' + person.name + '</span>';
+      button.onclick = () => {
+        select(i);
+        byId('team').scrollIntoView({block:'start'});
+      };
+      wire.append(button);
+      return button;
+    });
+    function arrange() {
+      const spread = Math.min(196,wire.clientWidth * .19);
+      birds.forEach((bird,i) => {
+        const x = .5 + (i-2)*spread / wire.clientWidth;
+        bird.style.left = x*100 + '%';
+        bird.style.top = 'calc(var(--line) * ' + 3*x*(1-x) + ')';
+      });
+    }
+    function select(i) {
+      current = team[i];
+      birds.forEach((button,j) => button.setAttribute('aria-pressed',String(i===j)));
+      byId('role').innerHTML = coveyBird(current.name,current.state,80) +
+        '<div><h2>' + current.name + '</h2><p>' + current.job + '</p></div>';
+      byId('request').textContent = current.request;
+      byId('reply').textContent = current.reply;
+      byId('accept').hidden = byId('decline').hidden = false;
+      byId('again').hidden = true;
+    }
+    function decide(accepted) {
+      byId('reply').textContent = accepted ? current.done : 'Alles klar, ich halte hier an.';
+      byId('accept').hidden = byId('decline').hidden = true;
+      byId('again').hidden = false;
+      byId('again').focus({preventScroll:true});
+    }
+    byId('accept').onclick = () => decide(true);
+    byId('decline').onclick = () => decide(false);
+    byId('again').onclick = () => { select(team.indexOf(current)); byId('accept').focus({preventScroll:true}); };
+    new ResizeObserver(arrange).observe(wire);
+    arrange();
+    select(2);
+  </script>
+</body>
+</html>

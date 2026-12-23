@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../agent_work.dart';
 import '../api.dart';
 import '../chat_text.dart';
 import '../enter_sends.dart';
@@ -12,6 +13,7 @@ import '../icons.dart';
 import '../live.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'agent_parts.dart';
 
 // What waits for a person's decision, decided where it is shown (#622):
 // an approval (spec/06), an open point of a review (spec/21), a
@@ -175,45 +177,131 @@ class _DecisionPanelState extends State<DecisionPanel> {
   }
 }
 
-/// The frame every decision card shares: the waiting tone, a kind chip and
-/// a title.
+/// Around a card that stands outside its conversation (#886): it names the
+/// agent that waits, and offers the way to the conversation.
+class WaitingOn extends InheritedWidget {
+  const WaitingOn({super.key, required this.name, this.onOpen, required super.child});
+
+  final String name;
+  final VoidCallback? onOpen;
+
+  static WaitingOn? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<WaitingOn>();
+
+  @override
+  bool updateShouldNotify(WaitingOn old) => name != old.name || onOpen != old.onOpen;
+}
+
+/// The frame every decision card shares: the orange line that says what waits
+/// or who, and a title under it.
 class _Frame extends StatelessWidget {
-  const _Frame({required this.kind, required this.title, required this.children});
+  const _Frame({required this.kind, required this.title, required this.children, this.buttons = const []});
 
   final String kind;
   final String title;
   final List<Widget> children;
 
+  /// One primary, one secondary, spaced and big enough for a thumb; the way
+  /// to the conversation joins them.
+  final List<Widget> buttons;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final on = WaitingOn.of(context);
+    final row = [
+      ...buttons,
+      if (on?.onOpen case final open?)
+        TextButton(
+          onPressed: open,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            foregroundColor: c.textPrimary,
+          ),
+          child: Text(context.t('place.toConversation')),
+        ),
+    ];
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.bgWait, width: 1.4),
-      ),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+      decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // The dot is the signal: this one waits for the person.
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                decoration: BoxDecoration(color: c.bgWait, borderRadius: BorderRadius.circular(99)),
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
                 child: Text(
-                  kind,
-                  style: context.type.labelSmall?.copyWith(color: c.textWait, fontWeight: FontWeight.w600),
+                  on == null ? kind : context.t('place.waitsFor', args: {'name': on.name}),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.labelMedium?.copyWith(color: c.textWait),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(title, style: context.type.titleSmall)),
             ],
           ),
+          const SizedBox(height: 4),
+          Text(title, style: context.type.titleMedium),
           ...children,
+          if (row.isNotEmpty) _buttons(context, row),
         ],
+      ),
+    );
+  }
+}
+
+/// What an action would be called with. Plain values stand as rows; anything
+/// nested keeps the exact form it is sent in.
+class _Params extends StatelessWidget {
+  const _Params(this.params);
+
+  final Object? params;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final p = params;
+    final flat = p is Map && p.values.every((v) => v is String || v is num || v is bool);
+    if (flat && p.isEmpty) return const SizedBox.shrink();
+    if (flat) {
+      return SelectionArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final MapEntry(:key, :value) in p.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$key: ',
+                        style: TextStyle(color: c.textMuted),
+                      ),
+                      TextSpan(text: '$value'),
+                    ],
+                  ),
+                  style: context.type.bodyMedium?.copyWith(color: c.textPrimary),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(10)),
+      child: SelectableText(
+        const JsonEncoder.withIndent('  ').convert(p),
+        style: context.type.bodySmall?.copyWith(fontFamily: 'monospace'),
       ),
     );
   }
@@ -239,7 +327,17 @@ class _Note extends StatelessWidget {
 /// in full, and a field whose text goes to POST /tasks/{id}/reply. The thread
 /// with the context is one tap away on the agent's line above the card.
 class QuestionCard extends StatefulWidget {
-  const QuestionCard({super.key, required this.api, required this.entry, required this.onAnswered});
+  const QuestionCard({
+    super.key,
+    required this.api,
+    required this.entry,
+    required this.onAnswered,
+    this.canDiscard = true,
+  });
+
+  /// Whether this seat may end the task behind the question (#891): the
+  /// server's word where it sent one. The server checks again.
+  final bool canDiscard;
 
   final CoveyApi api;
   final InboxEntry entry;
@@ -287,17 +385,54 @@ class _QuestionCardState extends State<QuestionCard> {
     }
   }
 
+  /// Ends the task behind the question without an answer (#891).
+  Future<void> _discard() async {
+    final q = widget.entry.question;
+    if (q == null || _busy) return;
+    final strings = Strings.of(context);
+    var title = q.taskTitle.isNotEmpty ? q.taskTitle : widget.entry.title;
+    if (title.characters.length > 80) title = '${title.characters.take(80)}…';
+    final yes = await confirmDanger(
+      context,
+      title: strings.t('agent.backlog.discardConfirm', args: {'title': title}),
+      text: strings.t('inbox.discardLead'),
+      yes: strings.t('agent.backlog.discard'),
+    );
+    if (!yes || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.cancelTask(q.taskId.isNotEmpty ? q.taskId : widget.entry.id);
+      if (mounted) widget.onAnswered();
+    } catch (e) {
+      if (mounted) setState(() => _error = decisionError(strings, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final q = widget.entry.question;
     return _Frame(
+      buttons: [
+        if (widget.canDiscard && q != null)
+          OutlinedButton(
+            key: ValueKey('question-discard:${widget.entry.id}'),
+            style: _secondary(context),
+            onPressed: _busy ? null : _discard,
+            child: Text(context.t('agent.backlog.discard')),
+          ),
+      ],
       kind: context.t('inbox.type.question'),
       title: q?.taskTitle.isNotEmpty == true ? q!.taskTitle : widget.entry.title,
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: SelectableText(q?.text ?? '', style: context.type.bodyLarge),
+          child: _Folded(child: ChatText(q?.text ?? '', color: c.textPrimary)),
         ),
         const SizedBox(height: 10),
         Row(
@@ -315,11 +450,7 @@ class _QuestionCardState extends State<QuestionCard> {
                   maxLines: 5,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: context.t('chat.placeholderAnswer'),
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(hintText: context.t('chat.placeholderAnswer'), isDense: true),
                 ),
               ),
             ),
@@ -329,7 +460,7 @@ class _QuestionCardState extends State<QuestionCard> {
               child: IconButton.filled(
                 key: ValueKey('question-send:${widget.entry.id}'),
                 onPressed: _busy || _text.text.trim().isEmpty ? null : _send,
-                style: IconButton.styleFrom(backgroundColor: c.textPrimary, foregroundColor: c.surface2),
+                style: IconButton.styleFrom(backgroundColor: c.accentSolid, foregroundColor: c.onAccent),
                 icon: _busy
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(AppIcons.send.of(context)),
@@ -339,6 +470,70 @@ class _QuestionCardState extends State<QuestionCard> {
           ],
         ),
         if (_error != null) _Note(_error!, danger: true),
+      ],
+    );
+  }
+}
+
+/// A long text cut to a few lines until somebody asks for the rest (#891).
+/// What fits stands as it is, without a button.
+class _Folded extends StatefulWidget {
+  const _Folded({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Folded> createState() => _FoldedState();
+}
+
+class _FoldedState extends State<_Folded> {
+  static const _height = 116.0;
+  bool _long = false;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Larger type gets the same number of lines, not the same height.
+    final height = MediaQuery.textScalerOf(context).scale(_height);
+    final cut = _long && !_all;
+    final text = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) {
+        final long = n.metrics.maxScrollExtent > 0;
+        if (!_all && long != _long) setState(() => _long = long);
+        return true;
+      },
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: _all ? double.infinity : height),
+        child: SingleChildScrollView(
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
+          child: widget.child,
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.black, Colors.black, cut ? Colors.transparent : Colors.black],
+            stops: const [0, 0.6, 1],
+          ).createShader(r),
+          child: text,
+        ),
+        if (_long)
+          TextButton(
+            onPressed: () => setState(() => _all = !_all),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 40),
+              padding: EdgeInsets.zero,
+              foregroundColor: context.colors.textMuted,
+            ),
+            child: Text(context.t(_all ? 'team.profil.weniger' : 'team.profil.mehr')),
+          ),
       ],
     );
   }
@@ -356,8 +551,6 @@ class PlainEntryCard extends StatelessWidget {
       _Frame(kind: context.t('inbox.type.${entry.type}'), title: entry.title, children: const []);
 }
 
-/// The buttons of a card: one primary, one secondary, spaced and big enough
-/// for a thumb.
 Widget _buttons(BuildContext context, List<Widget> buttons) => Padding(
   padding: const EdgeInsets.only(top: 10),
   child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
@@ -365,13 +558,13 @@ Widget _buttons(BuildContext context, List<Widget> buttons) => Padding(
 
 ButtonStyle _primary(BuildContext context) => FilledButton.styleFrom(
   minimumSize: const Size(44, 40),
-  padding: const EdgeInsets.symmetric(horizontal: 18),
+  padding: const EdgeInsets.symmetric(horizontal: 16),
   shape: const StadiumBorder(),
 );
 
 ButtonStyle _secondary(BuildContext context) => OutlinedButton.styleFrom(
   minimumSize: const Size(44, 40),
-  padding: const EdgeInsets.symmetric(horizontal: 18),
+  padding: const EdgeInsets.symmetric(horizontal: 16),
   shape: const StadiumBorder(),
 );
 
@@ -445,12 +638,30 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final a = widget.entry.approval!;
     final may = mayDecideEntry(widget.me, widget.entry) && !refused;
     final editing = _edit != null;
     return _Frame(
       kind: context.t('inbox.type.approval'),
+      buttons: !may
+          ? const []
+          : [
+              FilledButton(
+                style: _primary(context),
+                onPressed: busy ? null : () => _decide(true),
+                child: Text(context.t(_changed ? 'approvals.approveCorrected' : 'approvals.approve')),
+              ),
+              OutlinedButton(
+                style: _secondary(context),
+                onPressed: busy ? null : () => _decide(false),
+                child: Text(context.t('approvals.deny')),
+              ),
+              if (_prose.isNotEmpty && !editing)
+                TextButton(
+                  onPressed: busy ? null : () => setState(() => _edit = TextEditingController(text: _prose)),
+                  child: Text(context.t('mobile.textKorrigieren')),
+                ),
+            ],
       title: widget.entry.title.isNotEmpty ? widget.entry.title : a.action,
       children: [
         _Note(context.t('inbox.agentWaiting')),
@@ -462,42 +673,12 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
             minLines: 3,
             maxLines: 10,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+            decoration: const InputDecoration(isDense: true),
           ),
           _Note(context.t('approvals.editHint')),
         ] else
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: c.textPrimary.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: SelectableText(
-              const JsonEncoder.withIndent('  ').convert(a.params),
-              style: context.type.bodySmall?.copyWith(fontFamily: 'monospace'),
-            ),
-          ),
-        if (may)
-          _buttons(context, [
-            FilledButton(
-              style: _primary(context),
-              onPressed: busy ? null : () => _decide(true),
-              child: Text(context.t(_changed ? 'approvals.approveCorrected' : 'approvals.approve')),
-            ),
-            OutlinedButton(
-              style: _secondary(context),
-              onPressed: busy ? null : () => _decide(false),
-              child: Text(context.t('approvals.deny')),
-            ),
-            if (_prose.isNotEmpty && !editing)
-              TextButton(
-                onPressed: busy ? null : () => setState(() => _edit = TextEditingController(text: _prose)),
-                child: Text(context.t('mobile.textKorrigieren')),
-              ),
-          ])
-        else if (error == null)
-          _Note(context.t('mobile.darfNichtEntscheiden')),
+          _Params(a.params),
+        if (!may && error == null) _Note(context.t('mobile.darfNichtEntscheiden')),
         if (error != null) _Note(error!, danger: true),
       ],
     );
@@ -577,11 +758,7 @@ class _ReviewPointCardState extends State<ReviewPointCard> with _Deciding {
           const SizedBox(height: 10),
           TextField(
             controller: _note,
-            decoration: InputDecoration(
-              hintText: context.t('improvements.notePlaceholder'),
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
+            decoration: InputDecoration(hintText: context.t('improvements.notePlaceholder'), isDense: true),
           ),
           _buttons(context, [
             FilledButton(
@@ -758,11 +935,15 @@ class _WorkflowDecisionCardState extends State<WorkflowDecisionCard> with _Decid
                       ),
                     ),
                     if (since != null)
-                      Text(
-                        context.t('mobile.freigabeSeit', args: {'when': _since(context, since)}),
-                        style: context.type.labelSmall?.copyWith(
-                          color: c.textMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      Flexible(
+                        child: Text(
+                          context.t('mobile.freigabeSeit', args: {'when': _since(context, since)}),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.type.labelSmall?.copyWith(
+                            color: c.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                   ],

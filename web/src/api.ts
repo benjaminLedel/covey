@@ -1,3 +1,4 @@
+import { learnLooks, type Look } from "./look";
 // Narrow, typed client for the covey API (session-cookie auth).
 
 export type Principal = {
@@ -36,6 +37,8 @@ export type Agent = {
   id: string;
   slug: string;
   display_name: string;
+  /** What was chosen of its bird; the rest comes from the slug. */
+  look?: Look;
   runtime: string;
   /** runtime_id: the seat where the agent really works. Absent =
    *  none assigned. Kept apart from `runtime` (the ENGINE), and that is exactly
@@ -113,6 +116,9 @@ export type Agent = {
   // agent that had failed to wake 900 times stood as "sleeping"
   // beside seven healthy colleagues (#139).
   wake_trouble?: WakeTrouble;
+  // The person's computer the agent works on (#885); absent for one on the
+  // organisation's own hosts. Only in the list.
+  host?: { id: string; name: string; connected: boolean; mine: boolean };
 };
 
 /** Why an agent does not wake. Live state of the control plane like `phase`
@@ -145,7 +151,7 @@ export type AgentPhase = {
 export const isDraft = (a: Agent) => !a.hired_at;
 
 /** A colleague in the team surface (#414): hired, not an application. The
- *  team list, the office and the search show these; drafts belong to the
+ *  team list, the team page and the search show these; drafts belong to the
  *  administration, where they are hired. */
 export const isColleague = (a: Agent) => !isDraft(a) && a.status !== "applicant";
 
@@ -255,6 +261,8 @@ export type ChatEntry = {
   proposal?: ProposalCard;
   /** The files the message carries (#586). */
   attachments?: ChatAttachment[];
+  /** The short answers the agent offers beside its question (#903). */
+  suggestions?: string[];
 };
 
 /** A file a chat message carries (#586): handed over by an agent, or
@@ -952,8 +960,6 @@ export const setHumanDepartment = (humanId: string, departmentId: string | null)
 export const setHumanManager = (humanId: string, managerId: string | null) =>
   patch<{ ok: boolean }>(`/org/humans/${humanId}/manager`, { manager_id: managerId ?? "" });
 
-export type OfficeFurnishing = "sparse" | "normal" | "rich";
-export const OFFICE_FURNISHINGS: OfficeFurnishing[] = ["sparse", "normal", "rich"];
 
 export type Organization = {
   id: string;
@@ -968,8 +974,6 @@ export type Organization = {
   platform_repo_can_file?: boolean;
   platform_repo_system: string;
   platform_repo_project: string;
-  /** How densely the office is furnished — the organisation's choice (#325). */
-  office_furnishing: OfficeFurnishing;
   fleet_killed: boolean;
   human_count: number;
   agent_count: number;
@@ -1705,7 +1709,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   // 204/empty body (e.g. DELETE endpoints): res.json() would throw.
   if (res.status === 204) return undefined as T;
-  return res.json();
+  const body = await res.json();
+  learnLooks(body);
+  return body;
 }
 
 export const post = <T>(path: string, body?: unknown) =>
@@ -1912,8 +1918,8 @@ export type VoiceSpeech = {
 };
 /** The organisation's voice provider (#497, #498): an OpenAI-compatible
  *  speech server; the key is never answered, only whether the own one is
- *  stored. Without an own server an organisation holding an educa AI token
- *  speaks through educa AI. */
+ *  stored. Without an own server an organisation holding a Seven AI token
+ *  speaks through Seven AI. */
 export type VoiceProvider = {
   base_url: string;
   model: string;

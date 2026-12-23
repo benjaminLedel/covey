@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/models.dart';
+import 'package:covey_mobile/flock.dart';
 import 'package:covey_mobile/pairing.dart';
+import 'package:covey_mobile/profile.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/thread.dart';
 import 'package:covey_mobile/theme.dart';
@@ -83,18 +85,76 @@ void main() {
           as Widget,
     );
     // The address and key are the fallback, one tap away.
-    await tester.tap(find.text('Stattdessen mit Adresse und API-Schlüssel verbinden'));
+    await tester.ensureVisible(find.text('Mit API-Schlüssel verbinden'));
+    await tester.tap(find.text('Mit API-Schlüssel verbinden'));
     await tester.pump();
     expect(find.text('app.covey.work'), findsOneWidget, reason: 'the hosted instance is the default (#331)');
     await tester.enterText(find.byType(TextField).first, 'http://covey.example.org');
-    await tester.scrollUntilVisible(find.text('Verbinden'), 200, scrollable: find.byType(Scrollable).first);
     // Fully into view: a button half under the edge takes no tap.
     await tester.ensureVisible(find.text('Verbinden'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     await tester.tap(find.text('Verbinden'));
     await tester.pump();
     expect(find.text('Nur HTTPS-Adressen.'), findsOneWidget);
     expect(asked, isFalse);
+  });
+
+  // The answers an agent offers (#903).
+  Map<String, Object?> line(String kind, String text, {List<String> suggest = const [], bool task = true}) => {
+    'kind': kind,
+    'id': task ? 't1' : text,
+    if (task) 'task_id': 't1',
+    'task_title': task ? 'Flyer' : '',
+    'task_state': task ? 'blocked' : '',
+    'author': kind == 'message' ? 'chat:a@b.c' : 'agent',
+    'text': text,
+    if (suggest.isNotEmpty) 'suggestions': suggest,
+  };
+  Future<Map<String, Object?>> open(WidgetTester tester, List<Object?> entries) async {
+    final posts = <String, Object?>{};
+    final api = CoveyApi(
+      Uri.parse('https://c.example'),
+      'k',
+      client: MockClient((req) async {
+        if (req.method == 'POST') {
+          posts[req.url.path] = jsonDecode(req.body);
+          return _json({'woken': true});
+        }
+        return _json({'pending': false, 'entries': entries});
+      }),
+    );
+    await tester.pumpWidget(
+      await tester.runAsync(() => _app(ThreadScreen(api: api, agentId: 'a1', agentName: 'Bea', me: _me()))) as Widget,
+    );
+    await _settle(tester);
+    return posts;
+  }
+
+  testWidgets('a suggested answer goes to the last question, and only that one is open', (tester) async {
+    final posts = await open(tester, [
+      line('question', 'Welches Format?', suggest: ['A4']),
+      line('message', 'A5'),
+      line('question', 'Und das Papier?', suggest: ['Matt', 'Glänzend']),
+    ]);
+    expect(find.text('A4'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Antworten'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'angefangen');
+    await tester.tap(find.text('Glänzend'));
+    await _settle(tester);
+    expect(posts['/api/v1/tasks/t1/reply'], {'text': 'Glänzend'});
+    expect(find.text('angefangen'), findsOneWidget, reason: 'what was being written stays');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a suggested answer to a question without a task is a message', (tester) async {
+    final posts = await open(tester, [
+      line('answer', 'Was für eine Veranstaltung?', suggest: ['Sommerfest'], task: false),
+    ]);
+    await tester.tap(find.text('Sommerfest'));
+    await _settle(tester);
+    expect(posts.keys, contains('/api/v1/agents/a1/messages'));
+    expect('${posts['/api/v1/agents/a1/messages']}', contains('Sommerfest'));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a reply goes to the question it was chosen at', (tester) async {
@@ -192,12 +252,13 @@ void main() {
                 },
                 scan: (_) async =>
                     PairingCode.parse('covey://pair?instance=https%3A%2F%2Fapp.covey.work&code=coveypair_x'),
-                redeem: (code) async => 'covey_paired',
+                redeem: (code) async => (key: 'covey_paired', others: const <Profile>[]),
               ),
             ),
           )
           as Widget,
     );
+    await tester.ensureVisible(find.text('QR-Code scannen'));
     await tester.tap(find.text('QR-Code scannen'));
     await _settle(tester);
     expect(instance.toString(), 'https://app.covey.work');
@@ -219,8 +280,53 @@ void main() {
           )
           as Widget,
     );
+    await tester.ensureVisible(find.text('QR-Code scannen'));
     await tester.tap(find.text('QR-Code scannen'));
     await _settle(tester);
     expect(find.textContaining('ungültig, schon benutzt oder abgelaufen'), findsOneWidget);
+  });
+
+  // Signing in with a password (#912).
+  Future<void> signIn(WidgetTester tester, Future<Paired> Function(Uri, String, String) how, List<String> got) async {
+    await tester.pumpWidget(
+      await tester.runAsync(
+            () => _app(
+              ConnectScreen(
+                desktop: false,
+                onOthers: (o) async => got.add('others ${o.length}'),
+                onConnected: (i, k) async => got.add('$i $k'),
+                signIn: how,
+              ),
+            ),
+          )
+          as Widget,
+    );
+    expect(find.byType(GreetingFlock), findsOneWidget);
+    expect(find.byKey(const ValueKey('signin-address')), findsNothing, reason: 'app.covey.work goes without saying');
+    await tester.enterText(find.byKey(const ValueKey('signin-email')), 'ada@example.org');
+    await tester.enterText(find.byKey(const ValueKey('signin-password')), 'geheim');
+    await tester.ensureVisible(find.text('Anmelden'));
+    await tester.tap(find.text('Anmelden'));
+    await _settle(tester);
+  }
+
+  testWidgets('e-mail and password connect the app, to app.covey.work by default', (tester) async {
+    final got = <String>[];
+    await signIn(tester, (i, e, p) async {
+      got.add('$i $e $p');
+      return (key: 'covey_new', others: const <Profile>[]);
+    }, got);
+    expect(got, ['https://app.covey.work ada@example.org geheim', 'others 0', 'https://app.covey.work covey_new']);
+  });
+
+  testWidgets('a wrong password says so, single sign-on leads to the browser', (tester) async {
+    final got = <String>[];
+    await signIn(tester, (_, _, _) async => throw const SignInException(SignInProblem.credentials), got);
+    expect(find.textContaining('Passwort falsch'), findsOneWidget);
+    expect(find.text('Im Browser öffnen'), findsNothing);
+    await signIn(tester, (_, _, _) async => throw const SignInException(SignInProblem.singleSignOn), got);
+    expect(find.textContaining('Single Sign-on'), findsOneWidget);
+    expect(find.text('Im Browser öffnen'), findsOneWidget);
+    expect(got, isEmpty);
   });
 }

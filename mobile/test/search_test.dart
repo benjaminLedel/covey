@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:covey_mobile/ui.dart';
@@ -10,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+import 'places.dart';
 
 Future<Widget> _app(Widget home) async {
   await initializeDateFormatting();
@@ -77,12 +80,15 @@ void main() {
     );
     await tester.pumpWidget(await tester.runAsync(() => _app(HomeScreen(api: api, onDisconnect: () {}))) as Widget);
     await _settle(tester);
-    expect(find.text('Bea'), findsOneWidget);
+    await goTo(tester, AppIcons.chat);
+    // The rows: beside them stands the conversation that is open.
+    final bea = find.byKey(const ValueKey('talk:a1'));
+    expect(bea, findsOneWidget);
 
     await tester.enterText(find.byType(SearchField).first, 'qualit');
     await _settle(tester);
     expect(find.text('Otto'), findsOneWidget, reason: 'found by department');
-    expect(find.text('Bea'), findsNothing);
+    expect(bea, findsNothing);
 
     await tester.enterText(find.byType(SearchField).first, 'niemand');
     await _settle(tester);

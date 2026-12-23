@@ -6,6 +6,7 @@ package daemon
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
 // Message is the envelope for both directions (JSON over WebSocket).
@@ -37,6 +38,12 @@ const (
 	TypeUsageReport  = "usage_report"
 	TypeKill         = "kill"
 	TypeSleep        = "sleep"
+	// TypeRequestBrowser/TypeBrowserReply: the live browser (#887) — a picture
+	// of the page the agent has open, holding the agent's browser actions, and
+	// a person's input. An older daemon does not know the request and stays
+	// silent; the control plane reads that as "cannot be watched".
+	TypeRequestBrowser = "request_browser"
+	TypeBrowserReply   = "browser_reply"
 )
 
 // Daemon → control plane.
@@ -279,6 +286,8 @@ type Blocked struct {
 	// Reply is what the run wrote before its status line (#650). Empty from
 	// a daemon that predates it.
 	Reply string `json:"reply,omitempty"`
+	// Suggestions are short answers offered beside the question (#903).
+	Suggestions []string `json:"suggestions,omitempty"`
 }
 
 // TaskDone closes a task. Status "incomplete" is the special case of a run cut
@@ -709,4 +718,52 @@ type UsageReport struct {
 	Supported bool   `json:"supported"`
 	Usage     Usage  `json:"usage"`
 	Error     string `json:"error,omitempty"`
+}
+
+// What a RequestBrowser asks for.
+const (
+	BrowserOpFrame = "frame"
+	BrowserOpHold  = "hold"
+	BrowserOpFree  = "free"
+	BrowserOpInput = "input"
+)
+
+// What a BrowserReply finds.
+const (
+	BrowserOpen        = "open"
+	BrowserNone        = "none"        // no page is open
+	BrowserBusy        = "busy"        // open, but not drawable right now
+	BrowserUnsupported = "unsupported" // the installed plugin cannot be watched
+)
+
+// RequestBrowser asks a sandbox about its open browser (livebrowser.go).
+type RequestBrowser struct {
+	RequestID string `json:"request_id"`
+	Op        string `json:"op"`
+	// MaxWidth bounds the picture (op frame).
+	MaxWidth int `json:"max_width,omitempty"`
+	// HoldSecs is how long the agent's browser actions wait (op hold). It ends
+	// by itself; the control plane renews it while a person holds the browser.
+	HoldSecs int `json:"hold_secs,omitempty"`
+	// Input is one act of a person on the page (op input). It may contain what
+	// they typed: it is carried out and neither logged nor recorded.
+	Input map[string]any `json:"input,omitempty"`
+}
+
+type BrowserReply struct {
+	RequestID string         `json:"request_id"`
+	State     string         `json:"state"`
+	Error     string         `json:"error,omitempty"`
+	Image     []byte         `json:"image,omitempty"` // JPEG; passed on, never stored
+	Page      map[string]any `json:"page,omitempty"`
+	Steps     []LiveStep     `json:"steps,omitempty"`
+}
+
+// LiveStep is one browser action of the agent on the open page: what and
+// where, not with which text.
+type LiveStep struct {
+	Action string    `json:"action"`
+	Target string    `json:"target,omitempty"`
+	State  string    `json:"state"` // run | ok | failed
+	At     time.Time `json:"at"`
 }

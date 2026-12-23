@@ -54,7 +54,7 @@ export default function Runtimes({ me, embedded = false }: { me: Principal; embe
     <div>
       {!embedded && (
         <div className="flex items-baseline gap-3 mb-2">
-          <h1 className="text-[22px]">{t("runtimes.title")}</h1>
+          <h1 className="page-title">{t("runtimes.title")}</h1>
           <span className="muted">{t("runtimes.subtitle")}</span>
         </div>
       )}
@@ -88,7 +88,7 @@ export default function Runtimes({ me, embedded = false }: { me: Principal; embe
             </div>
             <p className="muted text-xs mb-2">{rt.description}</p>
             <span
-              className="text-[11px]"
+              className="text-xs"
               style={{ color: rt.credentials?.length ? "var(--clay)" : "var(--text-secondary)" }}
             >
               {rt.credentials?.length ? t("runtimes.needsCredential") : t("runtimes.noCredential")}

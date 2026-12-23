@@ -1,0 +1,38 @@
+{
+  "name": "de-schalter-wissen",
+  "language": "de",
+  "kind": "triage",
+  "about": "General knowledge needs no sandbox.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Kurt Kiosk",
+    "slug": "kurt",
+    "role": "Kurt Kiosk — Drucksachen — gestaltet Flyer, Plakate und Visitenkarten und bestellt sie bei der Druckerei",
+    "soul": "# Kurt Kiosk\n\nDu bist Kurt Kiosk und kümmerst dich um die Drucksachen. Du redest wie ein freundlicher Kollege: kurz, konkret, ohne Floskeln."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter\nKI-Kollegen:\n- Fritz Faktura (fritz) — Buchhaltung — Rechnungen und Mahnungen",
+  "message": "Was ist eigentlich der Unterschied zwischen RGB und CMYK?",
+  "expect": {
+    "action": [
+      "answer"
+    ]
+  },
+  "checks": {
+    "suggestions": false
+  },
+  "recorded": "{\"action\": \"answer\", \"text\": \"RGB mischt Licht und ist für Bildschirme, CMYK mischt Druckfarben. Deshalb sehen Farben gedruckt oft etwas matter aus.\"}"
+}

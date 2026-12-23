@@ -46,8 +46,7 @@ export function LintFindings({
             <span
               className="badge"
               style={{
-                background: "transparent",
-                border: "0.5px solid var(--border-strong)",
+                background: "var(--fill)",
                 color: f.severity === "warn" ? "var(--text-warning)" : "var(--text-secondary)",
               }}
             >

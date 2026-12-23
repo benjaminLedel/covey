@@ -1,12 +1,16 @@
-import { Suspense, lazy, useCallback, useState } from "react";
+import { useLooks } from "../look";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from "react-router";
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { PEOPLE_SLUG, api, inbox, isColleague, isDraft, myConversations, myThreads, reachableAgents, type Agent, type Department, type Principal, type ThreadState, type ConversationSummary } from "../api";
+import { MitRechner } from "./Rechner";
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
-import Rail from "../components/Rail";
-import Gesicht from "../components/Gesicht";
+import Rail, { PHONE } from "../components/Rail";
+import { useNarrow } from "../components/ConsoleDrawer";
+import { Marke } from "../components/BirdMark";
+import Gesicht, { federfarbe } from "../components/Gesicht";
 import Suche, { SucheProvider, useSucheKuerzel } from "../components/Suche";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
@@ -21,8 +25,7 @@ const Thread = lazy(() => import("./Thread"));
 const Gespraech = lazy(() => import("./Gespraech"));
 const NeuesGespraech = lazy(() => import("./NeuesGespraech"));
 const Ueberblick = lazy(() => import("./Ueberblick"));
-const NotesMain = lazy(() => import("../notes/NotesPane").then((m) => ({ default: m.NotesMain })));
-const NotesSidebar = lazy(() => import("../notes/NotesPane").then((m) => ({ default: m.NotesSidebar })));
+const Notes = lazy(() => import("../pages/Notes"));
 
 /* Der Workspace: die Oberfläche dessen, der MIT der Belegschaft arbeitet.
  *
@@ -64,7 +67,18 @@ function Wann({ iso, lang }: { iso: string; lang: string }) {
 const eingestellt = isColleague;
 
 /** Der Zustand, den das Gesicht zeigt — dieselbe Ableitung wie im Dashboard. */
-const zustandVon = (a: Agent) => (a.killed ? "killed" : a.status === "sleeping" ? "sleeping" : "working");
+const zustandVon = (a: Agent, wartet: boolean) =>
+  a.killed ? "killed" : wartet ? "waiting" : a.status === "sleeping" ? "sleeping" : "working";
+
+/* The plumage a row or a conversation is tinted with. A group takes its
+   agent's only where there is exactly one; with several, none of them owns
+   the place. */
+export const federstil = (slug?: string) =>
+  slug ? ({ "--feder": federfarbe(slug) } as CSSProperties) : undefined;
+const einzigerAgent = (c: ConversationSummary) => {
+  const agenten = c.members.filter((m) => !m.left_at && m.kind === "agent");
+  return agenten.length === 1 ? agenten[0].slug : undefined;
+};
 
 /* Die Abteilungsfarbe steht am Kopf der Gruppe und nicht noch einmal am
    einzelnen Kollegen: Seit jeder ein Gesicht hat, trägt das Zeichen schon
@@ -73,6 +87,7 @@ const zustandVon = (a: Agent) => (a.killed ? "killed" : a.status === "sleeping" 
 
 export default function Team({ me, onLogout }: { me: Principal; onLogout: () => void }) {
   const { t, i18n } = useTranslation();
+  useLooks();
   const [helpOpen, setHelpOpen] = useState(false);
 
   const agents = useQuery({
@@ -87,7 +102,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   });
   /* Die offenen Punkte — für die Zahl oben UND für die Marke am einzelnen
      Kollegen. Eine Liste, zwei Verwendungen: Ohne die Marke müsste man die
-     Seite „Wartet auf Sie" öffnen, um zu erfahren, WER wartet, und das ist
+     Seite „Wartet auf dich" öffnen, um zu erfahren, WER wartet, und das ist
      die Frage, die man beim Blick auf eine Kollegenliste hat. */
   const wartend = useQuery({
     queryKey: ["inbox", "workspace-liste"],
@@ -122,6 +137,8 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
      benutzt, und es nahm der Liste die Zeile, die sie zum Atmen braucht.
      Jetzt: die Lupe neben der Wortmarke, ⌘K und der Schrägstrich. */
   const [sucheOffen, setSucheOffen] = useState(false);
+  const [listeQ, setListeQ] = useState("");
+  const [listeFilter, setListeFilter] = useState<"alle" | "wartet" | "aktiv">("alle");
   /* Der markierte Kollege. Er liegt in der Schale und nicht in der
      Überblendung, weil die Überblendung nicht gerendert wird, solange sie zu
      ist — und der Verlauf sie genau so aufmacht: markiert. */
@@ -147,6 +164,13 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const people = liste.find((a) => a.slug === PEOPLE_SLUG && !a.killed);
   const peopleEntwurf = !!people && isDraft(people);
   const darfEinstellen = canManage(me.Role);
+  /* Where hiring starts, for the column's "+" and the team page alike. */
+  const einstellen = darfEinstellen
+    ? {
+        to: !people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`,
+        title: !people ? t("team.einstellenOhne") : peopleEntwurf ? `${t("team.einstellen")} — ${t("team.einstellenEntwurf")}` : t("team.einstellen"),
+      }
+    : undefined;
 
   /* When one last wrote with whom (#747): every thread and conversation
      with its last exchange. The newest stand above the departments under
@@ -191,14 +215,15 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         key={c.id}
         to={`/team/c/${c.id}`}
         className={({ isActive }) => `tm-kollege ${isActive ? "on" : ""} ${c.unread > 0 ? "neu" : ""}`}
+        style={federstil(einzigerAgent(c))}
       >
         <span className="tm-kollege-zeichen">
           {c.kind === "group" ? (
-            <span className="tm-gruppe-zeichen klein" aria-hidden="true">
+            <span className="tm-gruppe-zeichen" aria-hidden="true">
               <NavIcon name="chat" />
             </span>
           ) : (
-            <Avatar name={anderer?.name ?? "?"} human size={22} />
+            <Avatar name={anderer?.name ?? "?"} human size={40} />
           )}
         </span>
         <span className="tm-kollege-text">
@@ -206,17 +231,19 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
             <span className="tm-kollege-wort">{gespraechName(c, me.ID)}</span>
             {c.last && <Wann iso={at} lang={lang} />}
           </span>
-          <span className="tm-kollege-rolle">
-            {c.last
-              ? `${c.kind === "group" && c.last.author_name ? c.last.author_name + ": " : ""}${c.last.text}`
-              : t("conversation.emptyThread")}
+          <span className="tm-kollege-unten">
+            <span className="tm-kollege-rolle">
+              {c.last
+                ? `${c.kind === "group" && c.last.author_name ? c.last.author_name + ": " : ""}${c.last.text}`
+                : t("conversation.emptyThread")}
+            </span>
+            {c.unread > 0 && (
+              <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: c.unread })}>
+                {Math.min(c.unread, 99)}
+              </span>
+            )}
           </span>
         </span>
-        {c.unread > 0 && (
-          <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: c.unread })}>
-            {Math.min(c.unread, 99)}
-          </span>
-        )}
       </NavLink>
     );
   };
@@ -226,134 +253,211 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
      last thing said; in a department it is the role. */
   const kollegeZeile = (a: Agent, mitText: boolean) => {
     const th = verlauf.get(a.id);
+    const wartet = wartetBei.has(a.id);
     return (
       <NavLink
         key={a.id}
         to={`/team/${a.id}`}
         className={({ isActive }) => `tm-kollege ${isActive ? "on" : ""} ${ungelesen.has(a.id) ? "neu" : ""}`}
+        style={federstil(a.slug)}
       >
         <span className="tm-kollege-zeichen">
-          <Gesicht schluessel={a.slug} zustand={zustandVon(a)} groesse={22} />
+          <MitRechner host={a.host}>
+            <Gesicht schluessel={a.slug} zustand={zustandVon(a, wartet)} groesse={40} />
+          </MitRechner>
         </span>
         <span className="tm-kollege-text">
           <span className="tm-kollege-name">
             <span className="tm-kollege-wort">{a.display_name}</span>
-            {wartetBei.has(a.id) && (
-              <span className="tm-kollege-wartet" title={t("team.wartet")} aria-label={t("team.wartet")} />
-            )}
             {th && <Wann iso={th.last_at} lang={lang} />}
           </span>
-          <span className="tm-kollege-rolle">{(mitText && th?.last_text) || a.job_title || a.slug}</span>
-        </span>
-        {ungelesen.has(a.id) && (
-          <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: ungelesen.get(a.id)!.unread })}>
-            {Math.min(ungelesen.get(a.id)!.unread, 99)}
+          <span className="tm-kollege-unten">
+            <span className="tm-kollege-rolle">{(mitText && th?.last_text) || a.job_title || a.slug}</span>
+            {wartet && <span className="tm-kollege-wartet" role="img" title={t("team.wartet")} aria-label={t("team.wartet")} />}
+            {ungelesen.has(a.id) && (
+              <span className="tm-ungelesen" aria-label={t("team.ungelesen", { count: ungelesen.get(a.id)!.unread })}>
+                {Math.min(ungelesen.get(a.id)!.unread, 99)}
+              </span>
+            )}
           </span>
-        )}
+        </span>
       </NavLink>
     );
   };
 
+  /* The column's own filter, as the draft has it: a field that narrows the
+     list by name or last line, and three words for whom to show. While either
+     is set the list is flat — a search result has no departments. */
+  const q = listeQ.trim().toLowerCase();
+  const gefiltert = q !== "" || listeFilter !== "alle";
+  const passtText = (...teile: (string | undefined)[]) => q === "" || teile.some((x) => x?.toLowerCase().includes(q));
+  const trefferAgenten = liste
+    .filter((a) => {
+      const wartet = wartetBei.has(a.id);
+      if (listeFilter === "wartet" && !wartet) return false;
+      if (listeFilter === "aktiv" && zustandVon(a, wartet) !== "working") return false;
+      return passtText(a.display_name, a.job_title, verlauf.get(a.id)?.last_text);
+    })
+    .sort((x, y) => (Date.parse(verlauf.get(y.id)?.last_at ?? "") || 0) - (Date.parse(verlauf.get(x.id)?.last_at ?? "") || 0));
+  const trefferGespraeche =
+    listeFilter === "alle" ? andere.filter((c) => passtText(gespraechName(c, me.ID), c.last?.text)) : [];
+
   const pfad = useLocation().pathname;
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
-  // The office wants the full width: no list column beside it (#390).
-  const buero = pfad === "/";
-  const notizId = notizenOffen ? (pfad.split("/")[3] ?? null) : null;
+  // The team page wants the full width: no list column beside it (#390).
+  const live = pfad === "/";
+  const imVerlauf = /^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen;
+  const nurListe = pfad === "/team";
+  /* Beside its list the page never stands empty (#893): it goes on to the
+     conversation last open, otherwise to the one on top. Only once the list
+     is in its order, and only to one that is still in it. */
+  const zuletztOffen = useRef("");
+  useEffect(() => {
+    if (imVerlauf) zuletztOffen.current = pfad;
+  }, [imVerlauf, pfad]);
+  const oberstes = () => {
+    if (agents.isLoading || threads.isLoading || gespraeche.isLoading || abteilungen.isLoading || erreichbar.isLoading) return "";
+    const reihe = [
+      ...zuletzt.map((z) => (z.agent ? `/team/${z.agent.id}` : `/team/c/${z.gespraech!.id}`)),
+      ...aeltereGespraeche.map((c) => `/team/c/${c.id}`),
+      ...gruppen.flatMap((g) => g.mitglieder.map((a) => `/team/${a.id}`)),
+    ];
+    return reihe.includes(zuletztOffen.current) ? zuletztOffen.current : (reihe[0] ?? "");
+  };
+  /* On a phone search and the person sit at the top: in the head of the list
+     of conversations, in a bar of their own on the other pages, and nowhere
+     while a conversation is open. */
+  const phone = useNarrow(PHONE);
+  const weiterZu = nurListe && !phone ? oberstes() : "";
+  const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
 
   return (
     <SucheProvider value={sucheOeffnen}>
-    <div className={`flex min-h-screen tm-drei${pfad === "/team" ? " tm-liste" : ""}${/^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen ? " tm-offen" : ""}`}>
-      {/* The rail (#388): where one is — team, notes, administration — as
-          icons, each with its name as tooltip and for screen readers. The
-          list beside it changes with the choice; the content right of it
-          with the row picked there. */}
-      <Rail
-        me={me}
-        active={notizenOffen ? "notes" : buero ? "office" : "team"}
-        onLogout={onLogout}
-        onHelp={() => setHelpOpen(true)}
-        onSearch={() => sucheOeffnen()}
-      />
-
-      {!buero && (
-      <aside className="sidebar tm-sidebar">
-        {notizenOffen ? (
-          <Suspense fallback={null}>
-            <NotesSidebar selected={notizId} />
-          </Suspense>
-        ) : (
-        <>
-        <div className="tm-spalte-kopf">
-          <h1 className="tm-spalte-titel">{t("team.workspace")}</h1>
-          {/* Hiring is the column's "+" (#395), as a new note is the notes'
-              — the conversation with the People department, who drafts;
-              her draft page while she is one; or setup without her. */}
-          {/* A new conversation (#440): with a person, a colleague, or a group. */}
-          <button
-            className="tm-spalte-plus tm-spalte-neu"
-            onClick={() => setNeuOffen(true)}
-            title={t("conversation.new")}
-            aria-label={t("conversation.new")}
-          >
-            <NavIcon name="chat" />
-          </button>
-          {darfEinstellen && (
-            <Link
-              to={!people ? "/setup" : peopleEntwurf ? `/agents/${people.id}` : `/team/${people.id}?einstellen=1`}
-              className="tm-spalte-plus"
-              title={!people ? t("team.einstellenOhne") : peopleEntwurf ? `${t("team.einstellen")} — ${t("team.einstellenEntwurf")}` : t("team.einstellen")}
-              aria-label={t("team.einstellen")}
-            >
-              +
-            </Link>
-          )}
-        </div>
-        <nav className="tm-liste" aria-label={t("team.kollegen")}>
-          {/* The places above the departments: the office, and the door to a
-              new colleague (#327) — the conversation with the People
-              department, who drafts, or, without one, setup, where she comes
-              from. Two rows of one kind: both are where one goes, not whom
-              one talks to. */}
-
-          {zuletzt.length > 0 && (
-            <section className="tm-gruppe">
-              <h2 className="tm-gruppe-kopf">{t("team.zuletzt")}</h2>
-              {zuletzt.map((z) => (z.agent ? kollegeZeile(z.agent, true) : gespraechZeile(z.gespraech!)))}
-            </section>
-          )}
-
-          {aeltereGespraeche.length > 0 && (
-            <section className="tm-gruppe">
-              <h2 className="tm-gruppe-kopf">{t("conversation.title")}</h2>
-              {aeltereGespraeche.map(gespraechZeile)}
-            </section>
-          )}
-
-          {agents.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
-          {!agents.isLoading && liste.length === 0 && <p className="tm-leise">{t("chat.noAgents")}</p>}
-
-          {gruppen.map((g) => (
-            <section key={g.id || "ohne"} className="tm-gruppe">
-              <h2 className="tm-gruppe-kopf">
-                {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}
-                {g.name}
-              </h2>
-              {g.mitglieder.map((a) => kollegeZeile(a, false))}
-            </section>
-          ))}
-        </nav>
-
-        </>
-        )}
-      </aside>
+    <div className={`flex min-h-screen tm-drei tm-team${nurListe ? " tm-liste" : ""}${imVerlauf ? " tm-offen" : ""}`}>
+      {phone && !nurListe && !imVerlauf && (
+        <header className="konsole-bar">
+          <Link to="/" className="konsole-bar-marke" aria-label="covey">
+            <Marke size={22} />
+            <span aria-hidden="true">covey</span>
+          </Link>
+          <div className="kopf-werkzeug" ref={setToolsSlot} />
+        </header>
       )}
+      {/* Where one is — team, conversations, notes, administration — and the
+          list that goes with the choice; the content right of it follows the
+          row picked there. */}
+      <div className="seite">
+        <Rail
+          me={me}
+          active={notizenOffen ? "notes" : live ? "live" : "team"}
+          onLogout={onLogout}
+          onHelp={() => setHelpOpen(true)}
+          onSearch={() => sucheOeffnen()}
+          toolsSlot={toolsSlot}
+        >
+        {/* The list stands under the areas on every page but the notes, which
+            bring a list of their own. On the team page it shows only where the
+            sidebar is one panel — on a narrow window that page keeps its width. */}
+        {!notizenOffen && (
+        <aside className={`sidebar tm-sidebar${live ? " nur-breit" : ""}`}>
+          <>
+          <div className="tm-spalte-kopf">
+            <h1 className="tm-spalte-titel">{t("conversation.title")}</h1>
+            <label className="tm-spalte-suche">
+              <NavIcon name="search" />
+              <input
+                type="search"
+                value={listeQ}
+                onChange={(e) => setListeQ(e.target.value)}
+                placeholder={t("team.listeSuchen")}
+                aria-label={t("team.listeSuchen")}
+              />
+            </label>
+            {/* Hiring is the column's "+" (#395), as a new note is the notes'
+                — the conversation with the People department, who drafts;
+                her draft page while she is one; or setup without her. */}
+            {/* A new conversation (#440): with a person, a colleague, or a group. */}
+            <button
+              className="tm-spalte-plus tm-spalte-neu"
+              onClick={() => setNeuOffen(true)}
+              title={t("conversation.new")}
+              aria-label={t("conversation.new")}
+            >
+              <NavIcon name="chat" />
+            </button>
+            {einstellen && (
+              <Link
+                to={einstellen.to}
+                className="tm-spalte-plus"
+                title={einstellen.title}
+                aria-label={t("team.einstellen")}
+              >
+                +
+              </Link>
+            )}
+            {phone && nurListe && <div className="kopf-werkzeug" ref={setToolsSlot} />}
+          </div>
+          <div className="tm-spalte-filter" role="group" aria-label={t("conversation.title")}>
+            {(["alle", "wartet", "aktiv"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={listeFilter === f ? "on" : ""}
+                aria-pressed={listeFilter === f}
+                onClick={() => setListeFilter(f)}
+              >
+                {t(f === "alle" ? "team.filterAlle" : f === "wartet" ? "team.filterWartet" : "team.filterAktiv")}
+              </button>
+            ))}
+          </div>
+          <nav className="tm-liste" aria-label={t("team.kollegen")}>
+            {gefiltert && (
+              <section className="tm-gruppe">
+                {trefferAgenten.map((a) => kollegeZeile(a, true))}
+                {trefferGespraeche.map(gespraechZeile)}
+                {trefferAgenten.length + trefferGespraeche.length === 0 && (
+                  <p className="tm-leise">{t("team.nichtsGefunden")}</p>
+                )}
+              </section>
+            )}
+            {!gefiltert && zuletzt.length > 0 && (
+              <section className="tm-gruppe">
+                <h2 className="tm-gruppe-kopf">{t("team.zuletzt")}</h2>
+                {zuletzt.map((z) => (z.agent ? kollegeZeile(z.agent, true) : gespraechZeile(z.gespraech!)))}
+              </section>
+            )}
 
+            {!gefiltert && aeltereGespraeche.length > 0 && (
+              <section className="tm-gruppe">
+                <h2 className="tm-gruppe-kopf">{t("conversation.title")}</h2>
+                {aeltereGespraeche.map(gespraechZeile)}
+              </section>
+            )}
+
+            {agents.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
+            {!agents.isLoading && liste.length === 0 && <p className="tm-leise">{t("chat.noAgents")}</p>}
+
+            {!gefiltert && gruppen.map((g) => (
+              <section key={g.id || "ohne"} className="tm-gruppe">
+                <h2 className="tm-gruppe-kopf">
+                  {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}
+                  {g.name}
+                </h2>
+                {g.mitglieder.map((a) => kollegeZeile(a, false))}
+              </section>
+            ))}
+          </nav>
+          </>
+        </aside>
+        )}
+        </Rail>
+      </div>
       <main className="tm-haupt">
         <Suspense fallback={null}>
           <Routes>
-            <Route path="/" element={<Ueberblick me={me} />} />
-            <Route path="/team" element={<p className="tm-start">{t("mobile.waehlen")}</p>} />
-            <Route path="/team/notes" element={<NotesMain noteId={null} />} />
+            <Route path="/" element={<Ueberblick me={me} einstellen={einstellen} />} />
+            <Route path="/team" element={weiterZu ? <Navigate to={weiterZu} replace /> : <p className="tm-start">{t("mobile.waehlen")}</p>} />
+            <Route path="/team/notes" element={<NotizenSeite noteId={null} />} />
             <Route path="/team/notes/:noteId" element={<NoteRoute />} />
             <Route path="/team/c/:id" element={<GespraechRoute me={me} />} />
             <Route path="/team/:id" element={<ThreadRoute me={me} />} />
@@ -383,9 +487,21 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   );
 }
 
+/* The notes in the team shell: the open note is in the address —
+   /team/notes/<id>, /team/notes/new — so it can be linked and the browser's
+   back button goes where one expects. */
+function NotizenSeite({ noteId }: { noteId: string | null }) {
+  const navigate = useNavigate();
+  return (
+    <div className="tm-notizen-seite">
+      <Notes offen={noteId} onOffen={(id) => navigate(id ? `/team/notes/${id}` : "/team/notes", { replace: id !== null && noteId === "new" })} />
+    </div>
+  );
+}
+
 function NoteRoute() {
   const { noteId = "" } = useParams();
-  return <NotesMain noteId={noteId} />;
+  return <NotizenSeite noteId={noteId} />;
 }
 
 /* Die Route hält den Agenten fest, damit der Verlauf beim Wechsel wirklich neu

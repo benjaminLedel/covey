@@ -135,70 +135,72 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: !_loaded
-          ? Center(child: Text(context.t('common.loading')))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(0, 12, 0, 40),
-              children: [
-                if (_running)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                    child: Row(
-                      children: [
-                        const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(context.t('mobile.vorschlaegeLaeuft'), style: context.type.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                    child: Text(_error!, style: context.type.bodyMedium?.copyWith(color: c.textDanger)),
-                  ),
-                if (d == null && !_running)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('mobile.vorschlaegeErklaerung'), style: context.type.bodyLarge),
-                        const SizedBox(height: 16),
-                        FilledButton(onPressed: _run, child: Text(context.t('mobile.vorschlaegeStarten'))),
-                      ],
-                    ),
-                  ),
-                if (d != null) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text(
-                      context.t(
-                        'mobile.vorschlaegeStand',
-                        args: {
-                          'days': d.days,
-                          'sessions': d.sessions,
-                          'date': DateFormat.yMMMd(Strings.of(context).language).add_Hm().format(d.createdAt),
-                        },
+      body: PageColumn(
+        child: !_loaded
+            ? Center(child: Text(context.t('common.loading')))
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(0, 12, 0, 40),
+                children: [
+                  if (_running)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: Row(
+                        children: [
+                          const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(context.t('mobile.vorschlaegeLaeuft'), style: context.type.bodyMedium)),
+                        ],
                       ),
-                      style: small,
                     ),
-                  ),
-                  if (d.items.isEmpty)
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                      child: Text(_error!, style: context.type.bodyMedium?.copyWith(color: c.textDanger)),
+                    ),
+                  if (d == null && !_running)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      child: Text(context.t('mobile.vorschlaegeKeine'), style: context.type.bodyLarge),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.t('mobile.vorschlaegeErklaerung'), style: context.type.bodyLarge),
+                          const SizedBox(height: 16),
+                          FilledButton(onPressed: _run, child: Text(context.t('mobile.vorschlaegeStarten'))),
+                        ],
+                      ),
                     ),
-                  for (final s in d.items) ...[
-                    const SizedBox(height: 12),
-                    _SuggestionCard(s: s, canHire: widget.canHire, onHire: () => _hire(s), onCopy: () => _copy(s)),
+                  if (d != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Text(
+                        context.t(
+                          'mobile.vorschlaegeStand',
+                          args: {
+                            'days': d.days,
+                            'sessions': d.sessions,
+                            'date': DateFormat.yMMMd(Strings.of(context).language).add_Hm().format(d.createdAt),
+                          },
+                        ),
+                        style: small,
+                      ),
+                    ),
+                    if (d.items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                        child: Text(context.t('mobile.vorschlaegeKeine'), style: context.type.bodyLarge),
+                      ),
+                    for (final s in d.items) ...[
+                      const SizedBox(height: 12),
+                      _SuggestionCard(s: s, canHire: widget.canHire, onHire: () => _hire(s), onCopy: () => _copy(s)),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
+                      child: Text(context.t('mobile.vorschlaegeHinweis'), style: small),
+                    ),
                   ],
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
-                    child: Text(context.t('mobile.vorschlaegeHinweis'), style: small),
-                  ),
                 ],
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

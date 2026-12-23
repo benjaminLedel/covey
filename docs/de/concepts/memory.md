@@ -4,7 +4,7 @@ title: Das Wiki-Gedächtnis
 description: 'Wie ein KI-Agent Wissen behält: verlinkte Markdown-Seiten mit pgvector-Index statt flacher Schnipsel — lesbar, korrigierbar und über Läufe hinweg verdichtet.'
 faq:
   - q: Wo liegen die Gedächtnisdaten meiner Agenten?
-    a: In Ihrer Postgres-Datenbank und im Home der jeweiligen Sandbox. Nichts davon verlässt Ihre Installation — außer Sie richten bewusst einen fremden Einbettungsdienst ein. Wer das vermeiden will, betreibt die Einbettung selbst über Ollama.
+    a: In deiner Postgres-Datenbank und im Home der jeweiligen Sandbox. Nichts davon verlässt deine Installation — außer du richtest bewusst einen fremden Einbettungsdienst ein. Wer das vermeiden will, betreibt die Einbettung selbst über Ollama.
   - q: Kann ich einen Agenten gezielt etwas vergessen lassen?
     a: Ja. Die Wiki-Seiten sind in der Oberfläche einsehbar und löschbar. Weil das Gedächtnis aus lesbaren Seiten besteht und nicht aus Vektoren allein, kann man auch einzelne Sätze korrigieren, statt alles wegzuwerfen.
   - q: Wächst das Gedächtnis unbegrenzt?

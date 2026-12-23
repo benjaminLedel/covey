@@ -1,7 +1,7 @@
-// educa AI — the third engine, and the first that is not a provider but a
+// Seven AI — the third engine, and the first that is not a provider but a
 // GATEWAY (spec/23-educa-adapter.md).
 //
-// educa AI Core (https://api.educaai.de) puts one bearer token in front of
+// Seven AI Core (https://api.educaai.de) puts one bearer token in front of
 // several LLM backends and serves them in two dialects: `/v1/chat/completions`
 // in OpenAI's and `/v1/messages` in Anthropic's, the latter with tools, system
 // prompt, SSE streaming and `/v1/messages/count_tokens`. That second dialect is
@@ -72,7 +72,7 @@ import (
 // installation-wide fallback for a seat that names nothing.
 const educaDefaultBaseURL = "https://api.educaai.de"
 
-// Educa drives the Claude Code binary against educa AI Core's
+// Educa drives the Claude Code binary against Seven AI Core's
 // Anthropic-compatible endpoint.
 type Educa struct {
 	// cc is held, not embedded: see the package comment — embedding would
@@ -121,14 +121,14 @@ func (e *Educa) credentialHint(raw string) string {
 		strings.Contains(low, "unauthorized"),
 		strings.Contains(low, "invalid bearer token"),
 		strings.Contains(low, "authentication_error"):
-		return "The educa AI instance did not accept the brokered token (" + raw + "). " +
+		return "The Seven AI instance did not accept the brokered token (" + raw + "). " +
 			"Check under Secrets that `educa_api_token` (billed per token) or " +
 			"`educa_seat_token` (contract seat) holds a current bearer token of " +
 			e.endpoint() + ", and that the runtime has that credential."
 	case strings.Contains(low, "model") &&
 		(strings.Contains(low, "not found") || strings.Contains(low, "404") ||
 			strings.Contains(low, "unknown")):
-		return "The educa AI instance does not know this model (" + raw + "). " +
+		return "The Seven AI instance does not know this model (" + raw + "). " +
 			"The ids it does serve come from the instance itself — " +
 			"`curl -H 'Authorization: Bearer <token>' " + e.endpoint() + "/v1/models` — " +
 			"and one of them belongs on the runtime."
@@ -141,8 +141,8 @@ func (e *Educa) Name() string { return "educa-ai" }
 func init() {
 	RegisterRuntime(RuntimeDescriptor{
 		Name:  "educa-ai",
-		Label: "educa AI",
-		Description: "educa AI Core through its Anthropic-compatible endpoint, driven by the Claude Code harness. " +
+		Label: "Seven AI",
+		Description: "Seven AI Core through its Anthropic-compatible endpoint, driven by the Claude Code harness. " +
 			"Runs, uses tools and resumes sessions. Needs a bearer token under Secrets and a model id " +
 			"from the instance's `GET /v1/models` — the engine has no default of its own.",
 		Credentials: []RuntimeCredential{
@@ -219,7 +219,7 @@ func init() {
 		},
 		New: func() Runtime { return NewEduca() },
 		Setup: []SetupStep{
-			{Text: "Obtain a bearer token from the educa AI instance (`Authorization: Bearer …`, opaque)."},
+			{Text: "Obtain a bearer token from the Seven AI instance (`Authorization: Bearer …`, opaque)."},
 			{
 				Text: "Store it under `Secrets` — the key says which contract it is:",
 				Items: []string{

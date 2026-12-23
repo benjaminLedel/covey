@@ -82,7 +82,7 @@ func (anthropic) Name() string { return "anthropic" }
 // wanted it.
 const (
 	anthropicBest = "claude-opus-5"
-	anthropicFast = "claude-haiku-4-5-20251001"
+	anthropicFast = "claude-haiku-5-5"
 )
 
 func (a anthropic) Complete(ctx context.Context, req Request) (string, error) {

@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/term"
 
+	"covey/internal/access"
 	"covey/internal/accounts"
 	"covey/internal/agents"
 	"covey/internal/audit"
@@ -1232,6 +1233,8 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return rn.LogLevel
 	}
 	runnerPool.Capabilities = runnerStore.Capabilities
+	runnerPool.Personal = runnerStore.IsPersonal
+	runnerPool.Placement = runnerStore.Placement(access.NewStore(pool))
 	// An update that failed against a running sandbox stays on the runner row
 	// as a wish; the pool picks it up once the host carries nothing anymore,
 	// and strikes it once it is fulfilled.

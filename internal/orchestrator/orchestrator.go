@@ -248,6 +248,9 @@ type Orchestrator struct {
 	// centrally and briefly cached, because the provider's endpoint has a rate
 	// limit of its own (usage.go).
 	usage *usageCache
+
+	// browsers are the live views of the agents' browsers (livebrowser.go).
+	browsers *browserDesk
 }
 
 func New(opts Options) *Orchestrator {
@@ -291,6 +294,7 @@ func New(opts Options) *Orchestrator {
 	return &Orchestrator{
 		Options:      opts,
 		usage:        newUsageCache(),
+		browsers:     newBrowserDesk(),
 		sessions:     map[uuid.UUID]*session{},
 		waiting:      map[uuid.UUID]chan DaemonLink{},
 		dying:        map[uuid.UUID]chan string{},
@@ -1253,8 +1257,10 @@ func (o *Orchestrator) AttachDaemon(agentID uuid.UUID, link DaemonLink) error {
 	if ch == nil {
 		return fmt.Errorf("no session is waiting for agent %s", agentID)
 	}
+	tap := newBrowserTap(link)
 	select {
-	case ch <- link:
+	case ch <- tap:
+		o.browsers.attach(agentID, tap)
 		return nil
 	default:
 		return fmt.Errorf("agent %s already has a connection", agentID)
@@ -1846,6 +1852,13 @@ func (o *Orchestrator) takeWarm(agentID uuid.UUID) *warmSession {
 		return nil
 	}
 	return ws
+}
+
+// Unpark ends an agent's idle warm sandbox, cleanly: where it works or what it
+// is given there has changed (#885), and the next task starts it anew. A run
+// that is going on finishes where it is.
+func (o *Orchestrator) Unpark(agentID uuid.UUID) {
+	o.nebenlaeufig(func() { o.evictWarm(o.base(), agentID, false) })
 }
 
 // evictWarm tears a parked warm sandbox down immediately (kill/disable).
@@ -2949,7 +2962,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if o.fromConversation(ctx, taskID) {
 			question = replyWithQuestion(b.Reply, b.Question)
 		}
-		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question); err != nil {
+		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
 			return true, err
 		}
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindLifecycle,

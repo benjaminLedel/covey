@@ -204,7 +204,7 @@ function CatalogCard({
         {builtin && e.builtin_since && <span>{t("catalog.since", { v: e.builtin_since })}</span>}
       </div>
 
-      {e.deprecated && <p className="danger-text text-[11px] mt-2">{e.deprecated}</p>}
+      {e.deprecated && <p className="danger-text text-xs mt-2">{e.deprecated}</p>}
 
       <div className="tgt-foot">
         {builtin ? (
@@ -248,10 +248,10 @@ function CatalogCard({
       {/* The digest failure is the only error that really counts here: the
           artifact is no longer what the entry points at. It belongs unshort-
           ened to the person who clicked. */}
-      {error && <p className="danger-text text-[11px] mt-2 mono">{error}</p>}
+      {error && <p className="danger-text text-xs mt-2 mono">{error}</p>}
 
       {!builtin && !e.installed && (
-        <p className="muted text-[11px] mt-2">{t("catalog.arrivesDisabled")}</p>
+        <p className="muted text-xs mt-2">{t("catalog.arrivesDisabled")}</p>
       )}
     </article>
   );

@@ -88,11 +88,7 @@ class _PersonPhotoState extends State<PersonPhoto> {
       height: widget.size,
       alignment: Alignment.center,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surface2,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.hairline),
-      ),
+      decoration: BoxDecoration(color: c.fill2, shape: BoxShape.circle),
       child: bytes != null
           ? Image.memory(bytes, width: widget.size, height: widget.size, fit: BoxFit.cover, gaplessPlayback: true)
           : Text(

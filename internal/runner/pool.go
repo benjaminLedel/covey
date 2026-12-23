@@ -99,6 +99,12 @@ type Pool struct {
 	// is to provide. nil = nothing is assigned anywhere, which is what a pool
 	// without a database looks like (tests, the runner side).
 	Capabilities func(ctx context.Context, runnerID uuid.UUID) (extraTags, images []string, decided, paused bool, err error)
+	// Personal asks whether a runner is a person's own computer (#885), and
+	// Placement which one host an agent may start on (uuid.Nil: any of the
+	// organisation's). A question that cannot be answered refuses — the
+	// connection, or the start. nil = there are no personal computers.
+	Personal  func(ctx context.Context, runnerID uuid.UUID) (bool, error)
+	Placement func(ctx context.Context, agentID uuid.UUID) (uuid.UUID, error)
 	// Phases is what the hosts are busy with at this moment, per agent. Set by
 	// NewPool; whoever builds a Pool by hand and leaves it nil loses the live
 	// display and nothing else.
@@ -219,6 +225,9 @@ type conn struct {
 	runnerID uuid.UUID
 	orgID    uuid.UUID
 	builtin  bool
+	// personal: a person's own computer. It gets the agents placed on it by
+	// name and nothing else — no start, no file question, no image check.
+	personal bool
 	protocol int
 	version  string
 	arch     string
@@ -537,6 +546,13 @@ func (p *Pool) handshake(ctx context.Context, t Transport, builtin bool) (*conn,
 		strays:    map[uuid.UUID]chan struct{}{},
 		lastHeard: time.Now(), openedAt: time.Now(), gone: make(chan struct{}),
 		running: reg.Running,
+	}
+	if p.Personal != nil && !builtin {
+		personal, err := p.Personal(ctx, reg.RunnerID)
+		if err != nil {
+			return nil, fmt.Errorf("runner %s: whose computer this is cannot be read: %w", reg.RunnerID, err)
+		}
+		c.personal = personal
 	}
 	// What the interface assigned to this host applies from the first wake on,
 	// not from the next restart of the runner: the capabilities live here, the
@@ -1501,6 +1517,9 @@ type need struct {
 	// copy from the store costs minutes, pulling an image costs seconds), but
 	// not worth waiting for a machine that is gone.
 	prefer uuid.UUID
+	// pinned is the one host this agent may start on: the computer it was
+	// placed on (#885). uuid.Nil = any of the organisation's.
+	pinned uuid.UUID
 }
 
 // candidates ranks the runners that may carry this sandbox. What decides is
@@ -1534,12 +1553,21 @@ func (p *Pool) candidates(want need) ([]*conn, error) {
 		if c.orgID != want.orgID {
 			continue
 		}
+		// Somebody's own computer takes what was placed on it, and an agent
+		// placed on one starts nowhere else: what it works with lies there.
+		if want.pinned != uuid.Nil {
+			if c.runnerID != want.pinned {
+				continue
+			}
+		} else if c.personal {
+			continue
+		}
 		inOrg = append(inOrg, c)
 		// A tag says what a host IS — arm64, gpu, inside the target system's
 		// network. That is the one thing no other machine can stand in for,
 		// and therefore the only thing that excludes.
 		tags, _ := c.effective()
-		if !hasAll(tags, want.tags) {
+		if want.pinned == uuid.Nil && !hasAll(tags, want.tags) {
 			continue
 		}
 		tagged = append(tagged, c)
@@ -1573,6 +1601,8 @@ func (p *Pool) candidates(want need) ([]*conn, error) {
 		out = append(out, c)
 	}
 	switch {
+	case len(inOrg) == 0 && want.pinned != uuid.Nil:
+		return nil, fmt.Errorf("%w: the computer this agent works on is not connected", ErrNoRunner)
 	case len(inOrg) == 0:
 		return nil, errNoneInOrg
 	case len(tagged) == 0:
@@ -1648,6 +1678,13 @@ func (p *Pool) Start(ctx context.Context, spec orchestrator.SandboxSpec) (orches
 	p.flushHome(ctx, spec.AgentID)
 
 	want := need{orgID: spec.OrgID, image: p.imageFor(ctx, spec.OrgID, spec.Image), tags: spec.RunnerTags}
+	if p.Placement != nil {
+		pinned, err := p.Placement(ctx, spec.AgentID)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrNoRunner, err)
+		}
+		want.pinned = pinned
+	}
 	if p.LastRunner != nil {
 		if last, ok := p.LastRunner(ctx, spec.AgentID); ok {
 			want.prefer = last
@@ -1665,7 +1702,7 @@ func (p *Pool) Start(ctx context.Context, spec orchestrator.SandboxSpec) (orches
 	//
 	// The fallback smuggles nothing past a requirement: pick runs again after
 	// it, so tags still exclude the built-in runner where they matter.
-	if err != nil && p.EnsureLocal != nil {
+	if err != nil && p.EnsureLocal != nil && want.pinned == uuid.Nil {
 		if !errors.Is(err, errNoneInOrg) {
 			// Worth a sentence: from here on this organisation runs sandboxes
 			// on the control plane again, and whoever moved the data plane to
@@ -2208,7 +2245,7 @@ func (p *Pool) connFor(orgID, preferred uuid.UUID) *conn {
 	// organisation will do: they all answer about the same, empty home.
 	if preferred == uuid.Nil {
 		for _, c := range p.conns {
-			if c.orgID == orgID {
+			if c.orgID == orgID && !c.personal {
 				return c
 			}
 		}
@@ -2225,7 +2262,9 @@ func (p *Pool) Check(ctx context.Context) []string {
 	p.mu.Lock()
 	conns := make([]*conn, 0, len(p.conns))
 	for _, c := range p.conns {
-		conns = append(conns, c)
+		if !c.personal {
+			conns = append(conns, c)
+		}
 	}
 	p.mu.Unlock()
 
@@ -2348,7 +2387,7 @@ func (p *Pool) WorkplaceImages(ctx context.Context, orgID uuid.UUID, images []st
 	p.mu.Lock()
 	var conns []*conn
 	for _, c := range p.conns {
-		if c.orgID == orgID {
+		if c.orgID == orgID && !c.personal {
 			conns = append(conns, c)
 		}
 	}
@@ -2452,7 +2491,7 @@ func (p *Pool) PullWorkplace(ctx context.Context, orgID uuid.UUID, profile strin
 	p.mu.Lock()
 	var conns []*conn
 	for _, c := range p.conns {
-		if c.orgID == orgID {
+		if c.orgID == orgID && !c.personal {
 			conns = append(conns, c)
 		}
 	}

@@ -66,6 +66,9 @@ function serverMitSitzung(angemeldet: () => boolean, teamSurface = false, ssoOnl
 beforeEach(() => {
   useGerman();
   merkeSprache("de");
+  // These tests are about the session, not about the first sign-in: the
+  // person here has long chosen how much they want to see (#864).
+  localStorage.setItem("covey.level", "standard");
   // The shell opens an event stream; jsdom does not know EventSource.
   vi.stubGlobal(
     "EventSource",
@@ -206,7 +209,7 @@ describe("App und die Team-Oberfläche", () => {
   });
 
   it("gibt die Wurzel dem Team, wenn die Organisation es eingeschaltet hat", async () => {
-    // The office measures its floor; jsdom does not.
+    // The page measures itself; jsdom does not.
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -218,9 +221,12 @@ describe("App und die Team-Oberfläche", () => {
     serverMitSitzung(() => true, true);
     renderApp(<App />, "/");
 
-    expect(await screen.findByText("Büro")).toBeInTheDocument();
+    // The root is the team's place, and the sidebar names it so (#864).
+    expect((await screen.findByRole("link", { name: "Team" })).getAttribute("href")).toBe("/");
     // Administration is a row among the places (#387).
-    expect(screen.getByRole("link", { name: "Verwaltung" }).getAttribute("href")).toBe("/agents");
+    // The agent list is a view of the team here, so the console opens on its
+    // first page of its own.
+    expect(screen.getByRole("link", { name: "Verwaltung" }).getAttribute("href")).toBe("/costs");
   });
 });
 

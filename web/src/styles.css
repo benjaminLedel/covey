@@ -37,7 +37,6 @@ picture { display: contents; }
   color-scheme: light dark;
 
   /* Exactly neutral, and layered rather than coloured.
-     
      Two earlier attempts are spent. Warm paper was the rendition every model
      ships for a filing-cabinet subject. Replacing it with a slightly green
      grey only removed the colour without putting anything in its place: at a
@@ -51,7 +50,6 @@ picture { display: contents; }
      the form sheet). Measured 4.65:1 or better for every text and mark
      against all three. */
   /* Eine Stufe mehr Kontrast, überall.
-     
      Die vorige Fassung bestand die Prüfung und sah trotzdem flau aus: Die
      leiseste Schriftstufe lag bei 4,71:1 — knapp über der Grenze, also
      genau dort, wo „besteht" und „liest sich gut" auseinandergehen —, und
@@ -59,14 +57,14 @@ picture { display: contents; }
      durchschnittlichen Bildschirm keine Trennung mehr ist. Jetzt: keine
      Schriftstufe unter 5,4:1, die Haarlinie deutlich sichtbar, und der
      Abstand zwischen Grund und Blatt um die Hälfte größer. */
-  --surface-0: light-dark(#f2f2f2, #121214);
-  --surface-1: light-dark(#e6e6e6, #0b0b0c);
-  --surface-2: light-dark(#ffffff, #1f1f22);
-  --text-primary: light-dark(#16161a, #f4f4f5);
-  --text-secondary: light-dark(#48484e, #b4b4ba);
-  --text-muted: light-dark(#5a5a60, #9b9ba1);
-  --border: light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.2));
-  --border-strong: light-dark(rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.34));
+  --surface-0: light-dark(#ffffff, #1c1c1b);
+  --surface-1: light-dark(#eceae7, #333331);
+  --surface-2: light-dark(#f6f5f3, #2a2a28);
+  --text-primary: light-dark(#1c1b1a, #f5f4f2);
+  --text-secondary: light-dark(#575552, #b2b0ac);
+  --text-muted: light-dark(#686561, #a09d98);
+  --border: light-dark(rgb(60 56 50 / 0.13), rgb(255 252 246 / 0.12));
+  --border-strong: light-dark(rgb(60 56 50 / 0.26), rgb(255 252 246 / 0.22));
   /* The three message colours of the website, and the rule that they never
      work alone.
 
@@ -90,49 +88,47 @@ picture { display: contents; }
      carries white at only 3.2:1 and cannot hold a button. Same value on the
      website, so the product has one mark and not two. */
   /* Der Lehm, tiefer gefasst und ohne Creme.
-     
      Die vorige Fassung (#a4522c auf #f6ece6) war die des Kanons der Website,
      und in der Anwendung las sie sich als Papierton: Jede getönte Fläche
      bekam einen Beigestich, und beige war auf der Website selbst schon
      einmal verworfen worden. Der Ton ist jetzt satter und die Tönung
      neutraler — dieselbe Marke, weniger Kaffee. Gemessen 6,1 bis 9,3:1. */
-  --bg-accent: light-dark(#f2e8e4, #2b1a12);
-  --text-accent: light-dark(#8f3f18, #f0a184);
+  --bg-accent: light-dark(rgb(120 116 108 / 0.2), rgb(136 132 124 / 0.36));
+  --text-accent: var(--text-primary);
   /* Warten ist keine Warnung, und beide brauchen deshalb ihre eigene Farbe.
-     
      Solange es nur eine gab, trug Bernstein beides: den parkenden Agenten,
      der auf eine Antwort wartet, und die Zahl, die nicht zählt. Zwei
      Bedeutungen an einem Ton, und im Verlauf stand die wartende Frage in
      demselben Warmton wie die eigene Nachricht daneben — zwei warme Flächen,
      die um dieselbe Aufmerksamkeit warben.
-     
      Warten ist jetzt kühl: die einzige kalte Farbe der Oberfläche, und damit
      die, die aus dem Warmton heraussticht, ohne zu alarmieren. Bernstein
      bleibt der echten Warnung. Gemessen 6,9 bis 9,8:1. */
-  --bg-wait: light-dark(#eceff3, #1c2330);
-  --text-wait: light-dark(#37506e, #9dbbe0);
+  --bg-wait: light-dark(#fdf1e2, #3a2a12);
+  --text-wait: light-dark(#a84a00, #ff9f0a);
   --bg-warning: light-dark(#f5eede, #2a2113);
   --text-warning: light-dark(#8a5a00, #e0a33a);
-  --bg-success: light-dark(#e7f1ec, #16241d);
-  --text-success: light-dark(#0e6b45, #4ec98a);
+  --bg-success: light-dark(#e6f3e9, #16291b);
+  --text-success: light-dark(#1a7431, #30d158);
   /* „pro" bleibt neutral: Es ist keine Meldung, sondern eine Gattung
      (ausgelöst, Triage, MCP). Eine vierte Farbe wäre die, die die Website
      nicht hat. */
-  --bg-pro: light-dark(#e6e6e6, #2a2a2d);
-  --text-pro: light-dark(#3a3a3e, #b8b8bd);
-  --text-danger: light-dark(#9d2427, #ef8d84);
-  --border-danger: light-dark(rgba(157, 36, 39, 0.35), rgba(239, 141, 132, 0.4));
+  --bg-pro: light-dark(rgb(120 116 108 / 0.12), rgb(136 132 124 / 0.24));
+  --text-pro: light-dark(#575552, #b2b0ac);
+  --bg-danger: light-dark(rgb(196 0 26 / 0.09), rgb(255 105 97 / 0.16));
+  --text-danger: light-dark(#c4001a, #ff6961);
+  --border-danger: light-dark(rgb(196 0 26 / 0.3), rgb(255 105 97 / 0.4));
   /* The signet keeps its colour so the mark stays the mark across website and
      product. It is no longer part of the surface system: it marks the brand,
      it does not tint the interface. */
-  --clay: light-dark(#cc7a5b, #d4805f);
+  --clay: var(--text-primary);
 
   /* The primary button is filled with ink, the way a form is printed: black
      on the sheet, not a colour. That frees every colour in the carbon-copy
      set to mean an addressee instead of an action. White on ink measures
      16.9:1 light; dark keeps a filled surface darker than its own label. */
-  --accent-solid: light-dark(#1a1d22, #2c3038);
-  --on-accent: #fff;
+  --accent-solid: light-dark(#1c1b1a, #f5f4f2);
+  --on-accent: light-dark(#ffffff, #1c1b1a);
 
   /* Schatten tragen auf Papier; im Dunkeln ist der Grund schon schwarz. Sie
      bleiben, werden aber tiefer und leiser — die Trennung übernimmt dort die
@@ -160,10 +156,31 @@ picture { display: contents; }
   --warning-ring: color-mix(in srgb, var(--text-warning) 34%, transparent);
   --wait-ring: color-mix(in srgb, var(--text-wait) 34%, transparent);
   --success-ring: color-mix(in srgb, var(--text-success) 30%, transparent);
-
-  --radius: 8px;
-  --sans: "Inter", ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 12px;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* The 2027 design (#864): fills instead of strokes. A control or a card is
+     a tinted surface, not an outline; hairlines remain only inside lists.
+     --fill is the resting control, --fill-2 its hover and the selected row.
+     --stage is the ground behind the window on wide screens, --sidebar the
+     navigation column. --signal is the one orange: an agent is asking you. */
+  --fill: light-dark(rgb(120 116 108 / 0.12), rgb(136 132 124 / 0.24));
+  --fill-2: light-dark(rgb(120 116 108 / 0.2), rgb(136 132 124 / 0.36));
+  /* The raised thumb of a segmented control or tab row on its filled track. */
+  --thumb: light-dark(#ffffff, #666462);
+  --sidebar: light-dark(#f4f3f1, #131312);
+  /* A surface floating over the page (the phone's tab bar); the page shows
+     through, blurred. Without backdrop-filter it is --surface-2 instead. */
+  --glass: light-dark(rgb(246 245 243 / 0.8), rgb(42 42 40 / 0.8));
+  --stage: light-dark(#ecebe9, #0b0b0b);
+  --signal: light-dark(#ff9500, #ff9f0a);
+  /* The second series of a chart beside ink. */
+  --serie-leise: color-mix(in srgb, var(--text-primary) 38%, transparent);
+  --fill-wait: light-dark(#c25100, #ff9f0a);
+  --on-wait: light-dark(#ffffff, #1d1d1f);
+  /* A glyph on a bird's plumage: the plumage is light in both schemes. */
+  --on-feder: #1c1b1a;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Die ausdrückliche Wahl. Sie nagelt `color-scheme` fest — damit entscheidet
@@ -181,37 +198,43 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { font-weight: 500; margin: 0; }
-:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { font-weight: 650; letter-spacing: -0.015em; margin: 0; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent-solid) 55%, transparent); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--accent-solid) 24%, transparent); }
 
 .card {
   background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
-  padding: 15px 17px;
+  border-radius: 16px;
+  padding: 16px 18px;
 }
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border: 0.5px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: transparent;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   font-family: inherit;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  transition: background 0.12s;
+  transition: background 0.15s, transform 0.15s var(--ease), opacity 0.15s;
 }
-.btn:hover { background: var(--surface-1); }
+.btn:hover { background: var(--fill-2); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn.primary { background: var(--accent-solid); color: var(--on-accent); border-color: transparent; }
-.btn.primary:hover { opacity: 0.92; }
-.btn.danger { color: var(--text-danger); border-color: var(--border-danger); }
-.btn.sm { padding: 5px 10px; font-size: 12px; }
+.btn.primary:hover { background: var(--accent-solid); opacity: 0.86; }
+.btn.danger { color: var(--text-danger); }
+.btn.sm { min-height: 28px; padding: 0 12px; font-size: 13px; }
 .st-working { background: var(--bg-accent); color: var(--text-accent); }
-.st-sleeping, .st-cancelled { background: var(--surface-1); color: var(--text-secondary); border: 0.5px solid var(--border); }
+.st-sleeping, .st-cancelled { background: var(--fill); color: var(--text-secondary); }
 /* Sichern: die Arbeit des Agenten ist vorbei, die der Plattform noch nicht.
    Deshalb gedämpft wie „schläft" und nicht betont wie „arbeitet" — es ist ein
    Übergang, kein Zustand, in dem jemand etwas von diesem Agenten erwarten
@@ -219,8 +242,8 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 /* Weckt nicht: kein Zustand, in dem man den Agenten in Ruhe lässt. Deshalb in
    der Warnfarbe und nicht gedämpft wie „schläft" — es ist die einzige Stelle,
    an der die Oberfläche sagen kann, dass hier jemand hinsehen muss. */
-.st-wake-failed { background: var(--bg-danger, var(--surface-1)); color: var(--text-danger); border: 0.5px solid var(--border-danger, var(--border)); }
-.st-securing { background: var(--surface-1); color: var(--text-secondary); border: 0.5px dashed var(--border); }
+.st-wake-failed { background: var(--bg-danger); color: var(--text-danger); }
+.st-securing { background: var(--fill); color: var(--text-secondary); }
 .st-securing::after {
   content: "";
   width: 5px;
@@ -238,7 +261,7 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
    auf dem Grau des Feldes, und die kleine Schrift verliert genau den
    Kontrast, den sie am nötigsten hat. */
 .applications .card { background: var(--surface-2); }
-.setup-n.done { border-color: var(--text-success); color: var(--text-success); }
+.setup-n.done { background: var(--bg-success); color: var(--text-success); }
 
 /* Einzeilige Felder deckeln: seit der Rahmen die volle Bildschirmbreite nutzt,
    liefe ein `width: 100%`-Feld sonst über 2000px — bedienbar wird es dadurch
@@ -253,13 +276,13 @@ input, select { max-width: 640px; }
 input[type="checkbox"], input[type="radio"] { width: auto; padding: 0; }
 input, textarea, select {
   width: 100%;
-  padding: 8px 10px;
-  border: 0.5px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 textarea.code { font-family: var(--mono); font-size: 12px; line-height: 1.55; }
 
@@ -276,7 +299,7 @@ textarea.code { font-family: var(--mono); font-size: 12px; line-height: 1.55; }
   position: absolute;
   top: 8px;
   right: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 9px;
   border-radius: 6px;
   border: 0.5px solid rgba(242, 238, 228, 0.22);
@@ -290,44 +313,33 @@ textarea.code { font-family: var(--mono); font-size: 12px; line-height: 1.55; }
    className="flex" auf einem <label> tut hier also nichts, und man sieht es
    erst im Browser. Deshalb: Beschriftung ÜBER dem Feld, so wie diese Regel es
    vorgibt, statt sie mit Utilities umbiegen zu wollen. */
-label { display: block; font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; }
+label { display: block; font-size: 13px; color: var(--text-secondary); margin: 0 0 6px; }
+/* The current page is a filled row, as everywhere a row is selected. Weight
+   says it a second time, so the state does not hang on a tint alone. */
 .nav-item.active {
-  background: var(--surface-2);
+  background: var(--fill-2);
   color: var(--text-primary);
-  font-weight: 500;
-  border: 0.5px solid var(--border);
-  box-shadow: 0 1px 2px var(--shadow-xs);
+  font-weight: 600;
 }
-.nav-item.active .ic { opacity: 1; color: var(--clay); }
-.nav-item.active::before {
-  content: "";
-  position: absolute;
-  left: -8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 16px;
-  border-radius: 3px;
-  background: var(--clay);
-}
+.nav-item.active .ic { opacity: 1; }
 .foot-menu-btn:hover, .foot-menu-btn.open { background: var(--surface-2); color: var(--text-primary); }
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   flex-shrink: 0;
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: 50%;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background 0.15s, color 0.15s;
 }
-.icon-btn:hover { background: var(--surface-1); color: var(--text-primary); border-color: var(--border-strong); }
-.icon-btn.danger:hover { color: var(--text-danger); border-color: var(--border-danger); }
+.icon-btn:hover { background: var(--fill); color: var(--text-primary); }
+.icon-btn.danger:hover { color: var(--text-danger); }
 .icon-btn .ic {
   width: 17px;
   height: 17px;
@@ -342,12 +354,9 @@ label { display: block; font-size: 12px; color: var(--text-secondary); margin: 0
    entry gets the field: the form white of a fill-in area, a rule down its
    left edge, and the indent that follows from it. The serif this used to
    carry was the warm world's voice and is gone with it. */
-.voice {
-  background: var(--surface-2);
-  border-left: 2px solid var(--border-strong);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  padding: 9px 12px;
-}
+.voice { background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 14px; }
 /* Ein <pre> in dieser Rolle behält den Umbruch, nicht die Schreibmaschine:
    der Text einer Aufgabe ist Prosa, die ihre Zeilenumbrüche selbst mitbringt.
    Ohne diese Zeile fiele er auf die Monospace des Browsers zurück — bis zum
@@ -360,9 +369,9 @@ pre.voice { font-family: inherit; }
 .kind-action { background: var(--bg-accent); color: var(--text-accent); }
 .kind-lifecycle { background: var(--bg-success); color: var(--text-success); }
 .seg button.active {
-  background: var(--surface-2);
+  background: var(--thumb);
   color: var(--text-primary);
-  box-shadow: 0 0 0 0.5px var(--border);
+  box-shadow: 0 1px 2px var(--shadow-sm);
 }
 .act-feed .voice {
   font-size: 14px;
@@ -425,7 +434,7 @@ pre.voice { font-family: inherit; }
 .act-feed details.tool[open] > summary .chev { transform: rotate(90deg); }
 
 .pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 8px;
   border-radius: 20px;
   flex-shrink: 0;
@@ -471,8 +480,8 @@ pre.voice { font-family: inherit; }
    griff die Utility ungehindert durch — der Chip verließ den Textfluss und
    klebte am Viewport, blieb beim Scrollen also mitten im Text stehen. Kurze
    Zustandsnamen deshalb immer mit Präfix. */
-.chip.is-fixed { border-style: dashed; color: var(--text-secondary); }
-.chip .src { font-family: var(--sans); font-size: 10.5px; color: var(--text-muted); }
+.chip.is-fixed { color: var(--text-secondary); }
+.chip .src { font-family: var(--sans); font-size: 12px; color: var(--text-muted); }
 
 @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .wikilink.missing {
@@ -483,22 +492,11 @@ pre.voice { font-family: inherit; }
 .wiki-h1 { font-size: 15px; }
 .wiki-h2 { font-size: 13.5px; }
 .wiki-h3 { font-size: 12.5px; color: var(--text-secondary); }
-.wiki-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  padding: 9px 12px;
-  border: none;
-  background: none;
-  border-bottom: 0.5px solid var(--border);
-  cursor: pointer;
-}
-.wiki-row:hover { background: var(--surface-1); }
-.wiki-row .t { font-weight: 500; font-size: 14px; color: var(--text-primary); }
-.wiki-row .p { color: var(--text-secondary); font-size: 12.5px; min-width: 0; }
-.wiki-refcount { font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+
+
+
+
+
 @keyframes wiki-spin {
   to { transform: rotate(360deg); }
 }
@@ -512,11 +510,10 @@ pre.voice { font-family: inherit; }
 .chip.q {
   background: var(--bg-warning);
   color: var(--text-warning);
-  border-color: transparent;
   cursor: pointer;
 }
 .chip.q.on { outline: 1.5px solid var(--text-warning); outline-offset: 1px; }
-.chip.ok { background: var(--bg-success); color: var(--text-success); border-color: transparent; }
+.chip.ok { background: var(--bg-success); color: var(--text-success); }
 .wiki-log-row .at {
   color: var(--text-muted);
   font-size: 11.5px;
@@ -533,7 +530,8 @@ pre.voice { font-family: inherit; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Above the icon rail, which stays on screen at phone width. */
+  z-index: 80;
   background: var(--scrim);
   display: flex;
   align-items: flex-start;
@@ -547,10 +545,9 @@ pre.voice { font-family: inherit; }
   display: flex;
   flex-direction: column;
   max-height: 82vh;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 18px 48px var(--shadow-md), 0 2px 8px var(--shadow-sm);
+  background: var(--surface-0);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px var(--shadow-md), 0 0 0 0.5px var(--border);
   animation: modal-in 0.16s ease;
   outline: none;
 }
@@ -562,18 +559,17 @@ pre.voice { font-family: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px 12px;
-  border-bottom: 0.5px solid var(--border);
+  padding: 16px 16px 4px 20px;
 }
-.modal-head h2 { font-size: 15px; font-weight: 500; }
-.modal-body { padding: 16px 18px; overflow-y: auto; font-size: 13px; }
-.subnav a.active {
+.modal-head h2 { font-size: 17px; font-weight: 600; }
+.modal-body { padding: 12px 20px 18px; overflow-y: auto; font-size: 13px; }
+.subnav a.active, .subnav button.active {
+  background: var(--thumb);
   color: var(--text-primary);
-  font-weight: 500;
-  border-bottom-color: var(--clay);
+  box-shadow: 0 1px 2px var(--shadow-sm);
 }
-.stat .v { font-size: 22px; font-weight: 500; line-height: 1.2; }
-.stat .l { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.stat .v { font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 
 /* „So funktioniert's"-Schritte */
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
@@ -586,478 +582,104 @@ pre.voice { font-family: inherit; }
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   background: var(--bg-accent);
   color: var(--text-accent);
 }
-.step b { display: block; font-size: 12.5px; font-weight: 500; margin-bottom: 2px; }
-.step p { margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+.step b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.step p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
 
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* Inline-Hilfe: Slide-Over rechts, kontextsensitiv (HelpDrawer). */
 kbd {
+  border: 0; background: var(--fill);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 6px;
-  border: 0.5px solid var(--border-strong);
-  border-bottom-width: 1.5px;
   border-radius: 5px;
-  background: var(--surface-1);
   color: var(--text-secondary);
 }
 @keyframes slide-in { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 .help-topic-head:hover, .help-topic-head.open { color: var(--text-primary); }
 .kcol .kh .n { margin-left: auto; flex: none; color: var(--text-muted); }
 .kc .t { color: var(--text-muted); font-size: 11px; margin-top: 5px; display: flex; align-items: center; gap: 5px; }
-/* ── Login-Screen ─────────────────────────────────────────────────────
-   Warmes Papier-Theme mit dezentem Lehm-Schein und einem stillen Schwarm
-   im Hintergrund. Bewegung ist zurückhaltend und respektiert
-   prefers-reduced-motion. */
-.login-bg {
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  background: radial-gradient(
-    120% 90% at 50% -8%,
-    var(--surface-2) 0%,
-    var(--surface-1) 44%,
-    var(--surface-0) 100%
-  );
-}
-.login-bg::before {
-  content: "";
-  position: absolute;
-  top: 8%;
-  left: 50%;
-  width: 560px;
-  height: 560px;
-  max-width: 90vw;
-  transform: translateX(-50%);
-  /* Daylight on paper, not a brand glow. The signet keeps its colour;
-     the surface does not borrow it. */
-  background: radial-gradient(circle, var(--tint-weak) 0%, transparent 68%);
-  pointer-events: none;
-}
-.login-flock {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.login-flock svg {
-  position: absolute;
-  stroke: var(--clay);
-  fill: none;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.09;
-  animation: login-float 8s ease-in-out infinite alternate;
-}
-.login-wordmark {
-  margin-top: 22px;
-  font-size: 44px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-/* ── Öffentliche Landing-Page ────────────────────────────────────────
-   Hero (Beschreibung + Login-Karte nebeneinander), darunter eine
-   Feature-Sektion. Auf schmalen Screens stapelt sich alles. */
-.landing {
-  position: relative;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 64px 24px 40px;
-}
-.landing-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
-  gap: 48px;
-  align-items: center;
-  min-height: min(72vh, 640px);
-}
-.landing-brand {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.landing-brand .login-wordmark { margin-top: 0; }
-.landing-tagline {
-  margin-top: 20px;
-  font-size: 23px;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  max-width: 480px;
-}
-.landing-pitch {
-  margin-top: 14px;
-  max-width: 500px;
-  font-size: 14.5px;
-  line-height: 1.65;
-  color: var(--text-secondary);
-}
-.landing-points {
-  margin: 22px 0 0;
-  padding: 0;
-  list-style: none;
+/* ── Pages that stand on their own ─────────────────────────────────────
+   Sign-in, sign-up, reset, confirmation, "no organisation" and the pairing
+   link (public/chrome.tsx, `Blatt`): one calm sheet, centred on the stage.
+   On a phone the sheet is the screen. */
+.pub-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--surface-0); }
+.pub-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; padding: 10px 16px 0 24px; }
+.pub-host { font-size: 12px; color: var(--text-muted); }
+.pub-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 56px 24px 24px; }
+/* No card: the page is the sheet. One column the width of a form. */
+.pub-sheet {
+  width: 100%;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 500px;
-}
-.landing-points li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--text-primary);
-}
-.landing-points svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  align-self: flex-start;
-  margin-top: 2px;
-  stroke: var(--clay);
-  stroke-width: 2.4;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.login-card-title {
-  font-size: 19px;
-  margin-bottom: 18px;
-}
-/* Der Hinweis über den Feldern, wenn jemand nicht von sich aus hier steht,
-   sondern aus einer abgelaufenen Sitzung heraus. Kein Fehler — deshalb der
-   ruhige Ton statt der roten Zeile darunter. */
-.login-note {
-  margin: -8px 0 16px;
-  padding: 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-1);
-  font-size: 12.5px;
-  line-height: 1.45;
-  /* Nicht --text-muted: dieser Satz sagt etwas, und in Grau der Stufe „Hinweis
-     am Rand" las er sich wie ein Platzhalter im Feld darunter. */
-  color: var(--text-secondary);
-}
-/* Erläuterung unter einem Eingabefeld — dort, wo eine Beschriftung allein die
-   Frage nicht beantwortet (Wartelisten-Code, Mindestlänge des Passworts). */
-.field-hint {
-  margin-top: 6px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-/* Der Verweis am Fuß einer Karte auf den jeweils anderen Weg: von der
-   Registrierung zur Anmeldung und zurück. */
-.login-alt {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-.login-alt a {
-  color: var(--text-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.landing-cta {
-  margin-top: 28px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-/* Hero-Panel mit lebendem Schwarm statt Anmelde-Karte. */
-.hero-visual {
-  width: 100%;
-  height: min(48vh, 360px);
-  position: relative;
-  border-radius: 18px;
-  overflow: hidden;
-  background:
-    radial-gradient(130% 100% at 50% 0%, var(--tint-weak), transparent 62%),
-    var(--surface-2);
-  border: 0.5px solid var(--border);
-  box-shadow:
-    0 24px 48px -24px var(--shadow-md),
-    0 2px 6px var(--shadow-xs),
-    inset 0 1px 0 var(--inset-highlight);
-}
-.hero-org {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.org-link {
-  fill: none;
-  stroke: var(--clay);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  opacity: 0.55;
-}
-.org-node rect {
-  fill: var(--surface-2);
-  stroke: var(--border);
-  stroke-width: 1;
-}
-.org-lead rect {
-  fill: color-mix(in srgb, var(--clay) 12%, var(--surface-2));
-  stroke: color-mix(in srgb, var(--clay) 34%, var(--border));
-}
-.org-avatar { fill: var(--clay); opacity: 0.92; }
-.org-avatar-glyph { fill: #fff; }
-.org-bird {
-  fill: none;
-  stroke: var(--clay);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.org-status { fill: #5aa06a; }
-.org-colink {
-  fill: none;
-  stroke: var(--clay);
-  stroke-width: 1.2;
-  stroke-dasharray: 2.5 3.5;
-  stroke-linecap: round;
-  opacity: 0.42;
-}
-.org-label {
-  fill: var(--text-primary);
-  font-family: var(--ui, inherit);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.org-sub {
-  fill: var(--text-muted);
-  font-family: var(--ui, inherit);
-  font-size: 8px;
-}
-.org-token, .org-token2 { fill: var(--clay); opacity: 0; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .org-node {
-    opacity: 0;
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: org-node-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .org-link { animation: org-link-in 0.9s ease-out both; }
-  .org-colink { opacity: 0; animation: org-fade-in 0.6s ease-out both; }
-  .org-status { animation: org-pulse 2.4s ease-in-out infinite; }
-  .org-token { animation: org-token 4.8s ease-in-out 2s infinite; }
-  .org-token2 { animation: org-token2 5.5s ease-in-out 3s infinite; }
-}
-/* Aufbau (einmalig, gestaffelt): Knoten poppen, Linien zeichnen sich. */
-@keyframes org-node-in {
-  0% { opacity: 0; transform: translateY(9px) scale(0.9); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes org-link-in {
-  0% { stroke-dashoffset: 1; opacity: 0; }
-  35% { opacity: 0.55; }
-  100% { stroke-dashoffset: 0; opacity: 0.55; }
-}
-/* Dauerhaftes Leben: Status pulsiert, eine Aufgabe fließt Lead → Agent. */
-@keyframes org-pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
-}
-@keyframes org-token {
-  0%, 6% { opacity: 0; transform: translate(105px, 74px); }
-  12% { opacity: 1; transform: translate(105px, 74px); }
-  34% { opacity: 1; transform: translate(105px, 140px); }
-  56% { opacity: 1; transform: translate(70px, 140px); }
-  80% { opacity: 1; transform: translate(70px, 200px); }
-  90%, 100% { opacity: 0; transform: translate(70px, 200px); }
-}
-/* Übergabe quer durchs Agenten-Team — exakt auf den Kanten:
-   Ada hoch → Bus quer → Nova runter. */
-@keyframes org-token2 {
-  0%, 4% { opacity: 0; transform: translate(70px, 200px); }
-  9% { opacity: 1; transform: translate(70px, 200px); }
-  32% { opacity: 1; transform: translate(70px, 140px); }
-  62% { opacity: 1; transform: translate(310px, 140px); }
-  86% { opacity: 1; transform: translate(310px, 200px); }
-  92%, 100% { opacity: 0; transform: translate(310px, 200px); }
-}
-@keyframes org-fade-in {
-  0% { opacity: 0; }
-  100% { opacity: 0.42; }
-}
-.landing-features {
-  margin-top: 40px;
-  padding-top: 48px;
-  border-top: 0.5px solid var(--border);
-  text-align: center;
-}
-.landing-features h2 {
-  font-size: 26px;
-  letter-spacing: -0.01em;
-}
-.landing-lead {
-  margin: 12px auto 0;
-  max-width: 560px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-.landing-grid {
-  margin-top: 36px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
   gap: 16px;
-  text-align: left;
+  text-align: center;
+  animation: fade 0.3s var(--ease);
 }
-.landing-feature {
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 14px;
-  padding: 20px 20px 22px;
-  box-shadow: 0 1px 3px var(--shadow-xs);
-  transition: transform 0.18s ease, box-shadow 0.18s ease,
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.landing-feature:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px -18px var(--shadow-lg), 0 2px 6px var(--shadow-xs);
-}
-.landing-feature:hover .landing-feature-icon { transform: scale(1.08) rotate(-4deg); }
-.landing-feature-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--tint-weak);
-  transition: transform 0.2s ease;
-}
-.landing-feature-icon svg {
-  width: 18px;
-  height: 18px;
-  stroke: var(--clay);
-  stroke-width: 1.6;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.landing-feature h3 {
-  margin-top: 13px;
-  font-size: 14.5px;
-  font-weight: 600;
-}
-.landing-feature p {
-  margin: 7px 0 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-/* Scroll-Reveal: unsichtbar starten, beim Eintritt in den Viewport
-   sanft aufsteigen. JS setzt .in (IntersectionObserver in chrome.tsx).
-   Die Regel hängt an .js (gesetzt in main.tsx): Wer kein JavaScript ausführt —
-   Besucher wie Crawler — bekommt den Text sichtbar, statt auf opacity: 0. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.js .reveal.in { opacity: 1; transform: none; }
-
-/* Sprachumschalter oben rechts auf der öffentlichen Seite. */
-/* Die Sprachwahl: oben rechts auf der Anmeldeseite (pill) und offen im
-   Fußmenü der Oberfläche (menu) — eine Komponente, siehe LangPicker.tsx.
-
-   Flagge, Eigenname, nichts weiter. Die Flagge ist der Anker fürs Auge, der
-   Name die eigentliche Auskunft; wo ein Betriebssystem keine Flaggen-Emoji
-   kennt (Windows zeichnet stattdessen das Länderkürzel), bleibt die Zeile
-   lesbar. */
-/* Der Kopf der offenen Seiten: GitHub-Stern und Sprachwahl, oben rechts
-   nebeneinander. Fix statt mitscrollend — die Anmeldeseite scrollt nicht. */
-.pub-top {
-  position: fixed;
-  top: 18px;
-  right: 20px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.pub-top .lang-pick.pill { position: static; }
-
-.gh-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 0.5px solid var(--border);
-  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px var(--shadow-sm);
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color 0.15s, background 0.15s;
-}
-.gh-pill:hover { color: var(--text-primary); }
-.gh-pill .ic, .gh-menu .ic { width: 14px; height: 14px; }
-.gh-pill .star, .gh-menu .star { color: var(--clay); }
-/* Auf schmalen Schirmen bleibt das Signet: der Satz „Star on GitHub" ist in
-   zehn Sprachen unterschiedlich lang, das Symbol ist es nicht. */
-@media (max-width: 560px) {
-  .gh-pill .nm { display: none; }
+.pub-trupp { display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px; line-height: 0; }
+.pub-trupp > * { margin: 0 -6px; }
+.pub-gross { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+.pub-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 24px 18px; font-size: 12px; color: var(--text-muted); }
+.pub-fuss .gh-menu { display: inline-flex; align-items: center; gap: 6px; padding: 0; color: var(--text-primary); font-size: 13px; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.pub-fuss .gh-menu .ic { width: 14px; height: 14px; }
+.pub-fuss .gh-menu .star { display: none; }
+.pub-tagline { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-secondary); }
+.pub-form { width: 100%; display: flex; flex-direction: column; text-align: left; }
+.pub-title { margin: 0 0 16px; font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; text-align: center; text-wrap: balance; }
+.pub-form label { margin: 0 0 4px; }
+.pub-form input { min-height: 46px; margin-bottom: 16px; padding-inline: 14px; border-radius: 12px; font-size: 17px; max-width: none; }
+.pub-lead { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-secondary); text-align: center; overflow-wrap: anywhere; }
+.pub-go { width: 100%; min-height: 44px; margin-top: 0; font-size: 15px; font-weight: 600; white-space: normal; text-align: center; }
+.pub-go + .pub-go, .pub-divider + .pub-go { margin-top: 0; }
+/* Why somebody stands here who did not ask to: a filled note, not an error. */
+.pub-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.pub-error { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg-danger); font-size: 13px; line-height: 1.45; color: var(--text-danger); }
+.pub-orgs { margin: 18px 0; padding: 4px 16px; border-radius: 14px; background: var(--surface-2); list-style: none; }
+.pub-orgs li { padding: 11px 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.pub-orgs li + li { border-top: 0.5px solid var(--border); }
+.pub-lead + a.pub-go { margin-top: 18px; }
+.pub-hint { margin: -8px 0 14px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+.pub-go + .pub-hint { margin-top: 14px; margin-bottom: 0; text-align: center; }
+.pub-alt { margin: 16px 0 0; font-size: 15px; text-align: center; color: var(--text-secondary); }
+.pub-alt + .pub-alt { margin-top: 8px; }
+.pub-alt a { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.pub-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; font-size: 13px; color: var(--text-muted); }
+.pub-divider span { flex: 1; height: 0.5px; background: var(--border-strong); }
+@media (max-width: 520px) {
+  .pub-main { padding-top: 24px; }
+  .pub-fuss { flex-direction: column; gap: 6px; text-align: center; }
+  .pub-gross, .pub-title { font-size: 28px; }
 }
 
-.gh-menu {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 9px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-.gh-menu:hover { background: var(--tint-weak); color: var(--text-primary); }
-.gh-menu .nm { flex: 1; }
-
-.lang-pick.pill {
-  position: fixed;
-  top: 18px;
-  right: 20px;
-  z-index: 20;
-}
-.lang-pick-btn {
+/* The language picker and the source link at the top of the open pages: a
+   globe and the native name, which carries the meaning (langs.ts). */
+.gh-pill, .lang-pick-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 9px 5px 11px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
   border-radius: 999px;
-  border: 0.5px solid var(--border);
-  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px var(--shadow-sm);
+  background: var(--fill);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
-.lang-pick-btn:hover { color: var(--text-primary); }
-.lang-pick-btn .flag { font-size: 15px; line-height: 1; }
+.gh-pill:hover, .lang-pick-btn:hover { background: var(--fill-2); color: var(--text-primary); }
+.gh-pill .ic, .gh-menu .ic { width: 14px; height: 14px; }
+.lang-pick-btn .welt { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .lang-pick-btn .ic {
   width: 14px;
   height: 14px;
@@ -1068,6 +690,26 @@ kbd {
   stroke-linejoin: round;
   opacity: 0.7;
 }
+/* On narrow screens the mark remains: "Star on GitHub" has a different
+   length in ten languages, the symbol does not. */
+@media (max-width: 560px) {
+  .gh-pill .nm { display: none; }
+}
+
+.gh-menu {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.gh-menu:hover { background: var(--tint-weak); color: var(--text-primary); }
+.gh-menu .nm { flex: 1; }
+
+.lang-pick { position: relative; }
 .lang-pick-backdrop { position: fixed; inset: 0; z-index: 30; }
 .lang-pick-list {
   display: flex;
@@ -1076,11 +718,10 @@ kbd {
   min-width: 176px;
   max-height: min(60vh, 340px);
   overflow-y: auto;
-  padding: 5px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  box-shadow: 0 12px 32px var(--shadow-md);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-0);
+  box-shadow: 0 12px 32px var(--shadow-md), 0 0 0 0.5px var(--border);
 }
 .lang-pick.pill .lang-pick-list {
   position: absolute;
@@ -1093,411 +734,20 @@ kbd {
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 6px 9px;
+  padding: 7px 10px;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: 9px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   text-align: left;
   cursor: pointer;
 }
-.lang-pick-list button .flag { font-size: 15px; line-height: 1; }
+.lang-pick-list button .kuerzel { margin-left: auto; padding-left: 16px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .lang-pick-list button:hover { background: var(--tint-weak); color: var(--text-primary); }
-.lang-pick-list button.on { background: var(--tint); color: var(--text-primary); }
-/* Im Fußmenü ist die Sprachwahl eine Zeile wie die anderen; die Liste klappt
-   darunter auf und rückt ein, damit sie zur Zeile gehört. */
+.lang-pick-list button.on { background: var(--fill-2); color: var(--text-primary); font-weight: 600; }
 
-.lang-switch {
-  position: fixed;
-  top: 18px;
-  right: 20px;
-  z-index: 10;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
-  border: 0.5px solid var(--border);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px var(--shadow-sm);
-}
-.lang-switch button {
-  border: none;
-  background: none;
-  padding: 4px 11px;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-.lang-switch button:hover { color: var(--text-primary); }
-.lang-switch button.on {
-  background: var(--clay);
-  color: #fff;
-}
-
-/* Lebender Boid-Schwarm auf Canvas — fix hinter allem Inhalt. */
-.boids {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-}
-
-/* Aurora: drei weiche, warme Farbschleier, die sehr langsam treiben.
-   Blur + Screen-Blend halten es papieren statt neonig. */
-.aurora {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  filter: blur(70px) saturate(1.05);
-}
-.aurora i {
-  position: absolute;
-  border-radius: 50%;
-  will-change: transform;
-}
-.aurora i:nth-child(1) {
-  width: 46vw;
-  height: 46vw;
-  left: -10vw;
-  top: -14vw;
-  background: radial-gradient(circle, var(--tint), transparent 70%);
-  animation: aurora-a 26s ease-in-out infinite alternate;
-}
-.aurora i:nth-child(2) {
-  width: 38vw;
-  height: 38vw;
-  right: -8vw;
-  top: 4vw;
-  background: radial-gradient(circle, var(--tint-weak), transparent 70%);
-  animation: aurora-b 32s ease-in-out infinite alternate;
-}
-.aurora i:nth-child(3) {
-  width: 34vw;
-  height: 34vw;
-  left: 28vw;
-  bottom: -18vw;
-  background: radial-gradient(circle, var(--tint-weak), transparent 70%);
-  animation: aurora-c 38s ease-in-out infinite alternate;
-}
-@keyframes aurora-a {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(9vw, 7vw) scale(1.15); }
-}
-@keyframes aurora-b {
-  from { transform: translate(0, 0) scale(1.1); }
-  to { transform: translate(-11vw, 9vw) scale(0.92); }
-}
-@keyframes aurora-c {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(6vw, -8vw) scale(1.2); }
-}
-
-/* The wordmark stands in ink. The sheen that used to travel across it was
-   the warm world's one flourish; a filing cabinet does not shine. */
-.login-wordmark { color: var(--text-primary); }
-
-/* Rotierendes Wort: serif, clay-Verlauf, kippt bei jedem Wechsel herein. */
-.landing-rot {
-  margin-top: 16px;
-  font-size: 17px;
-  color: var(--text-secondary);
-}
-.rot-word {
-  display: inline-block;
-  font-style: italic;
-  background: linear-gradient(90deg, var(--clay), light-dark(#b25f41, #eda87c));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: rot-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes rot-in {
-  from { opacity: 0; transform: translateY(9px) rotateX(45deg); }
-  to { opacity: 1; transform: none; }
-}
-
-/* Umlaufender Gradient-Rand für Karten (Hover) und Login (Fokus). */
-@property --ga {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-.landing-feature, .login-card { position: relative; }
-.landing-feature::before, .login-card::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: conic-gradient(
-    from var(--ga),
-    rgba(204, 122, 91, 0) 0%,
-    rgba(204, 122, 91, 0.65) 12%,
-    rgba(224, 176, 92, 0.55) 22%,
-    rgba(204, 122, 91, 0) 38%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.3s;
-  animation: ga-spin 3s linear infinite paused;
-  pointer-events: none;
-}
-.landing-feature:hover::before,
-.login-card:focus-within::before {
-  opacity: 1;
-  animation-play-state: running;
-}
-@keyframes ga-spin { to { --ga: 360deg; } }
-
-/* Breites Schwarm-Bild mit langsamem Ken-Burns-Zoom und Bildunterschrift. */
-.landing-band {
-  position: relative;
-  margin: 26px 0 0;
-  border-radius: 18px;
-  overflow: hidden;
-  box-shadow: 0 30px 60px -30px var(--shadow-lg), 0 2px 8px var(--shadow-xs);
-}
-.landing-band img {
-  display: block;
-  width: 100%;
-  height: clamp(220px, 34vw, 380px);
-  object-fit: cover;
-  animation: band-zoom 26s ease-in-out infinite alternate;
-}
-@keyframes band-zoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.07); }
-}
-.landing-band figcaption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 40px 26px 18px;
-  font-size: clamp(16px, 2.2vw, 21px);
-  color: #fff;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
-  background: linear-gradient(to top, rgba(20, 14, 10, 0.55), rgba(20, 14, 10, 0));
-}
-
-/* „Wie covey arbeitet" — drei Schritte neben der Vogelformation. */
-.landing-how {
-  margin-top: 72px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 48px;
-  align-items: center;
-}
-.landing-how h2 {
-  font-size: 26px;
-  letter-spacing: -0.01em;
-}
-.landing-how ol {
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-.landing-how li { display: flex; gap: 16px; }
-.landing-step-num {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  color: var(--clay);
-  background: var(--tint-weak);
-  border: 0.5px solid var(--border-strong);
-}
-.landing-how li h3 { font-size: 14.5px; font-weight: 600; margin-top: 5px; }
-.landing-how li p {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-.landing-how-img img {
-  display: block;
-  width: 100%;
-  border-radius: 18px;
-  border: 0.5px solid var(--border);
-  box-shadow: 0 24px 48px -28px var(--shadow-lg);
-}
-
-.landing-foot {
-  margin-top: 64px;
-  padding-top: 20px;
-  border-top: 0.5px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.landing-foot nav { display: flex; align-items: center; gap: 10px; }
-.landing-foot-link {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: var(--text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--border-strong);
-  cursor: pointer;
-}
-.landing-foot-link:hover { color: var(--text-primary); }
-.landing-foot-sep { color: var(--text-muted); }
-
-/* Impressum-/Datenschutz-Modal */
-.imprint-body p { margin: 0 0 10px; }
-.imprint-body p:last-child { margin-bottom: 0; }
-.imprint-law { color: var(--text-muted); font-size: 12px; }
-.imprint-name { font-size: 17px; }
-.imprint-addr { color: var(--text-secondary); }
-
-@media (max-width: 900px) {
-  /* Platz für den fixen Sprachumschalter oben rechts. */
-  .landing { padding-top: 68px; }
-  .landing-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    min-height: 0;
-    justify-items: center;
-    text-align: center;
-  }
-  .landing-intro {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .landing-points li { text-align: left; }
-  .landing-cta { justify-content: center; }
-  .hero-visual { width: 100%; max-width: 460px; height: 320px; }
-  .landing-grid { grid-template-columns: minmax(0, 1fr); }
-  .landing-how {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-  .landing-how-img { order: -1; }
-  .landing-how-img img { max-height: 320px; object-fit: cover; }
-  .landing-foot { justify-content: center; text-align: center; }
-}
-
-/* Kompakte Telefon-Ansicht. */
-@media (max-width: 640px) {
-  .landing { padding: 64px 16px 28px; }
-  .lang-switch { top: 12px; right: 12px; }
-  .pub-top { top: 12px; right: 12px; }
-  .landing-brand { gap: 13px; }
-  .landing-brand > span:first-child {
-    width: 52px !important;
-    height: 52px !important;
-  }
-  .login-wordmark { font-size: 34px; }
-  .landing-tagline { margin-top: 14px; font-size: 19px; }
-  .landing-pitch { font-size: 13.5px; }
-  .landing-rot { font-size: 15px; }
-  .landing-points { gap: 8px; }
-  .landing-points li { font-size: 13px; }
-  .login-card { max-width: 100%; padding: 22px 18px; }
-  .hero-visual { height: 260px; }
-  .landing-band { border-radius: 14px; }
-  .landing-band img { height: 220px; }
-  .landing-band figcaption { padding: 26px 14px 12px; font-size: 15px; }
-  .landing-features { margin-top: 30px; padding-top: 34px; }
-  .landing-features h2, .landing-how h2 { font-size: 21px; }
-  .landing-lead { font-size: 13px; }
-  .landing-grid { margin-top: 24px; gap: 12px; }
-  .landing-feature { padding: 16px 16px 18px; }
-  .landing-how { margin-top: 44px; }
-  .landing-how li { gap: 12px; }
-  .landing-how-img img { max-height: 240px; }
-  .landing-foot {
-    margin-top: 40px;
-    flex-direction: column;
-    gap: 8px;
-  }
-  /* Aurora dezenter halten, sonst dominiert sie den kleinen Screen. */
-  .aurora { filter: blur(52px); opacity: 0.8; }
-}
-@media (min-width: 901px) and (max-width: 1100px) {
-  .landing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.login-card {
-  width: 100%;
-  max-width: 350px;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 18px;
-  padding: 28px 26px;
-  box-shadow:
-    0 24px 48px -24px var(--shadow-md),
-    0 2px 6px var(--shadow-xs);
-}
-.login-card input:focus {
-  border-color: var(--clay);
-  box-shadow: 0 0 0 3px var(--tint-weak);
-  outline: none;
-}
-.login-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 18px 0;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.login-divider span {
-  flex: 1;
-  height: 0.5px;
-  background: var(--border);
-}
-.login-mark {
-  animation: login-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both,
-    login-float 7s ease-in-out 0.7s infinite alternate;
-}
-.login-rise {
-  animation: login-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes login-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes login-float {
-  from { transform: translateY(0); }
-  to { transform: translateY(-7px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-mark, .login-rise, .login-flock svg, .landing-band img,
-  .aurora i, .login-wordmark, .rot-word,
-  .landing-feature::before, .login-card::before { animation: none !important; }
-  .login-mark, .login-rise { opacity: 1; transform: none; }
-  .js .reveal { opacity: 1; transform: none; transition: none; }
-  .landing-feature, .landing-feature-icon { transition: none; }
-  .boids { display: none; }
-}
 .assist-msg.user {
   align-self: flex-end;
   background: var(--bg-accent);
@@ -1505,475 +755,13 @@ kbd {
   border-bottom-right-radius: 4px;
   white-space: pre-wrap;
 }
-.onboarding-steps li.next { background: var(--surface-1); }
+.onboarding-steps li.next { background: var(--surface-0); }
 .onboarding-steps li.done .what { color: var(--text-secondary); }
 .onboarding-steps li.next .dot { border-color: var(--text-accent); }
 .onboarding-steps li.done .mark .file-ic { opacity: 1; stroke-width: 2.2; }
 
-/* ── Öffentliche Mehrseiten-Website ──────────────────────────────────
-   Sticky Kopfzeile + Seiten (Home, Funktion, Produkte). Baut auf den
-   .landing-*-Klassen auf; hier nur das Zusätzliche. */
-.pub-shell { min-height: 100vh; display: flex; flex-direction: column; }
-.pub-main { flex: 1; }
-
-.pubnav {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: color-mix(in srgb, var(--surface-1) 80%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 0.5px solid var(--border);
-}
-.pubnav-inner {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 10px 24px;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.pubnav-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-.pubnav-word {
-  font-size: 19px;
-  font-weight: 500;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-.pubnav-links { display: flex; align-items: center; gap: 4px; margin-left: 10px; }
-.pubnav-link {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s;
-}
-.pubnav-link:hover { color: var(--text-primary); background: var(--tint-weak); }
-.pubnav-link.active { color: var(--clay); background: var(--tint-weak); }
-.pubnav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.pubnav-cta { padding: 7px 16px; font-size: 13px; }
-.lang-switch.inline {
-  position: static;
-  top: auto;
-  right: auto;
-  box-shadow: none;
-  backdrop-filter: none;
-  background: var(--tint-weak);
-}
-.theme-pill button.on {
-  background: var(--surface-2);
-  color: var(--text-primary);
-  box-shadow: 0 0 0 0.5px var(--border);
-}
-
-/* Innenseiten (Funktion, Produkte) — Hero + gruppierte Abschnitte. */
-.pub-page { padding-top: 48px; }
-.pub-hero { max-width: 720px; margin: 0 auto; text-align: center; padding: 20px 0 8px; }
-.pub-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--clay);
-  font-weight: 500;
-}
-.pub-hero h1 {
-  margin-top: 12px;
-  font-size: clamp(26px, 4.5vw, 38px);
-  line-height: 1.12;
-  letter-spacing: -0.015em;
-}
-.pub-product-title {
-  background: linear-gradient(100deg, var(--text-primary) 0%, var(--text-primary) 40%, var(--clay) 52%, #e0b05c 58%, var(--text-primary) 70%);
-  background-size: 320% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.pub-hero-lead {
-  margin: 16px auto 0;
-  max-width: 600px;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--text-secondary);
-}
-.pub-hero-brand { display: inline-flex; align-items: center; gap: 16px; text-align: left; }
-.pub-hero-brand .pub-eyebrow { margin: 0; }
-.pub-hero-product .pub-cta-row { justify-content: center; margin-top: 22px; }
-
-.pub-group { margin-top: 56px; }
-.pub-group > h2 {
-  font-size: 24px;
-  letter-spacing: -0.01em;
-  text-align: center;
-  margin-bottom: 26px;
-}
-
-/* Integrationen-Seite: Karten mit dem Signet des Zielsystems. Eigene Klasse
-   statt .landing-feature-icon, weil dessen CSS Strich und Füllung erzwingt —
-   das würde die mehrfarbigen Marken-Signets überschreiben. */
-.int-head { display: flex; align-items: center; gap: 10px; }
-.int-logo {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
-  color: var(--clay);
-  transition: transform 0.2s ease;
-}
-.landing-feature:hover .int-logo { transform: scale(1.07); }
-.int-tag {
-  margin-left: auto;
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-  color: var(--text-muted);
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 9px;
-  white-space: nowrap;
-}
-.int-note {
-  margin: -14px auto 26px;
-  max-width: 560px;
-  text-align: center;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-.int-trust {
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 14px;
-  padding: 26px 28px;
-  text-align: center;
-}
-.int-trust h2 { font-size: 21px; letter-spacing: -0.01em; }
-.int-trust p {
-  margin: 10px auto 0;
-  max-width: 620px;
-  font-size: 14px;
-  line-height: 1.65;
-  color: var(--text-secondary);
-}
-
-/* Produkt-Karten auf der Home-Seite. */
-.pub-products {
-  margin-top: 32px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  text-align: left;
-}
-.pub-product {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 16px;
-  padding: 24px;
-  text-decoration: none;
-  color: inherit;
-  box-shadow: 0 1px 3px var(--shadow-xs);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.pub-product:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 34px -20px var(--shadow-lg), 0 2px 6px var(--shadow-xs);
-}
-.pub-product h3 {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
-}
-.pub-product p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
-.pub-badge {
-  font-family: var(--sans);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-warning);
-  background: var(--bg-warning);
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-weight: 500;
-}
-.pub-more, .pub-textlink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--clay);
-}
-.pub-more svg, .pub-textlink svg {
-  width: 15px; height: 15px; fill: none; stroke: currentColor;
-  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-  transition: transform 0.16s ease;
-}
-.pub-product:hover .pub-more svg, .pub-textlink:hover svg { transform: translateX(3px); }
-.pub-textlink { margin: 30px auto 0; justify-content: center; text-decoration: none; }
-
-/* Text-neben-Bild (Produktseite). */
-.pub-split {
-  margin-top: 56px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 44px;
-  align-items: center;
-}
-.pub-split-text h2 { font-size: 24px; letter-spacing: -0.01em; }
-.pub-split-text p { margin: 12px 0 4px; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
-.pub-split-text .landing-points { margin-top: 16px; }
-.pub-split-img img {
-  display: block; width: 100%; border-radius: 18px;
-  border: 0.5px solid var(--border);
-  box-shadow: 0 24px 48px -28px var(--shadow-lg);
-}
-
-/* Drei Schritte (Companion). */
-.pub-steps {
-  margin-top: 30px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.pub-step {
-  position: relative;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 14px;
-  padding: 22px 20px;
-  box-shadow: 0 1px 3px var(--shadow-xs);
-}
-.pub-step-n {
-  position: absolute;
-  top: 18px; right: 18px;
-  font-size: 22px;
-  color: var(--border-strong);
-}
-.pub-step h3 { margin-top: 13px; font-size: 15px; font-weight: 600; }
-.pub-step p { margin: 7px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
-
-/* Ruhiger Hinweis-Block (Datenschutz). */
-.pub-note {
-  margin-top: 44px;
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
-  border-radius: 16px;
-  padding: 22px 24px;
-}
-.pub-note .landing-feature-icon { flex: none; }
-.pub-note h3 { font-size: 15px; font-weight: 600; }
-.pub-note p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--text-secondary); }
-
-/* Abschluss-CTA. */
-.pub-cta {
-  margin-top: 60px;
-  padding: 40px 24px;
-  text-align: center;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 20px;
-}
-.pub-cta h2 { font-size: 24px; letter-spacing: -0.01em; }
-.pub-cta p { margin: 10px auto 0; max-width: 480px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
-.pub-cta-row { margin-top: 22px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-
-.pub-foot { max-width: 1040px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
-
-/* Eigenständige Anmelde-Seite. */
-.pub-signin {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-height: 62vh;
-  justify-content: center;
-}
-.pub-signin-brand { display: inline-flex; align-items: center; gap: 14px; }
-.pub-signin .login-card { margin-top: 22px; }
-
-/* Seite nicht gefunden — dieselbe Bühne wie die Anmeldeseite, nur mit Text. */
-.pub-notfound {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-height: 62vh;
-  text-align: center;
-}
-.pub-notfound h1 { font-size: 30px; font-weight: 400; }
-.pub-notfound .landing-pitch { max-width: 46ch; }
-
-@media (max-width: 820px) {
-  .pubnav-links { display: none; }
-  .pub-products { grid-template-columns: minmax(0, 1fr); }
-  .pub-steps { grid-template-columns: minmax(0, 1fr); }
-  .pub-split { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .pub-split-img { order: -1; }
-}
-@media (max-width: 640px) {
-  .pubnav-inner { padding: 8px 16px; gap: 10px; }
-  .pubnav-word { font-size: 17px; }
-  .pubnav-cta { padding: 6px 12px; }
-  .pub-cta { padding: 30px 18px; }
-}
-
-/* ── Screenshot-Galerie ──────────────────────────────────────────────── */
-.pub-shots { margin-top: 56px; }
-.pub-shot-stage { margin-top: 30px; }
-.pub-shot-frame {
-  margin: 0;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--surface-2);
-  border: 0.5px solid var(--border-strong);
-  box-shadow: 0 30px 60px -30px var(--shadow-lg), 0 2px 8px var(--shadow-xs);
-}
-.pub-shot-bar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 14px;
-  background: var(--surface-1);
-  border-bottom: 0.5px solid var(--border);
-}
-.pub-shot-bar span {
-  width: 10px; height: 10px; border-radius: 50%;
-  background: var(--border-strong);
-}
-.pub-shot-bar span:nth-child(1) { background: #e0776a; }
-.pub-shot-bar span:nth-child(2) { background: #e6b35c; }
-.pub-shot-bar span:nth-child(3) { background: #7fae63; }
-.pub-shot-frame img { display: block; width: 100%; height: auto; }
-.pub-shot-cap {
-  margin: 14px auto 0;
-  max-width: 640px;
-  text-align: center;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-.pub-shot-cap strong { color: var(--text-primary); font-weight: 600; }
-.pub-shot-thumbs {
-  margin-top: 22px;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-}
-.pub-shot-thumb {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  border: 0.5px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-  cursor: pointer;
-  font: inherit;
-  text-align: center;
-  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
-}
-.pub-shot-thumb img {
-  width: 100%; height: auto; border-radius: 5px; display: block;
-  aspect-ratio: 16 / 9; object-fit: cover; object-position: top left;
-}
-.pub-shot-thumb span { font-size: 11.5px; color: var(--text-secondary); line-height: 1.3; }
-.pub-shot-thumb:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -12px var(--shadow-md); }
-.pub-shot-thumb.active {
-  border-color: var(--clay);
-  box-shadow: 0 0 0 2px var(--border-strong);
-}
-.pub-shot-thumb.active span { color: var(--text-primary); font-weight: 500; }
-@media (max-width: 820px) {
-  .pub-shot-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 520px) {
-  .pub-shot-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* ── Docs-Bereich ────────────────────────────────────────────────────── */
-.docs {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 40px 24px 64px;
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
-}
-.docs-nav {
-  position: sticky;
-  top: 74px;
-  align-self: start;
-  max-height: calc(100vh - 96px);
-  overflow-y: auto;
-  padding-right: 8px;
-}
-.docs-nav-title {
-  font-size: 15px;
-  font-weight: 500;
-  margin-bottom: 14px;
-  color: var(--text-primary);
-}
-.docs-nav-sec { margin-bottom: 16px; }
-.docs-nav-cat {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 6px;
-}
-.docs-nav-sec ul { list-style: none; margin: 0; padding: 0; }
-.docs-nav-link {
-  display: block;
-  padding: 5px 10px;
-  border-radius: 7px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text-secondary);
-  text-decoration: none;
-  border-left: 2px solid transparent;
-  transition: background 0.14s, color 0.14s;
-}
-.docs-nav-link:hover { color: var(--text-primary); background: var(--tint-weak); }
-.docs-nav-link.active {
-  color: var(--clay);
-  background: var(--tint-weak);
-  border-left-color: var(--clay);
-  font-weight: 500;
-}
-.docs-content {
-  background: var(--surface-2);
-  border: 0.5px solid var(--border);
-  border-radius: 16px;
-  padding: 32px 36px;
-  box-shadow: 0 1px 3px var(--shadow-xs);
-  min-width: 0;
-}
 /* Die Tabelle des Markdown-Renderers, mit Absicht ohne Umgebung: Sie sieht in
-   der Aufzeichnung, im Wiki, in der Dateivorschau und in den Docs gleich aus,
+   der Aufzeichnung, im Wiki und in der Dateivorschau gleich aus,
    weil sie überall dasselbe tut. Der Rahmen scrollt statt der Seite — eine
    Tabelle mit sechs Spalten darf ein Telefon nicht auseinanderziehen. */
 /* Und die Liste bekommt ihre Punkte zurück. Tailwinds Preflight nimmt jedem
@@ -1992,134 +780,19 @@ ol.md-list { list-style: decimal; }
 }
 .md-table th { background: var(--surface-2); font-weight: 500; white-space: nowrap; }
 
-.docs-body { color: var(--text-secondary); }
-/* h1/h2/h3, seit der Renderer im Docs-Bereich mit baseLevel 1 arbeitet. Die
-   Größen sind dieselben wie vorher — an der Optik ändert sich nichts, nur an
-   dem, was im Dokument steht. */
-.docs-body h1.md-h {
-  font-size: 27px;
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
-  margin: 0 0 16px;
-}
-.docs-body h2.md-h {
-  font-size: 19px;
-  color: var(--text-primary);
-  margin: 30px 0 10px;
-}
-.docs-body h3.md-h {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 22px 0 8px;
-}
-.docs-body p.md-p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.72; }
-.docs-body .md-list { margin: 0 0 14px; padding-left: 22px; }
-.docs-body .md-list li { margin: 5px 0; font-size: 14.5px; line-height: 1.65; }
-.docs-body strong { color: var(--text-primary); font-weight: 600; }
-.docs-body code {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  background: var(--tint);
-  padding: 1px 5px;
-  border-radius: 4px;
-  color: var(--text-primary);
-}
-.docs-body .md-pre {
-  margin: 0 0 16px;
-  padding: 14px 16px;
-  background: var(--surface-0);
-  border: 0.5px solid var(--border);
-  border-radius: 10px;
-  overflow-x: auto;
-}
-.docs-body .md-pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.6; }
-.docs-body a { color: var(--text-accent); text-decoration: underline; text-underline-offset: 2px; }
-.docs-body blockquote { margin: 0 0 14px; }
-/* Häufige Fragen: derselbe Satz wie der Fließtext, nur als Frage/Antwort-Paar
-   abgesetzt. Kein Aufklapp-Element — was zugeklappt ist, liest niemand, und
-   eine Antwort, die nur nach einem Klick sichtbar wird, ist als Inhalt der
-   Seite schwächer. */
-.docs-faq { margin-top: 36px; padding-top: 24px; border-top: 0.5px solid var(--border); }
-.docs-faq h2 {
-  font-size: 19px;
-  color: var(--text-primary);
-  margin: 0 0 14px;
-}
-.docs-faq dl { margin: 0; }
-.docs-faq dl > div + div { margin-top: 16px; }
-.docs-faq dt {
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 4px;
-}
-.docs-faq dd { margin: 0; color: var(--text-secondary); }
-.docs-faq dd p.md-p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.72; }
-.docs-faq dd p.md-p:last-child { margin-bottom: 0; }
-.docs-faq dd code {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  background: var(--surface-2);
-  padding: 1px 5px;
-  border-radius: 4px;
-}
-.docs-faq dd a { color: var(--text-accent); text-decoration: underline; text-underline-offset: 2px; }
-.docs-pager {
-  margin-top: 32px;
-  padding-top: 20px;
-  border-top: 0.5px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.docs-pager-link {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-decoration: none;
-  max-width: 48%;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 0.5px solid var(--border);
-  transition: border-color 0.15s, background 0.15s;
-}
-.docs-pager-link:hover { border-color: var(--clay); background: var(--tint-weak); }
-.docs-pager-link.next { text-align: right; margin-left: auto; align-items: flex-end; }
-.docs-pager-dir { font-size: 11.5px; color: var(--text-muted); }
-.docs-pager-title { font-size: 13.5px; color: var(--text-primary); font-weight: 500; }
-
-@media (max-width: 820px) {
-  .docs { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .docs-nav {
-    position: static;
-    max-height: none;
-    border-bottom: 0.5px solid var(--border);
-    padding-bottom: 14px;
-  }
-  .docs-content { padding: 24px 20px; }
-}
-.subnav button.active {
-  color: var(--text-primary);
-  font-weight: 500;
-  border-bottom-color: var(--clay);
-}
-.tgt-cat .n { font-size: 10.5px; color: var(--text-muted); }
+.tgt-cat .n { font-size: 12px; color: var(--text-muted); }
 .tgt-cat.active {
-  background: var(--tint-weak);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+  background: var(--accent-solid);
+  color: var(--on-accent);
 }
-.tgt-cat.active .n { color: var(--clay); }
+.tgt-cat.active .n { color: var(--on-accent); }
 
-.btn.cta { color: var(--clay); border-color: var(--border-strong); }
-.btn.cta:hover { background: var(--tint-weak); }
 .tgt-card.off { background: var(--surface-1); }
 .tgt-card.off .tgt-name { color: var(--text-secondary); }
 .tgt-card.off .tgt-mark { opacity: 0.55; }
 .tgt-state.on { color: var(--text-success); }
 .tgt-state.on i { background: var(--text-success); border-color: var(--text-success); }
-.tgt-steps li.at { border-color: var(--clay); color: var(--text-primary); background: var(--tint-weak); }
+.tgt-steps li.at { background: var(--accent-solid); color: var(--on-accent); }
 .tgt-steps li.done .n { background: var(--text-success); color: var(--surface); border-color: transparent; }
 .tgt-steps .n {
   display: inline-flex;
@@ -2129,7 +802,7 @@ ol.md-list { list-style: decimal; }
   height: 17px;
   border-radius: 50%;
   border: 0.5px solid var(--border);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .act-feed .act-phase.done { color: var(--text-muted); }
 /* Ohne bekannte Gesamtgröße läuft der Balken, statt eine Prozentzahl zu
@@ -2142,9 +815,13 @@ ol.md-list { list-style: decimal; }
   0% { transform: translateX(-100%); }
   100% { transform: translateX(333%); }
 }
-.phase-badge.compact { font-size: 11.5px; gap: 6px; }
+.phase-badge.compact { font-size: 12px; gap: 6px; }
 .phase-badge.compact .act-bar { width: 48px; }
 
 /* Eine Phase, die nicht durchgelaufen ist. Sie steht ruhig wie die anderen,
    aber ohne Balken: was gescheitert ist, hat keinen Fortschritt. */
-.act-feed .act-phase.failed .ph b { color: var(--danger, #b3261e); }
+.act-feed .act-phase.failed .ph b { color: var(--text-danger); }
+
+/* An icon on its own (components/navicons.tsx, Zeichen). */
+.zeichen { display: inline-flex; flex: none; }
+.zeichen svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

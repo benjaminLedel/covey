@@ -13,13 +13,15 @@ import (
 
 // questionEntry is an inbox row as far as the question tests read it.
 type questionEntry struct {
-	Type     string `json:"type"`
-	ID       string `json:"id"`
-	TaskID   string `json:"task_id"`
-	Title    string `json:"title"`
-	Status   string `json:"status"`
-	AgentID  string `json:"agent_id"`
-	Question *struct {
+	Type    string `json:"type"`
+	ID      string `json:"id"`
+	TaskID  string `json:"task_id"`
+	Title   string `json:"title"`
+	Status  string `json:"status"`
+	AgentID string `json:"agent_id"`
+	// CanDecide: whether the seat may discard the task behind the question.
+	CanDecide *bool `json:"can_decide"`
+	Question  *struct {
 		TaskID    string `json:"task_id"`
 		TaskTitle string `json:"task_title"`
 		Text      string `json:"text"`
@@ -150,6 +152,22 @@ func TestTheInboxCarriesTheAgentsOpenQuestions(t *testing.T) {
 	// Urgent: what makes an agent wait comes first, the oldest on top.
 	if page.Items[0].ID != frage.String() {
 		t.Fatalf("the oldest wait first: %+v", page.Items)
+	}
+
+	// Discarding (#891) is said per seat, and what is said is what the route does.
+	if q := getQuestions(t, creator, "?type=question"); q.Total != 1 || q.Items[0].CanDecide == nil || *q.Items[0].CanDecide {
+		t.Fatalf("a member answers the question but may not discard its task: %+v", q)
+	}
+	creator.expect(http.MethodPost, "/api/v1/tasks/"+frage.String()+"/cancel", nil, http.StatusForbidden)
+	weg := park("Obsolete", "", "Still needed?")
+	for _, e := range getQuestions(t, admin, "?type=question").Items {
+		if e.CanDecide == nil || !*e.CanDecide {
+			t.Fatalf("the admin may discard: %+v", e)
+		}
+	}
+	admin.expect(http.MethodPost, "/api/v1/tasks/"+weg.String()+"/cancel", nil, http.StatusOK)
+	if q := getQuestions(t, admin, "?type=question"); q.Total != 1 || q.Items[0].ID != frage.String() {
+		t.Fatalf("a discarded question must leave the inbox: %+v", q)
 	}
 
 	// Answered, the question leaves the inbox.

@@ -142,14 +142,16 @@ const SpeakerModel = "titanet"
 const VADModel = "silero"
 
 const (
-	parakeetRepo   = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
-	senseVoiceRepo = "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17"
+	// With the revision the digests belong to: "main" moves, and a file
+	// replaced there is one no installation can fetch any more (#911).
+	parakeetRepo   = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78/"
+	senseVoiceRepo = "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07/"
 )
 
 func hf(repo, name, sum string, size int64) File {
 	return File{
 		Name:   name,
-		URL:    "https://huggingface.co/" + repo + "/resolve/main/" + name,
+		URL:    "https://huggingface.co/" + repo + name,
 		SHA256: sum,
 		Size:   size,
 	}
@@ -228,6 +230,14 @@ func (s *Store) prepare(ctx context.Context) error {
 		return err
 	}
 	s.received.Store(0)
+	// What a killed process left behind. A download is given an hour
+	// (fetch), so an older file belongs to none that is running.
+	parts, _ := filepath.Glob(filepath.Join(s.Dir, "*.part"))
+	for _, p := range parts {
+		if info, err := os.Stat(p); err == nil && time.Since(info.ModTime()) > 2*time.Hour {
+			_ = os.Remove(p)
+		}
+	}
 	for _, f := range s.Model.Files {
 		path := s.Path(f.Name)
 		if _, err := os.Stat(path); err == nil {

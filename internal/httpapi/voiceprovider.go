@@ -28,8 +28,8 @@ import (
  * A call speaks an agent's replies with one voice source: the
  * organisation's voice provider, an OpenAI-compatible speech server —
  * POST /v1/audio/speech and, when an admin allows it,
- * POST /v1/audio/transcriptions. The default is educa AI: an organisation
- * that already holds an educa token for its engine speaks through educa AI
+ * POST /v1/audio/transcriptions. The default is Seven AI: an organisation
+ * that already holds an educa token for its engine speaks through Seven AI
  * without further setup; its own base URL and key override that. Without
  * either, the apps speak with the system's synthesis. The app never reaches
  * the provider itself — the control plane holds the key and hands back
@@ -50,7 +50,7 @@ const (
 	voiceProviderTestTimeout = 20 * time.Second
 )
 
-// Defaults of the OpenAI dialect educa AI speaks.
+// Defaults of the OpenAI dialect Seven AI speaks.
 const (
 	defaultSpeechVoice     = "DEFAULT_VOICE"
 	defaultTranscribeModel = "whisper-1"
@@ -62,7 +62,7 @@ const (
 // that numbers, times and emojis come out as words.
 const voiceProviderTestText = "This is a test of the voice provider 🎙️ – ticket #481, €1,250.50, on 2026-09-30 at 10:30."
 
-// The organisation secrets an educa AI endpoint is reached with — the ones
+// The organisation secrets a Seven AI endpoint is reached with — the ones
 // the educa-ai engine uses (internal/daemon/runtime_educa.go). The contract
 // seat first: it is paid for either way, the API token is billed per use.
 var educaSecrets = []string{"educa_seat_token", "educa_api_token"}
@@ -82,7 +82,7 @@ func newSynthLimiter() *webhookLimiter {
 }
 
 // voiceProvider is where a request goes: the organisation's own server, or
-// its educa AI endpoint.
+// its Seven AI endpoint.
 type voiceProvider struct {
 	settings org.VoiceProvider
 	base     string
@@ -111,7 +111,7 @@ func (e voiceProvider) request(ctx context.Context, method, path string, body io
 	return req, nil
 }
 
-// educaBaseURL is the educa AI endpoint the control plane reaches: the
+// educaBaseURL is the Seven AI endpoint the control plane reaches: the
 // hosted one, or COVEY_EDUCA_BASE_URL — the variable the engine reads in
 // the sandbox, read here in the control plane's own environment.
 func educaBaseURL() string {
@@ -153,7 +153,7 @@ func (s *Server) voiceProviderOf(ctx context.Context, orgID uuid.UUID) (voicePro
 	for _, name := range educaSecrets {
 		if elsewhere[name] {
 			// This value belongs to a seat that names its own endpoint (#859)
-			// — a server in the next rack, not educa AI. Speaking through
+			// — a server in the next rack, not Seven AI. Speaking through
 			// educa with it would hand that server's token to a third party.
 			continue
 		}
@@ -168,7 +168,7 @@ func (s *Server) voiceProviderOf(ctx context.Context, orgID uuid.UUID) (voicePro
 // educaTokensOfOtherEndpoints names the educa secrets whose value this
 // function's caller would read (slot 0) and that a seat with an endpoint of
 // its own holds as its credential. Such a token is valid at THAT address; the
-// speech fallback goes to educa AI's and must not carry it.
+// speech fallback goes to Seven AI's and must not carry it.
 //
 // A seat list that cannot be read withholds every educa secret: unknown is
 // treated as "belongs elsewhere", because the other answer sends a token.
@@ -206,7 +206,7 @@ type voiceProviderView struct {
 	KeySet          bool   `json:"key_set"`
 	Transcribe      bool   `json:"transcribe"`
 	TranscribeModel string `json:"transcribe_model"`
-	// Effective is the provider in use: the own server, educa AI, or none.
+	// Effective is the provider in use: the own server, Seven AI, or none.
 	Effective struct {
 		Source  string `json:"source"`
 		BaseURL string `json:"base_url"`
@@ -260,7 +260,7 @@ func normalizeVoiceProviderURL(raw string) (string, error) {
 
 // handleSetVoiceProvider stores the settings; key, when given, goes into
 // the organisation's secrets ("" removes it). An empty base URL removes the
-// own server and its key — educa AI applies again where the organisation
+// own server and its key — Seven AI applies again where the organisation
 // has it.
 func (s *Server) handleSetVoiceProvider(w http.ResponseWriter, r *http.Request) {
 	p := principalFrom(r)
@@ -449,7 +449,7 @@ func (s *Server) handleTestVoiceProvider(w http.ResponseWriter, r *http.Request)
 // the Mac app in a call, and the voice page's preview. The voice defaults
 // to the organisation's, then to the provider's own; the model is always
 // the organisation's. Buffered, it answers WAV; with stream it passes the
-// provider's MP3 through as it arrives — educa AI's first bytes come after
+// provider's MP3 through as it arrives — Seven AI's first bytes come after
 // about half a second, so the app starts speaking before the reply is
 // whole. Nothing is stored: the recording gets lengths, no text.
 func (s *Server) handleSynthesize(w http.ResponseWriter, r *http.Request) {

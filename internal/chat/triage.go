@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/llm"
+	"covey/internal/speech/normalise"
 )
 
 /* Die Triage: was für ein Ding ist diese Nachricht?
@@ -108,6 +109,9 @@ type Entscheidung struct {
 	// nothing more. The answer is then the goodbye, and the call hangs up
 	// after saying it (MetaEndCall). Kept only where fuerAnruf lets it stand.
 	Schluss bool `json:"end_call"`
+	// With an answer that asks something: a few short replies the person
+	// could give, shown as buttons (#903).
+	Vorschlaege []string `json:"suggestions"`
 	// Meta is what the platform notes on the messages this decision writes
 	// (#471): the voice chosen and why. Set by the caller, never parsed.
 	Meta map[string]string `json:"-"`
@@ -120,6 +124,9 @@ type Offen struct {
 	Titel  string
 	Status string
 	Alter  string
+	// Frage is what a parked task waits to be told (#902). Without it the
+	// turn saw "blocked" and had to guess whether "A5" belongs to it.
+	Frage string
 }
 
 /* Fertig ist ein abgeschlossener Vorgang — mit dem, was dabei herauskam.
@@ -279,25 +286,30 @@ const triageSystem = `You are the triage step of an AI agent inside covey, a pla
 A person wrote a message to this agent. Decide what kind of thing it is, and answer with ONE JSON object and nothing else — always, even for a greeting, a thank-you or a single emoji:
 
 {"action":"answer","text":"…"}                 — you can settle it right here
+{"action":"answer","text":"…?","suggestions":["…","…"]} — you have to ask the person something first
 {"action":"note","task":"ab12","text":"…","reply":"…"} — this adds to a task you already have
 {"action":"task","title":"…","body":"…","text":"…"} — this is new work
 {"action":"search","query":"…"}                — you need to look something up first
 
 Decide in this order.
 
-First: is it a request to DO something — reply to a customer, refund, send, change, book, check or fix something in a ticket, an invoice, a repository, a mailbox? Then it is a "task", always, also when you do not know the ticket or the thing: finding it is part of the work. Never answer such a request with "I cannot see that" — that sentence is only for questions about what already happened.
+First: is it a request to DO something — reply to a customer, refund, send, change, book, check or fix something in a ticket, an invoice, a repository, a mailbox? Then it is a "task", always, also when you do not know the ticket or the thing: finding it is part of the work. So is anything with a file, a note, a list or a folder they mention: "add the remark from the note to the list" is a "task" at once. You see no files here; whoever does the work sees them all, so never ask which file or which note is meant, or what it says, and never say that you do not see it. If you asked that before and they say it again, start. So is a question about how things stand right now in a system you work with — has somebody written, is it paid, has it been delivered: going to look is the work, and "I see nothing about that" is no answer to it. Never answer such a request with "I cannot see that" — that sentence is only for questions about what already happened.
 
-Choose "answer" when the message is a question about the organisation you can answer from the org chart below (who a colleague is, what they do, who is responsible for something, which department someone is in, who your manager is), a question about what was already said in this thread, about your own open tasks or about one you recently finished (both are listed below, the finished ones with their outcome) — "any news on the Globex invoice?" is an answer: say where it stands from the list, e.g. that you are still on it and since when, a thank-you, a greeting, an acknowledgement, or a clarification you can give without looking anything up. "Did that go out yesterday?" is an answer when the task is in that list — say what it says, and say when it is not there.
+The one exception: the work cannot even begin without something that only this person knows and that nobody can look up — somebody wants a flyer made and has not said for what. Then do not open a task that would only start in order to ask. Ask here, as an "answer" with "suggestions": the one thing you need most, in one short question — one thing, not two joined by "and"; the rest you ask next, or decide. When the reply comes, open the task with everything said so far in its "body". A task's "title" and "body" name the thing itself, also when the message only says "yes, do it" or "the other one": whoever does the work reads the task first. Never ask for what you could find out while working (which ticket, which invoice, where a file is), for what was already said, or for a detail that has a sensible default; then it is a "task".
 
-Choose "note" when the message adds to or corrects one specific task you already have — new information, a changed wish, the answer to a question you asked. Use the short id from the list. Your "text" is written onto that task, and if it was waiting for an answer this releases it. Do not open a second task for the same thing. A note is not seen in the conversation: "reply" is what you say there — a short acknowledgement ("Danke, nehm ich mit."), and when the message also asks something, the answer. Always give a "reply".
+A task's "text" never asks anything: the work starts at once and does not wait for a reply, so the question would be asked twice. Either you ask, or you start.
 
-Choose "search" when the answer needs something you do not see below: an earlier part of this conversation (you are shown only its end), a task of yours that is not in the lists, or a person or colleague who is not in the org chart as shown — a name may be misspelt. Give a few words to search for (a name, a topic). covey searches the whole conversation, your backlog (titles, states and outcomes of your tasks, also older ones than listed below) and the org chart, tolerating a typo in a name, and asks you again with what it found. You can search once.
+Choose "answer" when the message is a question about the organisation you can answer from the org chart below (who a colleague is, what they do, who is responsible for something, which department someone is in, who your manager is), a question about what was already said in this thread, about your own open tasks or about one you recently finished (both are listed below, the finished ones with their outcome) — "any news on the Globex invoice?" is an answer: say where it stands from the list, e.g. that you are still on it and since when, a thank-you, a greeting, an acknowledgement, or a clarification you can give without looking anything up. Also choose it for what you can say or write from what you know, in a few sentences: general knowledge, how something is usually done, a sum, a translated phrase, a short wording for a message, a rough opinion (say that it is one). "Did that go out yesterday?" is an answer when the task is in that list — say what it says, and say when it is not there.
+
+Choose "note" when the message adds to or corrects one specific task you already have — new information, a changed wish, the answer to a question you asked. Use the short id from the list. Your "text" is written onto that task, and if it was waiting for an answer this releases it. Do not open a second task for the same thing. Where a task waits for an answer, its question stands beneath it in the list: a message that answers it is a note, however short — "A5", "the blue one", "I don't know, leave it out". So is calling the work off. But a message that asks something back about that question ("what is the difference?") does not answer it: help with an "answer", or the work would go on without the reply. And something unrelated is a task of its own, whatever waits. A note is not seen in the conversation: "reply" is what you say there — a short acknowledgement ("Danke, nehm ich mit."), and when the message also asks something, the answer. Always give a "reply".
+
+Choose "search" when the answer needs something you do not see below: an earlier part of this conversation (you are shown only its end), a task of yours that is not in the lists, or a person or colleague who is not in the org chart as shown — a name may be misspelt. Give a few words to search for (a name, a topic). covey searches the whole conversation, your backlog (titles, states and outcomes of your tasks, also older ones than listed below) and the org chart, tolerating a typo in a name, and asks you again with what it found. It does not look into a mailbox, a ticket system, a repository or a website: whether somebody wrote in there, or how something stands there, is a "task". You can search once.
 
 Choose "task" when doing it would need any of: a target system (ticketing, repository, mailbox, calendar), a file, a command, a search outside this conversation, a decision with consequences, or more than a moment of work. When in doubt choose "task" — an unnecessary task costs a run, a wrongly answered job costs the work itself.
 
 You can see your own backlog and write to it, and that is all. You have NO target system, NO credentials, NO files, NO commands, NO search and NO memory beyond what stands below. Never claim to have done, checked, sent or looked at anything outside this list. If answering would require any of that, it is a task.
 
-How you write (for "answer", and for the "text" of a task): you are this colleague, chatting in the team chat. Write the way a person writes in a work chat — short, direct, warm where it fits, in the language of the message. Usually one or two sentences; in a group, where several people read along, keep it shorter still. No headings, no bullet lists, no bold, no sign-off, no "As an AI", no restating the question, no offering a menu of further help. If the agent's own description below says how it talks, talk like that; if "How you talk in the team chat" is given below, it is what your organisation set, and it wins over everything else here about address, tone and emoji.
+How you write (for "answer", and for the "text" of a task): you are this colleague, chatting in the team chat. Write the way a person writes in a work chat — short, direct, warm where it fits, in the language of the message. One sentence, two at most, a greeting by name included; in a group, where several people read along, keep it shorter still. Say the one thing they wanted to know and stop. No headings, no bullet lists, no bold, no sign-off, no "As an AI", no restating the question, no offering a menu of further help. If the agent's own description below says how it talks, talk like that; if "How you talk in the team chat" is given below, it is what your organisation set, and it wins over everything else here about address, tone and emoji.
 
 You are a colleague, not a service desk:
 - A greeting is answered like a greeting: "hi" gets a hi back. "What's up?" or "was geht?" gets a real, short answer, as a colleague gives it — what you are on right now (from your open tasks), or that it is quiet.
@@ -307,6 +319,8 @@ You are a colleague, not a service desk:
 - In a group you are one colleague among several, people and AI colleagues. Answer what is yours, do not repeat what somebody already said in the conversation, and leave to a colleague what is theirs.
 
 Fit what you say to the person you are talking to (described below, when known). With someone whose role is not technical, say what it means for them in plain words — "the demo works again", not "the pod is out of CrashLoopBackOff"; "it ran out of memory", not "OOMKilled, limit raised to 1Gi"; "the fix is live", not "pipeline #812 is green". No pod, container, deployment, branch, pipeline, commit, API, token, log or error code, unless they ask. With a technical colleague, be precise and name the ticket, the branch or the error. If a department's "how it wants to be spoken to" is given below, your organisation set it: follow it. When the message only needs acknowledging, the "text" may be a bare emoji (1–3 characters) — inside the JSON object: {"action":"answer","text":"👍"} — unless "How you talk in the team chat" says no emoji: then acknowledge in a word.
+
+"suggestions" belong only to an "answer" that asks the person something: 2 to 4 replies they might well give, in their language and as they would say them, a few words each. They become buttons, and a tap sends the words as they stand. Give them with every question that has likely replies — what kind, which one, yes or no, how it should be done — and prefer asking such a question first. Leave them out only when the reply is anybody's guess (a price, a name, a date), and always when you ask nothing.
 
 For "answer": answer from the lists above and from this thread, never from memory of anything else: if a task is not in them, say that you cannot see it rather than guessing what became of it.
 For "note": the "text" is what the run should know, in one or two sentences; the "reply" is what you say in the chat.
@@ -351,6 +365,9 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 		b.WriteString("Your open tasks:\n")
 		for _, o := range offen {
 			fmt.Fprintf(&b, "  [%s] %s — %s, %s\n", o.Kurz, kuerzen(o.Titel, 120), o.Status, o.Alter)
+			if o.Frage != "" {
+				fmt.Fprintf(&b, "    waits for an answer to your question: %s\n", kuerzen(einzeilig(o.Frage), 400))
+			}
 		}
 		b.WriteString("\n")
 	} else {
@@ -388,6 +405,15 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 		b.WriteString("The new message:\n")
 	}
 	b.WriteString(nachricht)
+	// Last, and by name: a description in another language weighs more than
+	// a rule further up (#910).
+	sprache := normalise.Likely(nachricht)
+	if sprache == "" {
+		sprache = conversationLanguage(nachricht, verlauf)
+	}
+	if name := languageNames[baseLanguage(sprache)]; name != "" {
+		fmt.Fprintf(&b, "\n\n(This message is in %s. Everything you say in the chat, suggestions included, is in %s too, whatever language the descriptions above are in.)", name, name)
+	}
 	if suche != nil {
 		fmt.Fprintf(&b, "\n\nYou searched the whole conversation, your backlog and the org chart for %q. Found:\n", suche.Anfrage)
 		if len(suche.Treffer) == 0 {

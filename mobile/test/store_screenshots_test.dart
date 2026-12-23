@@ -10,11 +10,12 @@ import 'package:covey_mobile/chrome.dart';
 import 'package:covey_mobile/dictation.dart';
 import 'package:covey_mobile/host.dart';
 import 'package:covey_mobile/i18n.dart';
+import 'package:covey_mobile/icons.dart';
+import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/screens/connect.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/notes.dart';
 import 'package:covey_mobile/theme.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -23,6 +24,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+import 'places.dart';
+import 'system_font.dart';
 
 // The App Store screenshots (mobile/store/): the app's real screens, fed
 // made-up demo data by a fake instance, drawn at the sizes App Store Connect
@@ -41,13 +45,13 @@ final _outDir = Platform.environment['STORE_SHOTS_DIR'] ?? 'store/screenshots';
 /// A screen size App Store Connect takes: the pixels, the scale the device
 /// draws at, the safe areas in points, and the system it runs.
 class _Device {
-  const _Device(this.name, this.pixels, this.scale, this.platform, {this.top = 0, this.bottom = 0});
+  const _Device(this.name, this.pixels, this.scale, this.platform, {this.top = 0, this.bottom = 0, this.right = 0});
 
   final String name;
   final Size pixels;
   final double scale;
   final TargetPlatform platform;
-  final double top, bottom;
+  final double top, bottom, right;
 
   bool get mac => platform == TargetPlatform.macOS;
 }
@@ -58,6 +62,20 @@ const _devices = [
   // iPad 13" (iPad Pro M4 class): 1376 x 1032 points at 2x, landscape, where
   // the list and the thread stand side by side with room for both.
   _Device('ipad-13', Size(2752, 2064), 2, TargetPlatform.iOS, top: 24, bottom: 20),
+  // iPhone Duo, the outer display: 466 x 678 points at 3x, one column. Its
+  // status bar stands at the right edge and takes 84 points of the width;
+  // nothing is kept at the top. Read off the simulator
+  // (integration_test/walk_test.dart prints it).
+  _Device('iphone-duo-outer', Size(1398, 2034), 3, TargetPlatform.iOS, bottom: 34, right: 84),
+  // iPhone Duo, the inner display: 669 x 951 points at 3x, the list and the
+  // conversation side by side (#869). Upright the status bar is at
+  // the top, 82 points of it; read off the opened simulator as well.
+  _Device('iphone-duo-inner', Size(2007, 2853), 3, TargetPlatform.iOS, top: 82, bottom: 34),
+  // The same display turned: 951 x 669 points, wide enough for the sidebar;
+  // the status bar moves to the right edge, as on the outer display.
+  _Device('iphone-duo-inner-landscape', Size(2853, 2007), 3, TargetPlatform.iOS, bottom: 34, right: 84),
+  // iPad 11" upright: 834 x 1210 points at 2x.
+  _Device('ipad-11-portrait', Size(1668, 2420), 2, TargetPlatform.iOS, top: 24, bottom: 20),
   // Mac, 16:10 at 2x: a 1440 x 900 point window.
   _Device('mac', Size(2880, 1800), 2, TargetPlatform.macOS),
 ];
@@ -303,9 +321,203 @@ class _Demo {
     'conversations': [launch(unread: 1), lena],
   };
 
+  // --- Theo beside the conversation: his profile sheet and his tasks. ---
+
+  Map<String, Object?> get theo => {
+    ..._agent(_theo, 'theo', 'Theo', _t('Developer', 'Entwickler'), 'd-dev', 'working'),
+    'owner_id': _meId,
+    'access': 'own',
+    'runtime': 'claude-code',
+    'model': 'sonnet',
+    'budget_usd': 60.0,
+    'budget_period': 'month',
+    'budget_spent_usd': 21.4,
+  };
+
+  Map<String, Object?> get theoConfig => {
+    'version': 7,
+    'files': {
+      'SOUL.md': _t(
+        '# Theo\n\nYou are the developer of the web shop. You fix what customers and support report, '
+            'smallest change first, and you say what you did in two sentences.\n\n'
+            'You never deploy on your own: every change goes up for review.',
+        '# Theo\n\nDu bist der Entwickler des Webshops. Du behebst, was Kunden und Support melden, '
+            'mit der kleinsten Änderung zuerst, und sagst in zwei Sätzen, was du getan hast.\n\n'
+            'Du lieferst nie selbst aus: Jede Änderung geht in die Prüfung.',
+      ),
+      'PLAYBOOKS.md': _t(
+        '# Playbooks\n\n## Fix a reported bug\n\nReproduce it first.\n\n## Review a pull request\n\nRead the tests first.\n',
+        '# Playbooks\n\n## Gemeldeten Fehler beheben\n\nZuerst nachstellen.\n\n## Pull Request prüfen\n\nZuerst die Tests lesen.\n',
+      ),
+      'ACCESS.md': '- system: github\n- system: jira\n',
+      'HEARTBEAT.md': '- täglich: 08:30 titel: Offene Reviews aufgabe: Offene Reviews durchsehen\n',
+    },
+  };
+
+  List<Object?> get theoSystems => [
+    {
+      'name': 'github',
+      'label': 'GitHub',
+      'kind': 'builtin',
+      'enabled': true,
+      'access': true,
+      'scopes': ['repo'],
+    },
+    {
+      'name': 'jira',
+      'label': 'Jira',
+      'kind': 'builtin',
+      'enabled': true,
+      'access': true,
+      'scopes': ['read'],
+    },
+    {'name': 'zammad', 'label': 'Zammad', 'kind': 'builtin', 'enabled': true, 'access': false},
+  ];
+
+  List<Object?> get theoHeartbeats => [
+    {
+      'name': _t('Open reviews', 'Offene Reviews'),
+      'task': _t('Look through the open reviews', 'Offene Reviews durchsehen'),
+      'daily_at': '08:30',
+      'in_window': true,
+      'source': 'config',
+      'last_fired_at': at(const Duration(hours: 5)),
+      'next_run': '',
+      'pending': false,
+    },
+    {
+      'name': _t('Tidy the wiki', 'Wiki aufräumen'),
+      'task': '',
+      'every_seconds': 43200,
+      'in_window': true,
+      'source': 'system',
+      'last_fired_at': at(const Duration(hours: 3)),
+      'next_run': at(const Duration(hours: -9)),
+      'pending': false,
+    },
+  ];
+
+  List<Object?> get guardrails => [
+    {
+      'id': 'g1',
+      'scope_level': 'org',
+      'rule_type': 'require_approval',
+      'pattern': 'github.merge',
+      'params': <String, Object?>{},
+      'enabled': true,
+    },
+    {
+      'id': 'g2',
+      'scope_level': 'org',
+      'rule_type': 'deny',
+      'pattern': 'github.delete_repo',
+      'params': <String, Object?>{},
+      'enabled': true,
+    },
+  ];
+
+  Map<String, Object?> _task(String id, String title, String state, Duration ago, {String origin = ''}) => {
+    'id': id,
+    'agent_id': _theo,
+    'title': title,
+    'body': '',
+    'state': state,
+    'priority': 0,
+    'origin': origin.isEmpty ? 'chat:ada@example.org' : origin,
+    'created_at': at(ago + const Duration(minutes: 20)),
+    'updated_at': at(ago),
+  };
+
+  List<Object?> get theoBacklog => [
+    _task(
+      't-mail',
+      _t('Password reset mail arrives twice', 'Passwort-Reset-Mail kommt doppelt an'),
+      'in_progress',
+      const Duration(minutes: 6),
+    ),
+    _task(
+      't-review',
+      _t('Look through the open reviews', 'Offene Reviews durchsehen'),
+      'open',
+      const Duration(hours: 5),
+      origin: 'heartbeat:open-reviews',
+    ),
+    _task(
+      't-footer',
+      _t('Imprint link in the footer is dead', 'Impressum-Link im Footer ist tot'),
+      'blocked',
+      const Duration(hours: 1),
+    ),
+    _task(
+      't-login',
+      _t('Login hangs after password reset', 'Anmeldung hängt nach Passwort-Reset'),
+      'done',
+      const Duration(minutes: 3),
+    ),
+    _task(
+      't-cart',
+      _t('Cart loses the voucher on reload', 'Warenkorb verliert den Gutschein beim Neuladen'),
+      'done',
+      const Duration(days: 1),
+    ),
+  ];
+
+  /// The recording of the login task: four tool calls, each with its result.
+  List<Object?> get theoRecording {
+    var n = 0;
+    Map<String, Object?> call(String id, String name, Map<String, Object?> input) => {
+      'id': ++n,
+      'agent_id': _theo,
+      'task_id': 't-login',
+      'kind': 'runtime',
+      'created_at': at(const Duration(minutes: 20)),
+      'payload': {
+        'type': 'assistant',
+        'message': {
+          'content': [
+            {'type': 'tool_use', 'id': id, 'name': name, 'input': input},
+          ],
+        },
+      },
+    };
+    Map<String, Object?> result(String id) => {
+      'id': ++n,
+      'agent_id': _theo,
+      'task_id': 't-login',
+      'kind': 'runtime',
+      'created_at': at(const Duration(minutes: 19)),
+      'payload': {
+        'type': 'user',
+        'message': {
+          'content': [
+            {'type': 'tool_result', 'tool_use_id': id, 'content': 'ok'},
+          ],
+        },
+      },
+    };
+    return [
+      call('c1', 'Grep', {'pattern': 'session_cookie'}),
+      result('c1'),
+      call('c2', 'Read', {'file_path': 'auth/reset.go'}),
+      result('c2'),
+      call('c3', 'Edit', {'file_path': 'auth/reset.go'}),
+      result('c3'),
+      call('c4', 'Bash', {'command': 'go test ./auth/...'}),
+      result('c4'),
+    ];
+  }
+
   /// The direct thread with Theo, told as a colleague would.
   Map<String, Object?> get theoThread => {
     'pending': false,
+    'tasks': [
+      _task(
+        't-mail',
+        _t('Password reset mail arrives twice', 'Passwort-Reset-Mail kommt doppelt an'),
+        'in_progress',
+        const Duration(minutes: 6),
+      ),
+    ],
     'entries': [
       {
         'kind': 'message',
@@ -318,7 +530,7 @@ class _Demo {
         'at': at(const Duration(minutes: 52)),
       },
       {
-        'kind': 'message',
+        'kind': 'answer',
         'id': 'e2',
         'author': 'agent',
         'text': _t(
@@ -339,7 +551,8 @@ class _Demo {
           'Der Reset-Link behält das alte Sitzungs-Cookie. Soll ich beim Reset alle Sitzungen des Nutzers beenden '
               'oder nur die im Browser?',
         ),
-        'task_state': 'in_progress',
+        // The task's state as it is now, on each of its lines.
+        'task_state': 'done',
         'at': at(const Duration(minutes: 30)),
       },
       {
@@ -494,6 +707,25 @@ class _Demo {
       '/conversations/c-launch' => launch(),
       '/conversations/c-launch/messages' => {'messages': launchMessages, 'more': false, 'pending': false},
       '/agents/$_theo/thread' => theoThread,
+      '/agents/$_theo' => theo,
+      '/agents/$_theo/config' => theoConfig,
+      '/agents/$_theo/systems' => theoSystems,
+      '/agents/$_theo/heartbeats' => theoHeartbeats,
+      '/agents/$_theo/backlog' => theoBacklog,
+      '/agents/$_theo/recording' => theoRecording,
+      '/agents/$_theo/placement' => {'runner_name': 'runner-a', 'live': true},
+      '/guardrails' => guardrails,
+      '/org/running' => [
+        {
+          'task_id': 't-mail',
+          'title': '',
+          'agent_id': _theo,
+          'agent_name': 'Theo',
+          'agent_slug': 'theo',
+          'since': at(const Duration(minutes: 6)),
+          'step': 'tool_use',
+        },
+      ],
       '/me/notes' => notes,
       '/me/notes/n1' => meetingNote,
       '/org/chart' => {'humans': humans, 'agents': agents},
@@ -553,19 +785,6 @@ class _HeardDictation extends Dictation {
 
 // --- Drawing --------------------------------------------------------------
 
-/// The fonts the app bundles, loaded for real: a test draws text in boxes
-/// otherwise.
-Future<void> _loadFonts() async {
-  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
-  for (final f in manifest.cast<Map<String, dynamic>>()) {
-    final loader = FontLoader(f['family'] as String);
-    for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
-      loader.addFont(rootBundle.load(a['asset'] as String));
-    }
-    await loader.load();
-  }
-}
-
 /// The traffic lights the Mac window draws itself, painted where they sit,
 /// so the picture reads as a window.
 class _TrafficLights extends StatelessWidget {
@@ -624,14 +843,22 @@ class _Stage {
   Future<void> setUp() async {
     tester.view.physicalSize = device.pixels;
     tester.view.devicePixelRatio = device.scale;
-    tester.view.padding = FakeViewPadding(top: device.top * device.scale, bottom: device.bottom * device.scale);
-    tester.view.viewPadding = FakeViewPadding(top: device.top * device.scale, bottom: device.bottom * device.scale);
+    final padding = FakeViewPadding(
+      top: device.top * device.scale,
+      bottom: device.bottom * device.scale,
+      right: device.right * device.scale,
+    );
+    tester.view.padding = padding;
+    tester.view.viewPadding = padding;
     Host.debugOverride = device.platform;
     debugDefaultTargetPlatformOverride = device.platform;
     WindowZoom.scale.value = device.mac ? WindowZoom.standard : 1;
   }
 
   void tearDown() {
+    // What a picture opened stays closed for the next device.
+    PanelPref.open.value = false;
+    LevelPref.level.value = Level.standard;
     Host.debugOverride = null;
     debugDefaultTargetPlatformOverride = null;
     WindowZoom.scale.value = 1;
@@ -645,7 +872,7 @@ class _Stage {
         debugShowCheckedModeBanner: false,
         navigatorKey: _nav,
         locale: _locales[localeName],
-        theme: coveyTheme(Brightness.light),
+        theme: coveyThemeFor(Brightness.light, device.pixels.width / device.scale),
         builder: (context, child) => RepaintBoundary(
           key: _shot,
           child: Stack(
@@ -745,7 +972,7 @@ int _crc32(List<int> bytes) {
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
-    await _loadFonts();
+    await loadFontsForPictures();
     // Where the app keeps its files: a scratch directory, not the device's.
     final files = Directory.systemTemp.createTempSync('covey-store-shots');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -771,17 +998,29 @@ void main() {
 }
 
 Future<void> _shoot(_Stage s) async {
-  final phone = s.device.name == 'iphone-6.9';
+  // One column: a page is pushed and left again. From 600 points the
+  // detail stands beside the list.
+  final phone = s.device.pixels.width / s.device.scale < 600;
   await s.pumpApp(HomeScreen(api: s.api, onDisconnect: () {}));
   var n = 0;
   String name(String what) => '${(++n).toString().padLeft(2, '0')}_$what';
 
+  // The app opens on the team: what waits, who works, who rests.
+  await s.save(name('team'));
+  await goTo(s.tester, AppIcons.chat);
+  await s.settle();
   if (phone) {
-    // The team space: what waits, the conversations, the colleagues.
-    await s.save(name('team'));
+    await s.save(name('conversations'));
     // A colleague's thread: Theo answers as a teammate would.
     await s.tapText('Theo');
     await s.save(name('thread'));
+    // The agent's profile sheet: on a phone a page of its own, opened from
+    // the conversation's head.
+    await s.tester.tap(find.byKey(const ValueKey('thread-head')));
+    await s.settle();
+    await s.save(name('agent_profile'));
+    s.nav.pop();
+    await s.settle();
     s.nav.pop();
     await s.settle();
     // A group with a colleague and two agents.
@@ -790,21 +1029,30 @@ Future<void> _shoot(_Stage s) async {
     s.nav.pop();
     await s.settle();
   } else {
-    // On a wide window the list and the thread stand side by side.
     await s.tapText('Theo');
     await s.save(name('team_thread'));
+    // The agent beside the conversation: its profile sheet in a column of
+    // its own, where the window has the room.
+    await s.tester.tap(find.byKey(const ValueKey('panel-toggle')));
+    await s.settle();
+    await s.save(name('team_thread_panel'));
+    // Beside the conversation it has a way to close; where the pane is too
+    // narrow for the two it is a page, and one goes back.
+    final close = find.byKey(const ValueKey('panel-close'));
+    if (close.evaluate().isNotEmpty) {
+      await s.tester.tap(close);
+    } else {
+      s.nav.pop();
+    }
+    await s.settle();
     await s.tapText(s.demo.launchTitle);
     await s.save(name('group'));
   }
 
   // The notes: a meeting with its summary, voice notes, a text.
-  if (phone) {
-    await s.tapText(s.t('mobile.notizen'));
-  } else {
-    // The sidebar carries icons only.
-    await s.tester.tap(find.byIcon(CupertinoIcons.square_pencil).first);
-    await s.settle();
-  }
+  await goTo(s.tester, AppIcons.book);
+  await look(s.tester, 'notes');
+  await s.settle();
   if (phone) {
     await s.save(name('notes'));
   } else {

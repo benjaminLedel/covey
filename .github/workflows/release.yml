@@ -199,6 +199,14 @@ jobs:
 
       - run: xcodebuild -version
 
+      # covey-runner inside the app: shared folders and agents on this
+      # computer (#885).
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache: true
+
       # The version the app is developed with; a newer one is a change of its
       # own, not something a release picks up by the way.
       - uses: subosito/flutter-action@v2

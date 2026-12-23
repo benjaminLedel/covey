@@ -91,6 +91,18 @@ Recording is the basis for audit, debugging, cost analysis and the supervisor ev
 
 **Sub-runs stay distinguishable.** When an agent hands work to a sub-agent in the project checkout ([`12-claude-code-adapter.md`](12-claude-code-adapter.md)), that work lands under the same agent and task ID in the same recording — otherwise it would be neither billable nor auditable. So that you can nevertheless see **who** did what, those lines carry a marker with an identifier for the run, and the timeline collapses everything under one identifier into a single folded block: a header with the checkout, the assignment, the status and key figures (tool calls, turns, duration, cost), and the sub-agent's turns when expanded. Without that bracket its work would stand indistinguishably among the commissioning agent's own.
 
+### The live browser: watching and taking over
+
+The page an agent has open can be watched while the agent works on it, paused, and taken over. All three are decided by the control plane:
+
+- **Watching follows the recording.** It shows the same work, only earlier, so whoever may read the agent's recording may watch, and nobody else. An agent recorded at the depth `minimal` is not shown at all: what the organisation decided not to look at afterwards is not opened live either.
+- **Pausing, taking over and acting on the page need the access level `work` as well.** One person has the browser at a time; the others see who.
+- **The agent waits.** While a person has the browser, the agent's browser actions are held back ([`01-architecture.md`](01-architecture.md)). Its other work goes on.
+- **A takeover ends by itself** 60 seconds after the person was last seen, a pause after ten minutes, and both when the sandbox ends. Losing the access has the same effect as leaving.
+- **The person acts from inside the sandbox.** Their page loads take the same egress path as the agent's and reach nothing the agent could not. Guard rails on the agent's own actions, such as a denied `browser:click`, bind the agent and not the person.
+
+Pictures are never stored. What the recording keeps is that somebody took the browser or paused it and gave it back: who, when, for how long, how many acts, which addresses they opened (without the query) and *whether* they typed. What they typed is not recorded, because a takeover is exactly the moment somebody enters a password the agent is not supposed to have. That protects the text on its way, not the page: whatever the person leaves on the page or in the session afterwards, the agent can see.
+
 ### How long the verbatim record is kept
 
 The raw run — every line of the model's stream, every tool result in full — is what makes the recording big. Measured on one installation: 206,000 of 262,000 events and 376 of 384 MB, all of it the verbatim course of runs, most of which nobody will read again. The events **around** it are tiny by comparison: which action was performed, which credential was asked for, what was approved, when an agent woke.

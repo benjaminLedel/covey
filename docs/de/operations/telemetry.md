@@ -83,8 +83,8 @@ Zwei Wege führen dorthin, und die Plattform nimmt den, der da ist:
   gelangt nichts ungelesen.
 
 So oder so sieht der Agent nie ein Credential, das Ziel ist Stammdatum und kein
-Parameter, und derselbe Bericht steht in Ihrem eigenen Posteingang, damit Sie
-sehen, was hinausgegangen ist.
+Parameter, und derselbe Bericht steht in deinem eigenen Posteingang, damit du
+siehst, was hinausgegangen ist.
 
 Eine Organisation, die in ihr eigenes GitLab meldet (eigenes Zielsystem,
 eigenes Projekt), benutzt den Kanal zum Projekt nie: Ihre Befunde bleiben im
@@ -95,7 +95,7 @@ Haus, und dafür ist die Einstellung da.
 Was covey Doctor geschrieben hat: ein Titel und ein Text mit seinen Belegen —
 welche Agenten, welche Läufe, was es gekostet hat, und was er im Quelltext
 gefunden hat, wo er ihn lesen darf. Es ist ein Text, den ein Agent über die
-Plattform verfasst hat. Wenn Ihre Instanz Material verarbeitet, das sie nicht
-verlassen darf, hinterlegen Sie ein eigenes Konto für Ihren eigenen Tracker —
-oder schalten Sie die Schicht mit `-` unter *Organisation → Quelle dieser
+Plattform verfasst hat. Wenn deine Instanz Material verarbeitet, das sie nicht
+verlassen darf, hinterlege ein eigenes Konto für deinen eigenen Tracker —
+oder schalte die Schicht mit `-` unter *Organisation → Quelle dieser
 Plattform* ganz ab.

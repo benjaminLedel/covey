@@ -1,10 +1,12 @@
+import TeamAnsichten from "../components/TeamAnsichten";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "../components/person";
-import { api, post, del, ApiError, isDraft, type Agent, type AgentTemplate, type ApplicationResult, type Department, type Principal } from "../api";
-import { rollAgentName, slugify } from "../names";
+import Gesicht from "../components/Gesicht";
+import { api, post, del, ApiError, isDraft, type Agent, type ApplicationResult, type Department, type Principal } from "../api";
+import { MitRechner } from "../team/Rechner";
 import { fmtUSD } from "../format";
 import { PhaseBadge } from "../components/PhaseBadge";
 import { GuidedCreate } from "./agents/GuidedCreate";
@@ -139,7 +141,7 @@ export default function Dashboard({ me }: { me: Principal }) {
     queryKey: ["fleet"],
     queryFn: () => api<{ fleet_killed: boolean }>("/fleet"),
   });
-  const [showCreate, setShowCreate] = useState(false);
+  const creating = createPath(sp.get("create"));
   const [hiring, setHiring] = useState<Agent | null>(null);
   const [rejecting, setRejecting] = useState<Agent | null>(null);
   // Several applications at once (#792): a selection mode over the field.
@@ -179,14 +181,14 @@ export default function Dashboard({ me }: { me: Principal }) {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-4">
-        <h1 className="text-[22px]">{t("dashboard.title")}</h1>
+      <div className={`flex items-center gap-3 mb-4 agenten-kopf${me.TeamSurface ? " team" : ""}`}>
+        {me.TeamSurface ? <TeamAnsichten aktuell="liste" /> : <h1 className="page-title">{t("dashboard.title")}</h1>}
         {/* The search at eye level with the heading, centred between it and
             the buttons: a row of its own below cost height for nothing. The
             count "2 in the organisation" stood beside it and answered a
             question nobody has — what counts stands at the departments. */}
         {all.length > 0 && (
-          <div style={{ flex: "1 1 320px", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div className="agenten-filter" style={{ flex: "1 1 320px", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div className="agent-search">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                 <circle cx="11" cy="11" r="7" />
@@ -232,10 +234,12 @@ export default function Dashboard({ me }: { me: Principal }) {
             )}
           </div>
         )}
+        {/* Without a workforce there is no search to push the actions right. */}
+        {all.length === 0 && <span className="flex-1" />}
         {canManage(me.Role) && (
-          <button className="btn primary" onClick={() => setShowCreate(true)}>
+          <Link className="btn primary" to="/agents/new">
             {t("dashboard.newAgent")}
-          </button>
+          </Link>
         )}
         {canSecurity(me.Role) && !fleetKilled && (
           <button
@@ -337,7 +341,7 @@ export default function Dashboard({ me }: { me: Principal }) {
       )}
 
       {drafts.length > 0 && groups.length > 0 && (
-        <h2 className="text-sm mb-2" style={{ fontWeight: 600 }}>
+        <h2 className="text-sm mb-3 mt-5" style={{ fontWeight: 600 }}>
           {t("dashboard.employed")}{" "}
           <span className="secondary text-xs" style={{ fontWeight: 400 }}>{t("dashboard.employedHint")}</span>
         </h2>
@@ -359,15 +363,28 @@ export default function Dashboard({ me }: { me: Principal }) {
             </h2>
             <span className="secondary text-xs">{g.agents.length}</span>
           </div>
-          <div className="register">
-            <RegisterKopf />
-            {g.agents.map((a) => (
-              <AgentRow key={a.id} agent={a} />
-            ))}
-          </div>
+          {me.TeamSurface ? (
+            <div className="agent-karten">
+              {g.agents.map((a) => (
+                <AgentKarte key={a.id} agent={a} />
+              ))}
+            </div>
+          ) : (
+            <div className="register">
+              <RegisterKopf />
+              {g.agents.map((a) => (
+                <AgentRow key={a.id} agent={a} />
+              ))}
+            </div>
+          )}
         </section>
       ))}
-      {all.length === 0 && <p className="muted">{t("dashboard.noAgents")}</p>}
+      {all.length === 0 && (
+        <div className="leerzustand">
+          <Gesicht schluessel="covey" zustand="sleeping" groesse={72} />
+          <p>{t("dashboard.noAgents")}</p>
+        </div>
+      )}
       {all.length > 0 && shown === 0 && <p className="muted">{t("dashboard.noMatch", { q })}</p>}
 
       {hiring && <HireDialog agent={hiring} onClose={() => setHiring(null)} />}
@@ -383,11 +400,11 @@ export default function Dashboard({ me }: { me: Principal }) {
         </ConfirmDialog>
       )}
 
-      {showCreate && (
+      {creating && canManage(me.Role) && (
         <CreateAgentModal
-          onClose={() => setShowCreate(false)}
-          onDone={(id) => {
-            setShowCreate(false);
+          path={creating}
+          onClose={() => setParam("create", "")}
+          onDone={() => {
             qc.invalidateQueries({ queryKey: ["agents"] });
           }}
         />
@@ -438,7 +455,9 @@ function AgentRow({
     <Link to={`/agents/${agent.id}`} className={`reg-row no-underline${draft ? " reg-row-draft" : ""}`}>
       {/* Dasselbe Gesicht wie im Team und im Organigramm — es wird aus dem
           Kürzel gerechnet, also ist es überall dasselbe. */}
-      <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={34} />
+      <MitRechner host={agent.host}>
+        <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={34} />
+      </MitRechner>
       <div className="reg-wer min-w-0">
         {/* The job title is what the eye scans — "who in support" is
             answered by "software developer", not by `engineer-1`. */}
@@ -453,34 +472,7 @@ function AgentRow({
         {agent.budget_usd > 0 ? fmtUSD(agent.budget_usd) : <span className="reg-leer">—</span>}
       </div>
       <div className="reg-stand">
-        {/* An agent waiting for the platform otherwise looks like one
-            that is working. */}
-        {agent.phase ? (
-          <PhaseBadge phase={agent.phase} compact />
-        ) : (
-          !(draft && labelled) &&
-          /* "Sleeping" and "does not come up" looked the same. An agent
-             whose wake attempts fail therefore gets its own badge — and the
-             reason stands in the title, instead of waiting in the raw data
-             of the work record (#139). */
-          (agent.wake_trouble && !draft && !agent.killed ? (
-            <span
-              className="badge state st-wake-failed"
-              title={t("agent.wakeFailedWhy", {
-                n: agent.wake_trouble.failures,
-                err: agent.wake_trouble.error ?? "",
-              })}
-            >
-              {t("status.wakeFailed")}
-            </span>
-          ) : (
-            <span className={`badge state ${draft ? "st-draft" : `st-${agent.killed ? "killed" : agent.status}`}`}>
-              {draft
-                ? t("dashboard.draftBadge")
-                : t(`status.${agent.killed ? "killed" : agent.status}`, agent.status)}
-            </span>
-          ))
-        )}
+        <Stand agent={agent} draft={draft} labelled={labelled} />
       </div>
       <div className="reg-tun">
         {draft && onPick && (
@@ -526,6 +518,71 @@ function AgentRow({
   );
 }
 
+/* How an agent stands: one marker for the register's last column and for
+   the card on the team surface.
+
+   An agent waiting for the platform otherwise looks like one that is
+   working, so the phase comes first. */
+function Stand({ agent, draft, labelled = false }: { agent: Agent; draft: boolean; labelled?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {agent.phase ? (
+      <PhaseBadge phase={agent.phase} compact />
+    ) : (
+      !(draft && labelled) &&
+      /* "Sleeping" and "does not come up" looked the same. An agent
+         whose wake attempts fail therefore gets its own badge — and the
+         reason stands in the title, instead of waiting in the raw data
+         of the work record (#139). */
+      (agent.wake_trouble && !draft && !agent.killed ? (
+        <span
+          className="badge state st-wake-failed"
+          title={t("agent.wakeFailedWhy", {
+            n: agent.wake_trouble.failures,
+            err: agent.wake_trouble.error ?? "",
+          })}
+        >
+          {t("status.wakeFailed")}
+        </span>
+      ) : (
+        <span className={`badge state ${draft ? "st-draft" : `st-${agent.killed ? "killed" : agent.status}`}`}>
+          {draft
+            ? t("dashboard.draftBadge")
+            : t(`status.${agent.killed ? "killed" : agent.status}`, agent.status)}
+        </span>
+      ))
+    )}
+    </>
+  );
+}
+
+/* The agent as a card — the list of the team surface, as the 2027 draft has
+   it: the bird, the name, how it stands, what it does and what it runs on.
+   The register below stays the console's view, where a dozen values per
+   agent want an alignment; here a colleague is met, not looked up. */
+function AgentKarte({ agent }: { agent: Agent }) {
+  const draft = isDraft(agent);
+  return (
+    <Link to={`/team/${agent.id}?panel=profil`} className="agent-karte no-underline">
+      <div className="agent-karte-kopf">
+        <MitRechner host={agent.host}>
+          <Avatar name={agent.display_name} slug={agent.slug} zustand={stateOf(agent)} size={52} />
+        </MitRechner>
+        <div className="min-w-0">
+          <div className="agent-karte-name">{agent.display_name}</div>
+          <Stand agent={agent} draft={draft} />
+        </div>
+      </div>
+      {agent.job_title && <div className="agent-karte-rolle">{agent.job_title}</div>}
+      <div className="agent-karte-meta">
+        {agent.budget_usd > 0 && <>{fmtUSD(agent.budget_usd)} · </>}
+        {agent.runtime}
+      </div>
+    </Link>
+  );
+}
+
 /* The column head of the register. It stands once per section and names
    what is in the alignment below it — a form says what belongs in its
    fields. For the applications it falls away: there are two rows there, and
@@ -546,21 +603,29 @@ function RegisterKopf() {
 }
 
 // ---------------------------------------------------------------------------
-// Create modal with four paths: brief · template · manual · import
-//
-// The brief stands first and is the default path: it asks the one question
-// someone can answer without knowing the platform. The manual path stays in
-// full beside it — as the path for whoever knows exactly what they want,
-// and as an emergency exit for when the HR department cannot work
-// (spec/20).
+// The other ways to a new agent, beside the guided one (pages/NewAgent.tsx),
+// which links here with ?create=: the brief for the People department, every
+// field by hand — for whoever knows exactly what they want, and as an
+// emergency exit for when that department cannot work (spec/20) — and a
+// bundle.
 // ---------------------------------------------------------------------------
 
-type CreatePath = "choose" | "brief" | "template" | "manual" | "import";
+type CreatePath = "brief" | "manual" | "import";
+const createPath = (v: string | null): CreatePath | null =>
+  v === "brief" || v === "manual" || v === "import" ? v : null;
 
-function CreateAgentModal({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
+function CreateAgentModal({
+  path,
+  onClose,
+  onDone,
+}: {
+  path: CreatePath;
+  onClose: () => void;
+  onDone: (id: string) => void;
+}) {
   const { t } = useTranslation();
-  const [path, setPath] = useState<CreatePath>("choose");
   const navigate = useNavigate();
+  const back = () => navigate("/agents/new");
 
   const handleDone = (agent: Agent) => {
     onDone(agent.id);
@@ -568,253 +633,23 @@ function CreateAgentModal({ onClose, onDone }: { onClose: () => void; onDone: (i
   };
 
   const titles: Record<CreatePath, string> = {
-    choose: t("dashboard.createAgent"),
     brief: t("dashboard.pathBrief"),
-    template: t("dashboard.fromTemplate"),
     manual: t("dashboard.manualCreate"),
     import: t("dashboard.importBundle"),
   };
 
   return (
-    <Modal title={titles[path]} onClose={onClose} size={path === "template" ? "lg" : "md"}>
-      {path === "choose" && <ChoosePath onPick={setPath} />}
+    <Modal title={titles[path]} onClose={onClose} size="md">
       {path === "brief" && (
-        <Brief onBack={() => setPath("choose")} onOpen={handleDone} />
-      )}
-      {path === "template" && (
-        <TemplateStep onBack={() => setPath("choose")} onDone={handleDone} />
+        <Brief onBack={back} onOpen={handleDone} />
       )}
       {path === "manual" && (
-        <GuidedCreate onBack={() => setPath("choose")} onDone={handleDone} />
+        <GuidedCreate onBack={back} onDone={handleDone} />
       )}
       {path === "import" && (
-        <ImportStep onBack={() => setPath("choose")} onDone={handleDone} />
+        <ImportStep onBack={back} onDone={handleDone} />
       )}
     </Modal>
-  );
-}
-
-const pathIcons: Record<string, React.JSX.Element> = {
-  brief: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9" />
-      <path d="M14 3v6h6" />
-      <path d="M9 13h5M9 17h3" />
-    </svg>
-  ),
-  template: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="9" y="9" width="12" height="13" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-      <path d="M13 13h4M13 17h4" />
-    </svg>
-  ),
-  manual: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="5" y="8" width="14" height="11" rx="2" />
-      <path d="M12 4v4" />
-      <circle cx="12" cy="3.5" r="1" />
-      <circle cx="9.5" cy="13" r="1" />
-      <circle cx="14.5" cy="13" r="1" />
-    </svg>
-  ),
-  import: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="7 10 12 15 17 10" />
-      <line x1="12" y1="15" x2="12" y2="3" />
-    </svg>
-  ),
-};
-
-function ChoosePath({ onPick }: { onPick: (p: CreatePath) => void }) {
-  const { t } = useTranslation();
-  const paths: { key: CreatePath; title: string; desc: string }[] = [
-    {
-      key: "brief",
-      title: t("dashboard.pathBrief"),
-      desc: t("dashboard.pathBriefDesc"),
-    },
-    {
-      key: "template",
-      title: t("dashboard.pathTemplate"),
-      desc: t("dashboard.pathTemplateDesc"),
-    },
-    {
-      key: "manual",
-      title: t("dashboard.pathManual"),
-      desc: t("dashboard.pathManualDesc"),
-    },
-    {
-      key: "import",
-      title: t("dashboard.pathImport"),
-      desc: t("dashboard.pathImportDesc"),
-    },
-  ];
-
-  return (
-    <div style={{ display: "grid", gap: 10 }}>
-      {paths.map((p) => (
-        <button
-          key={p.key}
-          onClick={() => onPick(p.key)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            padding: "14px 16px",
-            border: "1.5px solid var(--border)",
-            borderRadius: 8,
-            background: "var(--surface)",
-            cursor: "pointer",
-            textAlign: "left",
-            width: "100%",
-            transition: "border-color 0.15s",
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--clay)")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border)")}
-        >
-          <span style={{ color: "var(--text-secondary)", flexShrink: 0 }}>{pathIcons[p.key]}</span>
-          <div>
-            <div style={{ fontWeight: 500, fontSize: 14, color: "var(--text-primary)" }}>{p.title}</div>
-            <div className="muted text-xs" style={{ marginTop: 2 }}>{p.desc}</div>
-          </div>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: "auto", color: "var(--text-secondary)", flexShrink: 0 }}>
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function TemplateStep({ onBack, onDone }: { onBack: () => void; onDone: (a: Agent) => void }) {
-  const { t, i18n } = useTranslation();
-  const [selected, setSelected] = useState<AgentTemplate | null>(null);
-  const [displayName, setDisplayName] = useState("");
-  const [slug, setSlug] = useState("");
-
-  const templates = useQuery({
-    queryKey: ["templates", i18n.language],
-    queryFn: () => api<AgentTemplate[]>(`/templates?lang=${encodeURIComponent(i18n.language)}`),
-  });
-
-  const mut = useMutation({
-    mutationFn: () =>
-      post<{ agent: Agent; warnings: string[] }>(`/templates/${selected!.id}/instantiate`, {
-        slug: slug.trim(),
-        display_name: displayName.trim(),
-      }),
-    onSuccess: (res) => onDone(res.agent),
-  });
-
-  const list = templates.data ?? [];
-
-  if (!selected) {
-    return (
-      <div>
-        <BackLink onBack={onBack} />
-        {templates.isLoading && <p className="muted text-sm">{t("dashboard.loadingTemplates")}</p>}
-        {!templates.isLoading && list.length === 0 && (
-          <div style={{ padding: "32px 0", textAlign: "center" }}>
-            <p className="muted text-sm" style={{ marginBottom: 4 }}>{t("dashboard.noTemplates")}</p>
-            <p className="muted text-xs">{t("dashboard.noTemplatesHint")}</p>
-          </div>
-        )}
-        <div style={{ display: "grid", gap: 8, marginTop: 8, maxHeight: 380, overflowY: "auto" }}>
-          {list.map((tpl) => {
-            const bundle = tpl.bundle as { agent?: { runtime?: string } };
-            return (
-              <button
-                key={tpl.id}
-                onClick={() => {
-                  setSelected(tpl);
-                  setDisplayName(tpl.name);
-                  setSlug(slugify(tpl.name));
-                }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  padding: "12px 14px",
-                  border: "1.5px solid var(--border)",
-                  borderRadius: 7,
-                  background: "var(--surface)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  width: "100%",
-                }}
-                onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--clay)")}
-                onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border)")}
-              >
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 500, fontSize: 14 }}>{tpl.name}</div>
-                  {tpl.description && <div className="muted text-xs" style={{ marginTop: 2 }}>{tpl.description}</div>}
-                  <div className="muted text-xs" style={{ marginTop: 4 }}>
-                    Engine: <span className="mono">{bundle?.agent?.runtime ?? "—"}</span>
-                  </div>
-                </div>
-                <span className="muted" style={{ fontSize: 18 }}>›</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <BackLink onBack={() => setSelected(null)} label={`← ${selected.name}`} />
-      <form
-        onSubmit={(e) => { e.preventDefault(); mut.mutate(); }}
-        style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 8 }}
-      >
-        <div>
-          <label>{t("dashboard.displayName")}</label>
-          <div className="flex gap-2">
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              autoFocus
-              required
-              style={{ flex: 1 }}
-            />
-            <button
-              type="button"
-              className="btn"
-              title={t("dashboard.rollDice")}
-              onClick={async () => {
-                const g = await rollAgentName();
-                setDisplayName(g.name);
-                setSlug(g.slug);
-              }}
-            >
-              🎲
-            </button>
-          </div>
-        </div>
-        <div>
-          <label>{t("dashboard.slug")}</label>
-          <input
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            className="mono"
-            required
-          />
-          <div className="muted text-xs" style={{ marginTop: 3 }}>{t("dashboard.slugHint")}</div>
-        </div>
-        {mut.isError && (
-          <div className="danger-text text-xs">{String((mut.error as Error)?.message ?? mut.error)}</div>
-        )}
-        <div className="flex gap-2 justify-end" style={{ marginTop: 4 }}>
-          <button type="button" className="btn" onClick={() => setSelected(null)}>{t("dashboard.back")}</button>
-          <button type="submit" className="btn primary" disabled={mut.isPending}>
-            {mut.isPending ? t("dashboard.creating") : t("dashboard.createAgentBtn")}
-          </button>
-        </div>
-      </form>
-    </div>
   );
 }
 

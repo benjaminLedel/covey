@@ -1,6 +1,6 @@
 // SevenCode — the fourth engine (spec/25-sevencode-adapter.md).
 //
-// SevenCode is a coding-agent CLI for the educa AI API. It matters to covey for
+// SevenCode is a coding-agent CLI for the Seven AI API. It matters to covey for
 // one reason: it is a second harness in front of the same gateway educa-ai
 // already drives (spec/23), so an organisation on educa gets a choice of agent
 // loop rather than a choice of endpoint.
@@ -209,7 +209,7 @@ func init() {
 	RegisterRuntime(RuntimeDescriptor{
 		Name:  "sevencode",
 		Label: "SevenCode",
-		Description: "SevenCode headless (`sevencode --json -p …) — a coding-agent CLI on an educa AI endpoint. " +
+		Description: "SevenCode headless (`sevencode --json -p …) — a coding-agent CLI on a Seven AI endpoint. " +
 			"Flags, events and session handling read off the 1.0 line; see spec/25.",
 		Credentials: []RuntimeCredential{
 			// The token, read from the run's environment. The endpoint is the
@@ -243,7 +243,7 @@ func init() {
 		New: func() Runtime { return NewSevenCode() },
 		Setup: []SetupStep{
 			{
-				Text: "Obtain an API token for the educa AI instance. Billed per contract.",
+				Text: "Obtain an API token for the Seven AI instance. Billed per contract.",
 			},
 			{
 				Text: "Say where the instance is. The CLI reads both halves of the access from the environment, and covey names only the token:",

@@ -36,7 +36,11 @@ describe("TargetSetupWizard", () => {
     expect(await screen.findByText("Zugangsschlüssel (API-Token)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
     fireEvent.change(await screen.findByRole("combobox"), { target: { value: AGENT } });
-    fireEvent.click(await screen.findByRole("button", { name: "Zugang geben" }));
+    /* Not before the agent's files are read: saving over an unread set would
+       drop every other file. */
+    const geben = await screen.findByRole("button", { name: "Zugang geben" });
+    await waitFor(() => expect(geben).toBeEnabled());
+    fireEvent.click(geben);
 
     const fetchMock = vi.mocked(fetch);
     const puts = () =>

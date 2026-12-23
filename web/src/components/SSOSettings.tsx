@@ -138,7 +138,7 @@ export default function SSOSettings({ me }: { me: Principal }) {
       {s.redirect_uri && (
         <p className="text-xs mb-3">
           <span className="muted">{t("sso.redirect")} </span>
-          <code>{s.redirect_uri}</code>
+          <code style={{ overflowWrap: "anywhere" }}>{s.redirect_uri}</code>
         </p>
       )}
 
@@ -194,7 +194,8 @@ export default function SSOSettings({ me }: { me: Principal }) {
         {t("sso.domainsDesc")}
       </p>
       {domains.length > 0 && (
-        <table className="tbl text-sm mb-2">
+        <div className="overflow-x-auto mb-2">
+        <table className="tbl text-sm">
           <tbody>
             {domains.map((d) => (
               <tr key={d.domain}>
@@ -239,6 +240,7 @@ export default function SSOSettings({ me }: { me: Principal }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {verify.error && <p className="err text-xs mb-2">{(verify.error as Error).message}</p>}
       {confirmByHand.error && <p className="err text-xs mb-2">{(confirmByHand.error as Error).message}</p>}

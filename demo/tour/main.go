@@ -123,7 +123,7 @@ func run(base, out, lang string, width, height int) error {
 		// The team workspace first: it is what a person sees on signing in
 		// (the root belongs to it once the organisation has it on, and the
 		// seed turns it on). What waits for a decision stands on top.
-		{name: "team", nav: "/", wait: `.tm-wartet-liste`, holdMS: 2800, inREADME: true},
+		{name: "team", nav: "/", wait: `.tm-band`, holdMS: 2800, inREADME: true},
 		// A conversation with an agent: a question it answered itself, a
 		// request that became a task and reported back.
 		// The decision that waits arrives after the messages and moves them;
@@ -131,13 +131,9 @@ func run(base, out, lang string, width, height int) error {
 		// every run.
 		{name: "thread", nav: "/team/" + adaID, wait: `.tm-entscheiden button`, bottom: `.tm-verlauf`,
 			holdMS: 3200, inREADME: true},
-		// The office below the overview: the same workforce as a floor plan.
-		// It is WebGL — the faces are an overlay, so waiting for a name
-		// means the scene has been laid out.
-		{name: "office", nav: "/", wait: `.bu-name`, into: `.bu`, holdMS: 3000, inREADME: true},
-		// The console: since the root belongs to the team, the agent list
-		// stands under /agents.
-		{name: "agents", nav: "/agents", wait: `a[href^="/agents/"]`, holdMS: 2600, inREADME: true},
+		// The team's list: with the team surface on, the agent list is a view
+		// of the team beside the live page and the org chart, drawn as cards.
+		{name: "agents", nav: "/agents", wait: `.agent-karte`, holdMS: 2600, inREADME: true},
 		// The board stands below the "New task" form — without scrolling the
 		// image shows an empty input field instead of the work.
 		{name: "backlog", nav: "/agents/" + adaID, wait: `.kanban`, scroll: 105, holdMS: 2800, inREADME: true},

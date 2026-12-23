@@ -529,8 +529,8 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final bg = inverted ? c.textPrimary : c.surface2;
-    final fg = inverted ? c.surface2 : c.textPrimary;
+    final bg = inverted ? c.accentSolid : c.fill;
+    final fg = inverted ? c.onAccent : c.textPrimary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -541,7 +541,7 @@ class _RoundButton extends StatelessWidget {
             label: label,
             child: Material(
               color: onPressed == null ? bg.withValues(alpha: 0.5) : bg,
-              shape: CircleBorder(side: inverted ? BorderSide.none : BorderSide(color: c.border)),
+              shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onPressed,
@@ -595,10 +595,7 @@ class _Understood extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         child: Material(
           color: c.surface2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: c.hairline, width: 0.6),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: turn.editing ? null : onTap,

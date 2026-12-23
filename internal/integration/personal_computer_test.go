@@ -1,0 +1,131 @@
+package integration
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"covey/internal/access"
+	"covey/internal/orchestrator"
+	"covey/internal/runner"
+)
+
+// A person's own computer (#885) carries what its owner put there, and nothing
+// reaches it any other way: not the scheduler, not a colleague, not an agent
+// whose owner lost it, not after the organisation said no.
+func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake binary is a shell script")
+	}
+	ctx := context.Background()
+	dir := t.TempDir()
+	s, pool, _ := remoteStack(t, dir)
+	pool.Personal = s.runners.IsPersonal
+	pool.Placement = s.runners.Placement(access.NewStore(s.pool))
+	s.mitglied(t, "ada@example.org", "Ada", "agent_owner", "ada-passwort")
+	s.mitglied(t, "bo@example.org", "Bo", "agent_owner", "bo-passwort")
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	ada, bo := login(t, s, "ada@example.org", "ada-passwort"), login(t, s, "bo@example.org", "bo-passwort")
+
+	// Off until an administrator allows it.
+	ada.expect(http.MethodPost, "/api/v1/me/computers", map[string]string{"name": "Laptop"}, http.StatusForbidden)
+	admin.expect(http.MethodPut, "/api/v1/org/access", map[string]any{"personal_computers": true}, http.StatusOK)
+	made := ada.expect(http.MethodPost, "/api/v1/me/computers", map[string]string{"name": "Laptop"}, http.StatusCreated)
+	id, token := uuid.MustParse(made["id"].(string)), made["token"].(string)
+
+	agent, other := s.newSupportAgent("mine"), s.newSupportAgent("other")
+	folder := filepath.Join(dir, "Angebote, 2026")
+	if err := os.Mkdir(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	node := runner.NewNode(id, s.orgID, &runner.Docker{
+		RunnerID: id, Image: "covey-sandbox:test", DataDir: filepath.Join(dir, "laptop"), DockerBin: fakeDocker(t, dir),
+		Takes: func(a uuid.UUID) bool { return a == agent.ID },
+		Shares: func(uuid.UUID) []runner.Share {
+			return []runner.Share{{Name: "Angebote", Path: folder, ReadOnly: true}}
+		},
+	}, slog.Default())
+	t.Cleanup(node.Close)
+	runCtx, cancel := context.WithCancel(ctx)
+	t.Cleanup(cancel)
+	go func() { _ = runner.RunNode(runCtx, node, s.http.URL, token, 200*time.Millisecond) }()
+	waitFor(t, "the computer has connected", 15*time.Second, func() bool { return pool.LiveFor(s.orgID)[id].Connected })
+
+	start := func(a uuid.UUID) error {
+		sb, err := pool.Start(ctx, orchestrator.SandboxSpec{AgentID: a, OrgID: s.orgID})
+		if err == nil {
+			_ = sb.Stop(ctx)
+		}
+		return err
+	}
+	if err := start(agent.ID); !errors.Is(err, runner.ErrNoRunner) {
+		t.Fatalf("an agent nobody put there: %v", err)
+	}
+
+	host := "/api/v1/agents/" + agent.ID.String() + "/host"
+	bo.expect(http.MethodPut, host, map[string]any{"computer_id": id}, http.StatusNotFound)
+	bo.expect(http.MethodDelete, "/api/v1/me/computers/"+id.String(), nil, http.StatusNotFound)
+	if got := ada.expect(http.MethodPut, host, map[string]any{"computer_id": id}, http.StatusOK); got["mine"] != true {
+		t.Errorf("placed: %v", got)
+	}
+	// The list marks it, for everybody who sees the agent, and nobody else (#905).
+	for who, c := range map[string]*apiClient{"its owner": ada, "a colleague": bo} {
+		for _, a := range c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK) {
+			h, _ := a["host"].(map[string]any)
+			if a["id"] != agent.ID.String() {
+				if h != nil {
+					t.Errorf("%s sees a host on %v", who, a["slug"])
+				}
+				continue
+			}
+			if h["name"] != "Laptop" || h["connected"] != true || h["mine"] != (who == "its owner") {
+				t.Errorf("%s sees %v", who, h)
+			}
+		}
+	}
+	if err := start(agent.ID); err != nil {
+		t.Fatalf("placed by its owner: %v", err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "args"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `--mount type=bind,"source=` + folder + `",target=/home/agent/shared/Angebote,readonly`; !strings.Contains(string(raw), want) {
+		t.Errorf("the folder is not mounted as said: %s", raw)
+	}
+
+	// The control plane says yes, the computer still says no.
+	ada.expect(http.MethodPut, "/api/v1/agents/"+other.ID.String()+"/host", map[string]any{"computer_id": id}, http.StatusOK)
+	if err := start(other.ID); err == nil || !strings.Contains(err.Error(), "does not carry this agent") {
+		t.Errorf("an agent the computer was not told about: %v", err)
+	}
+
+	// The owner is no longer responsible for agents.
+	if _, err := s.pool.Exec(ctx, `UPDATE humans SET role='member' WHERE email='ada@example.org'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := start(agent.ID); !errors.Is(err, runner.ErrNoRunner) {
+		t.Errorf("its owner lost the agent: %v", err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE humans SET role='agent_owner' WHERE email='ada@example.org'`); err != nil {
+		t.Fatal(err)
+	}
+	admin.expect(http.MethodPut, "/api/v1/org/access", map[string]any{"personal_computers": false}, http.StatusOK)
+	if err := start(agent.ID); !errors.Is(err, runner.ErrNoRunner) {
+		t.Errorf("switched off: %v", err)
+	}
+
+	ada.expect(http.MethodDelete, "/api/v1/me/computers/"+id.String(), nil, http.StatusOK)
+	if got := ada.expect(http.MethodGet, host, nil, http.StatusOK); got["computer"] != nil {
+		t.Errorf("still placed on a computer that is gone: %v", got)
+	}
+}

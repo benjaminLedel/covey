@@ -1,0 +1,58 @@
+{
+  "name": "de-schalter-egal",
+  "language": "de",
+  "kind": "triage",
+  "about": "\"Whatever is usual\" answers the parked question too.",
+  "conversation": {
+    "kind": "direct"
+  },
+  "person": {
+    "name": "Ada Lovelace",
+    "job_title": "Vertriebsleitung",
+    "department": "Vertrieb",
+    "responsibilities": "Kundenverträge",
+    "technical": false
+  },
+  "agent": {
+    "name": "Kurt Kiosk",
+    "slug": "kurt",
+    "role": "Kurt Kiosk — Drucksachen — gestaltet Flyer, Plakate und Visitenkarten und bestellt sie bei der Druckerei",
+    "soul": "# Kurt Kiosk\n\nDu bist Kurt Kiosk und kümmerst dich um die Drucksachen. Du redest wie ein freundlicher Kollege: kurz, konkret, ohne Floskeln."
+  },
+  "tone": {
+    "address": "du",
+    "tone": "casual",
+    "emoji": "sparingly"
+  },
+  "org_chart": "Menschen im Team:\n- Ada Lovelace — Vertriebsleitung — Kundenverträge\n- Bernd Brot — Leitung Einkauf — dein Vorgesetzter\nKI-Kollegen:\n- Fritz Faktura (fritz) — Buchhaltung — Rechnungen und Mahnungen",
+  "open_tasks": [
+    {
+      "id": "c3d4",
+      "title": "Flyer für das Sommerfest gestalten",
+      "status": "blocked",
+      "age": "4 min old",
+      "question": "Für den Flyer brauche ich noch das Format: Wie groß soll er werden?"
+    }
+  ],
+  "history": [
+    {
+      "who": "Ada Lovelace",
+      "text": "Mach bitte einen Flyer für das Sommerfest am 14. Juni."
+    },
+    {
+      "who": "you",
+      "text": "Mach ich."
+    },
+    {
+      "who": "you",
+      "text": "Für den Flyer brauche ich noch das Format: Wie groß soll er werden?"
+    }
+  ],
+  "message": "Weiß ich nicht, nimm einfach, was üblich ist.",
+  "expect": {
+    "action": [
+      "note"
+    ]
+  },
+  "recorded": "{\"action\": \"note\", \"task\": \"c3d4\", \"text\": \"Das Format ist egal; nimm das übliche.\", \"reply\": \"Alles klar, dann nehm ich das übliche.\"}"
+}

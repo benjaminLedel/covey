@@ -19,7 +19,6 @@ bool isApple(BuildContext context) {
 }
 
 abstract final class AppIcons {
-  static const office = AppIcon(Icons.apartment_rounded, CupertinoIcons.building_2_fill);
   static const team = AppIcon(Icons.people_alt_outlined, CupertinoIcons.person_2);
   static const notes = AppIcon(Icons.edit_note_rounded, CupertinoIcons.square_pencil);
   static const inbox = AppIcon(Icons.inbox_outlined, CupertinoIcons.tray);
@@ -52,4 +51,48 @@ abstract final class AppIcons {
   static const kindMeeting = AppIcon(Icons.groups_2_outlined, CupertinoIcons.person_3);
   static const picked = AppIcon(Icons.check_circle_rounded, CupertinoIcons.checkmark_alt_circle_fill);
   static const unpicked = AppIcon(Icons.radio_button_unchecked_rounded, CupertinoIcons.circle);
+
+  /// The agent's panel beside the conversation, and its tasks (#869).
+  static const panel = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_right);
+  static const tasks = AppIcon(Icons.checklist_rounded, CupertinoIcons.list_bullet);
+
+  /// The workplace, the memory and the activity in the panel (#873).
+  static const folder = AppIcon(Icons.folder_outlined, CupertinoIcons.folder);
+  static const more = AppIcon(Icons.more_horiz_rounded, CupertinoIcons.ellipsis);
+  static const link = AppIcon(Icons.link_rounded, CupertinoIcons.link);
+  static const bolt = AppIcon(Icons.bolt_outlined, CupertinoIcons.bolt);
+  static const moon = AppIcon(Icons.bedtime_outlined, CupertinoIcons.moon);
+  static const done = AppIcon(Icons.check_rounded, CupertinoIcons.checkmark);
+  static const shield = AppIcon(Icons.shield_outlined, CupertinoIcons.shield);
+  static const key = AppIcon(Icons.key_outlined, CupertinoIcons.lock_open);
+  static const clock = AppIcon(Icons.schedule_rounded, CupertinoIcons.clock);
+  static const flag = AppIcon(Icons.flag_outlined, CupertinoIcons.flag);
+  static const info = AppIcon(Icons.info_outline_rounded, CupertinoIcons.info);
+  static const layers = AppIcon(Icons.layers_outlined, CupertinoIcons.square_stack_3d_up);
+  static const box = AppIcon(Icons.inventory_2_outlined, CupertinoIcons.cube_box);
+  static const flow = AppIcon(Icons.account_tree_outlined, CupertinoIcons.arrow_branch);
+  static const chart = AppIcon(Icons.bar_chart_rounded, CupertinoIcons.chart_bar);
+  static const book = AppIcon(Icons.menu_book_outlined, CupertinoIcons.book);
+  static const voice = AppIcon(Icons.graphic_eq_rounded, CupertinoIcons.waveform);
+  static const globe = AppIcon(Icons.public_rounded, CupertinoIcons.globe);
+  static const log = AppIcon(Icons.assignment_outlined, CupertinoIcons.doc_text);
+  static const traffic = AppIcon(Icons.swap_horiz_rounded, CupertinoIcons.arrow_right_arrow_left);
+  static const person = AppIcon(Icons.person_outline_rounded, CupertinoIcons.person);
+  static const organisation = AppIcon(Icons.apartment_rounded, CupertinoIcons.building_2_fill);
+
+  /// The areas of the settings (#899).
+  static const eye = AppIcon(Icons.visibility_outlined, CupertinoIcons.eye);
+  static const bell = AppIcon(Icons.notifications_none_rounded, CupertinoIcons.bell);
+  static const wrench = AppIcon(Icons.build_outlined, CupertinoIcons.wrench);
+  static const gear = AppIcon(Icons.settings_outlined, CupertinoIcons.gear);
+  static const server = AppIcon(Icons.dns_outlined, CupertinoIcons.rectangle_stack);
+  static const sliders = AppIcon(Icons.tune_rounded, CupertinoIcons.slider_horizontal_3);
+  static const edit = AppIcon(Icons.edit_outlined, CupertinoIcons.pencil);
+  static const lock = AppIcon(Icons.lock_outline_rounded, CupertinoIcons.lock);
+  static const pulse = AppIcon(Icons.monitor_heart_outlined, CupertinoIcons.waveform_path_ecg);
+  static const chat = AppIcon(Icons.chat_bubble_outline_rounded, CupertinoIcons.chat_bubble);
+  static const checked = AppIcon(Icons.check_box_outlined, CupertinoIcons.checkmark_square);
+  static const sidebar = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_left);
+  static const dice = AppIcon(Icons.casino_outlined, CupertinoIcons.shuffle);
+  static const laptop = AppIcon(Icons.laptop_mac_rounded, CupertinoIcons.device_laptop);
 }

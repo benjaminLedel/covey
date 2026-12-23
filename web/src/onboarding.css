@@ -1,0 +1,144 @@
+/* The first-run pages (#864): the level question and the onboarding.
+   A white page, fills instead of borders, capsule buttons, ink as the accent;
+   the birds are the only colour. The flock and the large line come from the
+   signed-out sheet (.pub-trupp, .pub-gross in styles.css). */
+
+/* --- the level question: one centred column ------------------------------- */
+.ob-level {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 30px 24px;
+  background: var(--surface-0);
+  text-align: center;
+  animation: fade 0.3s var(--ease);
+}
+.ob-level .pub-gross { max-width: 520px; }
+.ob-level .ob-opts { width: min(460px, 100%); }
+
+.ob-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.ob-hint a, .ob-meet a { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.ob-opts { display: flex; flex-direction: column; gap: 8px; }
+.ob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* --- an option card ----------------------------------------------------------- */
+.ob-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.ob-card:hover { background: var(--fill-2); }
+.ob-card.on { background: var(--bg-accent); box-shadow: inset 0 0 0 2px var(--accent-solid); }
+.ob-card:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.ob-card[disabled] { opacity: 0.5; cursor: default; }
+.ob-card[disabled]:hover { background: var(--surface-2); }
+.ob-card > span { min-width: 0; }
+.ob-card b { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.ob-card small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* --- the onboarding: top, one question, foot --------------------------------- */
+.ob {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-0);
+}
+.ob-top { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 18px 24px; }
+.ob-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.ob-dots { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.ob-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--fill-2); transition: width 0.2s var(--ease); }
+.ob-dots i.done { background: var(--text-muted); }
+.ob-dots i.now { width: 22px; border-radius: 4px; background: var(--accent-solid); }
+.ob-exit { display: inline-flex; align-items: center; gap: 8px; }
+.ob-progress { font-size: 12px; color: var(--text-muted); }
+.ob-closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(612px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ob-form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ob-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(660px, 100%);
+  margin: 0 auto;
+  padding: 36px 24px 24px;
+  animation: fade 0.3s var(--ease);
+}
+.ob-body h1 { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+.ob-body > p { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-secondary); }
+.ob-body > p.ob-hint { font-size: 13px; }
+.ob-body > p.ob-sub { margin-top: 8px; font-size: 17px; font-weight: 600; color: var(--text-primary); }
+.ob-body > p.ob-note { padding: 14px 18px; border-radius: 16px; background: var(--surface-2); font-size: 15px; color: var(--text-primary); }
+.ob-body > p.pub-error { margin: 0; font-size: 13px; color: var(--text-danger); }
+.ob-body input:not([type="checkbox"]), .ob-body textarea {
+  width: 100%;
+  max-width: none;
+  min-height: 46px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+.ob-body textarea { padding-block: 12px; line-height: 1.45; }
+.ob-body input.mono { font-size: 15px; }
+.ob-body label + input + .ob-hint { margin-top: 6px; }
+
+.ob-meet { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px; background: var(--surface-2); }
+.ob-meet > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ob-meet b { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.ob-meet span, .ob-meet a { font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.ob-meet a { align-self: flex-start; }
+.ob-check { display: block; margin: 4px 0 0; font-size: 14px; color: var(--text-primary); }
+
+.ob-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 24px 18px; }
+.ob-pos { flex: 1; font-size: 12px; color: var(--text-muted); }
+.ob-foot .btn { min-height: 40px; padding: 0 20px; }
+
+@media (max-width: 640px) {
+  .ob-grid { grid-template-columns: 1fr; }
+  .ob-top, .ob-foot { padding: 12px 18px; }
+  .ob-progress { display: none; }
+  .ob-body { padding: 24px 18px 16px; }
+  .ob-body h1 { font-size: 28px; }
+  .ob-foot { flex-wrap: wrap; gap: 6px; }
+  .ob-pos { flex: none; width: 100%; }
+  .ob-foot .btn { flex: 1; }
+  .ob-meet { align-items: flex-start; }
+}

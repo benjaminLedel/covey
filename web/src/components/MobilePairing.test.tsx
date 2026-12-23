@@ -61,4 +61,15 @@ describe("MobilePairing (#330)", () => {
     fireEvent.click(screen.getByText("Mobile App koppeln"));
     expect(await screen.findByText(/Gekoppelt mit Adas iPhone/)).toBeInTheDocument();
   });
+
+  it("nennt vor dem Koppeln alle Organisationen, in die die App kommt (#895)", async () => {
+    mockFetch({
+      "/api/v1/auth/memberships": [
+        { org_id: "a", org_name: "Acme", role: "org_admin" },
+        { org_id: "b", org_name: "Globex", role: "auditor" },
+      ],
+    });
+    renderCard();
+    expect(await screen.findByText(/Zugang zu allen deinen Organisationen: Acme, Globex/)).toBeInTheDocument();
+  });
 });

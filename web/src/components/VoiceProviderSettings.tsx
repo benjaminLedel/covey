@@ -7,8 +7,8 @@ import { ProviderVoicePicker } from "./ProviderVoicePicker";
 /* The organisation's voice provider (#497, #498): the OpenAI-compatible
  * speech server calls speak through — the one source of covey's voices —
  * and, only when switched on here, where a call's turns are recognised.
- * Without an own server an organisation holding an educa AI token speaks
- * through educa AI. The key goes into the organisation's secrets and is
+ * Without an own server an organisation holding a Seven AI token speaks
+ * through Seven AI. The key goes into the organisation's secrets and is
  * never shown again, only whether one is stored. The test synthesises one
  * sentence with what is saved and says whether it worked. The default voice
  * is chosen from the provider's list where it has one (#518). */

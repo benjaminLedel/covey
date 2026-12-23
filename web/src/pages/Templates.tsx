@@ -28,7 +28,7 @@ export default function Templates({ me }: { me: Principal }) {
   return (
     <div style={{ maxWidth: 860 }}>
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-[22px]">{t("templates.title")}</h1>
+        <h1 className="page-title">{t("templates.title")}</h1>
       </div>
 
       {templates.isLoading && <p className="muted text-sm">{t("templates.loading")}</p>}
@@ -116,7 +116,7 @@ function TemplateCard({
           <div className="flex items-center gap-2">
             <div className="font-medium" style={{ fontSize: 15 }}>{template.name}</div>
             {template.builtin && (
-              <span className="badge" style={{ fontSize: 11 }}>{t("templates.builtinBadge")}</span>
+              <span className="badge" style={{ fontSize: 12 }}>{t("templates.builtinBadge")}</span>
             )}
           </div>
           {template.description && (
@@ -267,9 +267,8 @@ function PreviewModal({
             style={{
               margin: 0,
               padding: "10px 12px",
-              background: "var(--surface-1)",
-              border: "0.5px solid var(--border)",
-              borderRadius: 8,
+              background: "var(--fill)",
+              borderRadius: 12,
               fontSize: 12,
               lineHeight: 1.55,
               whiteSpace: "pre-wrap",

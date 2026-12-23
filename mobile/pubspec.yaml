@@ -47,9 +47,16 @@ dependencies:
   hotkey_manager: ^0.2.3
   image_picker: ^1.2.3
   auto_updater: ^1.0.0
+  # Opens the system browser for the steps of the administration that need
+  # the web's own session (#884).
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  # The walk through the running app on a simulator or a Mac
+  # (integration_test/walk_test.dart).
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -78,20 +85,8 @@ flutter:
     # A call's short sounds (#500), made by tool/call_sounds.dart.
     - assets/sounds/
 
-  # Inter carries the interface, as on the web (PRODUCT.md). Bundled, not
-  # fetched: an app that loads fonts from Google at runtime phones out, which
-  # spec/27 rules out. Inter 4.1, OFL-1.1 (assets/fonts/Inter-LICENSE.txt).
-  fonts:
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Inter-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
+  # No typeface is bundled: the interface is set in the platform's own
+  # (theme.dart), as the web's `system-ui` is.
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -132,7 +127,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  adaptive_icon_background: "#CC7A5B"
+  adaptive_icon_background: "#0B0B0F"
   adaptive_icon_foreground: "assets/icon/foreground.png"
   # The birds are already placed inside the safe zone by render_icons.dart.
   adaptive_icon_foreground_inset: 0

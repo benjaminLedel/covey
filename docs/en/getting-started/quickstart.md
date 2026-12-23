@@ -105,8 +105,10 @@ docker compose run --rm bootstrap
 
 ## Setup
 
-After the first login the **setup** page (`/setup`) asks three questions, each
-of which may be skipped:
+After the first login the **setup** (`/setup`) opens: one question per page.
+It begins with your name and how much of an agent's work you want to see
+(simple, standard or technical — a view, not a permission), and then asks three
+things about the organisation, each of which may be skipped:
 
 1. **Engine and credential.** Which engine your agents think on, and the
    credential for it — for Claude Code an API key or a subscription token
@@ -121,10 +123,14 @@ of which may be skipped:
    drafted agents and into the config assistant's system prompt.
 3. **Your People department.** An agent whose job is drafting the others: from a
    description of a job it writes a complete agent — character, remit,
-   procedures, access — and leaves it as a **draft** that you hire.
+   procedures, access — and leaves it as a **draft** that you hire. The same
+   page offers the agents from the template library instead.
+
+The last page asks for a first task for that agent; its button hires the draft
+and sends the task.
 
 The page runs on its own — no navigation next to it — and disappears from the
-menu once the three cards are done. Everything here can also be done by hand
+menu once the three are done. Everything here can also be done by hand
 later (Secrets, Runtimes, the template library). What the setup buys is the
 order: the credential first, because without it nothing the interface offers can
 actually run.

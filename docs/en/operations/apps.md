@@ -13,7 +13,7 @@ faq:
 
 # The covey app
 
-One Flutter app, built from [`mobile/`](../../../mobile/README.md), for the iPhone and iPad, Android, the Mac and Windows; a Linux build is scaffolded. It is the place where a person works *with* the agents rather than the place they are run from: it pairs with an instance, shows the agents and what waits for this person, carries a message to an agent and an answer back, and dictates on the device. Configuring agents, secrets, guard rails or the platform stays in the web interface — the app has none of it, on purpose ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)).
+One Flutter app, built from [`mobile/`](../../../mobile/README.md), for the iPhone and iPad, Android, the Mac and Windows; a Linux build is scaffolded. It pairs with an instance, shows the agents and what waits for this person, carries a message to an agent and an answer back, and dictates on the device. It covers what the web interface covers, the administration included ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)); on a Mac it also shares folders with agents and lets them work on that computer.
 
 **Status: a prototype.** It signs in with an API key that the pairing hands it; the device-bound badge the specification asks for does not exist yet. Writing to an agent needs the organisation's team surface switched on (**Administration → Organization**, tab **Profile**, card **Team surface**); off, the app reads along and says why it cannot write.
 
@@ -63,7 +63,7 @@ What waits for a person's decision is decided in the app, with the same routes a
 
 - **In the conversation with an agent**, its open approvals (a guard rail stopped an action, spec/06) and the open points of its reviews (spec/21) stand as cards above the input. An approval shows the action with exactly the parameters that get approved, with **Approve** and **Deny**; where the parameters hold one passage of prose, **Correct the text** lets the person rewrite it and approve that version. An open point has **Accept** (or **Done**), **Reject** and an optional note.
 - **A configuration proposal** drafted from the chat (#491) is a card in the conversation it came from: what changes and why, a line when it widens access, and **Accept** and **Decline** for whoever may decide. Everybody else reads who decides. When the configuration changed since the draft, the card says it has to be rewritten or discarded. The diff itself stays in the web interface.
-- **A workflow's approval step** (#564) that names the person stands under **Waiting for you** in the team space, with one button per option.
+- **A workflow's approval step** (#564) that names the person stands under **Waiting for you** on **Team**, with one button per option.
 
 Which buttons a card offers follows the seat's role and the flags the instance sends — `org_admin`, `agent_owner` and `security` decide approvals and open points, only `org_admin` and `security` accept what touches `ACCESS.md` or `EGRESS.md`, `controlling` sees the approvals only. The instance checks again; when it refuses with 403, the card says so and offers nothing more.
 
@@ -85,6 +85,23 @@ How the instance reaches Firebase — **directly** with a service account of its
 **What leaves the instance.** A notification carries the device's token, the agent's name and what it did ("Bea has a question", in the device's language), the unread count, the agent's id so that a tap opens its thread, and the chosen sound. Nothing of what was said is in it. An organisation can switch on a preview under **Administration → Organization**, tab **Profile**, card **Push notifications**; then the first line of what was said goes along too. Either way the notification passes through Google and, for an iPhone, Apple — and through the relay, where one is used.
 
 A notification opens the thread with the agent it is about. The app offers covey's own notification sounds, the system's sound, or none.
+
+## The administration
+
+The app has five places: **Team** (live, as a list, as the org chart), **Conversations**, **Tasks** (with the workflows), **Knowledge** (the agents' pages, your notes, the skills) and **Administration** — rules, tools, company, technology and the installation. The same seats see the same pages as in the web interface; the rarer ones of the administration appear with the level of detail set to **Technical**.
+
+A few things begin in the browser, because the instance asks for a browser session there: changing one's own password, creating API keys, pairing another device, deleting the account, requiring single sign-on, and connecting GitHub or Teams for oneself. The app says so in that place.
+
+## Folders and agents on your own computer
+
+In the Mac app, an agent's **Files** tab has **Share a folder** for whoever is responsible for the agent. The folder appears to the agent as `~/shared/<name>`, to read or to read and write, in one of two ways:
+
+- **Leave on this computer.** The agent works on this Mac from then on. The folder is not copied to covey; what the agent reads goes to its language model as always. It needs Docker on the Mac and works while the covey app is open; messages wait in between.
+- **Sync with covey.** The app keeps a copy in the agent's home in step, at most 20,000 files and 10 GB, 64 MB per file. The agent works with it whether the Mac is on or not. A file changed on both sides is kept twice, and what the agent deletes goes to the Mac's trash.
+
+The first way has to be allowed by an administrator: **Administration → Organization**, tab **Profile**, **Personal computers**. It is off at first, because the owner of a computer can read everything an agent holds there, its credentials while it works included.
+
+The agent's profile says whose computer it works on and moves it back to the cloud, in the app and in the web interface. How much memory and how many cores an agent may take of the Mac is set in the app's settings, on the technical level. The Mac App Store build cannot do any of this, and the Windows app does not yet.
 
 ## Calling an agent (trial)
 
@@ -108,6 +125,7 @@ The app is one code base, but several features are built on macOS APIs and exist
 | Dictation inside the app | yes | yes | yes | yes |
 | Dictate anywhere (global shortcut) | — | — | yes | — |
 | Activity log | — | — | yes | — |
+| Sharing folders, agents on this computer | — | — | yes | — |
 | Calling an agent (trial) | — | — | yes | — |
 | The computer's own audio beside the microphone in a note | — | — | yes | — |
 | Transcribing an audio file into a note | yes | yes | yes | — |
@@ -120,5 +138,5 @@ Dictation is recognised on the device with sherpa-onnx; the speech model comes f
 ## Further reading
 
 - [`mobile/README.md`](../../../mobile/README.md) — building and working on the app, the desktop builds, the Firebase configuration
-- [`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md) — what the app is, what it is not, what it must never do
+- [`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md) — what the app covers and what it must never do
 - [Operations](operations.md#push-notifications) — push, app links, the speech model

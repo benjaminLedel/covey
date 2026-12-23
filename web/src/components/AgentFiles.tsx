@@ -269,6 +269,10 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
         <p className="muted text-xs mb-3">{t("agent.files.wikiHint")}</p>
       )}
 
+      {canWrite && dir === "" && (
+        <p className="muted text-xs mb-3">{t("computer.onDesktop")}</p>
+      )}
+
       <DiskGauge usage={usage.data} onOpenRepos={() => setParam("dir", "repos")} />
 
       {/* Path bar and tools in one row: where you are and
@@ -395,7 +399,7 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
           </p>
         )}
         {listing.data && listing.data.entries.length > 0 && (
-          <table className="tbl">
+          <table className="tbl files-tbl">
             <thead>
               <tr>
                 <th style={{ width: 28 }}>
@@ -658,7 +662,7 @@ function FileViewer({
             <iframe
               src={previewURL}
               title={path}
-              style={{ width: "100%", height: "60vh", border: "0.5px solid var(--border)", borderRadius: 6 }}
+              style={{ width: "100%", height: "60vh", border: 0, borderRadius: 12, background: "var(--fill)" }}
             />
           )}
           {d.preview === "binary" && <p className="text-sm">{t("agent.files.binary")}</p>}

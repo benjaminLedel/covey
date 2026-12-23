@@ -7,18 +7,26 @@ import 'dart:io';
 
 const languages = ['en', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ja', 'zh'];
 
-/// Keys the code builds at runtime (`status.${state}`) and a scan for
-/// literals therefore cannot see. Every key under these prefixes is carried.
-const dynamicPrefixes = ['status.', 'inbox.type.', 'mobile.art_', 'mobile.modell_', 'mobile.block_', 'mobile.nstatus_'];
+/// Keys the code builds at runtime in a way the scan below does not see.
+/// Every key under these prefixes is carried.
+const dynamicPrefixes = [
+  'activity.phase.',
+  'agent.record.abort.',
+  'role.', 'status.', 'inbox.type.', 'mobile.art_', 'mobile.modell_', 'mobile.block_', 'mobile.nstatus_'];
 
 /// Every key the app uses: the literals in `t('…')` under lib/, any other
 /// string literal that names a key of the catalogue — a key picked in a
 /// `switch` and handed to `t` afterwards (#382) —, the keys under
-/// [dynamicPrefixes], and the `_one` plural of any of them.
+/// [dynamicPrefixes], and the plural forms of any of them (i18next's
+/// suffixes). A key may exist in its plural forms alone.
 Set<String> usedKeys(Directory lib, Map<String, String> english) {
   final literal = RegExp(r"""\bt\(\s*'([A-Za-z0-9_.]+)'""");
   final named = RegExp(r"""'([a-z][A-Za-z0-9_]*\.[A-Za-z0-9_.]+)'""");
+  // `t('role.$r')`: what stands before the variable names a group of keys, and
+  // every one of it is carried.
+  final built = RegExp(r"""['"]([a-z][A-Za-z0-9_]*\.(?:[A-Za-z0-9_.]*[._])?)\$""");
   final keys = <String>{};
+  final prefixes = <String>{...dynamicPrefixes};
   for (final f in lib.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
     final code = f.readAsStringSync();
     for (final m in literal.allMatches(code)) {
@@ -27,11 +35,18 @@ Set<String> usedKeys(Directory lib, Map<String, String> english) {
     for (final m in named.allMatches(code)) {
       if (english.containsKey(m[1])) keys.add(m[1]!);
     }
+    prefixes.addAll(built.allMatches(code).map((m) => m[1]!));
   }
-  keys.addAll(english.keys.where((k) => dynamicPrefixes.any(k.startsWith)));
-  keys.addAll([for (final k in keys) '${k}_one'].where(english.containsKey));
+  keys.addAll(english.keys.where((k) => prefixes.any(k.startsWith)));
+  for (final k in keys.toList()) {
+    final forms = [for (final f in pluralForms) '${k}_$f'].where(english.containsKey);
+    keys.addAll(forms);
+    if (forms.isNotEmpty && !english.containsKey(k)) keys.remove(k);
+  }
   return keys;
 }
+
+const pluralForms = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
 /// A web catalogue, flattened to dotted keys the way i18next reads it.
 Map<String, String> flatten(Map<String, dynamic> m, [String prefix = '']) {

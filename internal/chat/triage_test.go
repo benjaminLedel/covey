@@ -193,3 +193,30 @@ func TestKonfigNurWennAngeboten(t *testing.T) {
 		t.Fatalf("the heartbeat must be in the prompt:\n%s", m.prompt)
 	}
 }
+
+type mithoerer struct{ req llm.Request }
+
+func (*mithoerer) Name() string { return "test" }
+func (m *mithoerer) Complete(_ context.Context, req llm.Request) (string, error) {
+	m.req = req
+	return `{"action":"answer","text":"Yes."}`, nil
+}
+
+// TestTheTurnNamesTheLanguageOfTheMessage (#910): an agent described in
+// German is told by name that an English message gets an English answer.
+func TestTheTurnNamesTheLanguageOfTheMessage(t *testing.T) {
+	for nachricht, will := range map[string]string{
+		"Is 300 euros for a thousand flyers reasonable, roughly?": "(This message is in English.",
+		"Sind 300 Euro für tausend Flyer ungefähr in Ordnung?":    "(This message is in German.",
+		"👍": "",
+	} {
+		m := &mithoerer{}
+		if _, err := Triagieren(context.Background(), m, Rahmen{Seele: "Du bist Kurt und redest kurz."}, "", nil, nil, nil, nachricht, nil); err != nil {
+			t.Fatal(err)
+		}
+		got := m.req.Messages[0].Content
+		if will == "" && strings.Contains(got, "(This message is in") || !strings.Contains(got, will) {
+			t.Errorf("%q: the prompt ends %q", nachricht, got[max(0, len(got)-200):])
+		}
+	}
+}

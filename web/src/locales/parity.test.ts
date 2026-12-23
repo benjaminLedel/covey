@@ -50,6 +50,17 @@ describe("Die Sprachkataloge", () => {
     expect([...inEn].filter((k) => !drin.has(k)).sort()).toEqual([]);
   });
 
+  /* The German texts say "du" (#907). A capital "Sie" inside a sentence is the
+     formal address; at its start it is mostly "they", so only the forms that
+     cannot be are looked for there. The exceptions talk about the address
+     itself. */
+  it("sprechen auf Deutsch mit du an", () => {
+    const formell = /[\p{L}\d,;„]\s?(Sie|Ihnen|Ihre[mnrs]?|Ihr)(?![\p{L}-])|(^|[.!?:] )(Ihnen|Ihrem|Ihres|Sie (können|haben|möchten|finden|geben))/u;
+    const ausnahmen = ["voices.flow.describe.ask.address", "voices.flow.describe.example", "call.greetingHint"];
+    const wert = (k: string) => String(k.split(".").reduce<any>((o, t) => o?.[t], de));
+    expect(schluessel(de).filter((k) => !ausnahmen.includes(k) && formell.test(wert(k)))).toEqual([]);
+  });
+
   /* A placeholder lost in translation is a sentence with
      a hole: `{{count}} Einträge` becomes `Einträge`. The test catches the
      direction that hurts — an extra placeholder would only be empty, a

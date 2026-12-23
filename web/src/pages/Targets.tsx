@@ -155,7 +155,7 @@ export default function Targets({ me }: { me: Principal }) {
   return (
     <div>
       <div className="flex items-baseline gap-3 mb-2">
-        <h1 className="text-[22px]">{t("targets.title")}</h1>
+        <h1 className="page-title">{t("targets.title")}</h1>
         <span className="muted">{t("targets.subtitle")}</span>
       </div>
       <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>
@@ -429,7 +429,7 @@ function TargetDetail({
             </span>
           </div>
           {p.manifest?.url && (
-            <div className="mono text-[11px] muted mt-1" style={{ wordBreak: "break-all" }}>
+            <div className="mono text-xs muted mt-1" style={{ wordBreak: "break-all" }}>
               {p.manifest.url}
             </div>
           )}
@@ -471,7 +471,7 @@ function TargetDetail({
                 type="password"
                 placeholder={t("targets.tokenPlaceholder")}
                 className="mono"
-                style={{ fontSize: 11, flex: 1, maxWidth: 320 }}
+                style={{ fontSize: 12, flex: 1, maxWidth: 320 }}
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
               />
