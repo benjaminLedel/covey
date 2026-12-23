@@ -41,6 +41,10 @@ would let it. Rotation exchanges the token behind a key and keeps what
 identifies it (name, seat, lifetime); the old token stops in the same
 transaction, so the list never holds two live tokens for one purpose. The practical side is in [`../docs/en/operations/api-keys.md`](../docs/en/operations/api-keys.md).
 
+A credential that **cannot be looked up** is not a void one. While the database is
+unreachable the answer is a `503`, not a `401`: no request gets through, but no
+client is told to throw away a key that is fine (#877).
+
 An API key has no business inside a sandbox. An agent talks to the control
 plane through the action proxy, which needs no credential at all; a key in a
 sandbox would be a long-lived secret in the one place this whole document keeps

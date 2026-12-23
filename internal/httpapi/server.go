@@ -1162,12 +1162,28 @@ func hashToken(tok string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// authUnavailable answers a request whose key or session could not be looked up
+// (#877). Not a 401: that says the credential is void, and a client acts on it
+// — the app asks to be paired again — while nothing but a wait is needed. No
+// request gets through either way.
+func (s *Server) authUnavailable(w http.ResponseWriter, r *http.Request, err error) {
+	if s.Log != nil && r.Context().Err() == nil {
+		s.Log.Error("auth: credential lookup failed", "err", err)
+	}
+	w.Header().Set("Retry-After", "5")
+	writeErr(w, http.StatusServiceUnavailable, "sign-in state cannot be checked right now")
+}
+
 func (s *Server) auth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// An API key comes first: whoever sends one means it, and a stale
 		// cookie in the same client must not quietly take its place.
 		if token, ok := bearerToken(r); ok {
 			p, _, err := s.apiKeys().Principal(r.Context(), hashToken(token))
+			if err != nil && !errors.Is(err, errAPIKeyAuth) {
+				s.authUnavailable(w, r, err)
+				return
+			}
 			if err != nil || !s.permittedPrincipal(r, p) {
 				writeErr(w, http.StatusUnauthorized, "api key invalid or expired")
 				return
@@ -1184,6 +1200,10 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			return
 		}
 		p, expires, err := s.sessions().Principal(r.Context(), hashToken(cookie.Value))
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			s.authUnavailable(w, r, err)
+			return
+		}
 		if err != nil || !s.permittedPrincipal(r, p) || (s.AuthMode.domain != "" && !recoveryRequest(r) && !strings.HasPrefix(cookie.Value, "oidc.")) {
 			writeErr(w, http.StatusUnauthorized, "session expired")
 			return
