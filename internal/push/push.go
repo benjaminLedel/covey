@@ -46,6 +46,14 @@ type Message struct {
 	// Sound is a file in the app's bundle, "default", or empty for none
 	// (#381).
 	Sound string `json:"sound,omitempty"`
+	// ID names the notification on the device, so that it can be taken back
+	// (#930); Decision says that it waits for one, and reading the
+	// conversation does not settle it.
+	ID       string `json:"id,omitempty"`
+	Decision bool   `json:"decision,omitempty"`
+	// Withdraw makes this a silent message instead: the notifications to take
+	// back, by ID, with the badge that is left (withdraw.go).
+	Withdraw []string `json:"withdraw,omitempty"`
 }
 
 // Sounds are the families a device can choose, besides "system" and "none".
@@ -103,7 +111,8 @@ func (m Message) Valid() bool {
 	return m.Token != "" && len(m.Token) <= MaxToken &&
 		(m.Platform == "" || m.Platform == "ios" || m.Platform == "macos" || m.Platform == "android") &&
 		(m.Environment == "production" || m.Environment == "development") &&
-		m.Title != "" && len([]rune(m.Title)) <= MaxTitle && len([]rune(m.Body)) <= MaxBody &&
+		(m.Title != "" || len(m.Withdraw) > 0) && validIDs(m.Withdraw) && (m.ID == "" || shownID.MatchString(m.ID)) &&
+		len([]rune(m.Title)) <= MaxTitle && len([]rune(m.Body)) <= MaxBody &&
 		m.Badge >= 0 && m.Badge < 100000 && len(m.AgentID) <= 64 && len(m.ConversationID) <= 64 && soundName.MatchString(m.Sound)
 }
 

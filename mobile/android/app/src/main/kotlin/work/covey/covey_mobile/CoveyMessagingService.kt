@@ -10,6 +10,8 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -21,6 +23,8 @@ import com.google.firebase.messaging.RemoteMessage
 class CoveyMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val d = message.data
+        // What was read or decided elsewhere goes (#930).
+        d["withdraw"]?.let { return Notices.withdraw(this, it.split(',').toSet()) }
         val title = d["title"] ?: return
         // The agent's thread, or a conversation that is none (#440): Dart
         // reads "conversation:<id>" as the latter.
@@ -28,7 +32,7 @@ class CoveyMessagingService : FirebaseMessagingService() {
         val target = d["agent_id"].orEmpty().ifEmpty { if (conversation.isEmpty()) "" else "conversation:$conversation" }
         Notices.show(
             this, title, d["body"].orEmpty(), target, d["sound"].orEmpty(),
-            d["badge"]?.toIntOrNull() ?: 0,
+            d["badge"]?.toIntOrNull() ?: 0, d["id"].orEmpty(), !d["decision"].isNullOrEmpty(),
         )
     }
 
@@ -40,6 +44,12 @@ class CoveyMessagingService : FirebaseMessagingService() {
 object Notices {
     // The extra a notification's tap carries to MainActivity.
     const val AGENT = "agent_id"
+
+    // What a shown notification keeps for being taken back (#930): the
+    // instance's ID, what it is about, and whether it waits for a decision.
+    private const val ID = "covey_id"
+    private const val TARGET = "covey_target"
+    private const val DECISION = "covey_decision"
 
     // The app's sounds as resources, by the name the instance sends without
     // its .caf: covey-<family>-<kind>.
@@ -58,7 +68,10 @@ object Notices {
         "covey-glas-error" to R.raw.covey_glas_error,
     )
 
-    fun show(context: Context, title: String, body: String, agent: String, sound: String, badge: Int) {
+    fun show(
+        context: Context, title: String, body: String, agent: String, sound: String, badge: Int,
+        id: String, decision: Boolean,
+    ) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = channel(context, manager, sound.removeSuffix(".caf"))
         val open = PendingIntent.getActivity(
@@ -77,6 +90,11 @@ object Notices {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setGroup(agent)
+            .addExtras(Bundle().apply {
+                putString(ID, id)
+                putString(TARGET, agent)
+                putBoolean(DECISION, decision)
+            })
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             // Before channels the notification carries its sound itself.
             soundUri(context, sound.removeSuffix(".caf"))?.let { n.setSound(it) }
@@ -96,6 +114,28 @@ object Notices {
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .build(),
         )
+    }
+
+    // The instance's silent message: these are settled.
+    fun withdraw(context: Context, ids: Set<String>) =
+        remove(context) { it.notification.extras.getString(ID).orEmpty() in ids }
+
+    // What has been read, as the instance said after [before]: a decision
+    // that waits stays, and so does what arrived since.
+    fun settle(context: Context, read: Set<String>, before: Long) = remove(context) {
+        val x = it.notification.extras
+        !x.getString(ID).isNullOrEmpty() && !x.getBoolean(DECISION) &&
+            x.getString(TARGET).orEmpty() in read && it.postTime < before
+    }
+
+    private fun remove(context: Context, gone: (StatusBarNotification) -> Boolean) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val (away, left) = manager.activeNotifications.partition(gone)
+        away.forEach { manager.cancel(it.tag, it.id) }
+        // The entry an agent's notifications stand under goes with the last.
+        val targets = left.mapNotNull { it.notification.extras.getString(TARGET) }.toSet()
+        away.mapNotNull { it.notification.extras.getString(TARGET) }.toSet().minus(targets)
+            .forEach { manager.cancel("summary:$it".hashCode()) }
     }
 
     // What a sound name plays: one of the app's, the system's, or nothing.

@@ -217,6 +217,21 @@ final class LocalNotices: NSObject, UNUserNotificationCenterDelegate {
       UNUserNotificationCenter.current().add(request) { error in
         DispatchQueue.main.async { result(error?.localizedDescription) }
       }
+    case "settle":
+      // What was read elsewhere leaves the notification centre (#930); what
+      // arrived after the instance was asked stays.
+      let args = call.arguments as? [String: Any] ?? [:]
+      let read = Set(args["read"] as? [String] ?? [])
+      let before = args["before"] as? Double ?? 0
+      let center = UNUserNotificationCenter.current()
+      center.getDeliveredNotifications { shown in
+        let gone = shown.filter {
+          read.contains($0.request.content.userInfo["agent_id"] as? String ?? "")
+            && $0.date.timeIntervalSince1970 * 1000 < before
+        }
+        center.removeDeliveredNotifications(withIdentifiers: gone.map(\.request.identifier))
+      }
+      result(nil)
     case "badge":
       let n = call.arguments as? Int ?? 0
       NSApp.dockTile.badgeLabel = n > 0 ? "\(n)" : nil

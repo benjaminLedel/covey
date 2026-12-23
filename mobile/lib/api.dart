@@ -519,12 +519,14 @@ class CoveyApi {
     required String environment,
     required String lang,
     String sound = 'bot',
+    bool withdraws = false,
   }) => post('/me/push/devices', {
     'token': token,
     'platform': platform,
     'environment': environment,
     'lang': lang,
     'sound': sound,
+    'withdraws': withdraws,
   });
 
   Future<void> unregisterPushDevice(String token) => delete('/me/push/devices/${Uri.encodeComponent(token)}');

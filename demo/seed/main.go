@@ -1045,7 +1045,8 @@ func seedConversation(ctx context.Context, pool *pgxpool.Pool, tasks *backlog.St
 		return err
 	}
 	if read {
-		return conv.MarkRead(ctx, id, adminID, last)
+		_, err := conv.MarkRead(ctx, id, adminID, last)
+		return err
 	}
 	return nil
 }

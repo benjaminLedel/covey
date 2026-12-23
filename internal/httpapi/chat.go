@@ -1972,9 +1972,13 @@ func (s *Server) handleThreadRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if gibt {
-		if err := s.Chat.MarkRead(r.Context(), convID, p.ID, in.At); err != nil {
+		moved, err := s.Chat.MarkRead(r.Context(), convID, p.ID, in.At)
+		if err != nil {
 			mapErr(w, err)
 			return
+		}
+		if moved {
+			s.chatEreignis(p.OrgID, agentFrom(r).ID, convID, "read", nil)
 		}
 	}
 	w.WriteHeader(http.StatusNoContent)

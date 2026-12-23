@@ -144,6 +144,7 @@ class TeamSpaceState extends State<TeamSpace> {
   /// last read (#447).
   Future<void> _loadThreads({bool full = false}) async {
     final ticket = _threadReads.begin();
+    final asked = DateTime.now();
     List<Conversation>? convs;
     try {
       convs = await widget.api.conversations(delta: !full);
@@ -161,6 +162,15 @@ class TeamSpaceState extends State<TeamSpace> {
           _others(convs ?? const []).fold<int>(0, (n, c) => n + c.unread);
       unreadTotal.value = total;
       unawaited(PushNotices.instance.badge(total));
+      // What was read elsewhere needs no notification any more (#930).
+      unawaited(
+        PushNotices.instance.settle([
+          for (final e in t.values)
+            if (e.unread == 0) e.agentId,
+          for (final c in _others(convs ?? const []))
+            if (c.unread == 0) 'conversation:${c.id}',
+        ], asked),
+      );
       if (mounted) {
         setState(() {
           _threads = t;

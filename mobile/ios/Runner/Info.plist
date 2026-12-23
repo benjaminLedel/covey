@@ -42,6 +42,12 @@
 	     build until the question is answered by hand. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- The instance's silent message takes back notifications of what was
+	     read elsewhere (#930). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<!-- Firebase Messaging (#431) is told the APNs token by AppDelegate
 	     itself rather than by swizzling the app delegate's methods. -->
 	<key>FirebaseAppDelegateProxyEnabled</key>

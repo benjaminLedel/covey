@@ -193,6 +193,8 @@ The mode is an instance setting (`push.mode`). Unset, it follows what the instan
 
 Whatever is chosen: **the notification carries no content.** Not the question, not the task title, not the agent's name. A lock screen is a public surface, and an agent's question can quote a customer. It says that something waits and how much; the app fetches the rest behind the lock. It goes to the conversation's members, except the author of the line and whoever muted the conversation.
 
+**A notification goes once it is settled, wherever that happened** (#930): the conversation was read past it or answered, or the decision it announced was made by anybody. The instance keeps what each person was told (`push_shown`, thirty days at most) and sends their devices a silent message that names the notifications to take back — by an ID that is a digest and says nothing — together with the number still unread. Only a device whose app says that it understands this gets one. The iPhone's system decides when it wakes an app for a silent message and does not wake one that was closed by force, so the app takes back what has been read by itself too, whenever it reads the unread markers. The Mac does the same at its own look. A decision that waits is not settled by reading the conversation.
+
 ## Offline, and the message typed in a tunnel
 
 An unsent message is kept, marked as unsent, and retried. It is never silently dropped and never silently duplicated.

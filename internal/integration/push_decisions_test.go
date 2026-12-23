@@ -35,7 +35,7 @@ func TestDecisionsReachWhoMayDecide(t *testing.T) {
 		t.Fatal(err)
 	}
 	for tok, h := range map[string]uuid.UUID{"tok-admin": s.adminID, "tok-lead": lead, "tok-sec": sec, "tok-decider": decider, "tok-bystander": bystander} {
-		if err := push.Register(ctx, s.pool, h, tok, "ios", "production", "en", "bot"); err != nil {
+		if err := push.Register(ctx, s.pool, h, tok, "ios", "production", "en", "bot", false); err != nil {
 			t.Fatal(err)
 		}
 	}
