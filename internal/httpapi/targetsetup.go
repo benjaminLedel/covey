@@ -187,7 +187,7 @@ func (s *Server) handleTargetSetup(w http.ResponseWriter, r *http.Request) {
 	for _, a := range agentList {
 		entry := setupAgent{ID: a.ID, Slug: a.Slug, DisplayName: a.DisplayName}
 		if cfg, err := s.Registry.CurrentConfig(r.Context(), a.ID); err == nil {
-			for _, acc := range agents.ParseAccess(cfg.Files["ACCESS.md"]) {
+			for _, acc := range agents.EffectiveAccess(cfg.Files["ACCESS.md"]) {
 				if acc.System == name {
 					entry.Access = true
 					entry.Scopes = acc.Scopes
@@ -311,6 +311,9 @@ func (s *Server) handleTargetProbe(w http.ResponseWriter, r *http.Request) {
 	// The URL is the organisation's, the request the control plane's: it may
 	// not reach the host's own services (#692).
 	ctx = netguard.Guard(ctx)
+	if p.Personal {
+		ctx = netguard.GuardPublic(ctx)
+	}
 	if err := netguard.CheckURL(ctx, cred.BaseURL); err != nil {
 		writeJSON(w, http.StatusOK, probeResult{Error: err.Error()})
 		return

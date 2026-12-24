@@ -25,6 +25,7 @@ class PlaceBar extends StatelessWidget {
     this.onSelect,
     this.actions = const [],
     this.compact = false,
+    this.roomy = false,
   });
 
   /// Each view's key and its name.
@@ -35,6 +36,10 @@ class PlaceBar extends StatelessWidget {
 
   /// A list pane beside a detail: a size smaller.
   final bool compact;
+
+  /// Beside a sidebar, at the top edge of a window: the titles keep the same
+  /// distance from it as on the web.
+  final bool roomy;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +69,7 @@ class PlaceBar extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+      padding: roomy ? const EdgeInsets.fromLTRB(16, 22, 16, 10) : const EdgeInsets.fromLTRB(16, 6, 12, 6),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: Row(
@@ -75,7 +80,7 @@ class PlaceBar extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: Row(
                   children: [
-                    for (var i = 0; i < titles.length; i++) ...[if (i > 0) const SizedBox(width: 18), title(i)],
+                    for (var i = 0; i < titles.length; i++) ...[if (i > 0) SizedBox(width: roomy ? 24 : 18), title(i)],
                   ],
                 ),
               ),

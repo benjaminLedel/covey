@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -76,6 +77,10 @@ func (s *Server) renderAccessFile(ctx context.Context, agentID uuid.UUID) (strin
 	b.WriteString("# In sync with the \"Tools\" tab — changes here take effect there and vice versa.\n\n")
 	if len(accs) == 0 {
 		b.WriteString("# (no systems — the broker refuses every credential request)\n")
+	}
+	// Said, because leaving the line out gives the browser back (#949).
+	if !slices.ContainsFunc(accs, func(a agents.SystemAccess) bool { return a.System == agents.BrowserSystem }) {
+		fmt.Fprintf(&b, "- system: %s   scope: %s\n", agents.BrowserSystem, agents.NoScope)
 	}
 	for _, a := range accs {
 		fmt.Fprintf(&b, "- system: %s", a.System)
@@ -202,7 +207,7 @@ func (s *Server) prepareConfigApply(ctx context.Context, orgID, agentID uuid.UUI
 
 	var accs []agents.SystemAccess
 	if hasAccess {
-		accs = agents.ParseAccess(accessContent)
+		accs = agents.EffectiveAccess(accessContent)
 	}
 
 	// Egress: resolve template names before anything is saved.

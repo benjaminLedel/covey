@@ -3,6 +3,8 @@ package orchestrator
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"covey/internal/netguard"
 )
 
@@ -14,8 +16,19 @@ import (
 // a workflow action step, a gate or nur-wenn work check, a platform issue)
 // goes through here rather than deriving its own context. The up-front check
 // only answers earlier and more legibly; the dial-time check stays the real one.
-func orgURLContext(ctx context.Context, baseURL string) (context.Context, error) {
-	ctx = netguard.Guard(ctx)
+//
+// In a personal workspace (#948) private networks are refused as well: its
+// owner has an account, not a say in the operator's network.
+func (o *Orchestrator) orgURLContext(ctx context.Context, orgID uuid.UUID, baseURL string) (context.Context, error) {
+	personal, err := o.Workspaces.Of(ctx, orgID)
+	if err != nil {
+		return ctx, err
+	}
+	if personal {
+		ctx = netguard.GuardPublic(ctx)
+	} else {
+		ctx = netguard.Guard(ctx)
+	}
 	if err := netguard.CheckURL(ctx, baseURL); err != nil {
 		return ctx, err
 	}

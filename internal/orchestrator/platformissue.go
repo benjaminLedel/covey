@@ -99,7 +99,7 @@ func (o *Orchestrator) platformIssue(ctx context.Context, agent agents.Agent, ta
 		call, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
 		// The URL is the organisation's; the request is the control plane's (#692).
-		call, err = orgURLContext(call, cred.BaseURL)
+		call, err = o.orgURLContext(call, agent.OrgID, cred.BaseURL)
 		if err != nil {
 			return fail("the issue cannot be filed on %s: %v", system, err)
 		}

@@ -1,5 +1,7 @@
 import { useLooks } from "../look";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import AnsEnde from "./AnsEnde";
+import { useAmEnde } from "./amEnde";
 import { ErwaehnungsListe, useErwaehnung, type Kandidat } from "./Erwaehnung";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -53,8 +55,9 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   const [dateien, setDateien] = useState<File[]>([]);
   const dateiwahl = useRef<HTMLInputElement>(null);
   const [mitgliederOffen, setMitgliederOffen] = useState(false);
-  const ende = useRef<HTMLDivElement>(null);
   const verlaufRef = useRef<HTMLDivElement>(null);
+  const inhaltRef = useRef<HTMLDivElement>(null);
+  const { weg, ansEnde } = useAmEnde(verlaufRef, inhaltRef);
   const [umbenennen, setUmbenennen] = useState(false);
   const [neuerTitel, setNeuerTitel] = useState("");
 
@@ -93,9 +96,20 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
       .then(() => qc.invalidateQueries({ queryKey: ["conversations"] }))
       .catch(() => {});
   }, [id, neueste, qc]);
-  useEffect(() => {
-    ende.current?.scrollIntoView?.({ block: "end" });
-  }, [nachrichten.length]);
+  /* An older page goes in above what is being read: the same distance to the
+     end is the same place. */
+  const vorAelteren = useRef<number | null>(null);
+  const seitenzahl = seiten.data?.pages.length ?? 0;
+  const aeltere = () => {
+    const el = verlaufRef.current;
+    vorAelteren.current = el ? el.scrollHeight - el.scrollTop : null;
+    void seiten.fetchNextPage();
+  };
+  useLayoutEffect(() => {
+    const el = verlaufRef.current;
+    if (el && vorAelteren.current !== null) el.scrollTop = el.scrollHeight - vorAelteren.current;
+    vorAelteren.current = null;
+  }, [seitenzahl]);
 
   const c = conv.data;
   const aktive = (c?.members ?? []).filter((m) => !m.left_at);
@@ -149,6 +163,7 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   const senden = useMutation({
     mutationFn: () => postConversationMessage(id, text.trim(), antwortAuf?.id, dateien),
     onSuccess: () => {
+      ansEnde();
       setText("");
       setAntwortAuf(null);
       setDateien([]);
@@ -256,8 +271,9 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
       />
 
       <div className="tm-verlauf" ref={verlaufRef}>
+        <div className="tm-verlauf-inhalt" ref={inhaltRef}>
         {seiten.hasNextPage && (
-          <button className="btn sm tm-aelter" onClick={() => seiten.fetchNextPage()} disabled={seiten.isFetchingNextPage}>
+          <button className="btn sm tm-aelter" onClick={aeltere} disabled={seiten.isFetchingNextPage}>
             {t("conversation.older")}
           </button>
         )}
@@ -341,7 +357,8 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
             </div>
           </article>
         )}
-        <div ref={ende} />
+        </div>
+        <AnsEnde zeigen={weg} onClick={ansEnde} />
       </div>
 
       <div className="tm-eingabe">

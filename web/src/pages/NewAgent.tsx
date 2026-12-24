@@ -20,6 +20,7 @@ import { Zeichen } from "../components/navicons";
 import i18n from "../i18n";
 import { atLevel, useLevel } from "../level";
 import type { Look } from "../look";
+import { usePersonal, useWorkspace } from "../personal";
 import { rollAgentName, slugify } from "../names";
 import { canSetUpTargets } from "./agent/roles";
 import { TargetSetupWizard } from "./targets/SetupWizard";
@@ -40,6 +41,8 @@ import "../onboarding.css";
 const STEPS = ["role", "who", "access", "start"] as const;
 const OWN = "own";
 const PEOPLE = "people";
+/* Reviews colleagues; a workspace has none (#948). */
+const DOCTOR = "covey-doctor";
 
 type Part = { agent?: { slug?: string; look?: Look } };
 const part = (v?: AgentTemplate) => (v?.bundle as Part | undefined)?.agent;
@@ -51,14 +54,17 @@ export default function NewAgent({ me }: { me: Principal }) {
   const navigate = useNavigate();
   const level = useLevel();
   const [at, setAt] = useState(0);
+  const space = useWorkspace(me);
+  const colleagues = useQuery({ queryKey: ["agents"], queryFn: () => api<Agent[] | null>("/agents"), enabled: !!me.Personal });
   const step = STEPS[at];
 
+  const personal = usePersonal();
   const templates = useQuery({
     queryKey: ["templates", i18n.language],
     queryFn: () => api<AgentTemplate[] | null>(`/templates?lang=${encodeURIComponent(i18n.language)}`),
   });
   /* The People department comes into being through the setup (/setup/people). */
-  const roles = (templates.data ?? []).filter((v) => birdOf(v) !== PEOPLE);
+  const roles = (templates.data ?? []).filter((v) => birdOf(v) !== PEOPLE && !(personal && birdOf(v) === DOCTOR));
   const [pick, setPick] = useState(OWN);
   const [job, setJob] = useState("");
 
@@ -157,6 +163,25 @@ export default function NewAgent({ me }: { me: Principal }) {
   const described = pick === OWN ? look : ownLook;
   const ideas = [t("setup.task.other1"), t("setup.task.other2")];
 
+  /* Said before the form rather than after it. */
+  if (!agent && space.data && colleagues.data && colleagues.data.length >= space.data.max_agents) {
+    return (
+      <div className="ob">
+        <main className="ob-form">
+          <div className="ob-body">
+            <h1>{t("personal.full", { count: space.data.max_agents })}</h1>
+            <p>{t("personal.fullText")}</p>
+            <div>
+              <Link className="btn primary" to="/agents">
+                {t("personal.toAgents")}
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="ob">
       <header className="ob-top">
@@ -218,8 +243,8 @@ export default function NewAgent({ me }: { me: Principal }) {
                 ))}
               </div>
               <div className="na-more">
-                <Link to="/agents?create=brief">{t("dashboard.pathBrief")}</Link>
-                <Link to="/agents?create=manual">{t("dashboard.manualCreate")}</Link>
+                {!me.Personal && <Link to="/agents?create=brief">{t("dashboard.pathBrief")}</Link>}
+                {!me.Personal && <Link to="/agents?create=manual">{t("dashboard.manualCreate")}</Link>}
                 <Link to="/agents?create=import">{t("newAgent.file")}</Link>
               </div>
             </>

@@ -35,6 +35,16 @@ type browserPage struct {
 	Forward bool     `json:"forward"`
 	X       *float64 `json:"x,omitempty"`
 	Y       *float64 `json:"y,omitempty"`
+	// Trail is the pointer's way in the last seconds. N counts up, so that the
+	// view shows each step once.
+	Trail []browserMove `json:"trail,omitempty"`
+}
+
+type browserMove struct {
+	N     int64   `json:"n"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	Click bool    `json:"click,omitempty"`
 }
 
 type browserAnswer struct {
@@ -58,6 +68,8 @@ type browserAnswer struct {
 	By     string `json:"by,omitempty"`
 	Mine   bool   `json:"mine"`
 	MayAct bool   `json:"may_act"`
+	// Opening: the browser was asked for, its sandbox is starting.
+	Opening bool `json:"opening,omitempty"`
 }
 
 func watcher(r *http.Request) orchestrator.Watcher {
@@ -87,8 +99,7 @@ func (s *Server) handleBrowser(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, out)
 		return
 	}
-	width, _ := strconv.Atoi(r.URL.Query().Get("width"))
-	v, err := s.Orch.WatchBrowser(r.Context(), agent.ID, who, width)
+	v, err := s.Orch.WatchBrowser(r.Context(), agent.ID, who, browserWindow(r))
 	if err != nil {
 		if r.Context().Err() != nil {
 			return // nobody is looking any more
@@ -96,7 +107,7 @@ func (s *Server) handleBrowser(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadGateway, "the agent's browser does not answer: "+err.Error())
 		return
 	}
-	out.State, out.Mode = v.State, v.Mode
+	out.State, out.Mode, out.Opening = v.State, v.Mode, v.Opening
 	if v.By != nil {
 		out.By, out.Mine = v.By.Name, v.By.ID == who.ID
 	}
@@ -115,6 +126,33 @@ func (s *Server) handleBrowser(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, out)
 }
+
+// browserWindow reads what the page is watched in: ?width= is the picture's
+// width in device pixels, ?w= and ?h= the window's size in CSS pixels.
+//
+// The page is not drawn narrower than minPageWidth. Below that most sites turn
+// into their phone version, and the agent, which works on the same page, looks
+// for a menu that is no longer there.
+func browserWindow(r *http.Request) orchestrator.Window {
+	q := r.URL.Query()
+	n := func(k string) int { v, _ := strconv.Atoi(q.Get(k)); return v }
+	w := orchestrator.Window{Picture: n("width")}
+	wide, high := n("w"), n("h")
+	if wide < 200 || high < 150 || wide > 8000 || high > 8000 {
+		return w
+	}
+	w.Width, w.Height = wide, high
+	if wide < minPageWidth {
+		w.Width, w.Height = minPageWidth, high*minPageWidth/wide
+	}
+	w.Width, w.Height, w.Scale = min(w.Width, 2560), min(w.Height, 2000), 1
+	if w.Picture > w.Width {
+		w.Scale = 2
+	}
+	return w
+}
+
+const minPageWidth = 720
 
 func (a *browserAnswer) show(r *http.Request, page map[string]any, image []byte) {
 	raw, _ := json.Marshal(page)
@@ -181,6 +219,30 @@ func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"mode": in.Mode})
 }
 
+// handleBrowserOpen brings the browser up for a person while the agent sleeps
+// (#954).
+func (s *Server) handleBrowserOpen(w http.ResponseWriter, r *http.Request) {
+	if !s.browserShown(w, r) {
+		return
+	}
+	agent := agentFrom(r)
+	if agent.Killed || agent.Draft() {
+		writeErr(w, http.StatusConflict, "this agent is stopped or not hired yet; it has no browser to open")
+		return
+	}
+	granted, err := s.Registry.HasAccess(r.Context(), agent.ID, "browser", "")
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	if _, off := s.Targets.System(r.Context(), agent.OrgID, "browser"); !granted || off != nil {
+		writeErr(w, http.StatusConflict, "this agent has no browser")
+		return
+	}
+	s.Orch.OpenBrowser(agent.ID)
+	writeJSON(w, http.StatusAccepted, map[string]bool{"opening": true})
+}
+
 func (s *Server) handleBrowserInput(w http.ResponseWriter, r *http.Request) {
 	if !s.browserShown(w, r) {
 		return
@@ -219,7 +281,7 @@ func (s *Server) browserShown(w http.ResponseWriter, r *http.Request) bool {
 // else reaches the sandbox.
 func browserEvent(in map[string]any) (map[string]any, error) {
 	fields := map[string][]string{
-		"click": {"x", "y"}, "scroll": {"x", "y", "dx", "dy"}, "text": {"text"}, "key": {"key"},
+		"click": {"x", "y", "count"}, "move": {"x", "y"}, "drag": {"x", "y", "tx", "ty"}, "scroll": {"x", "y", "dx", "dy"}, "text": {"text"}, "key": {"key"},
 		"navigate": {"url"}, "back": {}, "forward": {}, "reload": {},
 	}
 	typ, _ := in["type"].(string)
@@ -230,7 +292,7 @@ func browserEvent(in map[string]any) (map[string]any, error) {
 	out := map[string]any{"type": typ}
 	for _, f := range want {
 		switch f {
-		case "x", "y", "dx", "dy":
+		case "x", "y", "dx", "dy", "tx", "ty", "count":
 			n, _ := in[f].(float64)
 			if n < -20000 || n > 20000 {
 				return nil, fmt.Errorf("%s is out of range", f)

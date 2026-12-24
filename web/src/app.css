@@ -510,6 +510,14 @@
   stroke-linejoin: round;
   flex-shrink: 0;
 }
+.foot-menu-link {
+  display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px;
+  font-size: 12.5px; color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+}
+.help-mehr { margin-top: 14px; }
+.help-mehr .foot-menu-link, .help-mehr .gh-menu { width: 100%; padding: 9px 2px; border: 0; background: none; font: inherit; font-size: 13.5px; cursor: pointer; }
+.foot-menu-link .ic { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.foot-menu-link:hover { background: var(--surface-2); color: var(--text-primary); }
 .foot-menu .sep { height: 0.5px; background: var(--border); margin: 3px 6px; }
 /* A caption only above a choice (organisation, appearance), not above
    actions, and in the menu's own voice rather than in capitals (#432). */
@@ -2306,11 +2314,35 @@ nav.tm-liste {
   min-height: 0;
   overflow-y: auto;
   padding: 16px 26px 18px;
+}
+.tm-verlauf-inhalt {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 100%;
 }
-.tm-verlauf > * { flex: none; }
+.tm-verlauf-inhalt > * { flex: none; }
+/* Takes no height of its own, so that showing it does not move the end. */
+.tm-ans-ende {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.tm-ans-ende button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-0);
+  color: var(--text-primary);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.18);
+}
+.tm-ans-ende .ic { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Die Trennlinie je Vorgang. Ohne sie liest sich ein Verlauf, in dem Chat,
    Webhook und Takt nebeneinander stehen, als ein einziges durcheinander
@@ -4779,10 +4811,17 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .lb-bild img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .lb-bild.hand { cursor: default; }
 .lb-bild.hand:focus-visible { box-shadow: inset 0 0 0 2px var(--text-accent); }
-.lb-zeiger { position: absolute; pointer-events: none; transition: left 0.25s, top 0.25s; }
-.lb-zeiger svg { display: block; width: 16px; height: 16px; fill: #111; stroke: #fff; stroke-width: 1.5; }
-.lb-zeiger span { position: absolute; left: 12px; top: 14px; padding: 1px 8px; border-radius: 999px; background: #111; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .lb-zeiger { transition: none; } }
+.lb-bild.hand { touch-action: none; }
+.lb-bild.frei { cursor: pointer; }
+/* The way comes in steps of 160 ms (zeigerweg.ts); linear, so that they join. */
+.lb-zeiger { position: absolute; z-index: 1; pointer-events: none; transition: left 0.16s linear, top 0.16s linear; }
+.lb-zeiger svg { display: block; width: 22px; height: 22px; fill: #111; stroke: #fff; stroke-width: 1.4; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+.lb-klick { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; pointer-events: none; background: rgb(255 149 0 / 0.3); box-shadow: 0 0 0 2px rgb(255 149 0 / 0.95); animation: lb-klick 0.9s ease-out both; }
+@keyframes lb-klick { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+.lb-hinweis { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgb(17 17 17 / 0.86); color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.lb-bild.frei:hover .lb-hinweis { opacity: 1; }
+.lb-zeiger span { position: absolute; left: 17px; top: 19px; padding: 1px 8px; border-radius: 999px; background: #111; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .lb-zeiger { transition: none; } .lb-klick { animation: none; } }
 .lb-leer { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--text-secondary); }
 .lb-leer p { margin: 0; max-width: 34ch; }
 .lb-tippen { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; border-top: 0.5px solid var(--border); }
@@ -4924,10 +4963,6 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
    waits for the reader. */
 
 /* The level, in the person's menu: three choices in one row. */
-.foot-menu-stufen { display: flex; gap: 2px; margin: 2px 6px 4px; padding: 2px; border-radius: 9px; background: var(--fill); }
-.foot-menu .foot-menu-stufen button { flex: 1; justify-content: center; width: auto; min-height: 26px; padding: 3px 8px; border-radius: 7px; font-size: 12.5px; }
-.foot-menu .foot-menu-stufen button:hover { background: none; }
-.foot-menu .foot-menu-stufen button.on { background: var(--thumb); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 2px var(--shadow-sm); }
 
 /* The panel: a filled column without an outline, tabs on one line. */
 .tm-panel { border: 0; background:
@@ -5214,3 +5249,31 @@ button.tm-vorgang-titel { border: 0; background: none; padding: 0; font: inherit
 .dt-ordner span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .dt-ordner small { font-size: 12px; color: var(--text-secondary); }
 .dt-ordner b { min-width: 60px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* The personal workspace (#948). */
+.app-banner {
+  display: flex; align-items: center; gap: 12px;
+  margin: 12px 16px; padding: 9px 10px 9px 16px; border-radius: 14px;
+  background: var(--surface-2); color: var(--text-primary); font-size: 14px; line-height: 1.4;
+}
+.app-banner > span { flex: 1; min-width: 0; }
+.app-banner > .ic { width: 18px; height: 18px; flex: none; }
+.app-banner .btn { white-space: nowrap; }
+.app-banner-zu { display: inline-flex; padding: 8px 10px; font-size: 13px; line-height: 1; border: 0; border-radius: 999px; background: none; color: var(--text-muted); cursor: pointer; }
+.app-banner-zu:hover { background: var(--tint); color: var(--text-primary); }
+.konsole-inhalt > .app-banner { margin: 0 0 18px; }
+.ws-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin: 12px 16px; padding: 11px 16px; border-radius: 14px;
+  background: var(--surface-2); color: var(--text-primary); font-size: 14px; line-height: 1.45;
+}
+.konsole-inhalt > .ws-notice { margin: 0 0 18px; }
+.ws-meter { height: 8px; max-width: 420px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ws-meter i { display: block; height: 100%; border-radius: inherit; background: var(--text-primary); }
+.ws-meter i.hoch { background: var(--text-warning); }
+.ws-meter + p { margin-top: 8px; }
+.ws-looks { list-style: none; margin: 0; padding: 0; }
+.ws-looks li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+.ws-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+.ws-amount { display: inline-flex; align-items: center; gap: 8px; }
+.ws-amount input { width: 92px; }

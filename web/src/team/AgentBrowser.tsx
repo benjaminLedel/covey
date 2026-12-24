@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, patch, put, type Agent, type ConfigVersion } from "../api";
 import Gesicht, { type Zustand } from "../components/Gesicht";
 import { NavIcon } from "../components/navicons";
+import { useZeigerweg, type Move } from "./zeigerweg";
 
 /* The agent's open browser, live (#887): the page it has open, what it does on
  * it, and the way to pause it or to take over. The server decides who may do
@@ -11,7 +12,7 @@ import { NavIcon } from "../components/navicons";
  * more, so everything here is only the view of it. */
 
 type Step = { action: string; target?: string; state: "run" | "ok" | "failed"; at: string };
-type Page = { url: string; title: string; width: number; height: number; back: boolean; forward: boolean; x?: number; y?: number };
+type Page = { url: string; title: string; width: number; height: number; back: boolean; forward: boolean; x?: number; y?: number; trail?: Move[] };
 export type LiveBrowser = {
   state: "open" | "none" | "busy" | "asleep" | "unsupported" | "withheld" | "unequipped";
   page?: Page;
@@ -26,8 +27,13 @@ export type LiveBrowser = {
   by?: string;
   mine: boolean;
   may_act: boolean;
+  /** Asked for while the agent slept; its sandbox is starting. */
+  opening?: boolean;
 };
 type Input = { type: string; [k: string]: unknown };
+
+/* Where a browser opened by hand begins when it has been nowhere yet. */
+const START = "https://www.bing.com/";
 
 /* Keys that act rather than write; everything else of one character is text. */
 const KEYS = ["Enter", "Tab", "Backspace", "Delete", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"];
@@ -50,17 +56,24 @@ export default function AgentBrowser({
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const box = useRef<HTMLDivElement>(null);
+  const seite = useRef<HTMLDivElement>(null);
   const shown = useRef<{ image?: string; rev?: string; page?: Page }>({});
   const [error, setError] = useState("");
   const [address, setAddress] = useState<string | null>(null);
   const [text, setText] = useState("");
   const base = `/agents/${a.id}/browser`;
+  /* Opened from here: taken over as soon as the sandbox is up. */
+  const [oeffnet, setOeffnet] = useState(false);
 
   const { data, error: failed } = useQuery({
     queryKey: ["live-browser", a.id],
     queryFn: async () => {
       const want = Math.ceil(((box.current?.clientWidth || 640) * Math.min(window.devicePixelRatio || 1, 2)) / 100) * 100;
-      const v = await api<LiveBrowser>(`${base}?width=${want}&have=${shown.current.rev ?? ""}`);
+      /* The page takes the size of the place it is shown in (#954). Before the
+         first picture that is the whole view, less the bars around the page. */
+      const r = seite.current?.getBoundingClientRect() ?? box.current?.getBoundingClientRect();
+      const size = r && r.width > 0 ? `&w=${Math.round(r.width)}&h=${Math.round(seite.current ? r.height : Math.max(r.height - 150, 300))}` : "";
+      const v = await api<LiveBrowser>(`${base}?width=${want}&have=${shown.current.rev ?? ""}${size}`);
       if (v.page) shown.current = { image: v.image ?? shown.current.image, rev: v.rev, page: v.page };
       /* While the page is loading, and once the agent is done, the last picture stays. */
       else if (v.state === "withheld") shown.current = {};
@@ -68,7 +81,7 @@ export default function AgentBrowser({
     },
     retry: false,
     gcTime: 0,
-    refetchInterval: (q) => (q.state.data?.state === "open" || q.state.data?.state === "busy" ? 1000 : 4000),
+    refetchInterval: (q) => (q.state.data?.state === "open" || q.state.data?.state === "busy" ? 500 : q.state.data?.opening || oeffnet ? 1000 : 4000),
   });
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: ["live-browser", a.id] }), [qc, a.id]);
 
@@ -100,6 +113,40 @@ export default function AgentBrowser({
   );
   const control = (mode: LiveBrowser["mode"]) => post("control", { mode });
   const act = useCallback((e: Input) => post("input", e), [post]);
+
+  const oeffnen = useMutation({
+    mutationFn: () => api(`${base}/open`, { method: "POST" }),
+    onMutate: () => {
+      setError("");
+      setOeffnet(true);
+    },
+    onSuccess: refresh,
+    onError: (e: Error) => {
+      setOeffnet(false);
+      setError(e.message);
+    },
+  });
+  const war = useRef(false);
+  useEffect(() => {
+    if (!oeffnet || !data || oeffnen.isPending) return;
+    if (data.opening) war.current = true;
+    if (data.state === "none" || data.state === "open") {
+      setOeffnet(false);
+      war.current = false;
+      control("taken");
+      if (data.state === "none") act({ type: "navigate", url: data.page?.url || START });
+    } else if (war.current && !data.opening) {
+      setOeffnet(false);
+      war.current = false;
+      setError(t("liveBrowser.openFailed"));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, oeffnet, oeffnen.isPending]);
+  const oeffnenKnopf = data?.may_act && (data.state === "asleep" || data.state === "none") && (
+    <button className="btn" disabled={oeffnet} onClick={() => oeffnen.mutate()}>
+      {t(oeffnet ? "liveBrowser.opening" : "liveBrowser.open")}
+    </button>
+  );
 
   /* The wheel moves the agent's page, gathered so that one turn of it is a
      few requests, not sixty. React's own wheel handler is passive. */
@@ -137,6 +184,40 @@ export default function AgentBrowser({
     };
   }, [mine, at, act]);
 
+  const weg = useZeigerweg(page?.trail, page?.x !== undefined && page.y !== undefined ? { x: page.x, y: page.y } : undefined);
+
+  /* Hovering. Only while nothing else is on its way: the place of the mouse a
+     moment ago is of no use to anybody. */
+  const gerade = useRef(false);
+  const druck = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
+  const ueber = (e: PointerEvent) => {
+    if (!mine || e.pointerType === "touch" || gerade.current || druck.current) return;
+    gerade.current = true;
+    const p = at(e);
+    queue.current = queue.current
+      .then(() => api(`${base}/input`, { method: "POST", body: JSON.stringify({ type: "move", ...p }) }))
+      .catch(() => {})
+      .then(() => new Promise((r) => setTimeout(r, 80)))
+      .then(() => {
+        gerade.current = false;
+      });
+  };
+  const letzter = useRef({ t: 0, x: 0, y: 0, n: 0 });
+  const los = (e: PointerEvent) => {
+    const d = druck.current;
+    druck.current = null;
+    if (!mine || !d) return;
+    const p = at(e);
+    if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > 6) {
+      act({ type: "drag", x: d.x, y: d.y, tx: p.x, ty: p.y });
+      return;
+    }
+    const l = letzter.current;
+    const n = Date.now() - l.t < 400 && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 6 ? Math.min(l.n + 1, 3) : 1;
+    letzter.current = { t: Date.now(), x: e.clientX, y: e.clientY, n };
+    act({ type: "click", ...p, count: n });
+  };
+
   const typed = (e: KeyboardEvent) => {
     if (!mine || e.nativeEvent.isComposing) return;
     const cmd = e.metaKey || e.ctrlKey;
@@ -159,7 +240,8 @@ export default function AgentBrowser({
     mutationFn: async () => {
       if (!data?.enabled) await patch("/targets/browser", { enabled: true });
       const cfg = await api<ConfigVersion>(`/agents/${a.id}/config`);
-      const before = (cfg.files["ACCESS.md"] ?? "").trimEnd();
+      const text = cfg.files["ACCESS.md"] ?? "";
+      const before = text.split("\n").filter((l) => !/^\s*-?\s*system:\s*browser\s+scopes?:\s*none\b/.test(l)).join("\n").trimEnd();
       await put(`/agents/${a.id}/config`, {
         files: { ...cfg.files, "ACCESS.md": /^\s*-?\s*system:\s*browser(?=[\s,]|$)/m.test(before) ? before : `${before ? `${before}\n` : ""}- system: browser\n` },
       });
@@ -206,7 +288,11 @@ export default function AgentBrowser({
               )}
             </>
           ) : (
-          <p>{failed ? failed.message : t(`liveBrowser.${state === "open" || state === "busy" ? "loading" : state}`, { name })}</p>
+          <>
+            <p>{failed ? failed.message : t(`liveBrowser.${state === "open" || state === "busy" ? "loading" : state}`, { name })}</p>
+            {oeffnenKnopf}
+            {error && <p className="error">{error}</p>}
+          </>
           )}
         </div>
       </div>
@@ -250,28 +336,47 @@ export default function AgentBrowser({
           />
         </label>
       </form>
-      <div className="lb-seite">
+      <div className="lb-seite" ref={seite}>
         <div
           ref={picture}
-          className={`lb-bild${mine ? " hand" : ""}`}
+          className={`lb-bild${mine ? " hand" : live && data.may_act && data.mode !== "taken" ? " frei" : ""}`}
           tabIndex={mine ? 0 : undefined}
-          onClick={(e: MouseEvent) => {
-            if (!mine) return;
-            picture.current?.focus();
-            act({ type: "click", ...at(e) });
+          onClick={() => {
+            /* The first click takes the browser over and does nothing on the
+               page: nobody should press a button there by reaching for it. */
+            if (live && data.may_act && data.mode !== "taken") control("taken");
           }}
+          onPointerDown={(e) => {
+            if (!mine || e.button !== 0) return;
+            picture.current?.focus();
+            druck.current = { ...at(e), cx: e.clientX, cy: e.clientY };
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // The pointer is already up again; the release arrives anyway.
+            }
+          }}
+          onPointerMove={ueber}
+          onPointerUp={los}
+          onPointerCancel={() => (druck.current = null)}
           onKeyDown={typed}
           onPaste={pasted}
         >
           <img src={`data:image/jpeg;base64,${data.image}`} alt={t("liveBrowser.picture", { name })} draggable={false} />
-          {live && data.mode !== "taken" && page.x !== undefined && page.y !== undefined && (
-            <div className="lb-zeiger" aria-hidden="true" style={{ left: `${(page.x / page.width) * 100}%`, top: `${(page.y / page.height) * 100}%` }}>
+          {live &&
+            weg.clicks.map((c) => (
+              <i key={c.n} className="lb-klick" aria-hidden="true" style={{ left: `${(c.x / page.width) * 100}%`, top: `${(c.y / page.height) * 100}%` }} />
+            ))}
+          {/* One's own hand is the cursor itself. */}
+          {live && !mine && weg.place && (
+            <div className="lb-zeiger" aria-hidden="true" style={{ left: `${(weg.place.x / page.width) * 100}%`, top: `${(weg.place.y / page.height) * 100}%` }}>
               <svg viewBox="0 0 16 16">
                 <path d="M2 1l11 7-5 1.2L5.5 14z" />
               </svg>
-              <span>{name}</span>
+              <span>{data.mode === "taken" ? data.by : name}</span>
             </div>
           )}
+          {live && data.may_act && data.mode !== "taken" && <span className="lb-hinweis">{t("liveBrowser.clickToControl")}</span>}
         </div>
       </div>
       {mine && (
@@ -307,6 +412,7 @@ export default function AgentBrowser({
           <small>{what}</small>
           {(error || failed) && <small className="error">{error || failed?.message}</small>}
         </div>
+        {oeffnenKnopf}
         {live && data.may_act && data.mode !== "taken" && (
           <>
             <button

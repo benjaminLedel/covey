@@ -2289,18 +2289,40 @@
     "title": "Ajuda",
     "openHint": "abre com",
     "close": "Fechar a ajuda",
-    "spec": "A fundo: a especificação no repositório, em spec/.",
     "openProfile": "Perfil e definições",
     "topics": {
-      "gettingStarted": "Primeiros passos",
-      "agents": "Agentes (vista geral)",
-      "orgChart": "Organograma",
-      "agentPage": "Página do agente e backlog",
-      "approvals": "Aprovações",
-      "guardrails": "Barreiras",
-      "secrets": "Segredos",
-      "egress": "Saída de rede",
-      "usersRoles": "Utilizadores e papéis"
+      "talk": {
+        "title": "Falar com os agentes",
+        "text": "Escreva a um agente como num chat. A uma pergunta, responde logo. O que é trabalho torna-se uma tarefa, e o resultado chega à mesma conversa, mesmo que demore. É possível anexar ficheiros e juntar vários agentes num grupo."
+      },
+      "needed": {
+        "title": "Quando um agente precisa de si",
+        "text": "Se um agente não consegue avançar ou uma regra pede a sua aprovação, fica à espera. Isso aparece no topo da equipa e na conversa com ele. Assim que responde ou decide, ele continua."
+      },
+      "browser": {
+        "title": "Acompanhar o navegador",
+        "text": "Os agentes pesquisam e leem na web com um navegador próprio. No perfil do agente vê em direto que página está aberta. Pode pausar o navegador ou assumir o controlo, por exemplo para iniciar sessão, e devolvê-lo depois."
+      },
+      "regular": {
+        "title": "Tarefas regulares",
+        "text": "No perfil de um agente define o que ele deve fazer repetidamente: todas as manhãs, a cada hora, a uma hora fixa. Também pode simplesmente escrever-lhe."
+      },
+      "hire": {
+        "title": "Contratar novos agentes",
+        "text": "Com + descreve em poucas frases o que o novo agente deve fazer, ou escolhe um modelo. Só trabalha depois de ser contratado. Até lá pode mudar tudo, incluindo o nome e o pássaro."
+      },
+      "where": {
+        "title": "Onde trabalha um agente",
+        "text": "Na nuvem, um agente continua a trabalhar com o seu computador desligado. No seu Mac trabalha com pastas que devem ficar lá, enquanto a app covey estiver aberta. Pode mudar isto no perfil a qualquer momento."
+      },
+      "access": {
+        "title": "Acessos e regras",
+        "text": "Um agente só chega aos sistemas que lhe dá no perfil. Palavras-passe e chaves pertencem aos acessos, nunca ao chat. O que precisa de aprovação, quanto pode custar e que endereços são acessíveis vale para todos, e nenhum agente o pode contornar."
+      },
+      "view": {
+        "title": "Vista e pesquisa",
+        "text": "Simples, padrão ou técnica: é quanto vê do trabalho dos agentes. A escolha pertence à sua conta e vale em todos os dispositivos. A pesquisa encontra agentes, conversas, tarefas e páginas."
+      }
     }
   },
   "activity": {
@@ -3040,6 +3062,7 @@
     "alleOffenen": "Todos os pontos abertos na caixa",
     "suche": "Procurar colegas",
     "nichtsGefunden": "Nada encontrado.",
+    "ansEnde": "Para a mensagem mais recente",
     "imVerlaufSuchen": "Procurar na conversa",
     "imBacklogSuchen": "Procurar em todo o backlog",
     "gestern": "Ontem",
@@ -3524,6 +3547,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey também é uma app, com notificações, ditado e os seus pássaros.",
+    "bannerInstall": "Instalar a app",
+    "bannerClose": "Não mostrar novamente",
     "title": "App covey",
     "intro": "Uma só app para iPhone, Android, Mac e Windows. No primeiro arranque pergunta com que covey trabalhar.",
     "install": "Instalar",
@@ -4175,6 +4201,62 @@
     "tech": "Técnica",
     "techText": "Cada passo com o respetivo comando, mais terminal e modelo de linguagem."
   },
+  "personal": {
+    "connections": "Com que trabalham os teus agentes",
+    "title": "Espaço pessoal",
+    "someones": "Espaço de outra pessoa",
+    "lead": "Um espaço teu, só para ti. Os colegas e administradores da tua organização não o veem.",
+    "notConnected": "A plataforma ainda não tem acesso a um modelo para os espaços pessoais. Os seus agentes esperam até o operador o adicionar.",
+    "notOpen": "Ainda não foi atribuído um valor ao teu espaço. Os teus agentes esperam até o operador da plataforma definir um.",
+    "usedUp": "O teu valor deste mês está esgotado. Continua a {{date}}.",
+    "usage": "Consumo",
+    "usageText": "A plataforma paga os modelos, até um valor por mês.",
+    "spent": "{{spent}} de {{limit}} usados. Recomeça a {{date}}.",
+    "agentsText": "Cada agente trabalha no servidor. Com a app para Mac também pode trabalhar no teu computador.",
+    "agentsCount": "{{have}} de {{max}} agentes.",
+    "toAgents": "Ver os agentes",
+    "full": "No teu espaço cabem {{count}} agentes",
+    "fullText": "Dá a nova tarefa a um dos teus agentes ou elimina um de que já não precises.",
+    "looks": "Consultas",
+    "looksText": "O operador da plataforma só pode ver este espaço numa emergência, durante uma hora e sem alterar nada. Cada consulta fica aqui registada.",
+    "looksNone": "Até agora ninguém consultou.",
+    "inspecting": "Estás a ver o espaço de {{owner}}. Podes ler, mas não alterar nada.",
+    "leave": "Sair",
+    "tab": "Espaços",
+    "adminText": "Cada conta recebe um espaço próprio com um assistente pronto e lugar para três agentes. A plataforma paga os modelos.",
+    "adminOn": "Oferecer espaços pessoais",
+    "adminKey": "Acesso ao modelo",
+    "access": "Serviço",
+    "accessAnthropic": "Anthropic",
+    "accessSubscription": "Subscrição Claude",
+    "accessSubscriptionText": "Para experimentar. Uma subscrição pertence a uma pessoa, por isso só vale no seu próprio espaço. O token obtém-se no terminal com “claude setup-token”.",
+    "accessOther": "Outro serviço",
+    "accessOtherText": "Qualquer serviço com uma interface compatível com a Anthropic, incluindo um servidor de modelos próprio. O token fica no servidor. O preço é necessário para o limite funcionar. Com 0 $ nada é contado.",
+    "accessUrl": "Endereço",
+    "accessToken": "Token",
+    "accessTokenHint": "Deixar vazio se o serviço não precisar",
+    "accessModel": "Modelo",
+    "accessPriceIn": "Preço de entrada",
+    "accessPriceOut": "Preço de saída",
+    "accessPerMillion": "$ por milhão de tokens",
+    "adminKeyText": "Uma chave API da Anthropic partilhada por todos os espaços. Fica no servidor e não entra em nenhuma sandbox.",
+    "adminKeySet": "Guardada. Introduz outra para substituir",
+    "adminKeyRemove": "Remover",
+    "adminLimit": "Limite por pessoa",
+    "adminLimitText": "Vale para quem não tem limite próprio. Com 0 $ os agentes esperam.",
+    "perMonth": "$ por mês",
+    "adminList": "Pessoas",
+    "adminListText": "Aqui vês o consumo e o número de agentes. Um campo vazio significa que se aplica o limite geral.",
+    "adminNone": "Ainda ninguém tem um espaço.",
+    "adminUse": "{{spent}} este mês, agentes: {{count}}",
+    "adminOwnLimit": "Limite para {{name}}",
+    "look": "Consultar",
+    "lookTitle": "Consultar o espaço de {{name}}",
+    "lookText": "Só para emergências. O acesso dura uma hora e é só de leitura. {{name}} é avisado de imediato, com o teu nome e o teu motivo.",
+    "reason": "Motivo",
+    "lookGo": "Abrir o espaço",
+    "lookBrowser": "Faz-se no navegador, com a tua sessão. Indicas lá um motivo e a pessoa recebe uma mensagem."
+  },
   "computer": {
     "page": "O meu computador",
     "pageText": "Os agentes pelos quais é responsável podem trabalhar neste computador. Assim chegam a pastas que só existem aqui. Se o computador estiver desligado, as mensagens deles esperam.",
@@ -4294,6 +4376,10 @@
     "tour": "As aprovações e perguntas estão no topo da equipa. Decida aí ou na própria conversa."
   },
   "liveBrowser": {
+    "open": "Abrir navegador",
+    "opening": "A abrir…",
+    "openFailed": "Não foi possível abrir o navegador.",
+    "clickToControl": "Clique para assumir o controlo",
     "unequipped": "{{name}} ainda não tem navegador.",
     "give": "Dar um navegador",
     "giveHint": "Depois, {{name}} pode abrir, ler e usar páginas. As regras de rede definem que endereços são acessíveis.",

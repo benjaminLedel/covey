@@ -117,7 +117,7 @@ func TestWarmSandboxesAreTornDownOnShutdown(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	go o.warmReaperLoop(ctx)
-	o.parkWarm(uuidNil(), link, sandbox)
+	o.parkWarm(uuidNil(), link, sandbox, false)
 
 	o.mu.Lock()
 	parked := len(o.warm)
@@ -183,7 +183,7 @@ func TestParkedWarmHomeIsSynced(t *testing.T) {
 	link, sandbox := newFakeLink(), &syncingSandbox{}
 	id := uuid.New()
 
-	ws := o.parkWarm(id, link, sandbox)
+	ws := o.parkWarm(id, link, sandbox, false)
 	o.syncParkedHome(id, sandbox, ws)
 
 	waitFor(t, "the parked home was not synced", func() bool { return sandbox.syncs.Load() == 1 })
@@ -198,7 +198,7 @@ func TestParkedWarmHomeSyncIsThrottled(t *testing.T) {
 	id := uuid.New()
 	sandbox := &syncingSandbox{}
 
-	ws := o.parkWarm(id, newFakeLink(), sandbox)
+	ws := o.parkWarm(id, newFakeLink(), sandbox, false)
 	o.syncParkedHome(id, sandbox, ws)
 	waitFor(t, "first sync missing", func() bool { return sandbox.syncs.Load() == 1 })
 
@@ -223,7 +223,7 @@ func TestFailedParkedSyncReleasesTheInterval(t *testing.T) {
 	id := uuid.New()
 	sandbox := &syncingSandbox{err: errors.New("store unreachable")}
 
-	ws := o.parkWarm(id, newFakeLink(), sandbox)
+	ws := o.parkWarm(id, newFakeLink(), sandbox, false)
 	o.syncParkedHome(id, sandbox, ws)
 	waitFor(t, "sync was not attempted", func() bool { return sandbox.syncs.Load() == 1 })
 	waitFor(t, "the interval was not released after the failure", func() bool {
@@ -241,7 +241,7 @@ func TestTakenOverSessionIsNotSynced(t *testing.T) {
 	id := uuid.New()
 	sandbox := &syncingSandbox{}
 
-	ws := o.parkWarm(id, newFakeLink(), sandbox)
+	ws := o.parkWarm(id, newFakeLink(), sandbox, false)
 	if o.takeWarm(id) == nil { // the next wake takes the session over
 		t.Fatal("takeWarm returned nothing")
 	}
@@ -258,7 +258,7 @@ func TestSandboxWithoutStoreIsNoError(t *testing.T) {
 	o := New(Options{})
 	id := uuid.New()
 	sandbox := &fakeSandbox{}
-	o.syncParkedHome(id, sandbox, o.parkWarm(id, newFakeLink(), sandbox))
+	o.syncParkedHome(id, sandbox, o.parkWarm(id, newFakeLink(), sandbox, false))
 }
 
 // discardingSandbox can do both and records what was asked for.

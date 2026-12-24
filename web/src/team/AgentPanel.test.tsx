@@ -284,6 +284,13 @@ describe("the files behind the profile's sections", () => {
     );
   });
 
+  it("says so where the browser is taken away, which every agent has (#949)", () => {
+    expect(ohneZugang("- system: browser\n- system: zammad scope: read\n", "browser")).toBe(
+      "- system: zammad scope: read\n- system: browser scope: none\n",
+    );
+    expect(ohneZugang("", "browser")).toBe("- system: browser scope: none\n");
+  });
+
   it("finds a heartbeat's line only where exactly one carries the title", () => {
     const text = "- alle: 1h titel: Postfach aufgabe: Postfach sichten und sortieren\n- täglich: 09:00 titel: Bericht aufgabe: Schreiben\n";
     expect(taktZeile(text, "Bericht")).toBe(1);

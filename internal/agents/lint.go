@@ -83,9 +83,10 @@ type Subject struct {
 }
 
 // heavySystems are target systems whose use typically lifts a run into the
-// range of minutes: cloning repos, builds, real browser sessions. For them a
-// tight heartbeat cadence is expensive and rarely sensible.
-var heavySystems = map[string]bool{"gitlab": true, "github": true, "dev": true, "browser": true}
+// range of minutes: cloning repos, builds. For them a tight heartbeat cadence
+// is expensive and rarely sensible. The browser is not among them: every agent
+// has it (#949), so having it says nothing about what a run does.
+var heavySystems = map[string]bool{"gitlab": true, "github": true, "dev": true}
 
 // edgeGatedSystems are the target systems whose `nur-wenn:` check triggers on
 // the EDGE: an item counts as handled as soon as the last contribution comes

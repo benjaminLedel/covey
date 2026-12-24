@@ -312,6 +312,18 @@ Both are secrets, both can be held several times over, and the mechanics of pick
 
 Calling both "a pool" invites someone to eventually balance load across bot accounts, which is a governance regression dressed as an optimisation. Same machinery, different names.
 
+## The platform's access, for the personal workspaces
+
+A personal workspace ([`09-enterprise-model.md`](09-enterprise-model.md)) brings no contract and has no runtime to choose. Its agents work on the access the operator stores for the installation, and an access that several people share never reaches a sandbox — which matters more here than elsewhere, since the person giving the orders is not the one who pays. There are three kinds (`personal.access`, #952):
+
+- **An Anthropic API key**, the default.
+- **Another service that speaks the Anthropic Messages API** — Seven AI, a model server of one's own, a router: its address, its token, one model, and the price of a million tokens in and out. The price is entered because no list knows it and a limit in dollars needs one; without it the service is not used, and with `0` nothing counts. The gateway puts the named model into every call, since the engine asks for the models it was built for. A service that speaks only OpenAI's interface does not fit: that needs a translation of tools and streams.
+- **A Claude subscription, for trying workspaces out.** It is one person's, so it works only in the workspace of whoever stored it; everybody else's agents wait as if there were no access. Its token goes into that person's sandbox as in an organisation and not through the gateway, and a run is booked at list price when it reports its usage, so the limit is noticed after the run rather than during it.
+
+**The model gateway** (`/api/llm`) stands in between for the first two. The sandbox gets the gateway's address as its engine's endpoint and an agent token that is good for the gateway only, for a day, and only while that agent is at work. The gateway puts the key on, passes the answer through, reads the usage from it and books it against the workspace. It takes only models whose price it knows or was told, and refuses what would be billed outside the tokens it counts. The calls the control plane makes for a workspace — a reply in the chat, a suggestion, a summary — are booked the same way.
+
+**The limit** is an amount in dollars per calendar month: a default for everybody (`personal.limit_usd`, 0 until the operator raises it) and, where set, one for a single person. When it is used up, no new call begins, the tasks stay where they are, and the workspace says until when. A call already under way is finished, so the month can end slightly above the limit; the number of simultaneous calls is capped to keep that small.
+
 ## Where this stands, and what is open
 
 Built: everything described above, apart from the two points below. The runtime as a named contract with its credentials in merit order, the assignment of agents to it, sticky selection with dodging and return, limits over a rolling window, the hard signal from a refused credential, deferral when nothing is free, cost attribution per credential, the engine's declaration of its credentials (environment variable or file) and its capabilities, reported utilisation via the engine, and the price list for engines that report no money.

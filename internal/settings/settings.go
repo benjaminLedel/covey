@@ -300,6 +300,9 @@ func validate(key, value string) error {
 	if strings.HasPrefix(key, "telemetry.") {
 		return validateTelemetry(key, value)
 	}
+	if strings.HasPrefix(key, "personal.") {
+		return validatePersonal(key, value)
+	}
 	if strings.HasPrefix(key, "push.") {
 		return validatePush(key, value)
 	}

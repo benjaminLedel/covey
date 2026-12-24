@@ -359,7 +359,14 @@ class _CoveyAppState extends State<CoveyApp> {
       try {
         // Whose login it is stands in the seat, and is the same for all.
         final account = (await CoveyApi(parseInstance(p.instance), p.key).me()).accountId;
-        await widget.profiles.write(p.instance, p.key, orgId: p.orgId, label: p.label, account: account);
+        await widget.profiles.write(
+          p.instance,
+          p.key,
+          orgId: p.orgId,
+          label: p.label,
+          account: account,
+          personal: p.personal,
+        );
       } catch (e) {
         diag('profile', 'a further organisation could not be saved: $e');
       }
@@ -415,16 +422,25 @@ class _CoveyAppState extends State<CoveyApp> {
     _attach();
     await Prefs.instance.write(_disconnected, null);
     var orgId = '', label = '', account = '';
+    var personal = false;
     try {
       final me = await api.me();
       orgId = me.orgId;
       account = me.accountId;
+      personal = me.personal;
       label = (await api.memberships()).where((m) => m.orgId == orgId).firstOrNull?.orgName ?? '';
     } catch (e) {
       diag('profile', 'the organisation of the new connection is not known: $e');
     }
     try {
-      await widget.profiles.write(instance.toString(), key, orgId: orgId, label: label, account: account);
+      await widget.profiles.write(
+        instance.toString(),
+        key,
+        orgId: orgId,
+        label: label,
+        account: account,
+        personal: personal,
+      );
     } catch (e) {
       diag('profile', 'the connection could not be saved: $e');
     }

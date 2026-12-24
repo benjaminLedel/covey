@@ -166,5 +166,6 @@ export const APP_ROUTE_PREFIXES = [
   "/voices",
   "/workflows",
   "/workplaces",
+  "/workspace",
   "/infrastructure",
 ];

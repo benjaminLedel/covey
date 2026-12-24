@@ -6,6 +6,7 @@ import { ConfirmDialog, Modal } from "../components/Modal";
 import { TargetIcon, hasBrandMark } from "../components/TargetIcon";
 import { TargetSetupWizard } from "./targets/SetupWizard";
 import { CatalogTab } from "./targets/Catalog";
+import { inWorkspace } from "../places";
 import { TeamsAppPanel } from "./targets/TeamsApp";
 import { TeamsUserPanel } from "./targets/TeamsUser";
 import { useConfigClosed } from "../components/ConfigSource";
@@ -90,6 +91,7 @@ export default function Targets({ me }: { me: Principal }) {
     queryFn: () => api<TargetPlugin[] | null>("/targets"),
   });
 
+  const personal = inWorkspace(me);
   const canEdit = me.Role === "org_admin" || me.Role === "security";
   const closed = useConfigClosed();
   const invalidate = () => qc.invalidateQueries({ queryKey: ["targets"] });
@@ -158,18 +160,20 @@ export default function Targets({ me }: { me: Principal }) {
     <div>
       <div className="flex items-baseline gap-3 mb-2">
         <h1 className="page-title">{t("place.connections")}</h1>
-        <span className="muted">{t("targets.subtitle")}</span>
+        <span className="muted">{t(personal ? "personal.connections" : "targets.subtitle")}</span>
       </div>
-      <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>
-        {t("targets.desc")}
-      </p>
+      {!personal && (
+        <p className="muted text-xs mb-4" style={{ maxWidth: 640 }}>
+          {t("targets.desc")}
+        </p>
+      )}
 
-      <TeamsAppPanel me={me} />
+      {!personal && <TeamsAppPanel me={me} />}
       <GitHubAppOutcome />
-      <TeamsUserPanel me={me} />
+      {!personal && <TeamsUserPanel me={me} />}
 
       <nav className="subnav" role="tablist" aria-label={t("place.connections")}>
-        {(["available", "active", "store"] as Tab[]).map((tb) => (
+        {((personal ? ["available", "active"] : ["available", "active", "store"]) as Tab[]).map((tb) => (
           <button
             key={tb}
             role="tab"

@@ -33,9 +33,11 @@ import '../mark.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../workspace.dart';
 import 'new_agent.dart';
 import 'notes.dart';
 import 'onboarding.dart';
+import 'help.dart';
 import 'person_menu.dart';
 import 'plus_menu.dart';
 import 'popover.dart';
@@ -471,7 +473,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // said so before, and for whoever may, the steps an organisation still
       // lacks.
       final asks = me.teamSurface && !await LevelPref.chosen();
-      final setup = asks && maySetUp(me.role) ? await openSetup(widget.api) : null;
+      final setup = asks && !me.personal && maySetUp(me.role) ? await openSetup(widget.api) : null;
       if (!mounted) return;
       setState(() {
         _me = me;
@@ -596,7 +598,7 @@ class _HomeScreenState extends State<HomeScreen> {
     note: true,
   );
 
-  bool get _mayCreate => _team && AdminArea.templates.openTo(_me!);
+  bool get _mayCreate => _team;
 
   /// A new colleague, page by page (#889); it ends in the conversation.
   Future<void> _createAgent() async {
@@ -790,7 +792,12 @@ class _HomeScreenState extends State<HomeScreen> {
         compact: true,
       ),
     };
-    final offered = me.teamSurface ? PlaceView.values : const [PlaceView.notes];
+    final offered = [
+      for (final v in me.teamSurface ? PlaceView.values : const [PlaceView.notes])
+        // A workspace (#948) has nobody to chart, no workflows between
+        // departments and no skill library.
+        if (!me.personal || !const {PlaceView.org, PlaceView.flows, PlaceView.skills}.contains(v)) v,
+    ];
     final body = PlaceHead(
       key: _spacesSlot,
       // Its own context: what a column took off the edges stays off.
@@ -827,7 +834,7 @@ class _HomeScreenState extends State<HomeScreen> {
       PlaceView.pages => 'place.pages',
       PlaceView.notes => 'mobile.notizen',
       PlaceView.skills => 'place.skills',
-      PlaceView.admin => 'team.verwaltung',
+      PlaceView.admin => me.personal ? 'place.settings' : 'team.verwaltung',
     });
     // The place's bar, over [below]; on the Mac it moves the window too.
     Widget headed(Widget below, {bool compact = false}) => Column(
@@ -843,6 +850,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.only(left: LightsInset.of(context)),
                   child: PlaceBar(
                     compact: compact,
+                    roomy: isWide,
                     titles: [for (final v in siblings) (v.name, name(v))],
                     selected: siblings.indexOf(_view),
                     onSelect: (i) => _look(siblings[i]),
@@ -887,6 +895,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        // Beside a sidebar it stands above everything right of it.
+        if (me.personal && !isWide) WorkspaceNotice(api: widget.api),
         Expanded(child: below),
       ],
     );
@@ -929,7 +939,7 @@ class _HomeScreenState extends State<HomeScreen> {
         (
           place: Place.admin,
           icon: AppIcons.gear.of(context),
-          label: context.t('team.verwaltung'),
+          label: context.t(me.personal ? 'place.settings' : 'team.verwaltung'),
           badge: null,
           waiting: false,
         ),
@@ -996,7 +1006,13 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       main = Stack(
         children: [
-          Positioned.fill(child: headed(body)),
+          Positioned.fill(
+            // Beside a sidebar the page and its heading keep the web's distance.
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: isWide ? 10 : 0),
+              child: headed(body),
+            ),
+          ),
           // The detail between two layouts: held, unseen, for the frame until
           // [_settle] has moved it to its page.
           if (detail != null) Offstage(child: detail),
@@ -1031,7 +1047,18 @@ class _HomeScreenState extends State<HomeScreen> {
             child: MediaQuery.removePadding(
               context: context,
               removeLeft: true,
-              child: LightsInset(left: 0, child: main),
+              child: LightsInset(
+                left: 0,
+                child: me.personal
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SafeArea(bottom: false, child: WorkspaceNotice(api: widget.api)),
+                          Expanded(child: main),
+                        ],
+                      )
+                    : main,
+              ),
             ),
           ),
         ],
@@ -1163,8 +1190,20 @@ class _AccountButton extends StatelessWidget {
     );
     if (choice == null || !context.mounted) return;
     if (choice.to case final p?) return to(p);
-    if (choice.all) return onConnectAll?.call();
-    choice.add ? onAddOrganisation?.call() : _settings(context);
+    switch (choice.go) {
+      case PersonGo.connect:
+        onConnectAll?.call();
+      case PersonGo.help:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => HelpScreen(api: api, onTour: me.teamSurface ? onTour : null),
+          ),
+        );
+      case PersonGo.leave:
+        if (await confirmDisconnect(context)) onDisconnect();
+      case PersonGo.settings || null:
+        _settings(context);
+    }
   }
 
   void _settings(BuildContext context, {String area = 'account'}) => Navigator.of(context).push(
@@ -1189,7 +1228,7 @@ class _AccountButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (row) {
-      final organisation = active?.label ?? '';
+      final organisation = me.personal ? context.t('personal.title') : active?.label ?? '';
       return Semantics(
         button: true,
         label: '${me.displayName}, ${context.t('nav.userMenu')}',

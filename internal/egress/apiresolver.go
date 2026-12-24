@@ -59,7 +59,7 @@ func NewAPIResolver(ctx context.Context, baseURL, token string, defaults []strin
 }
 
 func (a *APIResolver) load(ctx context.Context, id uuid.UUID) ([]string, string, error) {
-	u := a.base + "/api/runner/v1/egress/allowlist?agent=" + url.QueryEscape(id.String())
+	u := a.base + "/api/runner/v1/egress/allowlist?agent=" + url.QueryEscape(id.String()) + "&knows=public-only"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, "", err

@@ -9,6 +9,7 @@ import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/photo.dart';
 import 'package:covey_mobile/prefs.dart';
 import 'package:covey_mobile/profile.dart';
+import 'package:covey_mobile/screens/help.dart';
 import 'package:covey_mobile/screens/home.dart';
 import 'package:covey_mobile/screens/popover.dart';
 import 'package:covey_mobile/screens/settings.dart';
@@ -151,7 +152,7 @@ void main() {
       await open();
       expect(find.byType(BottomSheet), name == 'phone' ? findsOneWidget : findsNothing);
       final here = tester.widget<MenuRow>(find.byKey(const ValueKey('org:https://c.example|org-a')));
-      expect(here.checked, isTrue);
+      expect(here.selected, isTrue);
       final dir = Platform.environment['SHOTS_DIR'];
       if (dir != null) {
         await tester.runAsync(() async {
@@ -166,9 +167,29 @@ void main() {
 
       // What is missing is one line, however many there are (#897).
       await open();
-      await tester.tap(find.byKey(const ValueKey('org-all')));
+      await tester.tap(find.byKey(const ValueKey('seat:org-c')));
       await settle();
       expect(all, 1);
+
+      // The introduction stands in the help, not in the menu (#951).
+      await open();
+      await tester.tap(find.byKey(const ValueKey('person-help')));
+      await settle();
+      expect(find.byType(HelpScreen), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('help-tour')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      if (dir != null) {
+        await tester.runAsync(() async {
+          final box = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final data = await (await box.toImage(pixelRatio: 1.5)).toByteData(format: ui.ImageByteFormat.png);
+          File('$dir/help-$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+        });
+      }
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await settle();
 
       await open();
       await tester.tap(find.byKey(const ValueKey('person-settings')));

@@ -2289,18 +2289,40 @@
     "title": "Aiuto",
     "openHint": "si apre con",
     "close": "Chiudi l'aiuto",
-    "spec": "Per approfondire: la specifica nel repository, sotto spec/.",
     "openProfile": "Profilo e impostazioni",
     "topics": {
-      "gettingStarted": "Per iniziare",
-      "agents": "Agenti (quadro generale)",
-      "orgChart": "Organigramma",
-      "agentPage": "Pagina dell'agente e backlog",
-      "approvals": "Approvazioni",
-      "guardrails": "Regole di sicurezza",
-      "secrets": "Segreti",
-      "egress": "Uscita di rete",
-      "usersRoles": "Utenti e ruoli"
+      "talk": {
+        "title": "Parlare con gli agenti",
+        "text": "Scrivi a un agente come in una chat. A una domanda risponde subito. Ciò che è lavoro diventa un’attività, e il risultato arriva nella stessa conversazione, anche se ci vuole tempo. Puoi allegare file e riunire più agenti in un gruppo."
+      },
+      "needed": {
+        "title": "Quando un agente ha bisogno di te",
+        "text": "Se un agente non riesce ad andare avanti o una regola chiede il tuo consenso, ti aspetta. Lo trovi in cima alla squadra e nella conversazione con lui. Appena rispondi o decidi, riprende."
+      },
+      "browser": {
+        "title": "Guardare il browser",
+        "text": "Gli agenti cercano e leggono sul web con un proprio browser. Nel profilo dell’agente vedi dal vivo quale pagina è aperta. Puoi mettere in pausa il browser o prenderne il controllo, per esempio per un accesso, e poi restituirlo."
+      },
+      "regular": {
+        "title": "Attività ricorrenti",
+        "text": "Nel profilo di un agente stabilisci che cosa deve fare regolarmente: ogni mattina, ogni ora, a un’ora fissa. Puoi anche semplicemente scriverglielo."
+      },
+      "hire": {
+        "title": "Assumere nuovi agenti",
+        "text": "Con + descrivi in poche frasi che cosa deve fare il nuovo agente, oppure scegli un modello. Lavora solo dopo che lo assumi. Fino ad allora puoi cambiare tutto, anche il nome e l’uccello."
+      },
+      "where": {
+        "title": "Dove lavora un agente",
+        "text": "Nel cloud un agente continua a lavorare anche a computer spento. Sul tuo Mac lavora con cartelle che devono restare lì, finché l’app covey è aperta. Puoi cambiarlo nel profilo in qualsiasi momento."
+      },
+      "access": {
+        "title": "Accessi e regole",
+        "text": "Un agente raggiunge solo i sistemi che gli dai nel profilo. Password e chiavi vanno negli accessi, mai in chat. Che cosa richiede un consenso, quanto può costare e quali indirizzi sono raggiungibili vale per tutti, e nessun agente può aggirarlo."
+      },
+      "view": {
+        "title": "Vista e ricerca",
+        "text": "Semplice, standard o tecnica: è quanto vedi del lavoro degli agenti. La scelta appartiene al tuo account e vale su tutti i dispositivi. La ricerca trova agenti, conversazioni, attività e pagine."
+      }
     }
   },
   "activity": {
@@ -3040,6 +3062,7 @@
     "alleOffenen": "Tutti i punti aperti nella posta",
     "suche": "Cerca colleghi",
     "nichtsGefunden": "Nessun risultato.",
+    "ansEnde": "Al messaggio più recente",
     "imVerlaufSuchen": "Cerca nella conversazione",
     "imBacklogSuchen": "Cerca in tutto il backlog",
     "gestern": "Ieri",
@@ -3524,6 +3547,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey è anche un’app, con notifiche, dettatura e i tuoi uccelli.",
+    "bannerInstall": "Installa l’app",
+    "bannerClose": "Non mostrare più",
     "title": "App covey",
     "intro": "Un’unica app per iPhone, Android, Mac e Windows. Al primo avvio chiede con quale covey lavorare.",
     "install": "Installa",
@@ -4175,6 +4201,62 @@
     "tech": "Tecnica",
     "techText": "Ogni passaggio con il suo comando, più terminale e modello linguistico."
   },
+  "personal": {
+    "connections": "Con cosa lavorano i tuoi agenti",
+    "title": "Spazio personale",
+    "someones": "Spazio di un'altra persona",
+    "lead": "Uno spazio tuo, solo per te. I colleghi e gli amministratori della tua organizzazione non lo vedono.",
+    "notConnected": "La piattaforma non ha ancora un accesso a un modello per gli spazi personali. I tuoi agenti aspettano che il gestore lo aggiunga.",
+    "notOpen": "Per il tuo spazio non è ancora stato assegnato un importo. I tuoi agenti aspettano finché il gestore della piattaforma non ne stabilisce uno.",
+    "usedUp": "Il tuo importo per questo mese è esaurito. Si riprende il {{date}}.",
+    "usage": "Consumo",
+    "usageText": "La piattaforma paga i modelli, fino a un importo al mese.",
+    "spent": "Usati {{spent}} di {{limit}}. Si riparte il {{date}}.",
+    "agentsText": "Ogni agente lavora sul server. Con l'app per Mac può lavorare anche sul tuo computer.",
+    "agentsCount": "{{have}} agenti su {{max}}.",
+    "toAgents": "Vai agli agenti",
+    "full": "Nel tuo spazio c'è posto per {{count}} agenti",
+    "fullText": "Affida il nuovo compito a uno dei tuoi agenti, oppure elimina quello che non ti serve più.",
+    "looks": "Accessi",
+    "looksText": "Il gestore della piattaforma può guardare qui solo in caso di emergenza, per un'ora e senza modificare nulla. Ogni accesso è elencato qui.",
+    "looksNone": "Finora nessuno ha guardato.",
+    "inspecting": "Stai guardando lo spazio di {{owner}}. Puoi leggere, ma non modificare nulla.",
+    "leave": "Esci",
+    "tab": "Spazi",
+    "adminText": "Ogni account riceve uno spazio proprio con un assistente già pronto e posto per tre agenti. La piattaforma paga i modelli.",
+    "adminOn": "Offrire spazi personali",
+    "adminKey": "Accesso al modello",
+    "access": "Servizio",
+    "accessAnthropic": "Anthropic",
+    "accessSubscription": "Abbonamento Claude",
+    "accessSubscriptionText": "Per provare. Un abbonamento appartiene a una persona, quindi vale solo per il tuo spazio. Il token si ottiene nel terminale con «claude setup-token».",
+    "accessOther": "Altro servizio",
+    "accessOtherText": "Qualsiasi servizio con un’interfaccia compatibile con Anthropic, anche un tuo server di modelli. Il token resta sul server. Il prezzo serve perché il limite valga. A 0 $ non si conta nulla.",
+    "accessUrl": "Indirizzo",
+    "accessToken": "Token",
+    "accessTokenHint": "Lascia vuoto se il servizio non lo richiede",
+    "accessModel": "Modello",
+    "accessPriceIn": "Prezzo input",
+    "accessPriceOut": "Prezzo output",
+    "accessPerMillion": "$ per milione di token",
+    "adminKeyText": "Una chiave API di Anthropic condivisa da tutti gli spazi. Resta sul server e non entra in nessuna sandbox.",
+    "adminKeySet": "Salvata. Inseriscine una nuova per sostituirla",
+    "adminKeyRemove": "Rimuovi",
+    "adminLimit": "Limite per persona",
+    "adminLimitText": "Vale per chi non ha un limite proprio. Con 0 $ gli agenti aspettano.",
+    "perMonth": "$ al mese",
+    "adminList": "Persone",
+    "adminListText": "Qui vedi il consumo e il numero di agenti. Un campo vuoto significa che vale il limite generale.",
+    "adminNone": "Nessuno ha ancora uno spazio.",
+    "adminUse": "{{spent}} questo mese, agenti: {{count}}",
+    "adminOwnLimit": "Limite per {{name}}",
+    "look": "Guarda",
+    "lookTitle": "Guarda nello spazio di {{name}}",
+    "lookText": "Solo per emergenze. L'accesso dura un'ora ed è in sola lettura. {{name}} riceve subito un avviso con il tuo nome e il motivo.",
+    "reason": "Motivo",
+    "lookGo": "Apri lo spazio",
+    "lookBrowser": "Si fa nel browser, con il tuo accesso. Lì indichi un motivo e la persona riceve un messaggio."
+  },
   "computer": {
     "page": "Il mio computer",
     "pageText": "Gli agenti di cui è responsabile possono lavorare su questo computer. Così raggiungono le cartelle che si trovano solo qui. Se il computer è spento, i loro messaggi aspettano.",
@@ -4294,6 +4376,10 @@
     "tour": "Approvazioni e domande stanno in cima al team. Decidi lì o nella conversazione."
   },
   "liveBrowser": {
+    "open": "Apri browser",
+    "opening": "Apertura…",
+    "openFailed": "Non è stato possibile aprire il browser.",
+    "clickToControl": "Fai clic per prendere il controllo",
     "unequipped": "{{name}} non ha ancora un browser.",
     "give": "Assegna un browser",
     "giveHint": "Dopo, {{name}} potrà aprire, leggere e usare pagine. Le regole di rete stabiliscono quali indirizzi sono raggiungibili.",

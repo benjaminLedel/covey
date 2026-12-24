@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
 	"github.com/google/uuid"
@@ -58,6 +59,28 @@ func Resolve(ctx context.Context, store secrets.Store, seats Seats, orgID uuid.U
 // Resolve, so that every feature arrives at the same credential.
 func Anthropic(cred string, oauth bool) Provider { return anthropic{cred: cred, oauth: oauth} }
 
+// MeteredAnthropic is that provider for an access somebody else pays for (the
+// personal workspaces, internal/workspace): begin is asked before every call
+// and refuses it with an error, or returns what takes the call's usage.
+func MeteredAnthropic(m Metered, begin func(ctx context.Context) (*Meter, error)) Provider {
+	return anthropic{cred: m.Credential, oauth: m.Subscription, endpoint: m.Endpoint, begin: begin}
+}
+
+// Metered is the access behind MeteredAnthropic.
+type Metered struct {
+	Credential   string
+	Subscription bool
+	// Endpoint: another service that speaks the same interface; nil for the
+	// provider itself.
+	Endpoint *claudeapi.Endpoint
+}
+
+// Meter takes the usage of one call.
+type Meter struct {
+	Usage func(model string, usage json.RawMessage)
+	Done  func()
+}
+
 // Available: is there a provider at all? For the status endpoints that decide
 // whether a feature appears in the interface.
 func Available(ctx context.Context, store secrets.Store, seats Seats, orgID uuid.UUID) bool {
@@ -72,6 +95,9 @@ func Available(ctx context.Context, store secrets.Store, seats Seats, orgID uuid
 type anthropic struct {
 	cred  string
 	oauth bool
+	begin func(ctx context.Context) (*Meter, error)
+	// endpoint: another service with the same interface.
+	endpoint *claudeapi.Endpoint
 }
 
 func (anthropic) Name() string { return "anthropic" }
@@ -86,11 +112,35 @@ const (
 )
 
 func (a anthropic) Complete(ctx context.Context, req Request) (string, error) {
-	return claudeapi.Messages(ctx, a.cred, a.oauth, call(req), req.System, toClaudeMessages(req.Messages))
+	c, done, err := a.call(ctx, req)
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	return claudeapi.Messages(ctx, a.cred, a.oauth, c, req.System, toClaudeMessages(req.Messages))
 }
 
 func (a anthropic) Stream(ctx context.Context, req Request, onText func(string)) (string, error) {
-	return claudeapi.MessagesStream(ctx, a.cred, a.oauth, call(req), req.System, toClaudeMessages(req.Messages), onText)
+	c, done, err := a.call(ctx, req)
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	return claudeapi.MessagesStream(ctx, a.cred, a.oauth, c, req.System, toClaudeMessages(req.Messages), onText)
+}
+
+func (a anthropic) call(ctx context.Context, req Request) (claudeapi.Call, func(), error) {
+	c := call(req)
+	c.Endpoint = a.endpoint
+	if a.begin == nil {
+		return c, func() {}, nil
+	}
+	m, err := a.begin(ctx)
+	if err != nil {
+		return c, nil, err
+	}
+	c.OnUsage = m.Usage
+	return c, m.Done, nil
 }
 
 func call(req Request) claudeapi.Call {

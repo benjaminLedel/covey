@@ -79,9 +79,12 @@ class _TargetsPageState extends State<TargetsPage> with AdminReads {
             (q.isEmpty || '${p.name}\n${p.label}\n${p.description}'.toLowerCase().contains(q)))
           p,
     ]..sort((a, b) => a.enabled == b.enabled ? a.title.compareTo(b.title) : (a.enabled ? -1 : 1));
+    // A workspace (#948) connects what is there; it has no Teams bot, no store
+    // and no systems of its own.
+    final personal = widget.admin.me.personal;
     return AdminPage(
       title: context.t('place.connections'),
-      intro: context.t('targets.desc'),
+      intro: context.t(personal ? 'personal.connections' : 'targets.desc'),
       error: error,
       loading: loading,
       width: 900,
@@ -90,7 +93,7 @@ class _TargetsPageState extends State<TargetsPage> with AdminReads {
         return reload();
       },
       children: [
-        TeamsPanels(widget.admin, key: ValueKey('teams:$_round')),
+        if (!personal) TeamsPanels(widget.admin, key: ValueKey('teams:$_round')),
         const SizedBox(height: 14),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -101,7 +104,7 @@ class _TargetsPageState extends State<TargetsPage> with AdminReads {
             tabs: [
               (_Tab.available, context.t('targets.tabAvailable')),
               (_Tab.active, context.t('targets.tabActive', args: {'count': active})),
-              (_Tab.store, context.t('targets.tabStore')),
+              if (!personal) (_Tab.store, context.t('targets.tabStore')),
             ],
           ),
         ),
@@ -155,7 +158,7 @@ class _TargetsPageState extends State<TargetsPage> with AdminReads {
               ),
           ],
         ],
-        if (_canEdit && _tab == _Tab.available)
+        if (_canEdit && !personal && _tab == _Tab.available)
           SheetCard(
             title: context.t('targets.ownTarget'),
             children: [

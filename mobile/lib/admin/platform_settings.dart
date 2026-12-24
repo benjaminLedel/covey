@@ -49,7 +49,7 @@ List<(String, String)>? _choices(BuildContext context, String key) => switch (ke
   _ => null,
 };
 
-/// The switches of the installation. mail.* and push.* have pages of their own.
+/// The switches of the installation. mail.*, push.* and personal.* have pages of their own.
 class InstallationSettings extends StatelessWidget {
   const InstallationSettings(this.admin, {super.key});
 
@@ -63,7 +63,7 @@ class InstallationSettings extends StatelessWidget {
       children: [
         Padding(padding: const EdgeInsets.only(top: 10), child: SheetHint(context.t('platform.settingsDesc'))),
         for (final s in settings)
-          if (!str(s['key']).startsWith('mail.') && !str(s['key']).startsWith('push.'))
+          if (!const ['mail.', 'push.', 'personal.'].any(str(s['key']).startsWith))
             _Setting(key: ValueKey(jsonEncode(s)), admin: admin, setting: s, reload: reload),
       ],
     ),

@@ -326,7 +326,8 @@ func loginFor(ctx context.Context, tx pgx.Tx, email, displayName, passwordHash s
 		verified, shared bool
 	)
 	err := tx.QueryRow(ctx, `SELECT a.id, a.email_verified_at IS NOT NULL,
-			a.platform_role <> 'user' OR EXISTS (SELECT 1 FROM humans h WHERE h.account_id = a.id)
+			a.platform_role <> 'user' OR EXISTS (SELECT 1 FROM humans h JOIN organizations o ON o.id = h.org_id
+				WHERE h.account_id = a.id AND o.personal_account_id IS NULL)
 		FROM accounts a WHERE a.email=$1 FOR UPDATE OF a`, email).Scan(&accountID, &verified, &shared)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -361,7 +362,7 @@ func (s *Store) AddMember(ctx context.Context, orgID, accountID uuid.UUID, role 
 		Profile: Profile{Identities: map[string]string{}, Custom: map[string]string{}}}
 	err := s.pool.QueryRow(ctx, `INSERT INTO humans (id, org_id, account_id, email, display_name, password_hash, role)
 		SELECT $1, o.id, a.id, a.email, COALESCE(NULLIF(a.display_name, ''), a.email), a.password_hash, $4
-		FROM accounts a, organizations o WHERE o.id=$2 AND a.id=$3
+		FROM accounts a, organizations o WHERE o.id=$2 AND a.id=$3 AND o.personal_account_id IS NULL
 		RETURNING email, display_name, created_at`, h.ID, orgID, accountID, role).
 		Scan(&h.Email, &h.DisplayName, &h.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -470,7 +471,8 @@ func (s *Store) UpdateHuman(ctx context.Context, orgID, id uuid.UUID, upd HumanU
 		// own logins, never one that works elsewhere too (#688).
 		if !upd.OwnLogin {
 			var shared bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM humans WHERE account_id=$1 AND id<>$2)
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM humans h JOIN organizations o ON o.id = h.org_id
+						WHERE h.account_id=$1 AND h.id<>$2 AND o.personal_account_id IS NULL)
 					OR (SELECT platform_role <> 'user' FROM accounts WHERE id=$1)`, accountID, id).Scan(&shared); err != nil {
 				return Human{}, err
 			}
@@ -568,8 +570,9 @@ func removeSeat(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) error {
 	// a seat left the session stays valid and lands where a sign-in would, on
 	// the "no organisation" page. API keys are bound to the seat and do go.
 	if _, err := tx.Exec(ctx, `UPDATE http_sessions s SET human_id = (
-			SELECT h.id FROM humans h WHERE h.account_id = s.account_id AND h.id <> $1
-			ORDER BY h.created_at LIMIT 1)
+			SELECT h.id FROM humans h JOIN organizations o ON o.id = h.org_id
+			WHERE h.account_id = s.account_id AND h.id <> $1 AND h.expires_at IS NULL
+			ORDER BY o.personal_account_id IS NOT NULL, h.created_at LIMIT 1)
 		WHERE s.human_id = $1`, id); err != nil {
 		return err
 	}
@@ -615,6 +618,10 @@ func (s *Store) DeleteAccount(ctx context.Context, accountID uuid.UUID) error {
 	type seat struct {
 		id, org uuid.UUID
 		role    string
+	}
+	// The account's own workspace goes with it, and with everything in it.
+	if _, err := tx.Exec(ctx, `DELETE FROM organizations WHERE personal_account_id=$1`, accountID); err != nil {
+		return err
 	}
 	rows, err := tx.Query(ctx, `SELECT id, org_id, role FROM humans WHERE account_id=$1 ORDER BY created_at FOR UPDATE`, accountID)
 	if err != nil {
@@ -670,7 +677,7 @@ func (s *Store) ListOrgs(ctx context.Context) ([]Organization, error) {
 	rows, err := s.pool.Query(ctx, `SELECT o.id, o.name, o.description, o.fleet_killed, o.created_at,
 			(SELECT count(*) FROM humans h WHERE h.org_id=o.id),
 			(SELECT count(*) FROM agents a WHERE a.org_id=o.id)
-		FROM organizations o ORDER BY o.created_at`)
+		FROM organizations o WHERE o.personal_account_id IS NULL ORDER BY o.created_at`)
 	if err != nil {
 		return nil, err
 	}

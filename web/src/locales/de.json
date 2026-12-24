@@ -2289,18 +2289,40 @@
     "title": "Hilfe",
     "openHint": "öffnen mit",
     "close": "Hilfe schließen",
-    "spec": "Vertiefung: die Spezifikation im Repository unter spec/.",
     "openProfile": "Profil & Einstellungen",
     "topics": {
-      "gettingStarted": "Erste Schritte",
-      "agents": "Agenten (Übersicht)",
-      "orgChart": "Organigramm",
-      "agentPage": "Agenten-Seite & Backlog",
-      "approvals": "Freigaben",
-      "guardrails": "Guard-Rails",
-      "secrets": "Secrets",
-      "egress": "Egress (Netzwerk-Ausgang)",
-      "usersRoles": "Benutzer & Rollen"
+      "talk": {
+        "title": "Mit Agenten sprechen",
+        "text": "Schreib einem Agenten wie in einem Chat. Eine Frage beantwortet er gleich. Was Arbeit ist, wird zur Aufgabe, und das Ergebnis kommt in dieselbe Unterhaltung, auch wenn es dauert. Du kannst Dateien anhängen und mehrere Agenten in eine Gruppe holen."
+      },
+      "needed": {
+        "title": "Wenn ein Agent dich braucht",
+        "text": "Kommt ein Agent nicht weiter oder verlangt eine Regel deine Zustimmung, wartet er auf dich. Du findest das ganz oben im Team und in der Unterhaltung mit ihm. Sobald du antwortest oder entscheidest, arbeitet er weiter."
+      },
+      "browser": {
+        "title": "Im Browser zusehen",
+        "text": "Agenten suchen und lesen im Web mit einem eigenen Browser. Im Profil des Agenten siehst du live, welche Seite offen ist. Du kannst den Browser anhalten oder selbst übernehmen, etwa für eine Anmeldung, und ihn danach zurückgeben."
+      },
+      "regular": {
+        "title": "Regelmäßige Aufgaben",
+        "text": "Im Profil eines Agenten legst du fest, was er immer wieder tun soll: jeden Morgen, jede Stunde, zu einer festen Zeit. Du kannst es ihm auch einfach schreiben."
+      },
+      "hire": {
+        "title": "Neue Agenten einstellen",
+        "text": "Mit + beschreibst du in ein paar Sätzen, was der neue Agent tun soll, oder du nimmst eine Vorlage. Er arbeitet erst, wenn du ihn einstellst. Bis dahin kannst du alles ändern, auch seinen Namen und seinen Vogel."
+      },
+      "where": {
+        "title": "Wo ein Agent arbeitet",
+        "text": "In der Cloud arbeitet ein Agent weiter, wenn dein Rechner aus ist. Auf deinem Mac arbeitet er mit Ordnern, die dort bleiben sollen, solange die covey-App geöffnet ist. Du kannst das jederzeit im Profil ändern."
+      },
+      "access": {
+        "title": "Zugänge und Regeln",
+        "text": "Ein Agent erreicht nur die Systeme, die du ihm im Profil gibst. Passwörter und Schlüssel gehören zu den Zugängen, nie in den Chat. Was nur mit Zustimmung geht, was es kosten darf und welche Adressen erreichbar sind, gilt für alle und kann kein Agent umgehen."
+      },
+      "view": {
+        "title": "Ansicht und Suche",
+        "text": "Einfach, Standard oder Technisch: So viel siehst du von der Arbeit der Agenten. Die Wahl gilt für dein Konto auf allen Geräten. Die Suche findet Agenten, Unterhaltungen, Aufgaben und Seiten."
+      }
     }
   },
   "activity": {
@@ -3040,6 +3062,7 @@
     "alleOffenen": "Alle offenen Punkte im Posteingang",
     "suche": "Kollegen suchen",
     "nichtsGefunden": "Nichts gefunden.",
+    "ansEnde": "Zur neuesten Nachricht",
     "imVerlaufSuchen": "Im Verlauf suchen",
     "imBacklogSuchen": "Im ganzen Backlog suchen",
     "gestern": "Gestern",
@@ -3524,6 +3547,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey gibt es auch als App, mit Mitteilungen, Diktieren und deinen Vögeln.",
+    "bannerInstall": "App installieren",
+    "bannerClose": "Nicht mehr anzeigen",
     "title": "covey-App",
     "intro": "Dieselbe App für iPhone, Android, Mac und Windows. Sie fragt beim ersten Start, mit welcher covey sie arbeiten soll.",
     "install": "Installieren",
@@ -4175,6 +4201,62 @@
     "tech": "Technisch",
     "techText": "Jeder Schritt mit Befehl, dazu Terminal und Sprachmodell."
   },
+  "personal": {
+    "connections": "Womit deine Agenten arbeiten",
+    "title": "Persönlicher Workspace",
+    "someones": "Workspace einer anderen Person",
+    "lead": "Dein eigener Bereich, nur für dich. Kollegen und Administratoren deiner Organisation sehen ihn nicht.",
+    "notConnected": "Die Plattform hat noch keinen Modellzugang für Workspaces. Deine Agenten warten, bis der Betreiber einen hinterlegt.",
+    "notOpen": "Für deinen Workspace ist noch kein Betrag freigegeben. Deine Agenten warten, bis der Betreiber der Plattform einen festlegt.",
+    "usedUp": "Dein Betrag für diesen Monat ist aufgebraucht. Am {{date}} geht es weiter.",
+    "usage": "Verbrauch",
+    "usageText": "Die Plattform bezahlt die Modelle, bis zu einem Betrag pro Monat.",
+    "spent": "{{spent}} von {{limit}} verbraucht. Neu ab {{date}}.",
+    "agentsText": "Jeder Agent läuft auf dem Server. In der App für den Mac kannst du ihn auch auf deinem eigenen Rechner arbeiten lassen.",
+    "agentsCount": "{{have}} von {{max}} Agenten.",
+    "toAgents": "Zu den Agenten",
+    "full": "Mehr als {{count}} Agenten passen nicht in deinen Workspace",
+    "fullText": "Gib einem deiner Agenten die neue Aufgabe dazu, oder lösche einen, den du nicht mehr brauchst.",
+    "looks": "Einblicke",
+    "looksText": "Nur im Notfall kann der Betreiber der Plattform hier hineinsehen, für eine Stunde und nur lesend. Jeder Einblick steht hier.",
+    "looksNone": "Bisher hat niemand hineingesehen.",
+    "inspecting": "Du siehst den Workspace von {{owner}}. Du kannst lesen, aber nichts ändern.",
+    "leave": "Beenden",
+    "tab": "Workspaces",
+    "adminText": "Jedes Konto bekommt einen eigenen Bereich mit einem fertigen Assistenten und Platz für drei Agenten. Die Plattform bezahlt die Modelle.",
+    "adminOn": "Persönliche Workspaces anbieten",
+    "adminKey": "Modellzugang",
+    "access": "Dienst",
+    "accessAnthropic": "Anthropic",
+    "accessSubscription": "Claude-Abo",
+    "accessSubscriptionText": "Zum Ausprobieren. Ein Abo gehört einer Person, deshalb gilt es nur für deinen eigenen Workspace. Das Token bekommst du im Terminal mit „claude setup-token“.",
+    "accessOther": "Anderer Dienst",
+    "accessOtherText": "Jeder Dienst mit einer Anthropic-kompatiblen Schnittstelle, auch ein eigener Modellserver. Das Token bleibt auf dem Server. Der Preis wird gebraucht, damit das Limit greift. Bei 0 $ zählt nichts mit.",
+    "accessUrl": "Adresse",
+    "accessToken": "Token",
+    "accessTokenHint": "Leer lassen, wenn der Dienst keins braucht",
+    "accessModel": "Modell",
+    "accessPriceIn": "Preis Eingabe",
+    "accessPriceOut": "Preis Ausgabe",
+    "accessPerMillion": "$ pro Million Token",
+    "adminKeyText": "Ein API-Schlüssel von Anthropic, den sich alle Workspaces teilen. Er bleibt auf dem Server und gelangt in keine Sandbox.",
+    "adminKeySet": "Hinterlegt. Zum Ersetzen neu eingeben",
+    "adminKeyRemove": "Entfernen",
+    "adminLimit": "Limit pro Person",
+    "adminLimitText": "Gilt für alle ohne eigenes Limit. Bei 0 $ warten die Agenten.",
+    "perMonth": "$ pro Monat",
+    "adminList": "Personen",
+    "adminListText": "Hier siehst du Verbrauch und Zahl der Agenten. Ein leeres Feld bedeutet: Es gilt das Limit für alle.",
+    "adminNone": "Noch niemand hat einen Workspace.",
+    "adminUse": "{{spent}} in diesem Monat, Agenten: {{count}}",
+    "adminOwnLimit": "Limit für {{name}}",
+    "look": "Hineinsehen",
+    "lookTitle": "In den Workspace von {{name}} sehen",
+    "lookText": "Nur für Notfälle. Der Zugang gilt eine Stunde und nur zum Lesen. {{name}} bekommt sofort eine Nachricht mit deinem Namen und deinem Grund.",
+    "reason": "Grund",
+    "lookGo": "Workspace öffnen",
+    "lookBrowser": "Geht im Browser, mit deiner Anmeldung. Dort gibst du einen Grund an, und die Person bekommt eine Nachricht."
+  },
   "computer": {
     "page": "Mein Rechner",
     "pageText": "Agenten, für die du zuständig bist, können auf diesem Rechner arbeiten. Dann kommen sie an Ordner, die nur hier liegen. Ist der Rechner aus, warten ihre Nachrichten.",
@@ -4294,6 +4376,10 @@
     "tour": "Freigaben und Rückfragen stehen im Team ganz oben. Du entscheidest dort oder direkt im Gespräch."
   },
   "liveBrowser": {
+    "open": "Browser öffnen",
+    "opening": "Wird geöffnet …",
+    "openFailed": "Der Browser ließ sich nicht öffnen.",
+    "clickToControl": "Klicken, um zu steuern",
     "unequipped": "{{name}} hat noch keinen Browser.",
     "give": "Browser geben",
     "giveHint": "Mit einem Browser kann {{name}} Seiten öffnen, lesen und bedienen. Welche Adressen erreichbar sind, regeln die Netzfreigaben.",

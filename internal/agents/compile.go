@@ -353,6 +353,31 @@ func TargetDocs(docs []string) string {
 	return "## Connected target systems\n\n" + strings.Join(clean, "\n\n")
 }
 
+// WebDoc tells an agent with a browser to look things up with it (#949).
+// Bing, because it is the search page that answers a browser without a window;
+// most of the others ask it to prove it is no robot.
+const WebDoc = `## Looking things up on the web
+
+Search and read the web with your browser, always: the people you work with watch it live.
+- Search: browser navigate https://www.bing.com/search?q=<your words>, then content. Open the hits that matter with
+  navigate and read them there; do not answer from the result list alone. The list shortens addresses and a click on
+  a hit opens a tab you do not see: the same search with &format=rss lists the full addresses.
+- No detour past the browser: no built-in web search or fetch, no curl for a page somebody could look at.
+  Downloading a file or calling an API is not reading a page and stays as it is.
+- If a page asks you to prove that you are no robot, leave it and take another source. If the browser does not start
+  or the search page is out of reach, say so in your answer instead of answering from memory.`
+
+// WebDocNoSearch replaces it where the network rules keep the browser from
+// the search page: searching stays with the runtime, reading with the browser.
+const WebDocNoSearch = `## Looking things up on the web
+
+Your network rules do not let the browser reach a search page. Search with your built-in web search, and open and read
+the pages with your browser: the people you work with watch it live. A page that does not load is not on the allowlist
+of your organisation; say so in your answer.`
+
+// SearchHost is the host WebDoc sends the browser to.
+const SearchHost = "www.bing.com"
+
 // TeamMember is a human employee of the organisation as they appear in the
 // agent's system prompt. The fields come from the employee profile (humans
 // table); empty fields are left out.
@@ -891,6 +916,38 @@ func ParseAccess(content string) []SystemAccess {
 		if acc.System != "" {
 			out = append(out, acc)
 		}
+	}
+	return out
+}
+
+// BrowserSystem is the one system every agent has without a line of its own
+// (#949). What an agent looks up on the web, it looks up where somebody can
+// watch.
+const BrowserSystem = "browser"
+
+// NoScope as the only scope of the browser takes it from an agent:
+// `- system: browser scope: none`. Leaving the line out does not, because a
+// configuration written before #949 never mentions the browser.
+const NoScope = "none"
+
+// EffectiveAccess is what an ACCESS.md gives: its lines, and the browser
+// unless a line says otherwise. Everything that decides about access reads
+// this; ParseAccess is what the file says.
+func EffectiveAccess(content string) []SystemAccess {
+	var out []SystemAccess
+	seen, off := false, false
+	for _, a := range ParseAccess(content) {
+		if a.System == BrowserSystem {
+			if len(a.Scopes) == 1 && strings.EqualFold(a.Scopes[0], NoScope) {
+				off = true
+				continue
+			}
+			seen = true
+		}
+		out = append(out, a)
+	}
+	if !seen && !off {
+		out = append(out, SystemAccess{System: BrowserSystem})
 	}
 	return out
 }

@@ -13,6 +13,7 @@ import '../level.dart';
 import '../models.dart';
 import '../setup.dart';
 import '../theme.dart';
+import '../workspace.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'agent_tools.dart';
@@ -47,6 +48,9 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
   String? _error;
   final _scroll = ScrollController();
 
+  /// How many agents the workspace takes, once it is full (#948).
+  int? _full;
+
   List<AgentTemplate>? _roles;
   String _pick = _own;
   final _job = TextEditingController();
@@ -71,6 +75,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loadRoles();
+      if (widget.admin.me.personal) unawaited(_count());
     });
   }
 
@@ -89,11 +94,28 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
 
   String get _language => Strings.of(context).language;
 
+  /// The server refuses a fourth agent; said before somebody describes one.
+  Future<void> _count() async {
+    try {
+      final max = (await _api.workspace()).maxAgents;
+      final have = (await _api.agents()).length;
+      if (mounted && have >= max) setState(() => _full = max);
+    } on ApiException {
+      // Then the server says it at the end.
+    }
+  }
+
   Future<void> _loadRoles() async {
     try {
       final all = await _api.templates(_language);
-      // The People department comes into being through the setup.
-      if (mounted) setState(() => _roles = all.where((t) => t.bird != 'people').toList());
+      // The People department comes into being through the setup, and the
+      // Doctor reviews colleagues, which a workspace has none of.
+      final personal = widget.admin.me.personal;
+      if (mounted) {
+        setState(
+          () => _roles = all.where((t) => t.bird != 'people' && !(personal && t.bird == 'covey-doctor')).toList(),
+        );
+      }
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -309,12 +331,19 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
                             controller: _scroll,
                             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                             children: [
-                              ...switch (_step) {
-                                _Step.role => _role(context),
-                                _Step.who => _who(context),
-                                _Step.access => _access(context),
-                                _Step.start => _first(context),
-                              },
+                              if (_full case final max?)
+                                _title(
+                                  context,
+                                  context.t('personal.full', args: {'count': max}),
+                                  context.t('personal.fullText'),
+                                )
+                              else
+                                ...switch (_step) {
+                                  _Step.role => _role(context),
+                                  _Step.who => _who(context),
+                                  _Step.access => _access(context),
+                                  _Step.start => _first(context),
+                                },
                             ],
                           ),
                         ),
@@ -328,7 +357,7 @@ class _NewAgentScreenState extends State<NewAgentScreen> {
                             child: FilledButton(
                               key: const ValueKey('new-agent-next'),
                               style: FilledButton.styleFrom(minimumSize: const Size(96, 50)),
-                              onPressed: _busy ? null : act,
+                              onPressed: _busy || _full != null ? null : act,
                               child: Text(label, textAlign: TextAlign.center),
                             ),
                           ),

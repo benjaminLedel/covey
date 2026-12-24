@@ -181,8 +181,8 @@ func TestPairingCoversEveryOrganisationOfTheAccount(t *testing.T) {
 	}
 	out := pair(anna, true)
 	others, _ := out["others"].([]any)
-	if len(others) != 1 {
-		t.Fatalf("one further seat, got %v", out["others"])
+	if len(others) != 2 || others[1].(map[string]any)["personal"] != true {
+		t.Fatalf("one further seat and the workspace, got %v", out["others"])
 	}
 	other := others[0].(map[string]any)
 	if other["org_id"] != second || other["org_name"] != "Second Org" {

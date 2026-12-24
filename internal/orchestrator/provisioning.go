@@ -171,7 +171,7 @@ func (o *Orchestrator) ProvisionAccess(ctx context.Context, agent agents.Agent) 
 			Org: o.orgName(ctx, agent.OrgID), AgentSlug: agent.Slug, AgentName: agent.DisplayName,
 			Scopes: acc.Scopes, Params: p.params, ExpiresAt: time.Now().Add(provisionLifetime),
 		}
-		cred, info, err := o.provision(ctx, p, spec)
+		cred, info, err := o.provision(ctx, agent, p, spec)
 		if err != nil {
 			return done, o.provisionFailed(ctx, agent, p, err)
 		}
@@ -198,10 +198,10 @@ func (o *Orchestrator) ProvisionAccess(ctx context.Context, agent agents.Agent) 
 }
 
 // provision calls the plugin under the outbound guard and a timeout.
-func (o *Orchestrator) provision(ctx context.Context, p provisioner, spec target.ProvisionSpec) (target.Credential, target.CredentialInfo, error) {
+func (o *Orchestrator) provision(ctx context.Context, agent agents.Agent, p provisioner, spec target.ProvisionSpec) (target.Credential, target.CredentialInfo, error) {
 	ctx, cancel := context.WithTimeout(ctx, provisionTimeout)
 	defer cancel()
-	ctx, err := orgURLContext(ctx, p.admin.BaseURL)
+	ctx, err := o.orgURLContext(ctx, agent.OrgID, p.admin.BaseURL)
 	if err != nil {
 		return target.Credential{}, target.CredentialInfo{}, err
 	}
@@ -306,7 +306,7 @@ func (o *Orchestrator) revoke(ctx context.Context, agent agents.Agent, p provisi
 	}
 	ctx, cancel := context.WithTimeout(ctx, provisionTimeout)
 	defer cancel()
-	ctx, err := orgURLContext(ctx, p.admin.BaseURL)
+	ctx, err := o.orgURLContext(ctx, agent.OrgID, p.admin.BaseURL)
 	if err != nil {
 		return err
 	}

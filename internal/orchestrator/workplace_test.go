@@ -28,7 +28,7 @@ func TestAParkedSandboxStillSaysWhichImageItRuns(t *testing.T) {
 	}
 
 	sb := &imagedSandbox{ref: "ghcr.io/x/covey-sandbox@sha256:old", id: "sha256:aaa"}
-	o.parkWarm(agent, newFakeLink(), sb)
+	o.parkWarm(agent, newFakeLink(), sb, false)
 
 	ref, id, ok := o.Workplace(agent)
 	if !ok || ref != sb.ref || id != sb.id {
@@ -41,7 +41,7 @@ func TestAParkedSandboxStillSaysWhichImageItRuns(t *testing.T) {
 func TestASandboxThatCannotSayIsNotGuessedFor(t *testing.T) {
 	o := New(Options{})
 	agent := uuid.New()
-	o.parkWarm(agent, newFakeLink(), &fakeSandbox{})
+	o.parkWarm(agent, newFakeLink(), &fakeSandbox{}, false)
 
 	if ref, id, ok := o.Workplace(agent); ok || ref != "" || id != "" {
 		t.Fatalf("nothing may be invented here: ref=%q id=%q ok=%v", ref, id, ok)

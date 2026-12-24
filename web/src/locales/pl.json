@@ -2289,18 +2289,40 @@
     "title": "Pomoc",
     "openHint": "otwórz przez",
     "close": "Zamknij pomoc",
-    "spec": "Głębiej: specyfikacja w repozytorium, w katalogu spec/.",
     "openProfile": "Profil i ustawienia",
     "topics": {
-      "gettingStarted": "Pierwsze kroki",
-      "agents": "Agenci (przegląd)",
-      "orgChart": "Schemat organizacyjny",
-      "agentPage": "Strona agenta i backlog",
-      "approvals": "Zatwierdzenia",
-      "guardrails": "Bariery ochronne",
-      "secrets": "Sekrety",
-      "egress": "Ruch wychodzący",
-      "usersRoles": "Użytkownicy i role"
+      "talk": {
+        "title": "Rozmowa z agentami",
+        "text": "Pisz do agenta jak na czacie. Na pytanie odpowiada od razu. Praca staje się zadaniem, a wynik trafia do tej samej rozmowy, nawet jeśli to potrwa. Możesz dołączać pliki i zebrać kilku agentów w grupie."
+      },
+      "needed": {
+        "title": "Gdy agent Cię potrzebuje",
+        "text": "Jeśli agent utknie albo reguła wymaga Twojej zgody, czeka na Ciebie. Widać to na samej górze zespołu i w rozmowie z nim. Gdy odpowiesz lub zdecydujesz, pracuje dalej."
+      },
+      "browser": {
+        "title": "Podgląd przeglądarki",
+        "text": "Agenci szukają i czytają w sieci we własnej przeglądarce. W profilu agenta widzisz na żywo, która strona jest otwarta. Możesz wstrzymać przeglądarkę albo ją przejąć, na przykład by się zalogować, a potem ją oddać."
+      },
+      "regular": {
+        "title": "Zadania cykliczne",
+        "text": "W profilu agenta ustalasz, co ma robić regularnie: co rano, co godzinę, o stałej porze. Możesz też po prostu mu to napisać."
+      },
+      "hire": {
+        "title": "Zatrudnianie nowych agentów",
+        "text": "Przyciskiem + opisujesz w kilku zdaniach, co ma robić nowy agent, albo wybierasz szablon. Pracuje dopiero, gdy go zatrudnisz. Do tego czasu możesz zmienić wszystko, także jego imię i ptaka."
+      },
+      "where": {
+        "title": "Gdzie pracuje agent",
+        "text": "W chmurze agent pracuje dalej, gdy Twój komputer jest wyłączony. Na Twoim Macu pracuje z folderami, które mają tam zostać, dopóki aplikacja covey jest otwarta. Możesz to w każdej chwili zmienić w profilu."
+      },
+      "access": {
+        "title": "Dostęp i reguły",
+        "text": "Agent ma dostęp tylko do systemów, które dasz mu w profilu. Hasła i klucze należą do dostępów, nigdy do czatu. To, co wymaga zgody, ile może kosztować i które adresy są osiągalne, obowiązuje wszystkich i żaden agent tego nie obejdzie."
+      },
+      "view": {
+        "title": "Widok i wyszukiwanie",
+        "text": "Prosty, standardowy lub techniczny: tyle widzisz z pracy agentów. Wybór należy do Twojego konta i działa na wszystkich urządzeniach. Wyszukiwanie znajduje agentów, rozmowy, zadania i strony."
+      }
     }
   },
   "activity": {
@@ -3040,6 +3062,7 @@
     "alleOffenen": "Wszystkie otwarte punkty w skrzynce",
     "suche": "Szukaj kolegów",
     "nichtsGefunden": "Nic nie znaleziono.",
+    "ansEnde": "Do najnowszej wiadomości",
     "imVerlaufSuchen": "Szukaj w rozmowie",
     "imBacklogSuchen": "Szukaj w całym backlogu",
     "gestern": "Wczoraj",
@@ -3524,6 +3547,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey to także aplikacja, z powiadomieniami, dyktowaniem i Twoimi ptakami.",
+    "bannerInstall": "Zainstaluj aplikację",
+    "bannerClose": "Nie pokazuj więcej",
     "title": "Aplikacja covey",
     "intro": "Jedna aplikacja na iPhone’a, Androida, Maca i Windows. Przy pierwszym uruchomieniu pyta, z którym covey ma pracować.",
     "install": "Zainstaluj",
@@ -4175,6 +4201,62 @@
     "tech": "Techniczny",
     "techText": "Każdy krok z poleceniem, do tego terminal i model językowy."
   },
+  "personal": {
+    "connections": "Z czym pracują twoi agenci",
+    "title": "Osobista przestrzeń",
+    "someones": "Przestrzeń innej osoby",
+    "lead": "Twoje własne miejsce, tylko dla ciebie. Współpracownicy i administratorzy twojej organizacji go nie widzą.",
+    "notConnected": "Platforma nie ma jeszcze dostępu do modelu dla osobistych przestrzeni. Twoi agenci czekają, aż operator go doda.",
+    "notOpen": "Dla twojej przestrzeni nie przyznano jeszcze kwoty. Twoi agenci czekają, aż operator platformy ją ustali.",
+    "usedUp": "Kwota na ten miesiąc jest wykorzystana. Dalej ruszamy {{date}}.",
+    "usage": "Zużycie",
+    "usageText": "Platforma płaci za modele, do określonej kwoty miesięcznie.",
+    "spent": "Wykorzystano {{spent}} z {{limit}}. Od nowa {{date}}.",
+    "agentsText": "Każdy agent działa na serwerze. W aplikacji na Maca może też pracować na twoim komputerze.",
+    "agentsCount": "Agenci: {{have}} z {{max}}.",
+    "toAgents": "Przejdź do agentów",
+    "full": "Limit agentów w twojej przestrzeni: {{count}}",
+    "fullText": "Przekaż nowe zadanie jednemu ze swoich agentów albo usuń tego, którego już nie potrzebujesz.",
+    "looks": "Wglądy",
+    "looksText": "Operator platformy może tu zajrzeć tylko w nagłym przypadku, na godzinę i bez możliwości zmian. Każdy wgląd jest tu zapisany.",
+    "looksNone": "Dotąd nikt tu nie zaglądał.",
+    "inspecting": "Oglądasz przestrzeń użytkownika {{owner}}. Możesz czytać, ale nie zmieniać.",
+    "leave": "Wyjdź",
+    "tab": "Przestrzenie",
+    "adminText": "Każde konto dostaje własne miejsce z gotowym asystentem i miejscem na trzech agentów. Za modele płaci platforma.",
+    "adminOn": "Udostępniaj osobiste przestrzenie",
+    "adminKey": "Dostęp do modelu",
+    "access": "Usługa",
+    "accessAnthropic": "Anthropic",
+    "accessSubscription": "Subskrypcja Claude",
+    "accessSubscriptionText": "Do wypróbowania. Subskrypcja należy do jednej osoby, dlatego działa tylko w Twojej własnej przestrzeni. Token uzyskasz w terminalu poleceniem „claude setup-token”.",
+    "accessOther": "Inna usługa",
+    "accessOtherText": "Każda usługa z interfejsem zgodnym z Anthropic, także własny serwer modeli. Token pozostaje na serwerze. Cena jest potrzebna, by limit działał. Przy 0 $ nic się nie liczy.",
+    "accessUrl": "Adres",
+    "accessToken": "Token",
+    "accessTokenHint": "Zostaw puste, jeśli usługa go nie wymaga",
+    "accessModel": "Model",
+    "accessPriceIn": "Cena wejścia",
+    "accessPriceOut": "Cena wyjścia",
+    "accessPerMillion": "$ za milion tokenów",
+    "adminKeyText": "Klucz API Anthropic wspólny dla wszystkich przestrzeni. Zostaje na serwerze i nie trafia do żadnej piaskownicy.",
+    "adminKeySet": "Zapisany. Wpisz nowy, aby zastąpić",
+    "adminKeyRemove": "Usuń",
+    "adminLimit": "Limit na osobę",
+    "adminLimitText": "Dotyczy wszystkich bez własnego limitu. Przy 0 $ agenci czekają.",
+    "perMonth": "$ miesięcznie",
+    "adminList": "Osoby",
+    "adminListText": "Tu widzisz zużycie i liczbę agentów. Puste pole oznacza, że obowiązuje limit wspólny.",
+    "adminNone": "Nikt nie ma jeszcze przestrzeni.",
+    "adminUse": "{{spent}} w tym miesiącu, agenci: {{count}}",
+    "adminOwnLimit": "Limit dla {{name}}",
+    "look": "Zajrzyj",
+    "lookTitle": "Zajrzyj do przestrzeni: {{name}}",
+    "lookText": "Tylko w nagłych przypadkach. Dostęp trwa godzinę i pozwala tylko czytać. {{name}} od razu dostanie wiadomość z twoim nazwiskiem i powodem.",
+    "reason": "Powód",
+    "lookGo": "Otwórz przestrzeń",
+    "lookBrowser": "Zrobisz to w przeglądarce, po zalogowaniu. Podajesz tam powód, a ta osoba dostaje wiadomość."
+  },
   "computer": {
     "page": "Mój komputer",
     "pageText": "Agenci, za których Pan/Pani odpowiada, mogą pracować na tym komputerze. Mają wtedy dostęp do folderów, które są tylko tutaj. Gdy komputer jest wyłączony, ich wiadomości czekają.",
@@ -4294,6 +4376,10 @@
     "tour": "Zgody i pytania są na górze zespołu. Decyduj tam lub w samej rozmowie."
   },
   "liveBrowser": {
+    "open": "Otwórz przeglądarkę",
+    "opening": "Otwieranie…",
+    "openFailed": "Nie udało się otworzyć przeglądarki.",
+    "clickToControl": "Kliknij, aby sterować",
     "unequipped": "{{name}} nie ma jeszcze przeglądarki.",
     "give": "Daj przeglądarkę",
     "giveHint": "Potem {{name}} może otwierać, czytać i obsługiwać strony. O tym, które adresy są dostępne, decydują reguły sieci.",

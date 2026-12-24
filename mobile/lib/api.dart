@@ -229,6 +229,9 @@ class CoveyApi {
   /// organisation at once (#897).
   Future<bool> connectsApp() async => (await get('/version') as Map<String, dynamic>)['connect_app'] == true;
 
+  /// Where the source of this instance is; empty where it does not say.
+  Future<String> source() async => (await get('/version') as Map<String, dynamic>)['source'] as String? ?? '';
+
   Future<String> version() async {
     final v = await get('/version') as Map<String, dynamic>;
     return v['version'] as String? ?? '';

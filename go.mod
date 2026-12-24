@@ -3,7 +3,7 @@ module covey
 go 1.27.0
 
 require (
-	github.com/benjaminLedel/covey-plugin-pack v0.43.0
+	github.com/benjaminLedel/covey-plugin-pack v0.44.0
 	github.com/benjaminLedel/covey-plugin-sdk v0.9.0
 	github.com/chromedp/chromedp v0.24.8
 	github.com/coder/websocket v1.8.17

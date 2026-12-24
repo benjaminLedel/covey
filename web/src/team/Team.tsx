@@ -1,3 +1,4 @@
+import { usePersonal } from "../personal";
 import { useLooks } from "../look";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +8,8 @@ import { PEOPLE_SLUG, api, inbox, isColleague, isDraft, myConversations, myThrea
 import { MitRechner } from "./Rechner";
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
+import AppBanner from "../components/AppBanner";
+import WorkspaceNotice from "../components/WorkspaceNotice";
 import Rail, { PHONE } from "../components/Rail";
 import { useNarrow } from "../components/ConsoleDrawer";
 import { Marke } from "../components/BirdMark";
@@ -311,6 +314,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
   const notizenOffen = pfad === "/team/notes" || pfad.startsWith("/team/notes/");
   // The team page wants the full width: no list column beside it (#390).
   const live = pfad === "/";
+  const personal = usePersonal();
   const imVerlauf = /^\/team\/(c\/)?[^/]+$/.test(pfad) && !notizenOffen;
   const nurListe = pfad === "/team";
   /* Beside its list the page never stands empty (#893): it goes on to the
@@ -427,10 +431,12 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
 
             {!gefiltert && gruppen.map((g) => (
               <section key={g.id || "ohne"} className="tm-gruppe">
-                <h2 className="tm-gruppe-kopf">
-                  {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}
-                  {g.name}
-                </h2>
+                {!personal && (
+                  <h2 className="tm-gruppe-kopf">
+                    {g.color && <span className="tm-dept-punkt" style={{ background: g.color }} aria-hidden="true" />}
+                    {g.name}
+                  </h2>
+                )}
                 {g.mitglieder.map((a) => kollegeZeile(a, false))}
               </section>
             ))}
@@ -441,6 +447,8 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         </Rail>
       </div>
       <main className="tm-haupt">
+        <AppBanner />
+        <WorkspaceNotice me={me} onLeave={onLogout} />
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Ueberblick me={me} einstellen={einstellen} />} />
@@ -465,7 +473,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         fokus={sucheFokus}
         onFokus={setSucheFokus}
       />
-      <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} tour={!!me.TeamSurface} />
       {neuOffen && (
         <Suspense fallback={null}>
           <NeuesGespraech me={me} onClose={() => setNeuOffen(false)} />

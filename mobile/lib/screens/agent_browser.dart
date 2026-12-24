@@ -67,6 +67,24 @@ class _AgentBrowserState extends State<AgentBrowser> {
   final _text = TextEditingController();
   final _picture = FocusNode();
 
+  /// The place the page is shown in.
+  ({int width, int height})? _window;
+
+  /// The pointer's way, played one place after the other: a look brings
+  /// several at once, and shown as they arrive only the last would be seen.
+  static const _stepTime = Duration(milliseconds: 160);
+  final _way = <BrowserMove>[];
+  final _clicks = <BrowserMove>[];
+  BrowserMove? _at;
+  int? _seen;
+  Timer? _wayTimer;
+
+  /// Opened from here: taken over as soon as the sandbox is up.
+  bool _opening = false, _wasOpening = false;
+
+  /// Where a browser opened by hand begins when it has been nowhere yet.
+  static const _start = 'https://www.bing.com/';
+
   Offset _wheel = Offset.zero;
   Offset _wheelAt = Offset.zero;
   Timer? _wheelTimer;
@@ -89,6 +107,11 @@ class _AgentBrowserState extends State<AgentBrowser> {
       _page = null;
       _image = null;
       _rev = '';
+      _opening = _wasOpening = false;
+      _seen = null;
+      _at = null;
+      _way.clear();
+      _clicks.clear();
       if (widget.active) _ask();
     } else if (old.active && !widget.active) {
       _letGo(_id);
@@ -103,6 +126,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
     _letGo(_id);
     _timer?.cancel();
     _wheelTimer?.cancel();
+    _wayTimer?.cancel();
     _address.dispose();
     _addressFocus.dispose();
     _text.dispose();
@@ -127,7 +151,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
       _asking = true;
       final id = _id;
       try {
-        final v = await widget.api.liveBrowser(id, width: _width, have: _rev);
+        final v = await widget.api.liveBrowser(id, width: _width, have: _rev, window: _window);
         if (!mounted) return;
         if (id == _id) {
           setState(() {
@@ -146,6 +170,8 @@ class _AgentBrowserState extends State<AgentBrowser> {
             }
           });
           if (!_addressFocus.hasFocus) _address.text = _page?.url ?? '';
+          _follow(v.page?.trail ?? const []);
+          _opened(v);
         }
       } on ApiException catch (e) {
         // An instance from before the live browser knows no such address and
@@ -162,8 +188,108 @@ class _AgentBrowserState extends State<AgentBrowser> {
       return _ask();
     }
     final open = !hidden && _error == null && (_now?.state == 'open' || _now?.state == 'busy');
-    _timer = Timer(Duration(seconds: open ? 1 : 4), _ask);
+    _timer = Timer(Duration(milliseconds: open ? 500 : (_opening ? 1000 : 4000)), _ask);
   }
+
+  void _follow(List<BrowserMove> trail) {
+    final last = trail.isEmpty ? 0 : trail.last.n;
+    // What was there when the view opened is not played, and a lower count is a
+    // browser that started anew.
+    if (_seen == null || last < _seen!) {
+      _seen = last;
+      _way.clear();
+      return;
+    }
+    _way.addAll(trail.where((m) => m.n > _seen!));
+    _seen = last;
+    if (_wayTimer?.isActive != true) _playWay();
+  }
+
+  void _playWay() {
+    if (_way.isEmpty || !mounted) return;
+    final m = _way.removeAt(0);
+    setState(() {
+      _at = m;
+      if (m.click) _clicks.add(m);
+      if (_clicks.length > 4) _clicks.removeAt(0);
+    });
+    _wayTimer = Timer(_stepTime, _playWay);
+  }
+
+  Future<void> _open() async {
+    setState(() {
+      _opening = true;
+      _error = null;
+    });
+    try {
+      await widget.api.openBrowser(_id);
+      if (mounted) await _ask();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _opening = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  /// The browser asked for is there, or did not come.
+  void _opened(LiveBrowser v) {
+    if (!_opening) return;
+    if (v.opening) _wasOpening = true;
+    if (v.state == 'none' || v.state == 'open') {
+      setState(() => _opening = _wasOpening = false);
+      _control('taken');
+      if (v.state == 'none') _act({'type': 'navigate', 'url': _page?.url.isNotEmpty == true ? _page!.url : _start});
+    } else if (_wasOpening && !v.opening) {
+      setState(() {
+        _opening = _wasOpening = false;
+        _error = Strings.of(context).t('liveBrowser.openFailed');
+      });
+    }
+  }
+
+  Widget? _openButton(BuildContext context) {
+    final now = _now;
+    if (now == null || !now.mayAct || (now.state != 'asleep' && now.state != 'none')) return null;
+    return OutlinedButton(
+      key: const ValueKey('open-browser'),
+      onPressed: _opening ? null : _open,
+      child: Text(_opening ? context.t('liveBrowser.opening') : context.t('liveBrowser.open')),
+    );
+  }
+
+  /// Hovering, a few times a second and never behind anything else.
+  bool _hovering = false;
+  void _hover(Offset p) {
+    if (_hovering || !_mine) return;
+    _hovering = true;
+    _queue = _queue.then((_) async {
+      try {
+        if (mounted && _mine) {
+          await widget.api.browserInput(_id, {'type': 'move', 'x': p.dx.round(), 'y': p.dy.round()});
+        }
+      } on ApiException catch (_) {
+        // The next one says it again, or the click does.
+      }
+      Timer(const Duration(milliseconds: 80), () => _hovering = false);
+    });
+  }
+
+  DateTime _tapped = DateTime(0);
+  Offset _tappedAt = Offset.zero;
+  int _taps = 0;
+  void _click(Offset p) {
+    final now = DateTime.now();
+    final again = now.difference(_tapped) < const Duration(milliseconds: 400) && (p - _tappedAt).distance < 12;
+    _taps = again ? math.min(_taps + 1, 3) : 1;
+    _tapped = now;
+    _tappedAt = p;
+    _act({'type': 'click', 'x': p.dx.round(), 'y': p.dy.round(), 'count': _taps});
+  }
+
+  Offset? _dragFrom, _dragTo;
 
   void _send(Future<void> Function() call) {
     _queue = _queue.then((_) async {
@@ -258,6 +384,8 @@ class _AgentBrowserState extends State<AgentBrowser> {
         builder: (context, box) {
           final want = math.min(box.maxWidth * math.min(MediaQuery.devicePixelRatioOf(context), 2), 1600);
           _width = (want / 100).ceil() * 100;
+          // Before the first picture: the whole view less the bars around the page.
+          _window ??= (width: box.maxWidth.round(), height: math.max(box.maxHeight - 150, 300).round());
           return Material(
             color: c.surface2,
             clipBehavior: Clip.antiAlias,
@@ -344,6 +472,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
                   textAlign: TextAlign.center,
                   style: context.type.bodyMedium?.copyWith(color: context.colors.textSecondary),
                 ),
+              if (_openButton(context) case final button?) ...[const SizedBox(height: 16), button],
             ],
           ),
         ),
@@ -461,8 +590,10 @@ class _AgentBrowserState extends State<AgentBrowser> {
       TargetPlatform.iOS || TargetPlatform.android => true,
       _ => false,
     };
+    final takes = now.live && now.mayAct && now.mode != 'taken';
     return LayoutBuilder(
       builder: (context, box) {
+        _window = (width: box.maxWidth.round(), height: box.maxHeight.round());
         final scale = page.width > 0 ? box.maxWidth / page.width : 1.0;
         final height = page.height > 0 ? page.height * scale : box.maxHeight;
         Offset at(Offset p) => p / scale;
@@ -475,19 +606,40 @@ class _AgentBrowserState extends State<AgentBrowser> {
           filterQuality: FilterQuality.medium,
           semanticLabel: context.t('liveBrowser.picture', args: {'name': widget.agent.displayName}),
         );
-        final x = page.x, y = page.y;
-        if (now.live && now.mode != 'taken' && x != null && y != null) {
+        final x = _at?.x ?? page.x, y = _at?.y ?? page.y;
+        if (now.live) {
           picture = Stack(
             clipBehavior: Clip.none,
             children: [
               picture,
-              AnimatedPositioned(
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
-                left: x * scale,
-                top: y * scale,
-                child: IgnorePointer(child: _Pointer(name: widget.agent.displayName)),
-              ),
+              for (final m in _clicks)
+                Positioned(
+                  key: ValueKey('click:${m.n}'),
+                  left: m.x * scale - 18,
+                  top: m.y * scale - 18,
+                  child: const IgnorePointer(child: _Ring()),
+                ),
+              // One's own hand is the cursor itself.
+              if (!_mine && x != null && y != null)
+                AnimatedPositioned(
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : _stepTime,
+                  left: x * scale,
+                  top: y * scale,
+                  child: IgnorePointer(child: _Pointer(name: now.mode == 'taken' ? now.by : widget.agent.displayName)),
+                ),
             ],
+          );
+        }
+        // The first click takes the browser over and does nothing on the page:
+        // nobody should press a button there by reaching for it.
+        if (takes) {
+          picture = Tooltip(
+            message: context.t('liveBrowser.clickToControl'),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _control('taken'),
+              child: MouseRegion(cursor: SystemMouseCursors.click, child: picture),
+            ),
           );
         }
         if (_mine) {
@@ -503,13 +655,28 @@ class _AgentBrowserState extends State<AgentBrowser> {
                 );
               },
               onPointerPanZoomUpdate: (e) => _scrollBy(at(e.localPosition), -e.localPanDelta),
+              onPointerHover: (e) => _hover(at(e.localPosition)),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (d) {
                   _picture.requestFocus();
-                  final p = at(d.localPosition);
-                  _act({'type': 'click', 'x': p.dx.round(), 'y': p.dy.round()});
+                  _click(at(d.localPosition));
                 },
+                // With a mouse a drag is one on the page; a finger scrolls it.
+                onPanStart: touch ? null : (d) => _dragFrom = _dragTo = at(d.localPosition),
+                onPanUpdate: touch ? null : (d) => _dragTo = at(d.localPosition),
+                onPanEnd: touch
+                    ? null
+                    : (_) {
+                        final from = _dragFrom!, to = _dragTo!;
+                        _act({
+                          'type': 'drag',
+                          'x': from.dx.round(),
+                          'y': from.dy.round(),
+                          'tx': to.dx.round(),
+                          'ty': to.dy.round(),
+                        });
+                      },
                 onVerticalDragUpdate: touch ? (d) => _scrollBy(at(d.localPosition), -d.delta / scale) : null,
                 child: picture,
               ),
@@ -631,6 +798,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
               ),
             ),
           ),
+          if (_openButton(context) case final button?) ...[const SizedBox(width: 6), button],
           if (now.live && now.mayAct && now.mode != 'taken') ...[
             _mark(
               now.mode == 'paused' ? _play : _pause,
@@ -695,6 +863,33 @@ class _AgentBrowserState extends State<AgentBrowser> {
   }
 }
 
+/// A click, as a ring that opens.
+class _Ring extends StatelessWidget {
+  const _Ring();
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 900),
+    curve: Curves.easeOut,
+    builder: (context, v, _) => Opacity(
+      opacity: 1 - v,
+      child: Transform.scale(
+        scale: 0.3 + v,
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0x4DFF9500),
+            border: Border.all(color: const Color(0xF2FF9500), width: 2),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Where the agent points, with its name at it.
 class _Pointer extends StatelessWidget {
   const _Pointer({required this.name});
@@ -707,9 +902,9 @@ class _Pointer extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const CustomPaint(size: Size(14, 16), painter: _Arrow()),
+        const CustomPaint(size: Size(18, 21), painter: _Arrow()),
         Padding(
-          padding: const EdgeInsets.only(top: 13),
+          padding: const EdgeInsets.only(top: 17),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: const Color(0xFF111111), borderRadius: BorderRadius.circular(10)),
@@ -729,6 +924,7 @@ class _Arrow extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.scale(1.3);
     final p = Path()
       ..moveTo(0, 0)
       ..lineTo(12, 8)

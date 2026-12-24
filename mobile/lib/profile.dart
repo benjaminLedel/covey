@@ -5,7 +5,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// One connection: an instance, the key paired from one seat there, and the
 /// organisation that seat is in (#417).
 class Profile {
-  const Profile({required this.instance, required this.key, this.orgId = '', this.label = '', this.account = ''});
+  const Profile({
+    required this.instance,
+    required this.key,
+    this.orgId = '',
+    this.label = '',
+    this.account = '',
+    this.personal = false,
+  });
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
     instance: j['instance'] as String? ?? '',
@@ -13,6 +20,7 @@ class Profile {
     orgId: j['org_id'] as String? ?? '',
     label: j['label'] as String? ?? '',
     account: j['account'] as String? ?? '',
+    personal: j['personal'] == '1',
   );
 
   final String instance;
@@ -29,6 +37,10 @@ class Profile {
   /// empty for a connection saved before.
   final String account;
 
+  /// The person's own workspace (#948), which is named in the app's language
+  /// rather than by [label].
+  final bool personal;
+
   /// Whether both belong to one login on one instance, and so are left
   /// together.
   bool sameLogin(Profile o) => instance == o.instance && account.isNotEmpty && account == o.account;
@@ -43,6 +55,7 @@ class Profile {
     'org_id': orgId,
     'label': label,
     'account': account,
+    if (personal) 'personal': '1',
   };
 }
 
@@ -114,8 +127,15 @@ class ProfileStore {
   /// Saves a connection and makes it the active one. One to the same
   /// organisation on the same instance is replaced, and so is one saved
   /// before the organisation was known.
-  Future<void> write(String instance, String key, {String orgId = '', String label = '', String account = ''}) async {
-    final neu = Profile(instance: instance, key: key, orgId: orgId, label: label, account: account);
+  Future<void> write(
+    String instance,
+    String key, {
+    String orgId = '',
+    String label = '',
+    String account = '',
+    bool personal = false,
+  }) async {
+    final neu = Profile(instance: instance, key: key, orgId: orgId, label: label, account: account, personal: personal);
     final list = await all();
     var i = list.indexWhere((p) => p.sameAs(neu) || (p.instance == instance && p.orgId.isEmpty));
     if (i < 0) {

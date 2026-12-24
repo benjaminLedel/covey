@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import AgentBrowser, { withScheme, type LiveBrowser } from "./AgentBrowser";
 import type { Agent } from "../api";
 import { renderWithProviders, useGerman } from "../test/render";
@@ -24,7 +24,7 @@ function server(v: Partial<LiveBrowser> = {}) {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === "POST") {
-        const body = JSON.parse(init.body as string);
+        const body = init.body ? JSON.parse(init.body as string) : {};
         sent.push({ path: url.split("/browser/")[1], body });
         if (url.endsWith("/control")) Object.assign(now, { mode: body.mode, mine: body.mode !== "agent", by: "Test" });
         return new Response(JSON.stringify({}), { status: 200 });
@@ -96,17 +96,70 @@ describe("AgentBrowser", () => {
     await screen.findByText("Du steuerst");
     const picture = screen.getByAltText("Die Seite, die Mira offen hat").parentElement!;
     picture.getBoundingClientRect = () => ({ left: 0, top: 0, width: 500, height: 250 }) as DOMRect;
-    fireEvent.click(picture, { clientX: 50, clientY: 25 });
+    fireEvent.pointerDown(picture, { clientX: 50, clientY: 25 });
+    fireEvent.pointerUp(picture, { clientX: 50, clientY: 25 });
     fireEvent.keyDown(picture, { key: "x" });
     fireEvent.keyDown(picture, { key: "Enter" });
     await waitFor(() => expect(sent).toHaveLength(4));
     expect(sent.slice(1).map((s) => s.body)).toEqual([
-      { type: "click", x: 100, y: 50 },
+      { type: "click", x: 100, y: 50, count: 1 },
       { type: "text", text: "x" },
       { type: "key", key: "Enter" },
     ]);
     unmount();
     await waitFor(() => expect(sent[4]?.body).toEqual({ mode: "agent" }));
+  });
+
+  it("takes over with a click on the picture, tells a double click and drags (#954)", async () => {
+    const { sent } = server();
+    renderWithProviders(<AgentBrowser agent={agent} zustand="working" />);
+    const picture = (await screen.findByAltText("Die Seite, die Mira offen hat")).parentElement!;
+    picture.getBoundingClientRect = () => ({ left: 0, top: 0, width: 500, height: 250 }) as DOMRect;
+    fireEvent.click(picture, { clientX: 50, clientY: 25 });
+    await screen.findByText("Du steuerst");
+    expect(sent.map((s) => s.body)).toEqual([{ mode: "taken" }]);
+    const down = (x: number, to = x) => {
+      fireEvent.pointerDown(picture, { clientX: x, clientY: 25 });
+      fireEvent.pointerUp(picture, { clientX: to, clientY: 25 });
+    };
+    down(50);
+    down(50);
+    down(100, 200);
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(sent.slice(1).map((s) => s.body)).toEqual([
+      { type: "click", x: 100, y: 50, count: 1 },
+      { type: "click", x: 100, y: 50, count: 2 },
+      { type: "drag", x: 200, y: 50, tx: 400, ty: 50 },
+    ]);
+  });
+
+  it("shows the way of the pointer, one place after the other (#954)", async () => {
+    const { now } = server();
+    now.page!.trail = [{ n: 1, x: 100, y: 50 }];
+    const { container } = renderWithProviders(<AgentBrowser agent={agent} zustand="working" />);
+    await screen.findByAltText("Die Seite, die Mira offen hat");
+    const left = () => container.querySelector<HTMLElement>(".lb-zeiger")!.style.left;
+    expect(left()).toBe("10%");
+    now.page = { ...now.page!, x: 300, trail: [...now.page!.trail!, { n: 2, x: 200, y: 50 }, { n: 3, x: 300, y: 50, click: true }] };
+    const seen = new Set<string>();
+    await waitFor(() => {
+      seen.add(left());
+      expect(container.querySelector(".lb-klick")).toBeInTheDocument();
+    }, { interval: 20, timeout: 3000 });
+    expect([...seen]).toEqual(["10%", "20%", "30%"].slice(0, seen.size));
+    expect(seen.has("20%")).toBe(true);
+    await act(async () => {});
+  });
+
+  it("opens the browser of a sleeping agent and takes it over (#954)", async () => {
+    const { sent, now } = server({ state: "asleep", at: "2026-09-26T10:00:00Z" });
+    renderWithProviders(<AgentBrowser agent={agent} zustand="sleeping" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Browser öffnen" }));
+    await waitFor(() => expect(sent.map((s) => s.path)).toEqual(["open"]));
+    expect(screen.getByRole("button", { name: "Wird geöffnet …" })).toBeDisabled();
+    now.state = "none";
+    await waitFor(() => expect(sent).toHaveLength(3), { timeout: 3000 });
+    expect(sent.slice(1).map((s) => s.body)).toEqual([{ mode: "taken" }, { type: "navigate", url: "https://shop.example.org/prices" }]);
   });
 
   it("says why there is nothing to see", async () => {

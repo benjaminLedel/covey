@@ -22,6 +22,9 @@ export default function PlatformHeader() {
         <NavLink to="/platform/accounts" className={({ isActive }) => (isActive ? "active" : "")}>
           {t("platform.tabAccounts")}
         </NavLink>
+        <NavLink to="/platform/workspaces" className={({ isActive }) => (isActive ? "active" : "")}>
+          {t("personal.tab")}
+        </NavLink>
         <NavLink to="/platform/settings" className={({ isActive }) => (isActive ? "active" : "")}>
           {t("platform.tabSettings")}
         </NavLink>

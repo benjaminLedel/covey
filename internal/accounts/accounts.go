@@ -220,8 +220,8 @@ func (s *Store) List(ctx context.Context) ([]Listed, error) {
 		        a.created_at, a.last_login_at,
 		        h.org_id, o.name, h.role
 		 FROM accounts a
-		 LEFT JOIN humans h ON h.account_id = a.id
-		 LEFT JOIN organizations o ON o.id = h.org_id
+		 LEFT JOIN (humans h JOIN organizations o ON o.id = h.org_id AND o.personal_account_id IS NULL)
+		        ON h.account_id = a.id
 		 ORDER BY a.created_at, o.name`)
 	if err != nil {
 		return nil, err

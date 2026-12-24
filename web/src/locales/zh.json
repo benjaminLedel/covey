@@ -2289,18 +2289,40 @@
     "title": "帮助",
     "openHint": "打开方式",
     "close": "关闭帮助",
-    "spec": "深入了解：仓库中 spec/ 下的规格说明。",
     "openProfile": "个人资料与设置",
     "topics": {
-      "gettingStarted": "上手",
-      "agents": "智能体（总览）",
-      "orgChart": "组织架构",
-      "agentPage": "智能体页面与待办",
-      "approvals": "审批",
-      "guardrails": "护栏",
-      "secrets": "密钥",
-      "egress": "出站网络",
-      "usersRoles": "用户与角色"
+      "talk": {
+        "title": "与智能体交谈",
+        "text": "像聊天一样给智能体写消息。问题会立即得到回答。需要动手的工作会变成任务，即使需要一些时间，结果也会回到同一个对话中。你可以附加文件，也可以把多个智能体放进一个群组。"
+      },
+      "needed": {
+        "title": "当智能体需要你时",
+        "text": "如果智能体无法继续，或者规则要求你同意，它会等你。你会在团队页面最上方以及与它的对话中看到。你回答或决定之后，它就会继续工作。"
+      },
+      "browser": {
+        "title": "观看浏览器",
+        "text": "智能体用自己的浏览器在网上搜索和阅读。在它的个人资料中，你可以实时看到打开的页面。你可以暂停浏览器，或自己接管，例如用于登录，然后再交还。"
+      },
+      "regular": {
+        "title": "定期任务",
+        "text": "在智能体的个人资料中，你可以设定它反复要做的事：每天早上、每小时或固定时间。你也可以直接写给它。"
+      },
+      "hire": {
+        "title": "聘用新的智能体",
+        "text": "点击 +，用几句话描述新智能体要做什么，或选择一个模板。聘用之后它才会开始工作。在那之前，一切都可以修改，包括名字和它的小鸟。"
+      },
+      "where": {
+        "title": "智能体在哪里工作",
+        "text": "在云端，即使你的电脑关机，智能体也会继续工作。在你的 Mac 上，只要 covey 应用开着，它就能处理需要留在本地的文件夹。你可以随时在个人资料中更改。"
+      },
+      "access": {
+        "title": "访问权限与规则",
+        "text": "智能体只能访问你在其个人资料中授予的系统。密码和密钥应放在访问权限里，绝不要写进聊天。哪些操作需要同意、可以花费多少、可以访问哪些地址，对所有智能体都有效，没有智能体可以绕过。"
+      },
+      "view": {
+        "title": "视图与搜索",
+        "text": "简单、标准或技术：决定你能看到多少智能体的工作细节。该选择属于你的账户，在所有设备上生效。搜索可以找到智能体、对话、任务和页面。"
+      }
     }
   },
   "activity": {
@@ -3040,6 +3062,7 @@
     "alleOffenen": "查看收件箱中所有未处理事项",
     "suche": "搜索同事",
     "nichtsGefunden": "没有找到。",
+    "ansEnde": "回到最新消息",
     "imVerlaufSuchen": "在对话中搜索",
     "imBacklogSuchen": "搜索整个待办列表",
     "gestern": "昨天",
@@ -3524,6 +3547,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey 也有应用，带有通知、听写和你的小鸟。",
+    "bannerInstall": "安装应用",
+    "bannerClose": "不再显示",
     "title": "covey 应用",
     "intro": "同一个应用适用于 iPhone、Android、Mac 和 Windows。首次启动时会询问要连接哪个 covey。",
     "install": "安装",
@@ -4175,6 +4201,62 @@
     "tech": "技术",
     "techText": "显示每一步的命令，以及终端和语言模型。"
   },
+  "personal": {
+    "connections": "你的智能体使用的服务",
+    "title": "个人工作区",
+    "someones": "他人的工作区",
+    "lead": "只属于你的空间。你所在组织的同事和管理员都看不到。",
+    "notConnected": "平台还没有为个人工作区配置模型访问。你的智能体会等待，直到运营者添加为止。",
+    "notOpen": "你的工作区还没有分配额度。在平台运营者设定之前，你的智能体会一直等待。",
+    "usedUp": "本月额度已用完，{{date}}继续。",
+    "usage": "用量",
+    "usageText": "模型费用由平台承担，每月有额度上限。",
+    "spent": "已使用 {{spent}}，共 {{limit}}。{{date}}重新计算。",
+    "agentsText": "智能体在服务器上运行。使用 Mac 应用，也可以让它在你自己的电脑上工作。",
+    "agentsCount": "智能体 {{have}} / {{max}}。",
+    "toAgents": "查看智能体",
+    "full": "你的工作区最多容纳 {{count}} 个智能体",
+    "fullText": "把新任务交给现有的智能体，或删除不再需要的智能体。",
+    "looks": "查看记录",
+    "looksText": "平台运营者只有在紧急情况下才能查看这里，限时一小时，且只能阅读。每次查看都会记录在此。",
+    "looksNone": "目前还没有人查看过。",
+    "inspecting": "你正在查看 {{owner}} 的工作区。只能阅读，不能更改。",
+    "leave": "退出",
+    "tab": "工作区",
+    "adminText": "每个账户都有自己的空间，内含一个现成的助手，可容纳三个智能体。模型费用由平台承担。",
+    "adminOn": "提供个人工作区",
+    "adminKey": "模型访问",
+    "access": "服务",
+    "accessAnthropic": "Anthropic",
+    "accessSubscription": "Claude 订阅",
+    "accessSubscriptionText": "供试用。订阅属于个人，因此只在你自己的工作区中有效。在终端运行“claude setup-token”即可获得令牌。",
+    "accessOther": "其他服务",
+    "accessOtherText": "任何提供 Anthropic 兼容接口的服务，也包括自建的模型服务器。令牌保留在服务器上。需要填写价格，限额才会生效。价格为 0 $ 时不计入用量。",
+    "accessUrl": "地址",
+    "accessToken": "令牌",
+    "accessTokenHint": "如果服务不需要，请留空",
+    "accessModel": "模型",
+    "accessPriceIn": "输入价格",
+    "accessPriceOut": "输出价格",
+    "accessPerMillion": "$ / 百万令牌",
+    "adminKeyText": "所有工作区共用的 Anthropic API 密钥。它保存在服务器上，不会进入任何沙箱。",
+    "adminKeySet": "已保存。输入新密钥即可替换",
+    "adminKeyRemove": "移除",
+    "adminLimit": "每人限额",
+    "adminLimitText": "适用于没有单独限额的所有人。限额为 0 美元时，智能体会等待。",
+    "perMonth": "美元/月",
+    "adminList": "人员",
+    "adminListText": "这里显示用量和智能体数量。留空表示使用统一限额。",
+    "adminNone": "还没有人拥有工作区。",
+    "adminUse": "本月 {{spent}}，智能体：{{count}}",
+    "adminOwnLimit": "{{name}} 的限额",
+    "look": "查看",
+    "lookTitle": "查看 {{name}} 的工作区",
+    "lookText": "仅限紧急情况。访问限时一小时，且只读。{{name}} 会立即收到通知，其中包含你的姓名和理由。",
+    "reason": "理由",
+    "lookGo": "打开工作区",
+    "lookBrowser": "请在浏览器中登录后操作。你需要填写原因，对方会收到通知。"
+  },
   "computer": {
     "page": "我的电脑",
     "pageText": "您负责的智能体可以在这台电脑上工作，这样就能使用只存放在这里的文件夹。电脑关闭时，发给它们的消息会等待。",
@@ -4294,6 +4376,10 @@
     "tour": "审批和提问位于团队页面顶部。您可以在那里或在对话中直接决定。"
   },
   "liveBrowser": {
+    "open": "打开浏览器",
+    "opening": "正在打开…",
+    "openFailed": "无法打开浏览器。",
+    "clickToControl": "点击即可操作",
     "unequipped": "{{name}} 还没有浏览器。",
     "give": "提供浏览器",
     "giveHint": "之后 {{name}} 就能打开、阅读和操作网页。可访问的地址由网络规则决定。",

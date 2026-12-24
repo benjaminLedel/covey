@@ -120,7 +120,7 @@ func (o *Orchestrator) ActAs(ctx context.Context, agent agents.Agent, system, ac
 	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	// The URL is the organisation's; the request is the control plane's (#692).
-	cctx, err = orgURLContext(cctx, cred.BaseURL)
+	cctx, err = o.orgURLContext(cctx, agent.OrgID, cred.BaseURL)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", subject, err)
 	}

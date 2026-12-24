@@ -54,6 +54,20 @@ type Call struct {
 	// thinking the model can write tool calls into the prose, and occasionally
 	// <thinking> markers slip into the answer.
 	NoThinking bool
+	// OnUsage gets the usage block of the answer as the API sent it: once for
+	// a whole answer, once per event that carries one for a stream. The model
+	// is empty where the event does not name it.
+	OnUsage func(model string, usage json.RawMessage)
+	// Endpoint sends the call to another service that speaks the Messages API.
+	Endpoint *Endpoint
+}
+
+// Endpoint is such a service: its address, its bearer token (may be empty) and
+// the model that answers there in place of the one the call names.
+type Endpoint struct {
+	URL   string
+	Token string
+	Model string
 }
 
 type textBlock struct {
@@ -84,7 +98,9 @@ type messagesResp struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"content"`
-	StopReason string `json:"stop_reason"`
+	StopReason string          `json:"stop_reason"`
+	Model      string          `json:"model"`
+	Usage      json.RawMessage `json:"usage"`
 	Error      *struct {
 		Type    string `json:"type"`
 		Message string `json:"message"`
@@ -109,6 +125,9 @@ func Messages(ctx context.Context, credential string, oauth bool, call Call, sys
 		}
 		return "", errors.New("HTTP " + resp.Status)
 	}
+	if call.OnUsage != nil && len(parsed.Usage) > 0 {
+		call.OnUsage(parsed.Model, parsed.Usage)
+	}
 	var out strings.Builder
 	for _, c := range parsed.Content {
 		if c.Type == "text" {
@@ -126,6 +145,11 @@ type streamEvent struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"delta"`
+	Usage   json.RawMessage `json:"usage"`
+	Message struct {
+		Model string          `json:"model"`
+		Usage json.RawMessage `json:"usage"`
+	} `json:"message"`
 	Error *struct {
 		Type    string `json:"type"`
 		Message string `json:"message"`
@@ -164,6 +188,14 @@ func MessagesStream(ctx context.Context, credential string, oauth bool, call Cal
 		var ev streamEvent
 		if json.Unmarshal([]byte(strings.TrimSpace(data)), &ev) != nil {
 			continue
+		}
+		if call.OnUsage != nil {
+			if len(ev.Message.Usage) > 0 {
+				call.OnUsage(ev.Message.Model, ev.Message.Usage)
+			}
+			if len(ev.Usage) > 0 {
+				call.OnUsage("", ev.Usage)
+			}
 		}
 		switch ev.Type {
 		case "content_block_delta":
@@ -214,20 +246,30 @@ func send(ctx context.Context, credential string, oauth bool, call Call, system 
 	if call.NoThinking {
 		req.Thinking = &thinkingConfig{Type: "disabled"}
 	}
+	base := BaseURL
+	if e := call.Endpoint; e != nil {
+		// The effort levels are this provider's models' own.
+		base, req.Model, req.OutputConfig = e.URL, e.Model, nil
+	}
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, err
 	}
-	hreq, err := http.NewRequestWithContext(ctx, http.MethodPost, BaseURL+"/v1/messages", bytes.NewReader(body))
+	hreq, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/messages", bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	hreq.Header.Set("content-type", "application/json")
 	hreq.Header.Set("anthropic-version", "2023-06-01")
-	if oauth {
+	switch {
+	case call.Endpoint != nil:
+		if call.Endpoint.Token != "" {
+			hreq.Header.Set("Authorization", "Bearer "+call.Endpoint.Token)
+		}
+	case oauth:
 		hreq.Header.Set("Authorization", "Bearer "+credential)
 		hreq.Header.Set("anthropic-beta", "oauth-2025-04-20")
-	} else {
+	default:
 		hreq.Header.Set("x-api-key", credential)
 	}
 	return http.DefaultClient.Do(hreq)

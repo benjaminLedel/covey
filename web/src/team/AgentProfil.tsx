@@ -33,6 +33,8 @@ import { Performance } from "../pages/agent/Performance";
 import { agentLintQuery, LintFindings } from "../pages/agent/LintFindings";
 import { AgentSettingsPane, settingsSubs } from "../pages/agent/Settings";
 
+import { usePersonal } from "../personal";
+
 /* The agent on one sheet, in plain language (#864): who it is, what it is
  * told to do, how it works, what it reaches, what it does by itself and what
  * it may do. Each section is a view onto what configures the agent — SOUL.md,
@@ -90,15 +92,17 @@ export function mitGeaendertem(text: string, a: Abschnitt, titel: string, inhalt
 
 /* ── ACCESS.md and HEARTBEAT.md: one line per entry ──────────────────────── */
 
-/** ACCESS.md without the line that names this system. */
+/** ACCESS.md without the line that names this system. The browser every agent
+ *  has (#949): taking it away has to be said. */
 export function ohneZugang(text: string, system: string): string {
-  return text
+  const rest = text
     .split("\n")
     .filter((z) => {
       const m = /^\s*-?\s*system:\s*(\S+)/.exec(z);
       return !m || m[1].replace(/,$/, "") !== system;
     })
     .join("\n");
+  return system === "browser" ? `${rest.trimEnd()}${rest.trim() ? "\n" : ""}- system: browser scope: none\n` : rest;
 }
 
 /** The line of HEARTBEAT.md that carries this title — only where exactly one
@@ -153,7 +157,8 @@ export default function AgentProfil({
      repository (#915). Where the agent runs does not. */
   const schreibt = !useConfigClosed() && darf;
   const geheim = canSecrets(me.Role, a.access, a.visibility);
-  const bereiche = settingsSubs(t as never, darf, geheim);
+  const personal = usePersonal();
+  const bereiche = settingsSubs(t as never, darf, geheim, personal);
   const [mehr, setMehr] = useState(false);
 
   /* An area of the settings, opened from the list below or by a link. An
@@ -317,6 +322,7 @@ function Vogel({ agent: a, zustand, darf }: { agent: Agent; zustand: Zustand; da
 function Daten({ agent: a, darf }: { agent: Agent; darf: boolean }) {
   const { t } = useTranslation();
   const level = useLevel();
+  const personal = usePersonal();
   const sieht = atLeast(a.access, "view");
   const abteilungen = useQuery({
     queryKey: ["departments"],
@@ -345,7 +351,7 @@ function Daten({ agent: a, darf }: { agent: Agent; darf: boolean }) {
   const zeilen: [string, ReactNode][] = [];
   if (rolle) zeilen.push([t("hire.role"), rolle]);
   /* Who answers for it (FR-004); nobody is said once the chart is there. */
-  if (owner || (chart.data && !a.owner_id)) {
+  if (!personal && (owner || (chart.data && !a.owner_id))) {
     zeilen.push([t("team.profil.zustaendig"), owner ? owner.display_name || owner.email : t("team.profil.niemand")]);
   }
   if (host.data?.computer) {
@@ -416,6 +422,7 @@ function Blatt({
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const level = useLevel();
+  const personal = usePersonal();
   const name = a.display_name;
   const cfg = useQuery({
     queryKey: ["config", a.id],
@@ -817,9 +824,11 @@ function Blatt({
       <Sektion
         titel={t("team.profil.darf", { name })}
         aktion={
-          <Link className="tm-prof-link" to="/guardrails">
-            {t("team.profil.leitplanken")}
-          </Link>
+          !personal && (
+            <Link className="tm-prof-link" to="/guardrails">
+              {t("team.profil.leitplanken")}
+            </Link>
+          )
         }
       >
         <dl className="tm-prof-regeln">

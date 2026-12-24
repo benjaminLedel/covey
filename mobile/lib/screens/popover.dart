@@ -84,7 +84,16 @@ Rect? menuAnchor(BuildContext context) {
 
 /// One line of such a menu.
 class MenuRow extends StatelessWidget {
-  const MenuRow(this.icon, this.label, this.onTap, {super.key, this.detail = '', this.checked = false});
+  const MenuRow(
+    this.icon,
+    this.label,
+    this.onTap, {
+    super.key,
+    this.detail = '',
+    this.checked = false,
+    this.selected = false,
+    this.danger = false,
+  });
 
   final AppIcon icon;
   final String label;
@@ -94,43 +103,62 @@ class MenuRow extends StatelessWidget {
 
   /// The one of several that is in force: ticked, and told so aloud.
   final bool checked;
+
+  /// The same where [icon] is the tick already.
+  final bool selected;
+
+  /// A step one does not take by accident.
+  final bool danger;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: checked ? true : null,
-    button: onTap != null,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 46),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Row(
-            children: [
-              SizedBox(width: 28, child: Icon(icon.of(context), size: 21, color: context.colors.textSecondary)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.type.bodyLarge?.copyWith(fontWeight: checked ? FontWeight.w600 : null),
-                    ),
-                    if (detail.isNotEmpty)
-                      Text(detail, style: context.type.bodySmall?.copyWith(color: context.colors.textMuted)),
-                  ],
+  Widget build(BuildContext context) {
+    final ink = danger
+        ? context.colors.textDanger
+        : selected
+        ? context.colors.textPrimary
+        : null;
+    return Semantics(
+      selected: checked || selected ? true : null,
+      button: onTap != null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Icon(icon.of(context), size: 21, color: ink ?? context.colors.textSecondary),
                 ),
-              ),
-              if (checked) Icon(Icons.check_rounded, size: 20, color: context.colors.textPrimary),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.bodyLarge?.copyWith(
+                          color: ink,
+                          fontWeight: checked || selected ? FontWeight.w600 : null,
+                        ),
+                      ),
+                      if (detail.isNotEmpty)
+                        Text(detail, style: context.type.bodySmall?.copyWith(color: context.colors.textMuted)),
+                    ],
+                  ),
+                ),
+                if (checked) Icon(Icons.check_rounded, size: 20, color: context.colors.textPrimary),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

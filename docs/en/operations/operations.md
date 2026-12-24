@@ -70,6 +70,18 @@ For an installation configured as code, the environment gives the defaults, and 
 
 By default a notification says only who did what ("Bea has a question"), in the device's language, and nothing of the content leaves the instance: what travels is the device's token, the agent's name and the kind of event, the unread count, the agent's id and the chosen sound. Under **Administration → Settings**, tab **Profile**, card **Push notifications**, an organisation can include the first line of what was said. It then passes through Google, Apple and, where used, the relay.
 
+## Personal workspaces
+
+Every account has a workspace of its own beside its organisations, with an assistant and room for three agents. You pay for the models, so it starts with a limit of $0 and nothing runs until you decide otherwise. Under **Platform → Workspaces**:
+
+- **Model access:** an Anthropic API key (`sk-ant-api…`) that all workspaces share. It stays on the server; the sandboxes reach the model through covey.
+- **Limit per person**, in dollars a month, for everybody and, where needed, for one person. When it is used up, that person's agents wait until the first of the month.
+- **The switch** that takes workspaces away for the installation. What is in them is kept.
+
+You see the consumption and the number of agents, not the content. *Look in* is for emergencies: it asks for a reason, opens the workspace for an hour, to read, and tells the person.
+
+The agents of a workspace reach the public internet and no private addresses. At the cooperative egress level that binds only programs that use the proxy, so choose the hard level before you offer workspaces to people you do not trust (see [Egress isolation](#egress-isolation)).
+
 ## HTTPS
 
 A reverse proxy in front, TLS terminated there, `COVEY_PUBLIC_URL` and `COVEY_SITE_URL` set accordingly. The secure cookie then switches itself on. For the database, `sslmode=require` or higher.

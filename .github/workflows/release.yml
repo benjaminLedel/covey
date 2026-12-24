@@ -321,6 +321,12 @@ jobs:
         run: |
           set -eu
           gh release upload "${GITHUB_REF_NAME}" dist-app/* --clobber
+          if [ -n "${MACOS_SIGNING_IDENTITY:-}" ] && [ -n "${APPLE_API_KEY_PATH:-}" ]; then
+            # Signed and notarised, it opens with a double click: under a name
+            # without a version too, for /releases/latest/download.
+            cp "dist-app/covey-app_${GITHUB_REF_NAME}_macos.zip" covey-app_macos.zip
+            gh release upload "${GITHUB_REF_NAME}" covey-app_macos.zip --clobber
+          fi
           if [ -z "${MACOS_SIGNING_IDENTITY:-}" ]; then
             # Said where the download is: an unsigned app is refused by
             # Gatekeeper, and whoever meets that should find the way past it.

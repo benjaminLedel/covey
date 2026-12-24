@@ -27,6 +27,7 @@ import (
 	"covey/internal/engines"
 	"covey/internal/homestore"
 	"covey/internal/sandbox"
+	"covey/internal/workspace"
 )
 
 // native runs an agent as a process of this Mac, in the system's own sandbox
@@ -167,8 +168,11 @@ func (p *native) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 		return "", nil, err
 	}
 	for k, v := range spec.Env {
-		if k == "COVEY_WS_URL" {
+		switch k {
+		case "COVEY_WS_URL":
 			v = ws
+		case workspace.EngineURLEnv:
+			v = sameHost(v, spec.Env["COVEY_WS_URL"], ws)
 		}
 		env = append(env, k+"="+v)
 	}
@@ -389,6 +393,19 @@ func reachable(ws string) (string, func(), error) {
 	}()
 	u.Host = l.Addr().String()
 	return u.String(), func() { _ = l.Close() }, nil
+}
+
+// sameHost sends another address of the control plane the way its socket goes.
+// An address elsewhere stays what it is.
+func sameHost(addr, was, now string) string {
+	a, err1 := url.Parse(addr)
+	w, err2 := url.Parse(was)
+	n, err3 := url.Parse(now)
+	if err1 != nil || err2 != nil || err3 != nil || a.Host != w.Host {
+		return addr
+	}
+	a.Host = n.Host
+	return a.String()
 }
 
 func (p *native) proc(name string) *nativeProc {

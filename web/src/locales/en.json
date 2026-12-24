@@ -2289,18 +2289,40 @@
     "title": "Help",
     "openHint": "open with",
     "close": "Close help",
-    "spec": "Deep dive: the specification in the repository under spec/.",
     "openProfile": "Profile & Settings",
     "topics": {
-      "gettingStarted": "Getting Started",
-      "agents": "Agents (Overview)",
-      "orgChart": "Org Chart",
-      "agentPage": "Agent Page & Backlog",
-      "approvals": "Approvals",
-      "guardrails": "Guard Rails",
-      "secrets": "Secrets",
-      "egress": "Egress (Network Egress)",
-      "usersRoles": "Users & Roles"
+      "talk": {
+        "title": "Talking to agents",
+        "text": "Write to an agent as you would in a chat. It answers a question at once. Work becomes a task, and the result arrives in the same conversation, even if it takes a while. You can attach files and bring several agents into a group."
+      },
+      "needed": {
+        "title": "When an agent needs you",
+        "text": "If an agent is stuck, or a rule asks for your consent, it waits for you. You find that at the top of the team and in your conversation with it. As soon as you answer or decide, it carries on."
+      },
+      "browser": {
+        "title": "Watching the browser",
+        "text": "Agents search and read the web with a browser of their own. In the agent's profile you see live which page is open. You can pause the browser or take it over yourself, to sign in for example, and give it back afterwards."
+      },
+      "regular": {
+        "title": "Recurring tasks",
+        "text": "In an agent's profile you set what it should do again and again: every morning, every hour, at a fixed time. You can also simply write it to the agent."
+      },
+      "hire": {
+        "title": "Hiring new agents",
+        "text": "With + you describe in a few sentences what the new agent should do, or you take a template. It only works once you hire it. Until then you can change everything, its name and its bird included."
+      },
+      "where": {
+        "title": "Where an agent works",
+        "text": "In the cloud an agent keeps working while your computer is off. On your Mac it works with folders that should stay there, as long as the covey app is open. You can change this in the profile at any time."
+      },
+      "access": {
+        "title": "Access and rules",
+        "text": "An agent reaches only the systems you give it in its profile. Passwords and keys belong with its access, never in the chat. What needs consent, what it may cost and which addresses can be reached applies to all agents, and none of them can get around it."
+      },
+      "view": {
+        "title": "View and search",
+        "text": "Simple, Standard or Technical: this is how much you see of the agents' work. The choice belongs to your account and holds on every device. The search finds agents, conversations, tasks and pages."
+      }
     }
   },
   "activity": {
@@ -3040,6 +3062,7 @@
     "alleOffenen": "All open points in the inbox",
     "suche": "Search colleagues",
     "nichtsGefunden": "Nothing found.",
+    "ansEnde": "To the newest message",
     "imVerlaufSuchen": "Search the thread",
     "imBacklogSuchen": "Search the whole backlog",
     "gestern": "Yesterday",
@@ -3524,6 +3547,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey is also an app, with notifications, dictation and your birds.",
+    "bannerInstall": "Install the app",
+    "bannerClose": "Don't show again",
     "title": "covey app",
     "intro": "One app for iPhone, Android, Mac and Windows. On first start it asks which covey to work with.",
     "install": "Install",
@@ -4175,6 +4201,62 @@
     "tech": "Technical",
     "techText": "Every step with its command, plus terminal and language model."
   },
+  "personal": {
+    "connections": "What your agents work with",
+    "title": "Personal workspace",
+    "someones": "Someone else's workspace",
+    "lead": "A place of your own, for you alone. Colleagues and administrators of your organisation don't see it.",
+    "notConnected": "The platform has no model access for workspaces yet. Your agents wait until its operator adds one.",
+    "notOpen": "No amount has been released for your workspace yet. Your agents wait until the operator of the platform sets one.",
+    "usedUp": "Your amount for this month is used up. It continues on {{date}}.",
+    "usage": "Usage",
+    "usageText": "The platform pays for the models, up to an amount per month.",
+    "spent": "{{spent}} of {{limit}} used. Starts again on {{date}}.",
+    "agentsText": "Every agent runs on the server. In the Mac app you can also have it work on your own computer.",
+    "agentsCount": "{{have}} of {{max}} agents.",
+    "toAgents": "Go to the agents",
+    "full": "Your workspace has room for {{count}} agents",
+    "fullText": "Give the new job to one of your agents, or delete one you no longer need.",
+    "looks": "Who looked in",
+    "looksText": "The operator of the platform can look in here in an emergency only, for an hour and without changing anything. Every look is listed here.",
+    "looksNone": "Nobody has looked in so far.",
+    "inspecting": "You are looking at the workspace of {{owner}}. You can read, but not change anything.",
+    "leave": "Leave",
+    "tab": "Workspaces",
+    "adminText": "Every account gets a place of its own with a ready assistant and room for three agents. The platform pays for the models.",
+    "adminOn": "Offer personal workspaces",
+    "adminKey": "Model access",
+    "access": "Service",
+    "accessAnthropic": "Anthropic",
+    "accessSubscription": "Claude subscription",
+    "accessSubscriptionText": "For trying it out. A subscription belongs to one person, so it only works in your own workspace. You get the token in a terminal with “claude setup-token”.",
+    "accessOther": "Another service",
+    "accessOtherText": "Any service with an Anthropic-compatible interface, including a model server of your own. The token stays on the server. The price is needed for the limit to hold. At 0 $ nothing is counted.",
+    "accessUrl": "Address",
+    "accessToken": "Token",
+    "accessTokenHint": "Leave empty if the service needs none",
+    "accessModel": "Model",
+    "accessPriceIn": "Price for input",
+    "accessPriceOut": "Price for output",
+    "accessPerMillion": "$ per million tokens",
+    "adminKeyText": "An Anthropic API key that all workspaces share. It stays on the server and never enters a sandbox.",
+    "adminKeySet": "Stored. Enter a new one to replace it",
+    "adminKeyRemove": "Remove",
+    "adminLimit": "Limit per person",
+    "adminLimitText": "Applies to everybody without a limit of their own. At $0 the agents wait.",
+    "perMonth": "$ per month",
+    "adminList": "People",
+    "adminListText": "Here you see usage and the number of agents. An empty field means the limit for everybody applies.",
+    "adminNone": "Nobody has a workspace yet.",
+    "adminUse": "{{spent}} this month, agents: {{count}}",
+    "adminOwnLimit": "Limit for {{name}}",
+    "look": "Look in",
+    "lookTitle": "Look into the workspace of {{name}}",
+    "lookText": "For emergencies only. Access lasts an hour and is read-only. {{name}} is told at once, with your name and your reason.",
+    "reason": "Reason",
+    "lookGo": "Open the workspace",
+    "lookBrowser": "This works in the browser, with your sign-in. You give a reason there, and the person is told."
+  },
   "computer": {
     "page": "My computer",
     "pageText": "Agents you are responsible for can work on this computer. They then reach folders that lie only here. While the computer is off, their messages wait.",
@@ -4294,6 +4376,10 @@
     "tour": "Approvals and questions stand at the top of Team. Decide there or in the conversation itself."
   },
   "liveBrowser": {
+    "open": "Open browser",
+    "opening": "Opening…",
+    "openFailed": "The browser could not be opened.",
+    "clickToControl": "Click to take control",
     "unequipped": "{{name}} has no browser yet.",
     "give": "Give a browser",
     "giveHint": "With a browser, {{name}} can open, read and use pages. Which addresses can be reached is up to the network rules.",

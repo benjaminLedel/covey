@@ -287,7 +287,7 @@ func TestPersonAttachesFilesForAgent(t *testing.T) {
 func humanID(t *testing.T, s *stack, email string) uuid.UUID {
 	t.Helper()
 	var id uuid.UUID
-	if err := s.pool.QueryRow(context.Background(), `SELECT id FROM humans WHERE email = $1`, email).Scan(&id); err != nil {
+	if err := s.pool.QueryRow(context.Background(), `SELECT id FROM humans WHERE email = $1 ORDER BY created_at LIMIT 1`, email).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	return id

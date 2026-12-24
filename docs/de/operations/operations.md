@@ -70,6 +70,18 @@ Für eine Installation, die als Code konfiguriert ist, gibt die Umgebung die Vor
 
 Von Haus aus sagt eine Mitteilung nur, wer was getan hat („Bea hat eine Rückfrage“), in der Sprache des Geräts, und vom Inhalt verlässt nichts die Instanz: Unterwegs sind das Token des Geräts, der Name des Agenten und die Art des Ereignisses, die Zahl des Ungelesenen, die ID des Agenten und der gewählte Ton. Unter **Verwaltung → Administration**, Reiter **Profil**, Karte **Push-Mitteilungen**, kann eine Organisation die erste Zeile des Gesagten mitschicken lassen. Diese geht dann über Google, Apple und gegebenenfalls über das Relay.
 
+## Persönliche Workspaces
+
+Jedes Konto hat neben seinen Organisationen einen eigenen Workspace, mit einem Assistenten und Platz für drei Agenten. Die Modelle bezahlst du, deshalb beginnt er mit einem Limit von 0 $, und bis du etwas anderes festlegst, läuft nichts. Unter **Plattform → Workspaces**:
+
+- **Modellzugang:** ein API-Schlüssel von Anthropic (`sk-ant-api…`), den sich alle Workspaces teilen. Er bleibt auf dem Server; die Sandboxes erreichen das Modell über covey.
+- **Limit pro Person**, in Dollar pro Monat, für alle und bei Bedarf für eine einzelne Person. Ist es aufgebraucht, warten die Agenten dieser Person bis zum Monatsersten.
+- **Der Schalter**, der die Workspaces für die Installation abstellt. Was darin liegt, bleibt erhalten.
+
+Du siehst den Verbrauch und die Zahl der Agenten, nicht den Inhalt. *Hineinsehen* ist für Notfälle: Es fragt nach einem Grund, öffnet den Workspace für eine Stunde zum Lesen und benachrichtigt die Person.
+
+Die Agenten eines Workspace erreichen das öffentliche Internet und keine privaten Adressen. Auf der kooperativen Stufe bindet das nur Programme, die den Proxy benutzen. Wähle deshalb die harte Stufe, bevor du Workspaces Leuten anbietest, denen du nicht vertraust (siehe [Egress-Isolation](#egress-isolation)).
+
 ## HTTPS
 
 Ein Reverse-Proxy davor, TLS dort terminieren, `COVEY_PUBLIC_URL` beziehungsweise `COVEY_SITE_URL` passend setzen. Das sichere Cookie schaltet sich dann von selbst ein. Für die Datenbank `sslmode=require` oder höher.

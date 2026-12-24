@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -89,7 +90,13 @@ func (s *Server) handleRunnerAllowlist(w http.ResponseWriter, r *http.Request, r
 		writeErr(w, http.StatusInternalServerError, "allowlist not readable")
 		return
 	}
-	writeJSON(w, http.StatusOK, egress.AllowlistResponse{Patterns: patterns, TokenHash: hash})
+	if rn.Kind != runnerstore.KindBuiltin {
+		// A person's own computer: the network around it is theirs.
+		patterns = slices.DeleteFunc(patterns, func(p string) bool { return p == egress.PublicOnly })
+	}
+	writeJSON(w, http.StatusOK, egress.AllowlistResponse{
+		Patterns:  egress.ForProxy(patterns, r.URL.Query().Get("knows") == "public-only"),
+		TokenHash: hash})
 }
 
 // handleRunnerDecisions takes the decision log of a runner's proxy. The

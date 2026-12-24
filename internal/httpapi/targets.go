@@ -215,7 +215,7 @@ func (s *Server) handleCreateMCP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	tools, derr := s.discoverMCP(r.Context(), saved, in.Token)
+	tools, derr := s.discoverMCP(r.Context(), p.Personal, saved, in.Token)
 	resp := map[string]any{"name": saved.Name, "kind": "mcp", "tools": tools}
 	if derr != nil {
 		resp["discover_error"] = derr.Error()
@@ -239,7 +239,7 @@ func (s *Server) handleDiscoverMCP(w http.ResponseWriter, r *http.Request) {
 		Token string `json:"token"`
 	}
 	_ = readJSON(r, &in)
-	tools, derr := s.discoverMCP(r.Context(), cfg, in.Token)
+	tools, derr := s.discoverMCP(r.Context(), p.Personal, cfg, in.Token)
 	if derr != nil {
 		writeErr(w, http.StatusBadGateway, "discovery failed: "+derr.Error())
 		return
@@ -264,11 +264,14 @@ func (s *Server) handleListMCPTools(w http.ResponseWriter, r *http.Request) {
 
 // discoverMCP performs the tools/list handshake against an MCP server. The
 // token applies to this call only (discovery), it is not persisted.
-func (s *Server) discoverMCP(ctx context.Context, cfg mcp.Config, token string) ([]mcp.Tool, error) {
+func (s *Server) discoverMCP(ctx context.Context, personal bool, cfg mcp.Config, token string) ([]mcp.Tool, error) {
 	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	// An organisation's MCP URL, fetched by the control plane (#692).
 	dctx = netguard.Guard(dctx)
+	if personal {
+		dctx = netguard.GuardPublic(dctx)
+	}
 	if err := netguard.CheckURL(dctx, cfg.URL); err != nil {
 		return nil, err
 	}
