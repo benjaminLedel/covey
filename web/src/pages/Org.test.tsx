@@ -155,7 +155,6 @@ describe("Antwort oder Aufgabe", () => {
   it("nennt, was fehlt, und wohin es gehört", async () => {
     mockFetch({
       "/api/v1/org/chat-triage": { mode: "off", available: false },
-      "/api/v1/org/team-surface": { enabled: true },
     });
     renderWithProviders(<TriageSettings />);
 
@@ -168,7 +167,6 @@ describe("Antwort oder Aufgabe", () => {
   it("schweigt darüber, wenn der Zugang steht", async () => {
     mockFetch({
       "/api/v1/org/chat-triage": { mode: "on", available: true },
-      "/api/v1/org/team-surface": { enabled: true },
     });
     renderWithProviders(<TriageSettings />);
 
@@ -181,7 +179,6 @@ describe("Antwort oder Aufgabe", () => {
   it("bietet den Versuch mit Konfigurationsvorschlägen neben der Triage an", async () => {
     const { calls } = mockFetch({
       "/api/v1/org/chat-triage": { mode: "on", available: true },
-      "/api/v1/org/team-surface": { enabled: true },
       "PATCH /api/v1/org/chat-config-proposals": { enabled: true },
       "/api/v1/org/chat-config-proposals": { enabled: false },
     });
@@ -196,7 +193,6 @@ describe("Antwort oder Aufgabe", () => {
   it("zeigt den Versuch nicht, solange die Triage aus ist", async () => {
     mockFetch({
       "/api/v1/org/chat-triage": { mode: "off", available: true },
-      "/api/v1/org/team-surface": { enabled: true },
       "/api/v1/org/chat-config-proposals": { enabled: false },
     });
     renderWithProviders(<TriageSettings />);

@@ -1012,10 +1012,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
                     : _hintTo(context, _isConversation ? conv!.name(meId) : widget.agentName),
                 answering: _answering,
                 sending: _sending,
-                // Off, the instance refuses a new message (#328). A reply to a
-                // parked question still goes through — it acts on a task that
-                // exists either way — but it is chosen at the question, and the
-                // question offers it only while the surface is on.
+                // An instance from before #944 can have conversations switched
+                // off and refuses a new message then.
                 enabled: widget.me.teamSurface,
                 onCancelAnswer: () => setState(() => _answering = null),
                 onSend: _send,

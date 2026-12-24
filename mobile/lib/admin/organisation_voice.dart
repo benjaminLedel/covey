@@ -10,10 +10,9 @@ import 'members_parts.dart';
 /// Language and voice: the tone in the team chat, the speech provider calls
 /// speak through, and the voices agents write in by default.
 class OrganisationVoice extends StatelessWidget {
-  const OrganisationVoice(this.admin, {super.key, required this.teamOn});
+  const OrganisationVoice(this.admin, {super.key});
 
   final Admin admin;
-  final bool teamOn;
 
   @override
   Widget build(BuildContext context) {
@@ -22,19 +21,18 @@ class OrganisationVoice extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (teamOn)
-          Loaded<Object?>(
-            read: () => optional(() => api.get('/org/chat-tone')),
-            builder: (context, tone, reload) => tone == null
-                ? const SizedBox.shrink()
-                : _Tone(
-                    key: ValueKey(jsonEncode(tone)),
-                    admin: admin,
-                    tone: object(tone),
-                    editable: writes,
-                    reload: reload,
-                  ),
-          ),
+        Loaded<Object?>(
+          read: () => optional(() => api.get('/org/chat-tone')),
+          builder: (context, tone, reload) => tone == null
+              ? const SizedBox.shrink()
+              : _Tone(
+                  key: ValueKey(jsonEncode(tone)),
+                  admin: admin,
+                  tone: object(tone),
+                  editable: writes,
+                  reload: reload,
+                ),
+        ),
         if (writes)
           Loaded<({Object? provider, Object? voices})>(
             read: () async => (

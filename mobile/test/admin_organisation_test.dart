@@ -12,7 +12,6 @@ Instance _instance({Map<String, String> failing = const {}}) => Instance({
   '/org/profile-fields': [
     {'id': 'f1', 'key': 'site', 'label': 'Location'},
   ],
-  '/org/team-surface': {'enabled': true},
   '/org/chat-triage': {'mode': 'on', 'available': true},
   '/org/chat-config-proposals': {'enabled': false},
   '/org/chat-reach': {'reach': 'org'},
@@ -128,8 +127,6 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('confirm-yes')));
     expect(i.writes.last.$1, 'DELETE /org/profile-fields/f1');
 
-    await choose(tester, find.text('On — the team surface is the start page'), 'Off — Admin is the start page');
-    expect(i.bodyOf('PATCH /org/team-surface'), {'enabled': false});
     await tap(tester, find.text('Trial: draft configuration changes from the chat'));
     expect(i.bodyOf('PATCH /org/chat-config-proposals'), {'enabled': true});
 

@@ -691,8 +691,6 @@ func (s *Server) Handler() http.Handler {
 	// The team surface is an opt-in per organisation while it is in beta
 	// (#328): every role may read whether it is on — the interface picks its
 	// shell by it — and whoever manages the organisation switches it.
-	mux.Handle("GET /api/v1/org/team-surface", s.rbac(anyRole, s.handleGetTeamSurface))
-	mux.Handle("PATCH /api/v1/org/team-surface", s.rbac(manage, s.handleSetTeamSurface))
 	// Automatic access provisioning (#791): read by every role, switched by
 	// security — it lets covey create and revoke accounts in foreign systems.
 	mux.Handle("GET /api/v1/org/access-provisioning", s.rbac(anyRole, s.handleGetAccessProvisioning))
@@ -1546,13 +1544,6 @@ var manageRoles = []string{identity.RoleOrgAdmin, identity.RoleAgentOwner}
 
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	p := principalFrom(r)
-	// TeamSurface travels with the principal so the interface picks its shell
-	// on the first answer (#328). A seat without an organisation, or an
-	// organisation that cannot be read, gets the console.
-	team := false
-	if p.HasOrg() && s.Chat != nil {
-		team, _ = s.Chat.TeamSurface(r.Context(), p.OrgID)
-	}
 	// The photo travels with the answer (#377), so the account button shows
 	// it without a second request.
 	var photo *uuid.UUID
@@ -1571,7 +1562,9 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, struct {
 		identity.Principal
-		Level       string
+		Level string
+		// TeamSurface: the seat has conversations — every seat in an
+		// organisation (#944). It was a switch once; the apps in use read it.
 		TeamSurface bool
 		// CanWrite: this seat's role may hand over work by hand, answer any
 		// parked task and hire (#339).
@@ -1580,7 +1573,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		// which agents it reaches directly is GET /me/reachable-agents.
 		CanChat bool
 		PhotoID *uuid.UUID `json:",omitempty"`
-	}{p, level, team, slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
+	}{p, level, p.HasOrg(), slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
 }
 
 func parseID(r *http.Request) (uuid.UUID, error) {
