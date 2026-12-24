@@ -153,6 +153,37 @@ func TestDecidedInTimeMeansNoMail(t *testing.T) {
 	}
 }
 
+// The organisation's own host that is gone is worth a mail, a person's own
+// computer is not (#935) — not even one that was noted down already.
+func TestAPersonsComputerIsNoOutage(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	smtp := startFakeSMTP(t)
+	sender := s.sender(t, smtp)
+	store := s.emitter()
+	for _, c := range []struct {
+		name  string
+		owner *uuid.UUID
+		sent  int
+	}{{"Laptop", &s.adminID, 0}, {"build-host", nil, 1}} {
+		id := uuid.New()
+		if _, err := s.pool.Exec(ctx,
+			`INSERT INTO runners (id, org_id, kind, name, token_hash, description, tags, owner_id)
+			 VALUES ($1,$2,'remote',$3,$4,'','{}',$5)`, id, s.orgID, c.name, id.String(), c.owner); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Emit(ctx, notify.Event{
+			OrgID: s.orgID, Class: notify.ClassOps, Kind: notify.KindRunnerGone, SubjectID: &id,
+			Title: "The runner " + c.name + " has disconnected", Link: "/runners/" + id.String(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if sent, err := sender.Once(ctx); err != nil || sent != c.sent {
+			t.Errorf("%s: %d mails, want %d (%v)", c.name, sent, c.sent, err)
+		}
+	}
+}
+
 func TestSwitchedOffIsNeverWrittenDown(t *testing.T) {
 	s := newStack(t)
 	ctx := context.Background()

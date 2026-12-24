@@ -2730,6 +2730,7 @@
     "colVersion": "Versione",
     "builtin": "Questo host (integrato)",
     "builtinHint": "Gira accanto ai tuoi host e viene interpellato per ultimo: finché un host registrato può portare il lavoro, lo porta lui. Chi non vuole alcun calcolo qui, lo mette in pausa.",
+    "personalHint": "Computer personale di {{name}}: qui girano solo gli agenti che {{name}} gli ha assegnato.",
     "connected": "connesso",
     "offline": "non in linea",
     "paused": "in pausa",
@@ -3008,9 +3009,7 @@
     "suggestions": "Suggerimenti",
     "suggest": {
       "help": "Che cosa puoi fare per me?",
-      "progress": "A che punto siamo?",
-      "next": "Qual è il prossimo passo?",
-      "summary": "Un breve riepilogo per la direzione, per favore."
+      "progress": "A che punto siamo?"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "Pannello laterale più largo",
       "schmaler": "Pannello laterale più stretto"
     },
-    "listeSuchen": "Cerca nelle conversazioni",
-    "filterAlle": "Tutte",
-    "filterWartet": "In attesa di lei",
-    "filterAktiv": "Attive",
     "profil": {
       "zurueck": "Profilo",
       "zustaendig": "Responsabile",
@@ -4207,6 +4202,7 @@
     "syncing": "sincronizzazione in corso",
     "syncingOf": "sincronizzazione, {{done}} di {{total}}",
     "synced": "sincronizzata",
+    "lastSynced": "ultima sincronizzazione: {{when}}",
     "waiting": "in attesa di covey",
     "missing": "cartella non trovata",
     "emptied": "La cartella è improvvisamente vuota; la copia in covey resta quindi com’è.",

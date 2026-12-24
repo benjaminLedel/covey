@@ -22,6 +22,7 @@ import '../level.dart';
 import '../mention.dart';
 import '../models.dart';
 import '../photo.dart';
+import '../roster.dart';
 import '../theme.dart';
 import '../enter_sends.dart';
 import '../steps.dart';
@@ -30,6 +31,7 @@ import 'agent_computer.dart';
 import 'agent_panel.dart';
 import 'decision_cards.dart';
 import 'openers.dart';
+import 'search.dart';
 
 /// One agent, the conversation with it — or, since #440, any conversation:
 /// a group, or a direct one with a colleague ([ThreadScreen.conversation]).
@@ -63,6 +65,8 @@ class ThreadScreen extends StatefulWidget {
     this.faceState = FaceState.working,
     this.pick,
     this.seek,
+    this.roster,
+    this.onFound,
   }) : conversation = null;
 
   const ThreadScreen.conversation({
@@ -70,6 +74,8 @@ class ThreadScreen extends StatefulWidget {
     required this.api,
     required Conversation this.conversation,
     required this.me,
+    this.roster,
+    this.onFound,
   }) : agentId = '',
        agentName = '',
        agentSlug = '',
@@ -90,6 +96,11 @@ class ThreadScreen extends StatefulWidget {
 
   /// The line to stand at when it opens: one the search found (#927).
   final ThreadEntry? seek;
+
+  /// Who the search knows, and where it leads when it finds something
+  /// elsewhere; a screen that stands by itself reads and opens on its own.
+  final Roster? roster;
+  final void Function(Found found)? onFound;
 
   final CoveyApi api;
   final String agentId;
@@ -325,6 +336,71 @@ class _ThreadScreenState extends State<ThreadScreen> {
   late ThreadEntry? _seek = widget.seek;
   ThreadEntry? _sought;
   final _soughtKey = GlobalKey();
+
+  bool _finding = false;
+
+  /// The search as a pop-up over the window (#939), with this colleague
+  /// marked: what it finds is shown in its place here. Taking the mark off
+  /// leads to the search over everybody, and so elsewhere. A conversation
+  /// between people is searched in what stands on the screen.
+  Future<void> _find() async {
+    if (_finding) return;
+    setState(() => _finding = true);
+    final roster = widget.roster ?? Roster(widget.api);
+    final conv = _conv;
+    Found? found;
+    try {
+      found = await openSearch(
+        context,
+        api: widget.api,
+        roster: roster,
+        meId: widget.me.id,
+        marked: _isConversation
+            ? null
+            : roster.agent(widget.agentId) ??
+                  Agent(
+                    id: widget.agentId,
+                    slug: widget.agentSlug,
+                    displayName: widget.agentName,
+                    jobTitle: '',
+                    status: widget.faceState == FaceState.sleeping ? 'sleeping' : '',
+                    departmentId: null,
+                    killed: _stopped,
+                  ),
+        within: conv == null ? null : (talk: conv, lines: _thread?.entries ?? const []),
+      );
+    } finally {
+      if (widget.roster == null) roster.dispose();
+      if (mounted) setState(() => _finding = false);
+    }
+    if (found == null || !mounted) return;
+    final line = found.line;
+    final here = _isConversation ? found.conversation?.id == conv?.id : found.agent?.id == widget.agentId;
+    if (here) {
+      _seek = line;
+      if (_thread case final th?) _standAtSought(th);
+      return;
+    }
+    if (widget.onFound case final go?) return go(found);
+    final a = found.agent;
+    unawaited(
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => a == null
+              ? ThreadScreen.conversation(api: widget.api, conversation: found!.conversation!, me: widget.me)
+              : ThreadScreen(
+                  api: widget.api,
+                  agentId: a.id,
+                  agentName: a.displayName,
+                  agentSlug: a.slug,
+                  faceState: faceStateOf(killed: a.killed, status: a.status),
+                  me: widget.me,
+                  seek: line,
+                ),
+        ),
+      ),
+    );
+  }
 
   @override
   void didUpdateWidget(ThreadScreen old) {
@@ -688,6 +764,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
               icon: Icon(AppIcons.call.of(context)),
               onPressed: _call,
             ),
+          if (_isConversation || widget.agentId.isNotEmpty)
+            IconButton(
+              key: const ValueKey('find-toggle'),
+              tooltip: context.t('team.imVerlaufSuchen'),
+              isSelected: _finding,
+              style: _finding ? IconButton.styleFrom(backgroundColor: c.fill2) : null,
+              icon: Icon(AppIcons.search.of(context)),
+              onPressed: _find,
+            ),
           // The agent's profile and tasks: beside the conversation where
           // there is room, a page where there is not.
           if (_hasPanel)
@@ -698,7 +783,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               icon: Icon(AppIcons.panel.of(context)),
               onPressed: _togglePanel,
             ),
-          if (_canCall || _hasPanel) const SizedBox(width: 8),
+          const SizedBox(width: 8),
         ],
         // Beside a back control the face follows it directly; without one
         // (the detail pane of a wide window) it keeps the content margin.

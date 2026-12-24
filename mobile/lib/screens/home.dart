@@ -176,6 +176,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// layout holds them: a conversation keeps its draft and its place when
   /// the window changes width under it — a phone unfolded, a window dragged
   /// (#869).
+  /// What the page shows, where there is no pane.
+  final _onPage = ValueNotifier<Widget>(const SizedBox.shrink());
+
   final _threadSlot = GlobalKey(debugLabel: 'thread');
   final _noteSlot = GlobalKey(debugLabel: 'note');
   final _areaSlot = GlobalKey(debugLabel: 'area');
@@ -306,29 +309,31 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (_page != null && identical(_paged, detail)) return;
-    final old = _page;
-    final slot = _slot(kind!);
+    _paged = detail;
+    _onPage.value = KeyedSubtree(key: _slot(kind!), child: detail);
+    // A page that stands takes the next detail in (#939). A second page beside
+    // it would hold the slot's key twice while the first one leaves.
+    if (_page?.isActive ?? false) return setState(() {});
     final page = MaterialPageRoute<void>(
-      builder: (_) => KeyedSubtree(key: slot, child: detail),
+      builder: (_) => ValueListenableBuilder(valueListenable: _onPage, builder: (_, shown, _) => shown),
     );
     _page = page;
-    _paged = detail;
     nav.push(page).then((_) {
       // Left by the person: nothing is open any more. Taken away by
       // [_settle], the detail lives on in its pane.
       if (_page != page || !mounted) return;
+      final left = _paged;
       setState(() {
         _page = null;
         _paged = null;
-        if (identical(_note, detail)) _note = null;
-        if (identical(_thread, detail)) _thread = null;
-        if (identical(_areaPage, detail)) {
+        if (identical(_note, left)) _note = null;
+        if (identical(_thread, left)) _thread = null;
+        if (identical(_areaPage, left)) {
           _areaPage = null;
           _area = null;
         }
       });
     });
-    if (old != null && old.isActive) nav.removeRoute(old);
     setState(() {});
   }
 
@@ -397,6 +402,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (DictateAnywhere.supported) unawaited(DictateAnywhere.instance.detach());
     if (ActivityRecorder.supported) unawaited(ActivityRecorder.instance.detach());
     if (_team) _roster.dispose();
+    _onPage.dispose();
     _lifecycle?.dispose();
     LiveEvents.instance.stopFor(widget.api);
     super.dispose();
@@ -517,6 +523,8 @@ class _HomeScreenState extends State<HomeScreen> {
       faceState: state,
       me: _me!,
       seek: seek,
+      roster: _roster,
+      onFound: _openFound,
     ),
     note: false,
   );
@@ -527,10 +535,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _search() async {
     if (_searching || !(_me?.teamSurface ?? false)) return;
     _searching = true;
-    final found = await openSearch(context, api: widget.api, roster: _roster);
+    final found = await openSearch(context, api: widget.api, roster: _roster, meId: _me!.id);
     _searching = false;
-    if (found == null || !mounted) return;
-    final a = found.agent;
+    if (found != null && mounted) _openFound(found);
+  }
+
+  void _openFound(Found found) {
+    final c = found.conversation;
+    if (c != null) return _openConversation(c);
+    final a = found.agent!;
     _openThread(
       a.id,
       a.displayName,
@@ -557,7 +570,14 @@ class _HomeScreenState extends State<HomeScreen> {
   /// A conversation that is not an agent's thread (#440): a group, or a
   /// direct one with a colleague.
   void _openConversation(Conversation c) => _show(
-    ThreadScreen.conversation(key: ValueKey('conversation:${c.id}'), api: widget.api, conversation: c, me: _me!),
+    ThreadScreen.conversation(
+      key: ValueKey('conversation:${c.id}'),
+      api: widget.api,
+      conversation: c,
+      me: _me!,
+      roster: _roster,
+      onFound: _openFound,
+    ),
     note: false,
   );
 
@@ -717,6 +737,7 @@ class _HomeScreenState extends State<HomeScreen> {
       open: hasPane && _place == Place.talks ? _thread?.key : null,
       bottomClearance: clearance,
       compact: true,
+      onSearch: isRoomy ? _search : null,
     );
     // A page of the administration that stands as a view: clear of the
     // floating capsule.
@@ -995,6 +1016,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onSelect: (i) => _select(places[i].place),
             onAdd: _capture,
             onSearch: me.teamSurface ? _search : null,
+            searchBelow: isRoomy && _place != Place.admin,
             account: account,
             anker: anker,
             // As wide as the web's.
@@ -1241,6 +1263,7 @@ class _Sidebar extends StatelessWidget {
     required this.onAdd,
     required this.account,
     this.onSearch,
+    this.searchBelow = false,
     this.anker = const [],
     this.width,
     this.list,
@@ -1270,14 +1293,18 @@ class _Sidebar extends StatelessWidget {
   /// With the button it was pressed on: the menu opens there.
   final ValueChanged<BuildContext> onAdd;
   final VoidCallback? onSearch;
+
+  /// The conversations have the magnifier at their head; it is not shown
+  /// twice (#936).
+  final bool searchBelow;
   final Widget account;
 
-  Widget _search(BuildContext context, {required bool named}) => _RailItem(
+  Widget _search(BuildContext context, {double size = 44}) => _RailItem(
     key: const ValueKey('search'),
     icon: AppIcons.search.of(context),
     label: context.t('team.suche'),
     selected: false,
-    named: named,
+    size: size,
     onTap: onSearch!,
   );
 
@@ -1306,8 +1333,6 @@ class _Sidebar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _head(context),
-            if (onSearch != null)
-              Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _search(context, named: true)),
             for (var i = 0; i < spaces.length; i++)
               Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 2), child: _item(i, named: true)),
             SizedBox(height: nested == null ? 8 : 0),
@@ -1367,6 +1392,7 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
         ),
+        if (onSearch != null && !searchBelow) _search(context, size: 40),
         if (onFold != null) _foldButton(context, folded: false),
         TourAnker(id: 'plus', child: _plus(context, size: 40)),
       ],
@@ -1430,8 +1456,7 @@ class _Sidebar extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      if (onSearch != null)
-                        Padding(padding: const EdgeInsets.only(bottom: 6), child: _search(context, named: false)),
+                      if (onSearch != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: _search(context)),
                       for (var i = 0; i < spaces.length; i++)
                         Padding(padding: const EdgeInsets.only(bottom: 6), child: _item(i, named: false)),
                       const SizedBox(height: 6),

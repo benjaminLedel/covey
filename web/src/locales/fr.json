@@ -2730,6 +2730,7 @@
     "colVersion": "Version",
     "builtin": "Cet hôte (intégré)",
     "builtinHint": "Il tourne à côté de vos propres hôtes et n'est sollicité qu'en dernier : tant qu'un hôte enregistré peut porter le travail, c'est lui qui le porte. Qui ne veut aucun calcul ici le met en pause.",
+    "personalHint": "Ordinateur personnel de {{name}} : seuls les agents que {{name}} lui a attribués s'exécutent ici.",
     "connected": "connecté",
     "offline": "hors ligne",
     "paused": "en pause",
@@ -3008,9 +3009,7 @@
     "suggestions": "Suggestions",
     "suggest": {
       "help": "Que peux-tu faire pour moi ?",
-      "progress": "Où en est-on ?",
-      "next": "Quelle est la suite ?",
-      "summary": "Un bref résumé pour la direction, s’il vous plaît."
+      "progress": "Où en est-on ?"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "Panneau latéral plus large",
       "schmaler": "Panneau latéral plus étroit"
     },
-    "listeSuchen": "Rechercher dans les conversations",
-    "filterAlle": "Toutes",
-    "filterWartet": "En attente de vous",
-    "filterAktiv": "Actives",
     "profil": {
       "zurueck": "Profil",
       "zustaendig": "Responsable",
@@ -4207,6 +4202,7 @@
     "syncing": "synchronisation en cours",
     "syncingOf": "synchronisation, {{done}} sur {{total}}",
     "synced": "synchronisé",
+    "lastSynced": "dernière synchronisation : {{when}}",
     "waiting": "en attente de covey",
     "missing": "dossier introuvable",
     "emptied": "Le dossier est soudain vide ; la copie chez covey est donc conservée.",

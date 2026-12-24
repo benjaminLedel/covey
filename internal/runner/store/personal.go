@@ -112,6 +112,28 @@ func (s *Store) Hosts(ctx context.Context, orgID uuid.UUID) (map[uuid.UUID]Runne
 	return out, rows.Err()
 }
 
+// Owners are the names of the people the organisation's personal computers
+// belong to, by runner.
+func (s *Store) Owners(ctx context.Context, orgID uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT r.id, COALESCE(NULLIF(h.display_name, ''), h.email) FROM runners r JOIN humans h ON h.id = r.owner_id
+		  WHERE r.org_id = $1`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]string{}
+	for rows.Next() {
+		var id uuid.UUID
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		out[id] = name
+	}
+	return out, rows.Err()
+}
+
 // SetHost places an agent on a person's computer, or with nil takes it off.
 // Only the owner's own computer can be named: nobody puts an agent on somebody
 // else's.

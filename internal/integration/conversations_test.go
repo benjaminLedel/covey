@@ -44,7 +44,16 @@ type antwortendesModell struct {
 
 func (m *antwortendesModell) Name() string { return "test" }
 
+// isSuggesting tells the call that writes what a person might send next (#933)
+// from the ones a test counts: it comes after the answer, in its own time.
+func isSuggesting(req llm.Request) bool {
+	return strings.Contains(req.System, "Write what the PERSON might send next")
+}
+
 func (m *antwortendesModell) Complete(_ context.Context, req llm.Request) (string, error) {
+	if isSuggesting(req) {
+		return "[]", nil
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.gesehen = append(m.gesehen, req.Messages[0].Content)

@@ -498,6 +498,12 @@ func (s *Server) handleListRunners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	owners, err := s.Runners.Owners(r.Context(), p.OrgID)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+
 	// The row says what a runner IS, the pool what it is DOING. Only both
 	// together answer the question somebody comes to this page with: is
 	// anything running, and can it carry more.
@@ -507,7 +513,7 @@ func (s *Server) handleListRunners(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]RunnerView, 0, len(list))
 	for _, rn := range list {
-		view := RunnerView{Runner: rn}
+		view := RunnerView{Runner: rn, OwnerName: owners[rn.ID]}
 		if l, ok := live[rn.ID]; ok {
 			view.Live = &l
 			// The free disk comes out of what the connection last heard, with
@@ -527,8 +533,10 @@ func (s *Server) handleListRunners(w http.ResponseWriter, r *http.Request) {
 // it is connected — what it is carrying.
 type RunnerView struct {
 	runnerstore.Runner
-	Live     *runner.Live         `json:"live,omitempty"`
-	Capacity *runner.CapacityView `json:"capacity,omitempty"`
+	// OwnerName is whose computer it is; empty for the organisation's hosts.
+	OwnerName string               `json:"owner_name,omitempty"`
+	Live      *runner.Live         `json:"live,omitempty"`
+	Capacity  *runner.CapacityView `json:"capacity,omitempty"`
 }
 
 // handleCreateRegistrationToken issues the organisation's registration token.

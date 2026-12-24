@@ -23,6 +23,9 @@ type suchendesModell struct {
 func (m *suchendesModell) Name() string { return "test" }
 
 func (m *suchendesModell) Complete(_ context.Context, req llm.Request) (string, error) {
+	if isSuggesting(req) {
+		return "[]", nil
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	p := req.Messages[0].Content

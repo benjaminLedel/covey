@@ -147,6 +147,18 @@ func (s *Server) handleSetAgentHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, a := principalFrom(r), agentFrom(r)
+	was, err := s.Runners.HostOf(r.Context(), a.ID)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	if s.RunnerPool != nil && was != nil && (in.ComputerID == nil || *in.ComputerID != was.ID) {
+		if err := s.RunnerPool.SecureBeforeMove(r.Context(), a.ID, p.OrgID, was.ID); err != nil {
+			s.Log.Warn("agent not moved: its home could not be secured", "agent", a.ID, "computer", was.ID, "err", err)
+			writeErr(w, http.StatusServiceUnavailable, "the agent's files could not be secured, so it stays where it is: "+err.Error())
+			return
+		}
+	}
 	if err := s.Runners.SetHost(r.Context(), p.OrgID, a.ID, p.ID, in.ComputerID); err != nil {
 		writePersonalErr(w, err)
 		return

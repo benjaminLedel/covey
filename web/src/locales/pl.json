@@ -2730,6 +2730,7 @@
     "colVersion": "Wersja",
     "builtin": "Ten host (wbudowany)",
     "builtinHint": "Działa obok Twoich własnych hostów i jest pytany na końcu: dopóki pracę może wziąć zarejestrowany host, bierze ją on. Kto nie chce tu żadnych obliczeń, wstrzymuje go.",
+    "personalHint": "Komputer osobisty ({{name}}): działają tu tylko agenci przypisani przez tę osobę.",
     "connected": "połączony",
     "offline": "offline",
     "paused": "wstrzymany",
@@ -3008,9 +3009,7 @@
     "suggestions": "Propozycje",
     "suggest": {
       "help": "Co możesz dla mnie zrobić?",
-      "progress": "Jaki jest stan prac?",
-      "next": "Co jest następne?",
-      "summary": "Proszę o krótkie podsumowanie dla kierownictwa."
+      "progress": "Jaki jest stan prac?"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "Szerszy panel boczny",
       "schmaler": "Węższy panel boczny"
     },
-    "listeSuchen": "Szukaj w rozmowach",
-    "filterAlle": "Wszystkie",
-    "filterWartet": "Czekają na Ciebie",
-    "filterAktiv": "Aktywne",
     "profil": {
       "zurueck": "Profil",
       "zustaendig": "Odpowiada",
@@ -4207,6 +4202,7 @@
     "syncing": "trwa synchronizacja",
     "syncingOf": "synchronizacja, {{done}} z {{total}}",
     "synced": "zsynchronizowany",
+    "lastSynced": "ostatnia synchronizacja: {{when}}",
     "waiting": "czeka na covey",
     "missing": "nie znaleziono folderu",
     "emptied": "Folder jest nagle pusty, dlatego kopia w covey pozostaje bez zmian.",

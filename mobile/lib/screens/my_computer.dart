@@ -205,6 +205,11 @@ class _MyComputerState extends State<MyComputer> {
     final pc = ThisComputer.instance;
     final folders = pc.of(a.id).where((f) => !f.removed).map((f) => f.name).join(', ');
     final h = a.host;
+    // A folder kept in step says how it stands (#934).
+    final synced = [
+      for (final f in pc.of(a.id))
+        if (!f.removed && !f.onComputer) '${f.name}: ${syncWords(context, pc.report(f.id))}',
+    ];
     // On another computer its folders may lie: it is moved from there.
     final fetch = !here && h == null;
     return GroupRow(
@@ -220,7 +225,7 @@ class _MyComputerState extends State<MyComputer> {
           : here
           ? folders
           : h == null
-          ? context.t('computer.inCloud')
+          ? [context.t('computer.inCloud'), ...synced].join(' · ')
           : PlacedFace.words(context, a),
       trailing: pc.moves(a.id) || !(here || fetch)
           ? null

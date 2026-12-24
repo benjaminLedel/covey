@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../api.dart';
 import '../computer.dart';
 import '../face.dart';
+import '../format.dart';
 import '../i18n.dart';
 import '../icons.dart';
 import '../models.dart';
@@ -416,6 +418,71 @@ class _HostLineState extends State<HostLine> with HostWatch {
   }
 }
 
+/// Whether files are being carried, or about to be: what is not yet known to
+/// be in step and does not wait for anything.
+bool isSyncing(HelperReport? r) => r == null || r.state == 'syncing' || r.state.isEmpty;
+
+/// How a folder kept in step stands, in words.
+String syncWords(BuildContext context, HelperReport? r) => switch (r?.state) {
+  'ok' => context.t('computer.synced'),
+  'waiting' => context.t('computer.waiting'),
+  'missing' => context.t('computer.missing'),
+  'emptied' => context.t('computer.emptied'),
+  'too_large' => context.t('computer.tooLarge'),
+  'error' => r!.error,
+  _ when r != null && r.total > 0 => context.t('computer.syncingOf', args: {'done': r.done, 'total': r.total}),
+  _ => context.t('computer.syncing'),
+};
+
+/// The folder with its state at its corner (#934): in step, being carried,
+/// waiting, or in need of attention. The words stand beside it.
+class SyncMark extends StatelessWidget {
+  const SyncMark(this.report, {super.key});
+
+  final HelperReport? report;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final (AppIcon? icon, Color color) = switch (report?.state) {
+      'ok' => (AppIcons.picked, c.textSuccess),
+      'waiting' => (AppIcons.clock, c.textSecondary),
+      'missing' || 'emptied' || 'too_large' || 'error' => (AppIcons.warning, c.textDanger),
+      _ => (null, c.accentSolid),
+    };
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 28,
+        height: 26,
+        child: Stack(
+          children: [
+            Icon(AppIcons.folder.of(context), size: 21, color: c.textSecondary),
+            PositionedDirectional(
+              end: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: c.surface1, shape: BoxShape.circle),
+                child: Padding(
+                  padding: const EdgeInsets.all(1),
+                  child: icon == null
+                      ? Padding(
+                          padding: const EdgeInsets.all(1),
+                          child: SizedBox.square(
+                            dimension: 10,
+                            child: CircularProgressIndicator(strokeWidth: 1.8, color: color),
+                          ),
+                        )
+                      : Icon(icon.of(context), size: 12, color: color),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The folders of this computer an agent works with; elsewhere the word on
 /// where they are shared.
 class SharedFolders extends StatefulWidget {
@@ -485,17 +552,7 @@ class _SharedFoldersState extends State<SharedFolders> {
     if (f.onComputer) {
       return pc.carries(_id) ? context.t('computer.stays') : context.t('computer.elsewhere', args: {'name': _name});
     }
-    final r = pc.report(f.id);
-    return switch (r?.state) {
-      'ok' => context.t('computer.synced'),
-      'waiting' => context.t('computer.waiting'),
-      'missing' => context.t('computer.missing'),
-      'emptied' => context.t('computer.emptied'),
-      'too_large' => context.t('computer.tooLarge'),
-      'error' => r!.error,
-      _ when r != null && r.total > 0 => context.t('computer.syncingOf', args: {'done': r.done, 'total': r.total}),
-      _ => context.t('computer.syncing'),
-    };
+    return syncWords(context, pc.report(f.id));
   }
 
   @override
@@ -518,11 +575,13 @@ class _SharedFoldersState extends State<SharedFolders> {
               for (final f in folders)
                 SheetLine(
                   key: ValueKey('share:${f.name}'),
-                  leading: Icon(
-                    (f.onComputer ? AppIcons.laptop : AppIcons.folder).of(context),
-                    size: 20,
-                    color: c.textSecondary,
-                  ),
+                  leading: f.onComputer || f.removed
+                      ? Icon(
+                          (f.onComputer ? AppIcons.laptop : AppIcons.folder).of(context),
+                          size: 20,
+                          color: c.textSecondary,
+                        )
+                      : SyncMark(pc.report(f.id)),
                   title: f.name,
                   small: [
                     f.readOnly ? context.t('computer.readOnly') : context.t('computer.readWrite'),
@@ -575,15 +634,49 @@ class _SharedFoldersState extends State<SharedFolders> {
     );
   }
 
+  /// The time, and the day where it is not today.
+  static String _when(BuildContext context, DateTime at) {
+    final language = Strings.of(context).language;
+    final now = DateTime.now();
+    final today = at.year == now.year && at.month == now.month && at.day == now.day;
+    return (today ? DateFormat.Hm(language) : DateFormat.MMMd(language).add_Hm()).format(at);
+  }
+
   Widget? _below(BuildContext context, SharedFolder f) {
     final r = ThisComputer.instance.report(f.id);
-    if (r == null || f.onComputer || (r.conflicts.isEmpty && r.skipped == 0)) return null;
+    if (f.onComputer || f.removed) return null;
+    final carrying = isSyncing(r);
+    final inStep = r?.state == 'ok' && r!.at != null;
+    if (!carrying && !inStep && (r == null || (r.conflicts.isEmpty && r.skipped == 0))) return null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (r.conflicts.isNotEmpty)
+        if (carrying)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                key: ValueKey('sync-progress:${f.name}'),
+                minHeight: 5,
+                // How far it is once there is something to count.
+                value: r != null && r.total > 0 ? r.done / r.total : null,
+                backgroundColor: context.colors.fill2,
+                color: context.colors.accentSolid,
+              ),
+            ),
+          ),
+        if (inStep)
+          SheetHint(
+            [
+              context.t('agent.home.files', count: r.files),
+              fmtBytes(r.bytes),
+              context.t('computer.lastSynced', args: {'when': _when(context, r.at!)}),
+            ].join(' · '),
+          ),
+        if (r != null && r.conflicts.isNotEmpty)
           SheetHint(context.t('computer.conflicts', args: {'names': r.conflicts.take(3).join(', ')})),
-        if (r.skipped > 0) SheetHint(context.t('computer.skipped', args: {'n': r.skipped})),
+        if (r != null && r.skipped > 0) SheetHint(context.t('computer.skipped', args: {'n': r.skipped})),
       ],
     );
   }

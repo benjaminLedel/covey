@@ -479,18 +479,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
             )
           }
           aktionen={[
-            /* The tasks are a tab of the panel, not a list above the messages. */
-            ...(agent.data && atLeast(agent.data.access, "view")
-              ? [
-                  {
-                    icon: "checklist",
-                    label: t("team.panel.aufgaben"),
-                    an: panel === "aufgaben",
-                    zahl: vorgaenge.length,
-                    onClick: () => zeigePanel(panel === "aufgaben" ? null : "aufgaben"),
-                  },
-                ]
-              : []),
+            /* The tasks are a tab of the panel, not a button of their own (#939). */
             { icon: "search", label: t("team.imVerlaufSuchen"), onClick: () => agent.data && sucheOeffnen(agent.data) },
             {
               icon: "panel",
@@ -718,7 +707,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                   )}
 
                   {/* Die offene Frage trägt ihre Antwort selbst. */}
-                  {e.kind === "answer" && i === entries.length - 1 && darfSchreiben && (
+                  {["answer", "result", "error"].includes(e.kind) && i === entries.length - 1 && darfSchreiben && (
                     <Antwortvorschlaege
                       liste={e.suggestions}
                       gesperrt={neu.isPending}
@@ -870,7 +859,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               liste={einstiege({
                 leer: entries.length === 0,
                 laeuft: laeuft || startet,
-                letzte: entries[entries.length - 1]?.kind,
                 eigene: offen.size > 0 || offeneEntscheidungen.length > 0 || (entries[entries.length - 1]?.suggestions?.length ?? 0) > 0,
               })}
               gesperrt={neu.isPending}

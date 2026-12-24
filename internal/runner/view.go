@@ -181,6 +181,38 @@ func (p *Pool) SyncNow(ctx context.Context, agentID, orgID uuid.UUID, reason str
 	return p.syncHomeReason(ctx, c, agentID, orgID, reason)
 }
 
+// SecureBeforeMove carries an agent's home into the store before the agent is
+// placed somewhere else (#937). from is the host it leaves: what was written
+// into the home there a moment ago — a folder kept in step arrives that way —
+// waits for its settling period, and a host whose last agent goes disconnects
+// before that is over.
+//
+// Always a sync, not only for a home marked dirty: the timer may have taken
+// the mark already and still be at it. The host does one after the other, so
+// this one ends after that. Only where the home lies there — syncing a home
+// the host never had would put an empty state over the good one. A host that
+// is not connected holds nobody back.
+func (p *Pool) SecureBeforeMove(ctx context.Context, agentID, orgID, from uuid.UUID) error {
+	c := p.connFor(orgID, from)
+	if c == nil {
+		return nil
+	}
+	p.mu.Lock()
+	d := p.dirty[agentID]
+	here := d != nil && d.runnerID == from
+	p.mu.Unlock()
+	if !here && p.lastRunnerOf(ctx, agentID) != from {
+		return nil
+	}
+	// The mark goes only once the home is in the store: after a failure the
+	// next start still has to know.
+	if err := p.syncHomeReason(ctx, c, agentID, orgID, "job"); err != nil {
+		return err
+	}
+	p.flushDirtyFlag(agentID)
+	return nil
+}
+
 func (p *Pool) lastRunnerOf(ctx context.Context, agentID uuid.UUID) uuid.UUID {
 	if p.HomeInfo == nil {
 		return uuid.Nil
@@ -198,7 +230,9 @@ func (p *Pool) flushDirtyFlag(agentID uuid.UUID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if d := p.dirty[agentID]; d != nil {
-		d.timer.Stop()
+		if d.timer != nil { // none: the flag a failed flush left behind
+			d.timer.Stop()
+		}
 		delete(p.dirty, agentID)
 	}
 }

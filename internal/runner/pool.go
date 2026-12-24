@@ -68,7 +68,9 @@ type Pool struct {
 	//
 	// The built-in runner is deliberately excluded: it ends with the process
 	// it lives in, and reporting the shutdown of the thing that would send the
-	// mail is a message nobody can act on.
+	// mail is a message nobody can act on. So is a person's own computer
+	// (#935): it is closed and opened again as its owner likes, and carries
+	// nothing but what they put there.
 	//
 	// A host that comes back within the damping window produces no mail — the
 	// sender checks last_seen_at before it writes one.
@@ -739,7 +741,7 @@ func (p *Pool) detach(c *conn) {
 	}
 	p.mu.Unlock()
 	p.Log.Info("runner disconnected", "runner", c.runnerID)
-	if p.RunnerGone != nil && !c.builtin {
+	if p.RunnerGone != nil && !c.builtin && !c.personal {
 		p.RunnerGone(c.runnerID, c.orgID)
 	}
 }

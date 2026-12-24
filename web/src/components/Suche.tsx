@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
-import { api, type Agent, type Department, type Verlauf } from "../api";
+import { api, myConversations, type Agent, type ConversationSummary, type Department, type Principal, type Verlauf } from "../api";
+import { gespraechName, unterLeuten } from "../team/conversationName";
 import Gesicht from "./Gesicht";
 import { NavIcon } from "./navicons";
 
@@ -34,9 +35,12 @@ const SucheKontext = createContext<(agent?: Agent) => void>(() => {});
 export const SucheProvider = SucheKontext.Provider;
 export const useSucheOeffnen = () => useContext(SucheKontext);
 
+const leute = (c: ConversationSummary) => c.members.filter((m) => !m.left_at).map((m) => m.name);
+
 export type Treffer = { agent: Agent; abteilung: string; wartet: boolean };
 
 export default function Suche({
+  me,
   offen,
   onClose,
   agents,
@@ -46,6 +50,7 @@ export default function Suche({
   fokus,
   onFokus,
 }: {
+  me: Principal;
   offen: boolean;
   onClose: () => void;
   agents: Agent[];
@@ -82,6 +87,24 @@ export default function Suche({
       .sort((a, b) => Number(b.wartet) - Number(a.wartet))
       .slice(0, 40);
   }, [agents, departments, wartetBei, begriff]);
+
+  /* Groups and conversations between people (#936), by their name or a
+     member's: below the colleagues, and only once something is typed. */
+  const gespraeche = useQuery({
+    queryKey: ["conversations"],
+    queryFn: myConversations,
+    enabled: offen && !!me.TeamSurface,
+    staleTime: 20_000,
+    retry: false,
+  });
+  const runden = useMemo(() => {
+    const q = begriff.trim().toLowerCase();
+    if (!q) return [];
+    return (gespraeche.data ?? [])
+      .filter(unterLeuten)
+      .filter((c) => [gespraechName(c, me.ID), ...leute(c)].some((n) => n.toLowerCase().includes(q)))
+      .slice(0, 20);
+  }, [gespraeche.data, begriff, me.ID]);
 
   /* Das Gespräch des markierten Kollegen. Ein kurzer Aufschub, weil hier bei
      jedem Tastendruck eine Abfrage stünde — und eine Suche, die schneller
@@ -134,7 +157,12 @@ export default function Suche({
     navigate(`/team/${fokus!.id}?zu=${gruppe}`);
   };
 
-  const anzahl = fokus ? zeilen.length : treffer.length;
+  const zurRunde = (c: ConversationSummary) => {
+    onClose();
+    navigate(`/team/c/${c.id}`);
+  };
+
+  const anzahl = fokus ? zeilen.length : treffer.length + runden.length;
 
   const taste = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -178,6 +206,9 @@ export default function Suche({
       if (!fokus && treffer[gewaehlt]) {
         e.preventDefault();
         oeffnen(treffer[gewaehlt]);
+      } else if (!fokus && runden[gewaehlt - treffer.length]) {
+        e.preventDefault();
+        zurRunde(runden[gewaehlt - treffer.length]);
       }
     }
   };
@@ -215,7 +246,9 @@ export default function Suche({
             placeholder={fokus ? t("team.imGespraechSuchen", { name: fokus.display_name }) : t("team.suche")}
             aria-label={fokus ? t("team.imGespraechSuchen", { name: fokus.display_name }) : t("team.suche")}
             aria-controls="suche-treffer"
-            aria-activedescendant={!fokus && treffer[gewaehlt] ? `suche-${treffer[gewaehlt].agent.id}` : undefined}
+            aria-activedescendant={
+              fokus || anzahl === 0 ? undefined : `suche-${treffer[gewaehlt]?.agent.id ?? runden[gewaehlt - treffer.length]?.id}`
+            }
           />
           <kbd>esc</kbd>
         </div>
@@ -261,7 +294,7 @@ export default function Suche({
             </>
           ) : (
             <>
-          {treffer.length === 0 && <p className="suche-leer">{t("team.nichtsGefunden")}</p>}
+          {anzahl === 0 && <p className="suche-leer">{t("team.nichtsGefunden")}</p>}
           {treffer.map((e, i) => (
             <button
               key={e.agent.id}
@@ -285,6 +318,28 @@ export default function Suche({
               {e.wartet && <span className="suche-wartet">{t("team.wartet")}</span>}
             </button>
           ))}
+          {runden.map((c, j) => {
+            const i = treffer.length + j;
+            return (
+              <button
+                key={c.id}
+                id={`suche-${c.id}`}
+                role="option"
+                aria-selected={i === gewaehlt}
+                className={`suche-zeile ${i === gewaehlt ? "on" : ""}`}
+                onMouseEnter={() => setGewaehlt(i)}
+                onClick={() => zurRunde(c)}
+              >
+                <span className="suche-runde" aria-hidden="true">
+                  <NavIcon name="chat" />
+                </span>
+                <span className="suche-wer">
+                  <span className="suche-name">{gespraechName(c, me.ID)}</span>
+                  <span className="suche-rolle">{c.kind === "group" ? leute(c).join(", ") : t("conversation.title")}</span>
+                </span>
+              </button>
+            );
+          })}
             </>
           )}
         </div>

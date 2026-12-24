@@ -2730,6 +2730,7 @@
     "colVersion": "版本",
     "builtin": "本机（内置）",
     "builtinHint": "它与你自己的主机并列，最后才被问到：只要有一台注册过的主机能接下这份活，就由它来接。完全不想在这里跑计算的，把它暂停即可。",
+    "personalHint": "{{name}} 的个人电脑：这里只运行 {{name}} 分配给它的智能体。",
     "connected": "已连接",
     "offline": "离线",
     "paused": "已暂停",
@@ -3008,9 +3009,7 @@
     "suggestions": "建议",
     "suggest": {
       "help": "你能帮我做什么？",
-      "progress": "进展如何？",
-      "next": "接下来做什么？",
-      "summary": "请为管理层写一份简短的总结。"
+      "progress": "进展如何？"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "加宽侧边栏",
       "schmaler": "收窄侧边栏"
     },
-    "listeSuchen": "搜索对话",
-    "filterAlle": "全部",
-    "filterWartet": "等待您处理",
-    "filterAktiv": "进行中",
     "profil": {
       "zurueck": "资料",
       "zustaendig": "负责人",
@@ -4207,6 +4202,7 @@
     "syncing": "正在同步",
     "syncingOf": "正在同步，{{done}} / {{total}}",
     "synced": "已同步",
+    "lastSynced": "上次同步：{{when}}",
     "waiting": "正在等待 covey",
     "missing": "找不到文件夹",
     "emptied": "文件夹突然变空，因此 covey 中的副本保持不变。",

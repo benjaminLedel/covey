@@ -2730,6 +2730,7 @@
     "colVersion": "Versie",
     "builtin": "Deze host (ingebouwd)",
     "builtinHint": "Draait naast uw eigen hosts en komt als laatste aan de beurt: zolang een geregistreerde host het werk kan dragen, doet die het. Wie hier helemaal geen rekenwerk wil, pauzeert hem.",
+    "personalHint": "Persoonlijke computer van {{name}}: hier draaien alleen agents die {{name}} eraan heeft toegewezen.",
     "connected": "verbonden",
     "offline": "offline",
     "paused": "gepauzeerd",
@@ -3008,9 +3009,7 @@
     "suggestions": "Suggesties",
     "suggest": {
       "help": "Wat kun je voor me doen?",
-      "progress": "Hoe staat het ervoor?",
-      "next": "Wat staat er als volgende op de planning?",
-      "summary": "Graag een korte samenvatting voor de leiding."
+      "progress": "Hoe staat het ervoor?"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "Zijpaneel breder",
       "schmaler": "Zijpaneel smaller"
     },
-    "listeSuchen": "Gesprekken doorzoeken",
-    "filterAlle": "Alle",
-    "filterWartet": "Wachten op u",
-    "filterAktiv": "Actief",
     "profil": {
       "zurueck": "Profiel",
       "zustaendig": "Verantwoordelijk",
@@ -4207,6 +4202,7 @@
     "syncing": "wordt gesynchroniseerd",
     "syncingOf": "synchroniseren, {{done}} van {{total}}",
     "synced": "gesynchroniseerd",
+    "lastSynced": "laatst gesynchroniseerd {{when}}",
     "waiting": "wacht op covey",
     "missing": "map niet gevonden",
     "emptied": "De map is plotseling leeg; de kopie bij covey blijft daarom staan.",

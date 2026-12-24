@@ -20,6 +20,7 @@ import {
   type OrgChart,
   type Principal,
 } from "../api";
+import { gespraechName } from "./conversationName";
 import { Markdown } from "../components/Markdown";
 import { chatVoice, levelText } from "../pages/voices/occasions";
 import { Avatar } from "../components/person";
@@ -41,13 +42,6 @@ import Attachments, { attachmentLimit } from "./Attachments";
 const uhr = (iso: string, lang: string) =>
   new Date(iso).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 const tag = (iso: string) => new Date(iso).toDateString();
-
-/** The name a conversation goes by: its title, or the other member. */
-export function gespraechName(c: Pick<Conversation, "kind" | "title" | "members">, meId: string) {
-  if (c.kind === "group") return c.title || "…";
-  const anderer = c.members.find((m) => !(m.kind === "human" && m.id === meId));
-  return anderer?.name || "…";
-}
 
 export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   const { t, i18n } = useTranslation();

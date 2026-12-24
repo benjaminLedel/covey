@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, inbox, myThreads, setupIsOpen, type Principal, type SetupState } from "../api";
 import { Marke } from "./BirdMark";
+import { canManage } from "../pages/agent/roles";
+import { MenuButton, type MenuItem } from "./Menu";
 import { NavIcon } from "./navicons";
 import { useNarrow } from "./ConsoleDrawer";
 import ShellFoot from "./ShellFoot";
@@ -37,6 +39,7 @@ export default function Rail({
   onHelp,
   onSearch,
   toolsSlot,
+  searchBelow = false,
   children,
 }: {
   me: Principal;
@@ -47,6 +50,8 @@ export default function Rail({
   /** Where search and the person go on a phone. Without one, no top bar is
       on screen (an open conversation). */
   toolsSlot?: HTMLElement | null;
+  /** The column below has the magnifier at its head; it is not shown twice (#936). */
+  searchBelow?: boolean;
   /** The area's own column: conversations, notes or the console's pages. */
   children?: ReactNode;
 }) {
@@ -115,8 +120,23 @@ export default function Rail({
       aria-label={t("team.suche")}
     >
       <NavIcon name="search" />
-      {!phone && <span className="tm-rail-wort">{t("team.suche")}</span>}
+      {!phone && !wide && <span className="tm-rail-wort">{t("team.suche")}</span>}
     </button>
+  );
+  /* What can be started, from every page, at the place the apps have it (#940). */
+  const beginnen: MenuItem[] = [
+    ...(team ? [{ icon: "chat", label: t("conversation.new"), to: "/team", state: { neu: true } }] : []),
+    ...(canManage(me.Role) ? [{ icon: "robot", label: t("dashboard.createAgentBtn"), to: "/agents/new" }] : []),
+    { icon: "note", label: t("mobile.notizNeu"), to: team ? "/team/notes/new" : "/notes" },
+  ];
+  const plus = (
+    <MenuButton
+      icon="plus"
+      label={t("mobile.neu")}
+      className={phone ? "icon-btn kopf-suche" : "tm-rail-item tm-rail-neu"}
+      wrap="menu-ort tm-rail-plus"
+      items={beginnen}
+    />
   );
   const person = (
     <ShellFoot me={me} onLogout={onLogout} onHelp={onHelp} onTour={team ? () => setTour(true) : undefined} row={wide} />
@@ -129,7 +149,8 @@ export default function Rail({
           <Marke size={24} />
           <span className="tm-rail-name">covey</span>
         </Link>
-        {wide && search}
+        {wide && !searchBelow && search}
+        {wide && plus}
         {setupOpen && (
           <Link to="/setup" className="tm-rail-item tm-rail-setup" title={t("nav.setupPage")} aria-label={t("nav.setupPage")}>
             <NavIcon name="compass" />
@@ -148,8 +169,9 @@ export default function Rail({
         {item("admin", team ? "/guardrails" : "/agents", "cog", t("team.verwaltung"))}
         {!wide && !phone && (
           <>
+            {plus}
             <span className="tm-rail-luft" />
-            {search}
+            {!searchBelow && search}
             {person}
           </>
         )}
@@ -161,6 +183,7 @@ export default function Rail({
         createPortal(
           <>
             {search}
+            {plus}
             {person}
           </>,
           toolsSlot,

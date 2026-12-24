@@ -2730,6 +2730,7 @@
     "colVersion": "Versão",
     "builtin": "Este anfitrião (integrado)",
     "builtinHint": "Corre ao lado dos seus próprios anfitriões e é chamado por último: enquanto um anfitrião registado puder levar o trabalho, é ele que o leva. Quem não quiser aqui nenhum cálculo, põe-no em pausa.",
+    "personalHint": "Computador pessoal de {{name}}: aqui só correm os agentes que {{name}} lhe atribuiu.",
     "connected": "ligado",
     "offline": "offline",
     "paused": "em pausa",
@@ -3008,9 +3009,7 @@
     "suggestions": "Sugestões",
     "suggest": {
       "help": "O que podes fazer por mim?",
-      "progress": "Como está isto?",
-      "next": "O que vem a seguir?",
-      "summary": "Um resumo breve para a direção, por favor."
+      "progress": "Como está isto?"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "Painel lateral mais largo",
       "schmaler": "Painel lateral mais estreito"
     },
-    "listeSuchen": "Pesquisar conversas",
-    "filterAlle": "Todas",
-    "filterWartet": "À sua espera",
-    "filterAktiv": "Ativas",
     "profil": {
       "zurueck": "Perfil",
       "zustaendig": "Responsável",
@@ -4207,6 +4202,7 @@
     "syncing": "a sincronizar",
     "syncingOf": "a sincronizar, {{done}} de {{total}}",
     "synced": "sincronizada",
+    "lastSynced": "última sincronização: {{when}}",
     "waiting": "à espera do covey",
     "missing": "pasta não encontrada",
     "emptied": "A pasta ficou vazia de repente; a cópia no covey mantém-se.",

@@ -16,7 +16,9 @@ import {
 } from "../api";
 import { fmtBytes } from "../format";
 import { Markdown } from "./Markdown";
+import { MenuButton } from "./Menu";
 import { Modal, ConfirmDialog } from "./Modal";
+import { NavIcon } from "./navicons";
 
 // The agent's workstation: its persistent home as a file tree. It is
 // the answer to "what does this one have lying around?" — until now only reachable
@@ -106,34 +108,28 @@ function DiskGauge({ usage, onOpenRepos }: { usage?: FilesUsage; onOpenRepos: ()
   const tight = pct >= 85;
   const top = usage.checkouts.slice(0, 3);
   return (
-    <div className="card mb-3" style={{ padding: "10px 14px" }}>
-      <div className="flex items-baseline gap-2 flex-wrap text-xs">
-        <span style={{ fontWeight: 600 }}>{t("agent.files.disk")}</span>
-        <span className={tight ? "" : "muted"} style={tight ? { color: "var(--text-warning)" } : undefined}>
+    <div className="dt-platte">
+      <div className="dt-platte-kopf">
+        <strong>{t("agent.files.disk")}</strong>
+        <span className={tight ? "warn" : undefined}>
           {t("agent.files.diskUsed", {
             used: fmtBytes(used),
             total: fmtBytes(usage.total_bytes),
             pct,
           })}
         </span>
-        {usage.checkouts.length > 0 && (
-          <button className="btn sm" style={{ border: "none" }} onClick={onOpenRepos}>
-            {t("agent.files.diskCheckouts", {
-              count: usage.checkouts.length,
-              size: fmtBytes(usage.checkout_bytes),
-            })}
-          </button>
-        )}
       </div>
-      <div style={{ height: 6, background: "var(--surface-1)", borderRadius: 3, overflow: "hidden", marginTop: 6 }}>
-        <div
-          style={{
-            width: `${pct}%`,
-            height: "100%",
-            background: tight ? "var(--text-warning)" : "var(--text-accent)",
-          }}
-        />
-      </div>
+      <span className={`tm-prof-balken${tight ? " hoch" : ""}`}>
+        <i style={{ width: `${pct}%` }} />
+      </span>
+      {usage.checkouts.length > 0 && (
+        <button type="button" className="tm-prof-link" onClick={onOpenRepos}>
+          {t("agent.files.diskCheckouts", {
+            count: usage.checkouts.length,
+            size: fmtBytes(usage.checkout_bytes),
+          })}
+        </button>
+      )}
       {top.length > 0 && (
         <div className="muted text-xs mono" style={{ marginTop: 6 }}>
           {top.map((c) => `${c.name} ${fmtBytes(c.bytes)}`).join(" · ")}
@@ -144,7 +140,7 @@ function DiskGauge({ usage, onOpenRepos }: { usage?: FilesUsage; onOpenRepos: ()
 }
 
 export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const [sp, setSp] = useSearchParams();
   const dir = sp.get("dir") ?? "";
@@ -255,39 +251,22 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
     `/api/v1/agents/${agent.id}/files/zip?` + paths.map((p) => `path=${q(p)}`).join("&");
 
   return (
-    <div>
-      <p className="muted text-xs mb-3" style={{ maxWidth: 680 }}>
-        {t("agent.files.desc")}
-      </p>
+    <div className="dt">
+      {working && <p className="dt-hinweis warn">{t("agent.files.runningHint")}</p>}
+      {dir.split("/")[0] === "wiki" && <p className="dt-hinweis">{t("agent.files.wikiHint")}</p>}
 
-      {working && (
-        <p className="text-xs mb-3" style={{ color: "var(--text-warning)" }}>
-          {t("agent.files.runningHint")}
-        </p>
-      )}
-      {dir.split("/")[0] === "wiki" && (
-        <p className="muted text-xs mb-3">{t("agent.files.wikiHint")}</p>
-      )}
-
-      {canWrite && dir === "" && (
-        <p className="muted text-xs mb-3">{t("computer.onDesktop")}</p>
-      )}
-
-      <DiskGauge usage={usage.data} onOpenRepos={() => setParam("dir", "repos")} />
-
-      {/* Path bar and tools in one row: where you are and
-          what you can do there belong together. */}
-      <div className="card mb-3 flex items-center gap-2 flex-wrap" style={{ padding: "9px 14px" }}>
-        <nav className="flex items-center gap-1 text-sm min-w-0" aria-label={t("agent.files.breadcrumb")}>
-          <button className="btn sm" style={{ border: "none" }} onClick={() => setParam("dir", "")}>
+      {/* One line: where one is, and what can be done there. */}
+      <div className="dt-leiste">
+        <nav className="dt-pfad" aria-label={t("agent.files.breadcrumb")}>
+          <button type="button" aria-current={dir === "" ? "location" : undefined} onClick={() => setParam("dir", "")}>
             {t("agent.files.home")}
           </button>
           {crumbs.map((name, i) => (
-            <span key={i} className="flex items-center gap-1 min-w-0">
-              <span className="muted">/</span>
+            <span key={i}>
+              <i aria-hidden="true">/</i>
               <button
-                className="btn sm mono"
-                style={{ border: "none", overflow: "hidden", textOverflow: "ellipsis" }}
+                type="button"
+                aria-current={i === crumbs.length - 1 ? "location" : undefined}
                 onClick={() => setParam("dir", crumbs.slice(0, i + 1).join("/"))}
               >
                 {name}
@@ -295,18 +274,16 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
             </span>
           ))}
         </nav>
-        <span className="ml-auto" />
-        {selected.size > 0 && (
-          <>
-            <span className="muted text-xs">{t("agent.files.selected", { count: selected.size })}</span>
-            <a className="btn sm primary" href={zipURL([...selected])}>
-              {t("agent.files.downloadZip")}
-            </a>
-            <button className="btn sm" onClick={() => setSelected(new Set())}>
-              {t("agent.files.clearSelection")}
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          className="tm-sekt-knopf"
+          disabled={listing.isFetching}
+          onClick={() => inval()}
+          title={t("agent.files.refresh")}
+          aria-label={t("agent.files.refresh")}
+        >
+          <NavIcon name="reload" />
+        </button>
         {canWrite && (
           <>
             <input
@@ -332,23 +309,20 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
                 e.target.value = "";
               }}
             />
-            <button className="btn sm primary" disabled={busyNow} onClick={() => fileInput.current?.click()}>
-              {t("agent.files.upload")}
-            </button>
-            <button className="btn sm" disabled={busyNow} onClick={() => dirInput.current?.click()}>
-              {t("agent.files.uploadFolder")}
-            </button>
-            <button className="btn sm" disabled={busyNow} onClick={() => setPrompting({ kind: "newfile" })}>
-              {t("agent.files.newFile")}
-            </button>
-            <button className="btn sm" disabled={busyNow} onClick={() => setPrompting({ kind: "mkdir" })}>
-              {t("agent.files.newFolder")}
-            </button>
+            <MenuButton
+              icon="plus"
+              label={t("mobile.neu")}
+              className="tm-sekt-knopf dt-neu"
+              disabled={busyNow}
+              items={[
+                { icon: "upload", label: t("agent.files.upload"), onClick: () => fileInput.current?.click() },
+                { icon: "upload", label: t("agent.files.uploadFolder"), onClick: () => dirInput.current?.click() },
+                { icon: "doc", label: t("agent.files.newFile"), onClick: () => setPrompting({ kind: "newfile" }) },
+                { icon: "folder", label: t("agent.files.newFolder"), onClick: () => setPrompting({ kind: "mkdir" }) },
+              ]}
+            />
           </>
         )}
-        <button className="btn sm" disabled={listing.isFetching} onClick={() => inval()}>
-          {t("agent.files.refresh")}
-        </button>
       </div>
 
       {error && <p className="danger-text text-xs mb-2">{error}</p>}
@@ -357,12 +331,7 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
       )}
 
       <div
-        className="card"
-        style={{
-          padding: 0,
-          outline: dropping ? "2px dashed var(--text-accent)" : "none",
-          outlineOffset: -4,
-        }}
+        className={`dt-liste${dropping ? " ziel" : ""}`}
         onDragOver={(e) => {
           if (!canWrite) return;
           e.preventDefault();
@@ -380,48 +349,55 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
         }}
       >
         {listing.isError && (
-          <p className="danger-text text-xs" style={{ padding: "14px" }}>
+          <p className="danger-text dt-leer">
             {(listing.error as Error).message}
           </p>
         )}
         {/* Read from the snapshot because the runner is not connected: this
             belongs before the upload attempt, not in the error after it. */}
         {listing.data?.read_only && (
-          <p className="muted text-xs" style={{ padding: "10px 14px" }} title={listing.data.read_only_reason}>
+          <p className="dt-leer" title={listing.data.read_only_reason}>
             {t("agent.settings.filesReadOnly")}
           </p>
         )}
         {listing.data && listing.data.entries.length === 0 && (
-          <p className="muted text-sm" style={{ padding: "18px 14px" }}>
+          <p className="dt-leer">
             {listing.data.exists || dir !== ""
               ? t("agent.files.emptyDir")
               : t("agent.files.noHome")}
           </p>
         )}
         {listing.data && listing.data.entries.length > 0 && (
-          <table className="tbl files-tbl">
-            <thead>
-              <tr>
-                <th style={{ width: 28 }}>
-                  <input
-                    type="checkbox"
-                    aria-label={t("agent.files.selectAll")}
-                    checked={allSelected}
-                    onChange={() =>
-                      setSelected(allSelected ? new Set() : new Set(selectable.map((e) => e.path)))
-                    }
-                  />
-                </th>
-                <th>{t("agent.files.colName")}</th>
-                <th style={{ width: 100 }}>{t("agent.files.colSize")}</th>
-                <th style={{ width: 160 }}>{t("agent.files.colModified")}</th>
-                <th style={{ width: 260 }} />
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            {/* The choice for the bulk download, once something is chosen. */}
+            {selected.size > 0 && (
+              <div className="dt-auswahl">
+                <input
+                  type="checkbox"
+                  aria-label={t("agent.files.selectAll")}
+                  checked={allSelected}
+                  onChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((e) => e.path)))}
+                />
+                <span>{t("agent.files.selected", { count: selected.size })}</span>
+                <a className="btn sm primary" href={zipURL([...selected])}>
+                  {t("agent.files.downloadZipShort")}
+                </a>
+                <button
+                  type="button"
+                  className="tm-sekt-knopf"
+                  onClick={() => setSelected(new Set())}
+                  title={t("agent.files.clearSelection")}
+                  aria-label={t("agent.files.clearSelection")}
+                >
+                  <NavIcon name="x" />
+                </button>
+              </div>
+            )}
+            <ul className={selected.size > 0 ? "waehlt" : undefined}>
               {listing.data.entries.map((e) => (
-                <tr key={e.path}>
-                  <td>
+                <li key={e.path}>
+                  <span className="dt-zeichen">
+                    <FileGlyph entry={e} />
                     <input
                       type="checkbox"
                       aria-label={e.name}
@@ -429,64 +405,75 @@ export function AgentFiles({ agent, canWrite }: { agent: Agent; canWrite: boolea
                       checked={selected.has(e.path)}
                       onChange={() => toggle(e.path)}
                     />
-                  </td>
-                  <td style={{ maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    <button
-                      className="btn sm mono flex items-center gap-2"
-                      style={{ border: "none", padding: "2px 4px", maxWidth: "100%" }}
-                      disabled={e.outside}
-                      title={e.symlink ? t("agent.files.symlinkTo", { target: e.symlink }) : e.name}
-                      onClick={() => (e.is_dir ? setParam("dir", e.path) : setParam("file", e.path))}
-                    >
-                      <FileGlyph entry={e} />
+                  </span>
+                  <button
+                    type="button"
+                    className="dt-name"
+                    disabled={e.outside}
+                    title={e.symlink ? t("agent.files.symlinkTo", { target: e.symlink }) : e.name}
+                    onClick={() => (e.is_dir ? setParam("dir", e.path) : setParam("file", e.path))}
+                  >
+                    <span>
                       {e.name}
                       {e.symlink && <span className="muted"> → {e.symlink}</span>}
-                    </button>
-                    {e.outside && <span className="muted text-xs"> {t("agent.files.outside")}</span>}
-                  </td>
-                  <td className="muted mono text-xs">{e.is_dir ? "—" : fmtBytes(e.size)}</td>
-                  <td className="muted text-xs">{new Date(e.mod_time).toLocaleString()}</td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    {!e.outside && (
-                      // A folder comes as an archive, a file raw — both
-                      // under the same button, because it is the same intent.
-                      <a
-                        className="btn sm"
-                        href={
-                          e.is_dir
-                            ? zipURL([e.path])
-                            : `/api/v1/agents/${agent.id}/files/download?path=${q(e.path)}`
-                        }
-                        download={e.is_dir ? `${e.name}.zip` : e.name}
-                      >
-                        {e.is_dir ? t("agent.files.downloadZipShort") : t("agent.files.download")}
-                      </a>
-                    )}
-                    {canWrite && (
-                      <>
-                        {" "}
-                        <button className="btn sm" disabled={busyNow} onClick={() => setPrompting({ kind: "rename", entry: e })}>
-                          {t("agent.files.rename")}
-                        </button>{" "}
-                        <button className="btn sm danger" disabled={busyNow} onClick={() => setConfirming(e)}>
-                          {t("agent.files.delete")}
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
+                    </span>
+                    <small>
+                      {[
+                        e.outside && t("agent.files.outside"),
+                        !e.is_dir && fmtBytes(e.size),
+                        new Date(e.mod_time).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </button>
+                  {(!e.outside || canWrite) && (
+                    <MenuButton
+                      icon="dots"
+                      label={`${t("conversation.more")}: ${e.name}`}
+                      className="tm-sekt-knopf"
+                      disabled={busyNow}
+                      items={[
+                        // A folder comes as an archive, a file raw — both under
+                        // the same entry, because it is the same intent.
+                        ...(e.outside
+                          ? []
+                          : [
+                              {
+                                icon: "download",
+                                label: e.is_dir ? t("agent.files.downloadZip") : t("agent.files.download"),
+                                href: e.is_dir ? zipURL([e.path]) : `/api/v1/agents/${agent.id}/files/download?path=${q(e.path)}`,
+                                download: e.is_dir ? `${e.name}.zip` : e.name,
+                              },
+                            ]),
+                        ...(canWrite
+                          ? [
+                              { icon: "edit", label: t("agent.files.rename"), onClick: () => setPrompting({ kind: "rename", entry: e }) },
+                              { icon: "trash", label: t("agent.files.delete"), danger: true, onClick: () => setConfirming(e) },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  )}
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </>
         )}
         {listing.data?.truncated && (
-          <p className="muted text-xs" style={{ padding: "8px 14px" }}>
+          <p className="dt-leer">
             {t("agent.files.tooManyEntries")}
           </p>
         )}
       </div>
 
-      {canWrite && <p className="muted text-xs mt-2">{t("agent.files.dropHint")}</p>}
+      {canWrite && dir === "" && (
+        <p className="dt-hinweis">
+          {t("agent.files.dropHint")} {t("computer.onDesktop")}
+        </p>
+      )}
+
+      {dir === "" && <DiskGauge usage={usage.data} onOpenRepos={() => setParam("dir", "repos")} />}
 
       {openFile && (
         <FileViewer

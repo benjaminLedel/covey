@@ -460,6 +460,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
         <BuildLine />
       </main>
       <Suche
+        me={me}
         offen={sucheOffen}
         onClose={() => setSucheOffen(false)}
         agents={agenten.data ?? []}

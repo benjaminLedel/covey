@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, post, type Agent } from "../api";
 import { fmtBytes } from "../format";
+import { NavIcon } from "./navicons";
 
 // The home in the home store (spec/16, "Interface"). The interesting number is
 // not the size but the difference: a 7 GB home of which this agent alone may
@@ -50,7 +51,7 @@ export function AgentHome({ agent, canWrite }: { agent: Agent; canWrite: boolean
   if (!home.data) return null;
   if (!home.data.enabled) {
     return (
-      <p className="muted text-xs card p-4" style={{ marginTop: 16 }}>
+      <p className="dt-hinweis">
         {t("agent.home.disabled")}
       </p>
     );
@@ -60,8 +61,13 @@ export function AgentHome({ agent, canWrite }: { agent: Agent; canWrite: boolean
   const latest = home.data.latest;
 
   return (
-    <div className="card p-4 flex flex-col gap-2" style={{ marginTop: 16 }}>
-      <h3 className="text-[15px]">{t("agent.home.title")}</h3>
+    /* Rarely what somebody came for: one line, unless a backup failed (#940). */
+    <details className="dt-speicher" open={!!home.data.last_failure}>
+      <summary>
+        <strong>{t("agent.home.title")}</strong>
+        {latest && <span>{fmtBytes(home.data.total_bytes)}</span>}
+        <NavIcon name="chevron" />
+      </summary>
 
       {/* First, and in warning colour: what stands here devalues every number
           below it. The snapshot is right, but it is not the state of the
@@ -112,24 +118,22 @@ export function AgentHome({ agent, canWrite }: { agent: Agent; canWrite: boolean
           {/* Answers "why is this home so large?" without a shell — and
               shows the candidates for an exclusion at the same time. */}
           {home.data.top_dirs?.length ? (
-            <table className="tbl text-xs">
-              <tbody>
-                {home.data.top_dirs.map((d) => (
-                  <tr key={d.path}>
-                    <td className="mono">{d.path}</td>
-                    <td className="text-right">{fmtBytes(d.bytes)}</td>
-                    <td className="text-right muted">{t("agent.home.files", { count: d.files })}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="dt-ordner">
+              {home.data.top_dirs.map((d) => (
+                <li key={d.path}>
+                  <span>{d.path}</span>
+                  <small>{t("agent.home.files", { count: d.files })}</small>
+                  <b>{fmtBytes(d.bytes)}</b>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </>
       )}
 
       {canWrite && (
         <div>
-          <button className="btn-ghost text-xs" onClick={() => backup.mutate()} disabled={backup.isPending}>
+          <button className="btn sm" onClick={() => backup.mutate()} disabled={backup.isPending}>
             {t("agent.home.backupNow")}
           </button>
           {backup.isError && (
@@ -139,7 +143,6 @@ export function AgentHome({ agent, canWrite }: { agent: Agent; canWrite: boolean
           )}
         </div>
       )}
-
-    </div>
+    </details>
   );
 }

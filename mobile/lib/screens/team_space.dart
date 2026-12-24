@@ -7,6 +7,7 @@ import '../api.dart';
 import '../live.dart';
 import '../face.dart';
 import '../i18n.dart';
+import '../icons.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../push.dart';
@@ -32,6 +33,7 @@ class TeamSpace extends StatefulWidget {
     this.actions = const [],
     this.bottomClearance = capsuleClearance,
     this.compact = false,
+    this.onSearch,
   });
 
   final CoveyApi api;
@@ -54,6 +56,10 @@ class TeamSpace extends StatefulWidget {
   /// The list pane of a wide window: no bar row above the title.
   final bool compact;
 
+  /// The search over everything (#936), its magnifier at the head of the
+  /// list; null where the window has it elsewhere.
+  final VoidCallback? onSearch;
+
   @override
   State<TeamSpace> createState() => TeamSpaceState();
 }
@@ -65,7 +71,6 @@ class TeamSpaceState extends State<TeamSpace> {
   TalksShown _shown = TalksShown.all;
   ({InboxPage waiting, List<Agent> agents, List<Department> departments})? _data;
   Object? _error;
-  String _query = '';
 
   /// What the person has not read, per agent (#378). Empty on an instance
   /// that does not keep it.
@@ -274,7 +279,6 @@ class TeamSpaceState extends State<TeamSpace> {
       bottomClearance: widget.bottomClearance,
       compact: widget.compact,
       onRefresh: _load,
-      search: SearchField(hint: context.t('team.suche'), onChanged: (v) => setState(() => _query = v)),
       slivers: [
         if (_error != null)
           SliverToBoxAdapter(child: EmptyNote(context.t('mobile.fehler', args: {'error': '$_error'}))),
@@ -292,16 +296,6 @@ class TeamSpaceState extends State<TeamSpace> {
     // nothing: a conversation it cannot write in is a dead end (#339). Since
     // #440 every seat may chat; an older instance says so with CanWrite.
     final open = widget.me.canChat;
-    // Typing narrows what is already here — name, slug, role, department —
-    // without asking the instance again.
-    final q = _query.trim().toLowerCase();
-    final deptName = {for (final d in data.departments) d.id: d.name.toLowerCase()};
-    bool matches(Agent a) =>
-        q.isEmpty ||
-        a.displayName.toLowerCase().contains(q) ||
-        a.slug.toLowerCase().contains(q) ||
-        a.jobTitle.toLowerCase().contains(q) ||
-        (deptName[a.departmentId] ?? '').contains(q);
     int unread(Agent a) => _threads[a.id]?.unread ?? 0;
     final waits = {
       for (final e in data.waiting.items)
@@ -311,7 +305,6 @@ class TeamSpaceState extends State<TeamSpace> {
     final visible = [
       for (final a in data.agents)
         if (a.isColleague &&
-            matches(a) &&
             switch (_shown) {
               TalksShown.all => true,
               TalksShown.waiting => waits.contains(a.id) || unread(a) > 0,
@@ -319,19 +312,13 @@ class TeamSpaceState extends State<TeamSpace> {
             })
           a,
     ];
-    // The conversations with colleagues and the groups (#440), narrowed by
-    // the same search: their name, a member, the newest line.
+    // The conversations with colleagues and the groups (#440).
     final meId = widget.me.id;
     final convs = widget.onOpenConversation == null || _conversations == null
         ? const <Conversation>[]
         : [
             for (final c in _others(_conversations!))
-              if ((_shown == TalksShown.all || (_shown == TalksShown.waiting && c.unread > 0)) &&
-                  (q.isEmpty ||
-                      c.name(meId).toLowerCase().contains(q) ||
-                      c.active.any((m) => m.name.toLowerCase().contains(q)) ||
-                      (c.last?.text.toLowerCase().contains(q) ?? false)))
-                c,
+              if (_shown == TalksShown.all || (_shown == TalksShown.waiting && c.unread > 0)) c,
           ];
     // One list (#886), as a messenger keeps it: whoever waits for the person
     // on top, then by the newest exchange, then those nobody has written to
@@ -386,9 +373,33 @@ class TeamSpaceState extends State<TeamSpace> {
         });
     _first = rows.firstOrNull?.tap;
     return [
+      if (widget.onSearch != null)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 10, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.t('conversation.title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.labelLarge?.copyWith(color: context.colors.textSecondary),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('search'),
+                  tooltip: context.t('team.suche'),
+                  icon: Icon(AppIcons.search.of(context), size: 20, color: context.colors.textSecondary),
+                  onPressed: widget.onSearch,
+                ),
+              ],
+            ),
+          ),
+        ),
       SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(InSidebar.of(context) ? 8 : 14, 6, 8, 4),
+          padding: EdgeInsets.fromLTRB(InSidebar.of(context) ? 8 : 14, widget.onSearch == null ? 6 : 0, 8, 4),
           child: CapsuleTabs<TalksShown>(
             name: 'talks',
             small: true,
@@ -406,9 +417,7 @@ class TeamSpaceState extends State<TeamSpace> {
         SliverToBoxAdapter(
           child: EmptyNote(
             context.t(
-              q.isNotEmpty
-                  ? 'team.nichtsGefunden'
-                  : _shown == TalksShown.waiting
+              _shown == TalksShown.waiting
                   ? 'mobile.eingangLeer'
                   : _shown == TalksShown.active
                   ? 'place.noTasks'

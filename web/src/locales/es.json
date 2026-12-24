@@ -2730,6 +2730,7 @@
     "colVersion": "Versión",
     "builtin": "Este host (integrado)",
     "builtinHint": "Corre junto a tus propios hosts y se le pregunta el último: mientras un host registrado pueda llevar el trabajo, lo lleva él. Quien no quiera ningún cálculo aquí, lo pausa.",
+    "personalHint": "Ordenador personal de {{name}}: aquí solo se ejecutan los agentes que {{name}} le ha asignado.",
     "connected": "conectado",
     "offline": "desconectado",
     "paused": "en pausa",
@@ -3008,9 +3009,7 @@
     "suggestions": "Sugerencias",
     "suggest": {
       "help": "¿Qué puedes hacer por mí?",
-      "progress": "¿Cómo va esto?",
-      "next": "¿Qué viene después?",
-      "summary": "Un resumen breve para la dirección, por favor."
+      "progress": "¿Cómo va esto?"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "Panel lateral más ancho",
       "schmaler": "Panel lateral más estrecho"
     },
-    "listeSuchen": "Buscar conversaciones",
-    "filterAlle": "Todas",
-    "filterWartet": "Esperan su respuesta",
-    "filterAktiv": "Activas",
     "profil": {
       "zurueck": "Perfil",
       "zustaendig": "Responsable",
@@ -4207,6 +4202,7 @@
     "syncing": "sincronizando",
     "syncingOf": "sincronizando, {{done}} de {{total}}",
     "synced": "sincronizada",
+    "lastSynced": "última sincronización: {{when}}",
     "waiting": "esperando a covey",
     "missing": "carpeta no encontrada",
     "emptied": "La carpeta está vacía de repente; la copia en covey se conserva.",

@@ -2730,6 +2730,7 @@
     "colVersion": "バージョン",
     "builtin": "このホスト（内蔵）",
     "builtinHint": "自分のホストと並んで動き、最後に声がかかります。登録済みのホストが仕事を担えるかぎり、そちらが担います。ここで計算をさせたくなければ、一時停止してください。",
+    "personalHint": "{{name}} の個人用コンピューター。{{name}} が割り当てたエージェントだけがここで動きます。",
     "connected": "接続中",
     "offline": "オフライン",
     "paused": "一時停止",
@@ -3008,9 +3009,7 @@
     "suggestions": "候補",
     "suggest": {
       "help": "何をお願いできますか？",
-      "progress": "進み具合はどうですか？",
-      "next": "次は何をしますか？",
-      "summary": "経営陣向けに短い要約をお願いします。"
+      "progress": "進み具合はどうですか？"
     }
   },
   "team": {
@@ -3102,10 +3101,6 @@
       "breiter": "サイドパネルを広げる",
       "schmaler": "サイドパネルを狭める"
     },
-    "listeSuchen": "会話を検索",
-    "filterAlle": "すべて",
-    "filterWartet": "あなたを待っています",
-    "filterAktiv": "稼働中",
     "profil": {
       "zurueck": "プロフィール",
       "zustaendig": "担当者",
@@ -4207,6 +4202,7 @@
     "syncing": "同期中",
     "syncingOf": "同期中 {{done}} / {{total}}",
     "synced": "同期済み",
+    "lastSynced": "最終同期: {{when}}",
     "waiting": "covey を待っています",
     "missing": "フォルダーが見つかりません",
     "emptied": "フォルダーが突然空になったため、covey のコピーはそのまま残しています。",

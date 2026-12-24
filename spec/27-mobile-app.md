@@ -26,7 +26,11 @@ Five (#886), the same on a phone and in a wide window, some with several views s
 
 The app opens on Team. A wide window holds the places in a sidebar with the conversations under them, whichever place is open; the administration unfolds there instead. A seat without the team surface has its notes and nothing else.
 
-**The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. It finds colleagues by name, role and department, whoever waits first; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
+**The search** (#927) reaches everything from every place: the magnifier, ⌘K (Ctrl+K) or the slash. The magnifier stands once (#936): at the head of the conversations where they are in the sidebar, otherwise at the top. It finds colleagues by name, role and department, whoever waits first, and groups and conversations between people by name and member; with a colleague marked it searches the conversation with them (`GET /agents/{id}/thread?q=`) and opens it at the line that was found, also where that line is older than what the conversation loads.
+
+**In a conversation** the magnifier in its head, beside the panel's, opens the same pop-up with that colleague marked (#939); what is picked is shown in its place in the conversation, and taking the mark off leads to the search over everybody. A group or a conversation between two people is searched in what the screen has read of it.
+
+**The "+"** stands beside the mark on every page, in the web as in the apps (#940), and names what can be started: a conversation, an agent for whoever may create one, a note; the apps add the recordings.
 
 Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished` for the newest finished ones) and `GET /wiki/pages` (`?q=` searches title and content). Both ask the access to each agent as the agent's own routes do: an agent whose work the seat does not see is left out, and a task that came from somebody else's conversation comes without its words.
 
@@ -63,6 +67,8 @@ A folder is shared in one of two ways:
 - **A copy is kept in step with covey.** The agent stays where it is and works with the copy in its home, whether this computer is on or not. At most 20,000 files and 10 GB, 64 MB per file.
 
 The folder is shared as soon as it is chosen, to read and write; whether the agent may write is changed at the folder. **Keeping in step** compares three states — the folder, the copy, and what both were at the last round — so a deletion is told from a file never seen. A file changed on both sides is kept twice. What the agent deletes goes to the trash of the computer, never away; a folder that is suddenly empty or missing (an unplugged drive) deletes nothing at covey; links are not followed; a home read from its last snapshot is not mistaken for what the agent did. In a read-only folder the agent's changes stay in its copy. Ending the sharing removes the copy and leaves the folder.
+
+**The folder shows how the sync is going** (#934): a mark at its icon says whether it is in step, being carried, waiting or in need of attention; a bar counts the files while they are carried, from the first one on; and in step the line names how many files and how much they are, and when the last change was carried. The page about this computer says the same beside each agent whose folders are kept in step.
 
 The whole disk, a home directory, `~/Library` and hidden directories cannot be shared. The paths stay on the computer: the instance learns a folder's name, not where it lies.
 

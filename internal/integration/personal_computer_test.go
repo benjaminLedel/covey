@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,6 +31,8 @@ func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
 	dir := t.TempDir()
 	s, pool, _ := remoteStack(t, dir)
 	pool.Personal = s.runners.IsPersonal
+	var gone atomic.Int32
+	pool.RunnerGone = func(uuid.UUID, uuid.UUID) { gone.Add(1) }
 	pool.Placement = s.runners.Placement(access.NewStore(s.pool))
 	s.mitglied(t, "ada@example.org", "Ada", "agent_owner", "ada-passwort")
 	s.mitglied(t, "bo@example.org", "Bo", "agent_owner", "bo-passwort")
@@ -125,8 +128,63 @@ func TestAPersonalComputerCarriesOnlyWhatItsOwnerPutThere(t *testing.T) {
 		t.Errorf("switched off: %v", err)
 	}
 
+	// The list of runners says whose it is, and its going to sleep is nobody's
+	// outage (#935).
+	for _, r := range admin.expectList(http.MethodGet, "/api/v1/runners", nil, http.StatusOK) {
+		if r["id"] == id.String() && r["owner_name"] != "Ada" {
+			t.Errorf("whose computer: %v", r["owner_name"])
+		}
+	}
+	cancel()
+	waitFor(t, "the computer has gone", 15*time.Second, func() bool { return !pool.LiveFor(s.orgID)[id].Connected })
+	time.Sleep(100 * time.Millisecond)
+	if n := gone.Load(); n != 0 {
+		t.Errorf("reported as gone %d times", n)
+	}
+
 	ada.expect(http.MethodDelete, "/api/v1/me/computers/"+id.String(), nil, http.StatusOK)
 	if got := ada.expect(http.MethodGet, host, nil, http.StatusOK); got["computer"] != nil {
 		t.Errorf("still placed on a computer that is gone: %v", got)
 	}
+}
+
+// What reached an agent's home a moment ago goes with it when it moves (#937):
+// it is in the store when the move is answered, not three seconds later, when
+// the computer may be gone.
+func TestAnAgentMovesWithWhatWasJustWritten(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake binary is a shell script")
+	}
+	ctx := context.Background()
+	s, _, _, _, runnerID := filesStack(t, t.TempDir())
+	agent := s.newSupportAgent("mover")
+	if _, err := s.pool.Exec(ctx, `UPDATE runners SET owner_id = $1 WHERE id = $2`, s.adminID, runnerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE agents SET host_runner_id = $1 WHERE id = $2`, runnerID, agent.ID); err != nil {
+		t.Fatal(err)
+	}
+	files, err := s.orch.AgentFiles(agent.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := files.Write("shared/Plans/plan.md", strings.NewReader("a plan")); err != nil {
+		t.Fatal(err)
+	}
+	if snap, _ := s.runners.LatestSnapshot(ctx, agent.ID); snap.ManifestHash != "" {
+		t.Fatal("secured already: the test proves nothing")
+	}
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	admin.expect(http.MethodPut, "/api/v1/agents/"+agent.ID.String()+"/host", map[string]any{"computer_id": nil}, http.StatusOK)
+
+	// The computer goes at once; what the store holds is all there is now.
+	s.cancelRunner()
+	waitFor(t, "the file is read from the store", 10*time.Second, func() bool {
+		tree, err := s.orch.AgentFiles(agent.ID)
+		if err != nil {
+			return false
+		}
+		l, err := tree.List("shared/Plans")
+		return err == nil && len(l.Entries) == 1 && l.Entries[0].Name == "plan.md"
+	})
 }

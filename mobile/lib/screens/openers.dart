@@ -5,20 +5,15 @@ import '../models.dart';
 import '../theme.dart';
 
 /// Messages that can be sent as they stand (#928).
-enum Opener { help, next, progress, summary }
+enum Opener { help, progress }
 
-/// Those that fit the moment, as in the web's conversation: how far a running
-/// task is, what a result comes to, how to begin. Beside answers the agent
-/// offers itself there are none.
+/// Those that fit whatever the subject is, as in the web's conversation: how
+/// far a running task is, and in an empty one what the agent can do. What could
+/// follow an answer is written for that message and stands beside it (#933).
 List<Opener> openersFor({required ThreadEntry? last, required bool running, required bool offered}) {
   if (offered) return const [];
   if (running) return const [Opener.progress];
-  return switch (last?.kind) {
-    null => const [Opener.help, Opener.next],
-    'result' => const [Opener.summary, Opener.next],
-    'answer' || 'note' => const [Opener.next],
-    _ => const [],
-  };
+  return last == null ? const [Opener.help] : const [];
 }
 
 /// The openers over the composer. A tap sends the words.
