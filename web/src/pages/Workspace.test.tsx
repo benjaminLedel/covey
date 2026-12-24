@@ -48,6 +48,41 @@ describe("personal workspace", () => {
     expect(areaGroups(testPrincipal(), "tech").flatMap((g) => g.areas.map((a) => a.to))).toContain("/guardrails");
   });
 
+  it("takes another service with its price, and keeps a token from a new address (#952)", async () => {
+    const { calls } = mockFetch({
+      "/api/v1/platform/settings": [
+        { key: "personal.access", value: "endpoint", default: "anthropic" },
+        { key: "personal.endpoint_url", value: "https://models.example.org", default: "" },
+        { key: "personal.endpoint_model", value: "gemma", default: "" },
+        { key: "personal.endpoint_price_in", value: "0", default: "" },
+        { key: "personal.endpoint_price_out", value: "0", default: "" },
+        { key: "personal.endpoint_token", value: "", default: "", set: true },
+      ],
+      "/api/v1/platform/workspaces": [],
+      "PUT /api/v1/platform/settings/personal.endpoint_token": {},
+      "PUT /api/v1/platform/settings/personal.endpoint_url": {},
+      "PUT /api/v1/platform/settings/personal.endpoint_model": {},
+      "PUT /api/v1/platform/settings/personal.endpoint_price_in": {},
+      "PUT /api/v1/platform/settings/personal.endpoint_price_out": {},
+      "PUT /api/v1/platform/settings/personal.access": {},
+    });
+    renderWithProviders(<Platform me={testPrincipal("org_admin", "system_admin")} />, { route: "/workspaces" });
+    const save = await screen.findByRole("button", { name: "Speichern" });
+    expect(save).toBeDisabled();
+    expect(screen.getByLabelText("Token")).toHaveAttribute("placeholder", expect.stringContaining("Hinterlegt"));
+    await userEvent.type(screen.getByLabelText("Adresse"), "/v2");
+    expect(screen.getByLabelText("Token")).not.toHaveAttribute("placeholder", expect.stringContaining("Hinterlegt"));
+    await userEvent.click(save);
+    await waitFor(() => expect(calls.filter((c) => c.startsWith("PUT")).at(-1)).toBe("PUT /api/v1/platform/settings/personal.access"));
+    expect(calls).toContain("PUT /api/v1/platform/settings/personal.endpoint_token");
+
+    // Seven AI: address and model are known, token and price are not.
+    await userEvent.selectOptions(screen.getByLabelText("Dienst"), "Seven AI");
+    expect(screen.queryByLabelText("Adresse")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Modell")).toHaveValue("gemma-4-26B-A4B-it");
+    expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  });
+
   it("asks the operator for a reason before opening one", async () => {
     const { calls } = mockFetch({
       "/api/v1/platform/settings": [

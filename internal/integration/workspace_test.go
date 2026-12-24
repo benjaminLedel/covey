@@ -20,6 +20,7 @@ import (
 	"covey/internal/claudeapi"
 	"covey/internal/egress"
 	"covey/internal/identity"
+	"covey/internal/llm"
 	"covey/internal/orchestrator"
 	"covey/internal/settings"
 	"covey/internal/workspace"
@@ -328,6 +329,155 @@ func TestWorkspaceSandboxGoesThroughTheGateway(t *testing.T) {
 	raw, _ := json.Marshal(envs)
 	if strings.Contains(string(raw), platformKey) {
 		t.Fatal("the platform's key is in the sandbox")
+	}
+}
+
+func set(t *testing.T, s *stack, op *apiClient, values map[string]string) {
+	t.Helper()
+	for k, v := range values {
+		op.expect(http.MethodPut, "/api/v1/platform/settings/"+k, map[string]string{"value": v}, http.StatusOK)
+	}
+}
+
+// Another service behind the gateway (#952): it gets its own token and the one
+// model the operator named, and is counted at the price they entered.
+func TestWorkspaceOnAnotherService(t *testing.T) {
+	var mu sync.Mutex
+	var bodies []map[string]any
+	var auth []string
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var b map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		mu.Lock()
+		bodies = append(bodies, b)
+		auth = append(auth, r.Header.Get("Authorization")+"|"+r.Header.Get("X-Api-Key"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"model":"something-else","content":[{"type":"text","text":"ja"}],"usage":{"input_tokens":1000000,"output_tokens":100000}}`)
+	}))
+	t.Cleanup(service.Close)
+
+	s := newStack(t)
+	operator(t, s)
+	ctx := context.Background()
+	c, org := enter(t, s, "admin@test.local", "admin-passwort")
+	agent := uuid.MustParse(c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["id"].(string))
+	s.ohneLaeufe(agent)
+	connected := func() bool {
+		return c.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK)["connected"].(bool)
+	}
+	set(t, s, c, map[string]string{
+		settings.PersonalLimit: "50", settings.PersonalAccess: settings.AccessEndpoint,
+		settings.PersonalEndpointURL: service.URL + "/v1/", settings.PersonalEndpointModel: "gemma",
+		settings.PersonalEndpointToken: "service-token", settings.PersonalEndpointPriceIn: "2",
+	})
+	if connected() {
+		t.Fatal("without a price no limit holds")
+	}
+	set(t, s, c, map[string]string{settings.PersonalEndpointPriceOut: "10"})
+	if !connected() {
+		t.Fatal("the service is not connected")
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE agents SET status='working' WHERE id=$1`, agent); err != nil {
+		t.Fatal(err)
+	}
+	tok, err := s.srv.Identity.IssueAgentToken(ctx, agent, identity.Scope{Audience: workspace.Audience}, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, _ := http.NewRequest(http.MethodPost, s.http.URL+workspace.GatewayPath+"/v1/messages",
+		strings.NewReader(`{"model":"claude-opus-9","max_tokens":10,"messages":[{"role":"user","content":"a < b"}]}`))
+	req.Header.Set("Authorization", "Bearer "+tok.Value)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("HTTP %d", resp.StatusCode)
+	}
+	// The control plane's own calls take the same way.
+	p, err := s.workspaces.Provider(ctx, org)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := p.Complete(ctx, llm.Request{Tier: llm.TierFast, MaxTokens: 10, Effort: "low", Messages: []llm.Message{{Role: "user", Content: "?"}}}); err != nil || out != "ja" {
+		t.Fatalf("%q, %v", out, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(bodies) != 2 {
+		t.Fatalf("%d calls", len(bodies))
+	}
+	for i, b := range bodies {
+		if b["model"] != "gemma" || auth[i] != "Bearer service-token|" || b["output_config"] != nil {
+			t.Errorf("call %d: %v %q", i, b, auth[i])
+		}
+	}
+	// 2 for a million in and 1 for a hundred thousand out, twice.
+	got := c.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK)
+	if math.Abs(got["spent_usd"].(float64)-6) > 1e-6 {
+		t.Fatalf("booked: %v", got["spent_usd"])
+	}
+}
+
+// A subscription is one person's: it opens the workspace of whoever stored it
+// and nobody else's, and its runs count against the limit (#952).
+func TestWorkspaceOnASubscription(t *testing.T) {
+	cap := &capturing{}
+	s := newStackWith(t, stackOpts{provider: func(home string, log *slog.Logger) orchestrator.SandboxProvider {
+		cap.SandboxProvider = &inprocProvider{homeBase: home, log: log}
+		return cap
+	}})
+	operator(t, s)
+	ctx := context.Background()
+	s.mitglied(t, "ada@test.local", "Ada", "controlling", "ada-passwort-123")
+	ada, adas := enter(t, s, "ada@test.local", "ada-passwort-123")
+	op, own := enter(t, s, "admin@test.local", "admin-passwort")
+	const token = "sk-ant-oat01-test"
+
+	put := "/api/v1/platform/settings/"
+	op.expect(http.MethodPut, put+settings.PersonalAPIKey, map[string]string{"value": token}, http.StatusBadRequest)
+	op.expect(http.MethodPut, put+settings.PersonalSubscription, map[string]string{"value": platformKey}, http.StatusBadRequest)
+	op.expect(http.MethodPut, put+settings.PersonalAccess, map[string]string{"value": "codex"}, http.StatusBadRequest)
+	op.expect(http.MethodPut, put+settings.PersonalEndpointURL, map[string]string{"value": "models.example.org"}, http.StatusBadRequest)
+	set(t, s, op, map[string]string{
+		settings.PersonalSubscription: token, settings.PersonalAccess: settings.AccessSubscription, settings.PersonalLimit: "5",
+	})
+
+	if got := ada.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK); got["open"] != false || got["connected"] != false {
+		t.Fatalf("somebody else works on the subscription: %v", got)
+	}
+	if _, ok, err := s.workspaces.Access(ctx, adas); ok || err != nil {
+		t.Fatalf("access of somebody else: %v %v", ok, err)
+	}
+	if got := op.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK); got["open"] != true {
+		t.Fatalf("its owner: %v", got)
+	}
+
+	agent := op.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["id"].(string)
+	op.expect(http.MethodPost, "/api/v1/agents/"+agent+"/tasks", map[string]any{"title": "Etwas"}, http.StatusCreated)
+	var envs []map[string]string
+	for end := time.Now().Add(8 * time.Second); len(envs) == 0 && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		cap.mu.Lock()
+		envs = append(envs[:0], cap.envs...)
+		cap.mu.Unlock()
+	}
+	if len(envs) == 0 {
+		t.Fatal("the task was not taken up")
+	}
+	if at, there := envs[0][workspace.EngineURLEnv]; there {
+		t.Fatalf("the engine is pointed at %q", at)
+	}
+
+	id := uuid.MustParse(agent)
+	before, _ := s.workspaces.Allowance(ctx, own)
+	if usd, err := s.workspaces.RunCost(ctx, own, id, workspace.Usage{Model: "claude-opus-5-6", USD: 2}); err != nil || usd != 2 {
+		t.Fatalf("%v %v", usd, err)
+	}
+	after, _ := s.workspaces.Allowance(ctx, own)
+	if math.Abs(after.SpentUSD-before.SpentUSD-2) > 1e-6 {
+		t.Fatalf("the run was not booked: %v, %v", before, after)
 	}
 }
 

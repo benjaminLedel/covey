@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/llm"
-	"covey/internal/settings"
 )
 
 // ErrExhausted: the workspace may not call a model now.
@@ -29,11 +28,14 @@ func (s *Store) Provider(ctx context.Context, orgID uuid.UUID) (llm.Provider, er
 	if !al.Open() {
 		return nil, llm.ErrNoCredential
 	}
-	key, err := s.Settings.GetSecret(ctx, settings.PersonalAPIKey)
+	acc, ok, err := s.Access(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	return llm.MeteredAnthropic(key, func(ctx context.Context) (*llm.Meter, error) {
+	if !ok {
+		return nil, llm.ErrNoCredential
+	}
+	return llm.MeteredAnthropic(llm.Metered{Credential: acc.Key, Subscription: acc.subscribed(), Endpoint: acc.endpoint()}, func(ctx context.Context) (*llm.Meter, error) {
 		// Asked again: a provider is held over several calls (the dream).
 		if al, err := s.Allowance(ctx, orgID); err != nil {
 			return nil, err
@@ -54,7 +56,7 @@ func (s *Store) Provider(ctx context.Context, orgID uuid.UUID) (llm.Provider, er
 				}
 				bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 				defer cancel()
-				if err := s.Book(bg, orgID, uuid.Nil, m.tokens.usage(m.model)); err != nil {
+				if err := s.Book(bg, orgID, uuid.Nil, acc.usage(m.model, m.tokens)); err != nil {
 					s.Log.Error("a model call of a workspace could not be booked", "org", orgID, "err", err)
 				}
 			},

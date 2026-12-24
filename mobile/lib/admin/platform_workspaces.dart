@@ -5,6 +5,7 @@ import '../i18n.dart';
 import '../screens/agent_parts.dart';
 import 'kit.dart';
 import 'members_parts.dart';
+import 'platform_access.dart';
 
 /// The personal workspaces of this installation (#948): whether there are any,
 /// which access they work on, and how much each may use. Looking into one needs
@@ -14,7 +15,7 @@ class Workspaces extends StatelessWidget {
 
   final Admin admin;
 
-  static const on = 'personal.workspaces', limit = 'personal.limit_usd', key_ = 'personal.anthropic_api_key';
+  static const on = 'personal.workspaces', limit = 'personal.limit_usd';
 
   @override
   Widget build(BuildContext context) => Loaded<(List<Map<String, dynamic>>, List<Map<String, dynamic>>)>(
@@ -38,7 +39,14 @@ class Workspaces extends StatelessWidget {
             ],
           ),
           if (offered) ...[
-            _Access(set: setting(key_)['set'] == true, save: (v) => save(key_, v), reload: reload),
+            WorkspaceAccess(
+              key: ValueKey(
+                'access:${str(setting(WorkspaceAccess.access)['value'])}:${str(setting(WorkspaceAccess.url)['value'])}',
+              ),
+              setting: setting,
+              save: save,
+              reload: reload,
+            ),
             SheetCard(
               title: context.t('personal.adminLimit'),
               children: [
@@ -122,63 +130,6 @@ class _OfferState extends State<_Offer> with Acting {
                 if (await act(() => widget.save(v))) await widget.reload();
               },
       ),
-      failureLine,
-    ],
-  );
-}
-
-/// The one key every workspace works on. Written, never read back.
-class _Access extends StatefulWidget {
-  const _Access({required this.set, required this.save, required this.reload});
-
-  final bool set;
-  final Future<void> Function(String value) save;
-  final Future<void> Function() reload;
-
-  @override
-  State<_Access> createState() => _AccessState();
-}
-
-class _AccessState extends State<_Access> with Acting {
-  final _value = TextEditingController();
-
-  @override
-  void dispose() {
-    _value.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save(String v) async {
-    if (!await act(() => widget.save(v)) || !mounted) return;
-    _value.clear();
-    await widget.reload();
-  }
-
-  @override
-  Widget build(BuildContext context) => SheetCard(
-    title: context.t('personal.adminKey'),
-    children: [
-      AdminInput(
-        label: '',
-        controller: _value,
-        obscure: true,
-        hint: widget.set ? context.t('personal.adminKeySet') : 'sk-ant-api…',
-        help: context.t('personal.adminKeyText'),
-        onChanged: (_) => setState(() {}),
-      ),
-      MainButton(
-        label: context.t('platform.save'),
-        onPressed: busy || _value.text.trim().isEmpty ? null : () => _save(_value.text.trim()),
-      ),
-      if (widget.set)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: SheetLink(
-            key: const ValueKey('workspace-key-remove'),
-            label: context.t('personal.adminKeyRemove'),
-            onTap: busy ? null : () => _save(''),
-          ),
-        ),
       failureLine,
     ],
   );

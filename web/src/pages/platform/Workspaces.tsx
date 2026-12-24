@@ -6,8 +6,8 @@ import { api, patch, post, put, type ListedWorkspace, type Principal, type Setti
 import { Modal } from "../../components/Modal";
 import Section from "../../components/Section";
 import { fmtUSD } from "../../format";
-import { secretValueProps } from "../../noAutofill";
 import PlatformHeader from "./Header";
+import ModelAccess from "./ModelAccess";
 
 /** The personal workspaces of this installation (#948): whether there are any,
  *  which access they work on, and how much each may use. What is in them is
@@ -15,7 +15,6 @@ import PlatformHeader from "./Header";
 
 const ON = "personal.workspaces";
 const LIMIT = "personal.limit_usd";
-const KEY = "personal.anthropic_api_key";
 
 export default function Workspaces({ me }: { me: Principal }) {
   const { t } = useTranslation();
@@ -26,14 +25,10 @@ export default function Workspaces({ me }: { me: Principal }) {
     queryFn: () => api<ListedWorkspace[]>("/platform/workspaces"),
   });
   const setting = (key: string) => settings.data?.find((s) => s.key === key);
-  const [key, setKey] = useState("");
   const [looking, setLooking] = useState<ListedWorkspace | null>(null);
   const save = useMutation({
     mutationFn: (v: { key: string; value: string }) => put(`/platform/settings/${v.key}`, { value: v.value }),
-    onSuccess: (_, v) => {
-      if (v.key === KEY) setKey("");
-      void qc.invalidateQueries({ queryKey: ["platform", "settings"] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["platform", "settings"] }),
   });
   const limit = useMutation({
     mutationFn: (v: { org: string; usd: number | null }) => patch(`/platform/workspaces/${v.org}`, { limit_usd: v.usd }),
@@ -60,31 +55,7 @@ export default function Workspaces({ me }: { me: Principal }) {
       {error && <p className="danger-text text-sm" role="alert">{error.message}</p>}
       {on && (
         <>
-          <Section title={t("personal.adminKey")} desc={t("personal.adminKeyText")}>
-            <form
-              className="flex items-center gap-2 flex-wrap"
-              onSubmit={(e) => {
-                e.preventDefault();
-                save.mutate({ key: KEY, value: key.trim() });
-              }}
-            >
-              <input
-                {...secretValueProps}
-                type="password"
-                value={key}
-                aria-label={t("personal.adminKey")}
-                placeholder={setting(KEY)?.set ? t("personal.adminKeySet") : "sk-ant-api…"}
-                onChange={(e) => setKey(e.target.value)}
-                style={{ width: 320 }}
-              />
-              <button className="btn" disabled={!key.trim() || save.isPending}>{t("platform.save")}</button>
-              {setting(KEY)?.set && (
-                <button type="button" className="btn quiet danger" onClick={() => save.mutate({ key: KEY, value: "" })}>
-                  {t("personal.adminKeyRemove")}
-                </button>
-              )}
-            </form>
-          </Section>
+          <ModelAccess settings={settings.data} />
           <Section title={t("personal.adminLimit")} desc={t("personal.adminLimitText")}>
             <Amount
               label={t("personal.adminLimit")}

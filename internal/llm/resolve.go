@@ -62,8 +62,17 @@ func Anthropic(cred string, oauth bool) Provider { return anthropic{cred: cred, 
 // MeteredAnthropic is that provider for an access somebody else pays for (the
 // personal workspaces, internal/workspace): begin is asked before every call
 // and refuses it with an error, or returns what takes the call's usage.
-func MeteredAnthropic(cred string, begin func(ctx context.Context) (*Meter, error)) Provider {
-	return anthropic{cred: cred, begin: begin}
+func MeteredAnthropic(m Metered, begin func(ctx context.Context) (*Meter, error)) Provider {
+	return anthropic{cred: m.Credential, oauth: m.Subscription, endpoint: m.Endpoint, begin: begin}
+}
+
+// Metered is the access behind MeteredAnthropic.
+type Metered struct {
+	Credential   string
+	Subscription bool
+	// Endpoint: another service that speaks the same interface; nil for the
+	// provider itself.
+	Endpoint *claudeapi.Endpoint
 }
 
 // Meter takes the usage of one call.
@@ -87,6 +96,8 @@ type anthropic struct {
 	cred  string
 	oauth bool
 	begin func(ctx context.Context) (*Meter, error)
+	// endpoint: another service with the same interface.
+	endpoint *claudeapi.Endpoint
 }
 
 func (anthropic) Name() string { return "anthropic" }
@@ -120,6 +131,7 @@ func (a anthropic) Stream(ctx context.Context, req Request, onText func(string))
 
 func (a anthropic) call(ctx context.Context, req Request) (claudeapi.Call, func(), error) {
 	c := call(req)
+	c.Endpoint = a.endpoint
 	if a.begin == nil {
 		return c, func() {}, nil
 	}

@@ -58,6 +58,16 @@ type Call struct {
 	// a whole answer, once per event that carries one for a stream. The model
 	// is empty where the event does not name it.
 	OnUsage func(model string, usage json.RawMessage)
+	// Endpoint sends the call to another service that speaks the Messages API.
+	Endpoint *Endpoint
+}
+
+// Endpoint is such a service: its address, its bearer token (may be empty) and
+// the model that answers there in place of the one the call names.
+type Endpoint struct {
+	URL   string
+	Token string
+	Model string
 }
 
 type textBlock struct {
@@ -236,20 +246,30 @@ func send(ctx context.Context, credential string, oauth bool, call Call, system 
 	if call.NoThinking {
 		req.Thinking = &thinkingConfig{Type: "disabled"}
 	}
+	base := BaseURL
+	if e := call.Endpoint; e != nil {
+		// The effort levels are this provider's models' own.
+		base, req.Model, req.OutputConfig = e.URL, e.Model, nil
+	}
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, err
 	}
-	hreq, err := http.NewRequestWithContext(ctx, http.MethodPost, BaseURL+"/v1/messages", bytes.NewReader(body))
+	hreq, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/messages", bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	hreq.Header.Set("content-type", "application/json")
 	hreq.Header.Set("anthropic-version", "2023-06-01")
-	if oauth {
+	switch {
+	case call.Endpoint != nil:
+		if call.Endpoint.Token != "" {
+			hreq.Header.Set("Authorization", "Bearer "+call.Endpoint.Token)
+		}
+	case oauth:
 		hreq.Header.Set("Authorization", "Bearer "+credential)
 		hreq.Header.Set("anthropic-beta", "oauth-2025-04-20")
-	} else {
+	default:
 		hreq.Header.Set("x-api-key", credential)
 	}
 	return http.DefaultClient.Do(hreq)

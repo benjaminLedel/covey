@@ -182,6 +182,33 @@ void main() {
     expect(i.bodyOf('PATCH /platform/workspaces/w1'), {'limit_usd': null});
   });
 
+  testWidgets('the workspaces work on another service, at a price somebody entered (#952)', (tester) async {
+    final i = Instance({
+      '/platform/orgs': [],
+      '/platform/settings': [
+        {'key': 'personal.workspaces', 'value': 'on', 'default': 'on'},
+        {'key': 'personal.limit_usd', 'value': '5', 'default': '0'},
+        {'key': 'personal.access', 'value': 'anthropic', 'default': 'anthropic'},
+        {'key': 'personal.anthropic_api_key', 'value': '', 'default': '', 'secret': true, 'set': true},
+      ],
+      '/platform/workspaces': [],
+    });
+    await show(tester, PlatformPage(i.admin(system: true)));
+    await tap(tester, find.byKey(const ValueKey('platform:workspaces')));
+    expect(find.byKey(const ValueKey('workspace-key-remove')), findsOneWidget);
+    await choose(tester, find.text('Anthropic'), 'Seven AI');
+    expect(find.byKey(const ValueKey('workspace-key-remove')), findsNothing);
+    Finder input(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField));
+    await type(tester, input('workspace-secret'), 'token');
+    await type(tester, input('personal.endpoint_price_in'), '0,2');
+    await type(tester, input('personal.endpoint_price_out'), '1');
+    await tap(tester, button('Save'));
+    expect(i.bodyOf('PUT /platform/settings/personal.endpoint_token'), {'value': 'token'});
+    expect(i.bodyOf('PUT /platform/settings/personal.endpoint_url'), {'value': 'https://api.educaai.de'});
+    expect(i.bodyOf('PUT /platform/settings/personal.endpoint_price_in'), {'value': '0.2'});
+    expect(i.bodyOf('PUT /platform/settings/personal.access'), {'value': 'endpoint'});
+  });
+
   for (final (name, size) in [('phone', const Size(402, 874)), ('wide', const Size(1280, 860))]) {
     testWidgets('the places leave out what one person has no use for, on a $name', (tester) async {
       Prefs.instance.inMemory({'tour.team': '1', 'level': 'standard'});

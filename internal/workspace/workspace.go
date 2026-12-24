@@ -250,7 +250,7 @@ func (s *Store) Owner(ctx context.Context, orgID uuid.UUID) (email string, err e
 type Allowance struct {
 	// Enabled: the installation has workspaces switched on.
 	Enabled bool `json:"enabled"`
-	// Connected: the platform has a model access for them.
+	// Connected: the platform has a model access this workspace may use.
 	Connected bool    `json:"connected"`
 	LimitUSD  float64 `json:"limit_usd"`
 	SpentUSD  float64 `json:"spent_usd"`
@@ -278,7 +278,7 @@ func (s *Store) Allowance(ctx context.Context, orgID uuid.UUID) (Allowance, erro
 		return a, err
 	}
 	a.Enabled = s.Settings.PersonalOn(ctx)
-	if a.Connected, err = s.Settings.SecretSet(ctx, settings.PersonalAPIKey); err != nil {
+	if _, a.Connected, err = s.Access(ctx, orgID); err != nil {
 		return a, err
 	}
 	if own != nil {

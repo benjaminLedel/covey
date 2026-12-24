@@ -145,7 +145,8 @@ func (s *Store) SetSecret(ctx context.Context, key, value string, by *uuid.UUID)
 			return err
 		}
 	}
-	if key == PersonalAPIKey {
+	switch key {
+	case PersonalAPIKey, PersonalSubscription, PersonalEndpointToken:
 		value = strings.TrimSpace(value)
 		if err := validatePersonal(key, value); err != nil {
 			return err
@@ -209,6 +210,21 @@ func (s *Store) SecretSet(ctx context.Context, key string) (bool, error) {
 	err := s.pool.QueryRow(ctx,
 		`SELECT count(*) FROM system_settings WHERE key=$1 AND ciphertext IS NOT NULL`, key).Scan(&n)
 	return n > 0, err
+}
+
+// SecretOwner is the account that stored a secret; uuid.Nil where nothing is
+// stored or the account is gone.
+func (s *Store) SecretOwner(ctx context.Context, key string) (uuid.UUID, error) {
+	var by *uuid.UUID
+	err := s.pool.QueryRow(ctx,
+		`SELECT updated_by FROM system_settings WHERE key=$1 AND ciphertext IS NOT NULL`, key).Scan(&by)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && by == nil) {
+		return uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return *by, nil
 }
 
 // --- The mailer's configuration ---

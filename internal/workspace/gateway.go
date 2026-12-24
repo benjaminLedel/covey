@@ -16,7 +16,6 @@ import (
 
 	"covey/internal/agents"
 	"covey/internal/identity"
-	"covey/internal/settings"
 )
 
 // The gateway: how the sandboxes of a workspace reach a model.
@@ -143,12 +142,9 @@ func given(raw json.RawMessage) bool {
 	return len(raw) > 0 && string(raw) != "null" && string(raw) != "[]"
 }
 
-// objection names what cannot be let through: everything whose price does not
-// follow from the model and the tokens.
+// objection names what cannot be let through on any access: everything whose
+// price does not follow from the model and the tokens.
 func (a allowed) objection() string {
-	if _, ok := priceOf(a.Model); !ok {
-		return "the model " + a.Model + " is not available in a personal workspace"
-	}
 	switch {
 	case a.Speed != "" && a.Speed != "standard":
 		return "fast mode is not available in a personal workspace"
@@ -189,8 +185,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusForbidden, "permission_error", ExhaustedText)
 		return
 	}
-	key, err := g.Store.Settings.GetSecret(ctx, settings.PersonalAPIKey)
-	if err != nil || key == "" {
+	acc, ok, err := g.Store.Access(ctx, a.OrgID)
+	if err != nil || !ok || acc.subscribed() {
 		refuse(w, http.StatusServiceUnavailable, "api_error", "the platform's model access cannot be read")
 		return
 	}
@@ -204,8 +200,12 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusBadRequest, "invalid_request_error", "the request is not readable")
 		return
 	}
-	if msg := req.objection(); msg != "" {
+	if msg := acc.objection(req); msg != "" {
 		refuse(w, http.StatusBadRequest, "invalid_request_error", msg)
+		return
+	}
+	if body, err = acc.body(body); err != nil {
+		refuse(w, http.StatusBadRequest, "invalid_request_error", "the request is not readable")
 		return
 	}
 	if !g.enter(a.OrgID) {
@@ -219,7 +219,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// has still used what was generated, and the count comes at the end.
 	up, cancel := context.WithTimeout(context.WithoutCancel(ctx), callTimeout)
 	defer cancel()
-	target := g.Upstream + path
+	target := acc.upstream(g.Upstream) + path
 	if r.URL.Query().Get("beta") == "true" {
 		target += "?beta=true"
 	}
@@ -234,7 +234,12 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out.Header.Set("Content-Type", "application/json")
-	out.Header.Set("X-Api-Key", key)
+	switch {
+	case !acc.foreign():
+		out.Header.Set("X-Api-Key", acc.Key)
+	case acc.Key != "":
+		out.Header.Set("Authorization", "Bearer "+acc.Key)
+	}
 	client := g.Client
 	if client == nil {
 		client = http.DefaultClient
@@ -267,10 +272,17 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(raw)
 		m.whole(raw)
 	}
-	if path != "/v1/messages" || !m.seen {
+	if path != "/v1/messages" {
 		return
 	}
-	if err := g.Store.Book(up, a.OrgID, a.ID, m.tokens.usage(m.model)); err != nil {
+	if !m.seen {
+		if res.StatusCode == http.StatusOK {
+			// Nothing to count is nothing that holds the limit.
+			g.Store.Log.Warn("workspace gateway: an answer without a usage count was not booked", "agent", a.ID, "access", acc.Kind)
+		}
+		return
+	}
+	if err := g.Store.Book(up, a.OrgID, a.ID, acc.usage(m.model, m.tokens)); err != nil {
 		g.Store.Log.Error("workspace gateway: a model call could not be booked", "org", a.OrgID, "agent", a.ID, "err", err)
 	}
 }

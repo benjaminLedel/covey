@@ -1618,10 +1618,8 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 	for k, v := range pluginEnv() {
 		env[k] = v
 	}
-	if personal, err := o.Workspaces.Of(ctx, agent.OrgID); err != nil {
+	if err := o.workspaceEngine(ctx, agent.OrgID, env); err != nil {
 		return nil, nil, err
-	} else if personal {
-		env[workspace.EngineURLEnv] = gatewayURL(o.PublicWSURL)
 	}
 	env["COVEY_WS_URL"] = o.PublicWSURL
 	env["COVEY_DAEMON_TOKEN"] = tok.Value
@@ -2886,7 +2884,12 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		// Booked against the pool value this waking phase runs on — without that
 		// attribution no limit per value is measurable and no utilisation
 		// showable (spec/04).
-		_ = o.Obs.AddCost(ctx, agent.ID, &taskID, c.USD, observability.Tokens{
+		usd, err := o.Workspaces.RunCost(ctx, agent.OrgID, agent.ID, workspace.Usage{Model: c.Model, USD: c.USD,
+			Input: c.InputTokens, Output: c.OutputTokens, CacheRead: c.CacheReadTokens, CacheCreation: c.CacheCreationTokens})
+		if err != nil {
+			o.Log.Error("a run of a workspace could not be booked", "agent", agent.ID, "err", err)
+		}
+		_ = o.Obs.AddCost(ctx, agent.ID, &taskID, usd, observability.Tokens{
 			Input: c.InputTokens, Output: c.OutputTokens,
 			CacheRead: c.CacheReadTokens, CacheCreation: c.CacheCreationTokens,
 		}, c.Model, s.credRuntime, s.credOrd)
