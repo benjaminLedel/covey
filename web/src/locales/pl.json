@@ -4376,6 +4376,10 @@
     "tour": "Zgody i pytania są na górze zespołu. Decyduj tam lub w samej rozmowie."
   },
   "liveBrowser": {
+    "open": "Otwórz przeglądarkę",
+    "opening": "Otwieranie…",
+    "openFailed": "Nie udało się otworzyć przeglądarki.",
+    "clickToControl": "Kliknij, aby sterować",
     "unequipped": "{{name}} nie ma jeszcze przeglądarki.",
     "give": "Daj przeglądarkę",
     "giveHint": "Potem {{name}} może otwierać, czytać i obsługiwać strony. O tym, które adresy są dostępne, decydują reguły sieci.",

@@ -27,6 +27,7 @@ type fakeBrowser struct {
 	open  bool
 	looks int
 	acts  []map[string]any
+	fit   [3]float64
 }
 
 func (b *fakeBrowser) LiveFrame(context.Context, int) ([]byte, map[string]any, bool, error) {
@@ -34,13 +35,21 @@ func (b *fakeBrowser) LiveFrame(context.Context, int) ([]byte, map[string]any, b
 	defer b.mu.Unlock()
 	b.looks++
 	return []byte("jpeg"), map[string]any{"url": "https://shop.example.org/prices", "title": "Prices",
-		"width": 1440.0, "height": 900.0, "back": true}, b.open, nil
+		"width": 1440.0, "height": 900.0, "back": true,
+		"trail": []map[string]any{{"n": 7, "x": 3.0, "y": 4.0, "click": true}}}, b.open, nil
 }
 
 func (b *fakeBrowser) LiveInput(_ context.Context, e map[string]any) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.acts = append(b.acts, e)
+	return nil
+}
+
+func (b *fakeBrowser) LiveFit(_ context.Context, w, h int, scale float64) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.fit = [3]float64{float64(w), float64(h), scale}
 	return nil
 }
 
@@ -196,7 +205,9 @@ func TestLiveBrowser(t *testing.T) {
 	admin.expect(http.MethodPost, page+"/input", map[string]any{"type": "reload"}, http.StatusForbidden)
 
 	// The run ends, the sandbox goes, and the takeover with it.
+	// It would stay for the person who has the browser (#954); so it is ended.
 	waitFor(t, "takeover ended with the sandbox", 20*time.Second, func() bool {
+		s.orch.Unpark(agent.ID)
 		var n int
 		_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM recording_events WHERE agent_id=$1 AND payload->>'reason'='sandbox ended'`, agent.ID).Scan(&n)
 		return n == 1
@@ -389,4 +400,81 @@ func TestLiveBrowserForReal(t *testing.T) {
 			AND payload->>'action'='browser:content' AND (payload->>'ok')::bool`, agent.ID).Scan(&n)
 		return n == 1
 	})
+}
+
+// TestBrowserForAPerson (#954): somebody who may act opens the browser while
+// the agent sleeps, without a task and without a model; the page takes the size
+// of their window; a task runs in the same sandbox, and the browser is still
+// there afterwards.
+func TestBrowserForAPerson(t *testing.T) {
+	fake := &fakeBrowser{}
+	useBrowser(t, fake)
+	s := newStack(t)
+	ctx := context.Background()
+	s.mitglied(t, "view@test.local", "Viewer", "member", "viewer-passwort-1")
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	viewer := login(t, s, "view@test.local", "viewer-passwort-1")
+	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": true}, http.StatusOK)
+	agent, err := s.registry.Create(ctx, s.orgID, "researcher", "Researcher", "mock", &s.adminID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Researcher"}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	page := "/api/v1/agents/" + agent.ID.String() + "/browser"
+	state := func() any { return admin.expect(http.MethodGet, page, nil, http.StatusOK)["state"] }
+
+	viewer.expect(http.MethodPost, page+"/open", nil, http.StatusForbidden)
+	if resp := admin.do(http.MethodPost, page+"/open", nil); resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("open: HTTP %d", resp.StatusCode)
+	} else {
+		_ = resp.Body.Close()
+	}
+	waitForOr(t, "the sandbox is up", 20*time.Second, func() bool { return state() == "none" }, func() string { return s.recordingSummary(agent.ID) })
+	admin.expect(http.MethodPost, page+"/control", map[string]string{"mode": "taken"}, http.StatusOK)
+	admin.expect(http.MethodPost, page+"/input", map[string]any{"type": "navigate", "url": "https://shop.example.org/"}, http.StatusNoContent)
+	fake.mu.Lock()
+	fake.open = true
+	fake.mu.Unlock()
+	admin.expect(http.MethodPost, page+"/input", map[string]any{"type": "drag", "x": 1, "y": 2, "tx": 3, "ty": 4}, http.StatusNoContent)
+
+	time.Sleep(400 * time.Millisecond)
+	got := admin.expect(http.MethodGet, page+"?width=1200&w=600&h=500", nil, http.StatusOK)
+	if got["state"] != "open" || got["mine"] != true {
+		t.Fatalf("after opening: %v", got)
+	}
+	if tr := got["page"].(map[string]any)["trail"].([]any); tr[0].(map[string]any)["n"] != 7.0 {
+		t.Fatalf("trail %v", tr)
+	}
+	fake.mu.Lock()
+	if fake.fit != [3]float64{720, 600, 2} {
+		t.Errorf("fitted to %v", fake.fit)
+	}
+	if n := len(fake.acts); n != 2 || fake.acts[1]["tx"] != 3.0 {
+		t.Errorf("acts %v", fake.acts)
+	}
+	fake.mu.Unlock()
+	var tasks int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM backlog_tasks WHERE agent_id=$1`, agent.ID).Scan(&tasks); err != nil || tasks != 0 {
+		t.Fatalf("%d tasks, %v", tasks, err)
+	}
+
+	admin.expect(http.MethodPost, page+"/control", map[string]string{"mode": "agent"}, http.StatusOK)
+	task, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Look something up", "[mock:result done]", "manual", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.orch.EnsureRunning(agent.ID)
+	waitForOr(t, "the task ran", 20*time.Second, func() bool { return s.taskState(task.ID) == backlog.StateDone }, func() string { return s.recordingSummary(agent.ID) })
+	time.Sleep(700 * time.Millisecond)
+	if state() != "open" {
+		t.Fatalf("the browser is gone with the task: %v", state())
+	}
+	var starts int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM recording_events WHERE agent_id=$1 AND payload->>'status'='triggered'`, agent.ID).Scan(&starts); err != nil || starts != 2 {
+		t.Fatalf("%d wakes, %v", starts, err)
+	}
+	s.orch.Unpark(agent.ID)
+	waitFor(t, "asleep", 10*time.Second, func() bool { return state() == "asleep" })
 }

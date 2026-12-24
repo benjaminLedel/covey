@@ -30,6 +30,12 @@ type LiveBrowser interface {
 	LiveInput(ctx context.Context, event map[string]any) error
 }
 
+// fittedBrowser is a browser whose page can take the size of the window it is
+// watched in (#954). One without it is shown as it is.
+type fittedBrowser interface {
+	LiveFit(ctx context.Context, width, height int, scale float64) error
+}
+
 // LiveBrowserSource finds the browser plugin of this sandbox. A seam for
 // tests, like workplaceSource.
 var LiveBrowserSource = func() (LiveBrowser, bool) {
@@ -180,6 +186,10 @@ func (c *Client) answerBrowser(ctx context.Context, req RequestBrowser) BrowserR
 			}
 		}
 	case BrowserOpFrame:
+		if f, ok := b.(fittedBrowser); ok && req.FitWidth > 0 && req.FitHeight > 0 {
+			// A page that would not change its size is still worth a picture.
+			_ = f.LiveFit(ctx, req.FitWidth, req.FitHeight, req.FitScale)
+		}
 		img, meta, open, err := b.LiveFrame(ctx, req.MaxWidth)
 		switch {
 		case err != nil:

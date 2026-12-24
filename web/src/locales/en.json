@@ -4376,6 +4376,10 @@
     "tour": "Approvals and questions stand at the top of Team. Decide there or in the conversation itself."
   },
   "liveBrowser": {
+    "open": "Open browser",
+    "opening": "Opening…",
+    "openFailed": "The browser could not be opened.",
+    "clickToControl": "Click to take control",
     "unequipped": "{{name}} has no browser yet.",
     "give": "Give a browser",
     "giveHint": "With a browser, {{name}} can open, read and use pages. Which addresses can be reached is up to the network rules.",

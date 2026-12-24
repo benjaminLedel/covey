@@ -7,6 +7,7 @@ import 'package:covey_mobile/models.dart';
 import 'package:covey_mobile/screens/agent_browser.dart';
 import 'package:covey_mobile/theme.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,8 @@ class _Instance {
   bool mine = false, missing = false;
   int looks = 0;
   final sent = <Map<String, dynamic>>[];
+  List<Map<String, Object>> trail = [];
+  Map<String, String> asked = {};
 
   /// The server still has the page the agent was on last (#929).
   bool last = false;
@@ -63,6 +66,7 @@ class _Instance {
         return http.Response('', 204);
       }
       looks++;
+      asked = req.url.queryParameters;
       if (missing) return http.Response('404 page not found\n', 404);
       return json({
         'state': state,
@@ -76,6 +80,7 @@ class _Instance {
             'forward': false,
             'x': 500,
             'y': 200,
+            'trail': trail,
           },
         if (last) 'at': '2026-09-26T10:00:00Z',
         if ((state == 'open' || last) && req.url.queryParameters['have'] != 'r1') 'image': image,
@@ -184,7 +189,7 @@ void main() {
     final scale = tester.getSize(find.byType(Image)).width / 1000;
     await tester.tapAt(pic + Offset(300 * scale, 100 * scale));
     await _settle(tester);
-    expect(i.sent.last, {'type': 'click', 'x': 300, 'y': 100});
+    expect(i.sent.last, {'type': 'click', 'x': 300, 'y': 100, 'count': 1});
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _settle(tester);
@@ -212,6 +217,74 @@ void main() {
     expect(i.looks, looks, reason: 'nobody is looking, so nothing is asked');
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a click on the picture takes over, and the page has the size of the view (#954)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final i = _Instance();
+    await _show(tester, i);
+    await tester.pump(const Duration(milliseconds: 600));
+    final view = tester.getSize(find.byType(SingleChildScrollView).last);
+    expect((i.asked['w'], i.asked['h']), ('${view.width.round()}', '${view.height.round()}'));
+
+    await tester.tap(find.byType(Image));
+    await _settle(tester);
+    expect(i.sent, [
+      {'mode': 'taken'},
+    ]);
+    final pic = tester.getTopLeft(find.byType(Image));
+    final scale = tester.getSize(find.byType(Image)).width / 1000;
+    await tester.dragFrom(
+      pic + Offset(100 * scale, 100 * scale),
+      Offset(200 * scale, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await _settle(tester);
+    expect(i.sent.last['type'], 'drag');
+    expect(i.sent.last['tx'] as int, greaterThan(i.sent.last['x'] as int));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the pointer goes its way, and a click is seen (#954)', (tester) async {
+    final i = _Instance()
+      ..trail = [
+        {'n': 1, 'x': 500, 'y': 200},
+      ];
+    await _show(tester, i);
+    double left() => tester.widget<AnimatedPositioned>(find.byType(AnimatedPositioned)).left!;
+    final scale = tester.getSize(find.byType(Image)).width / 1000;
+    expect(left(), closeTo(500 * scale, 0.1));
+    i.trail = [
+      ...i.trail,
+      {'n': 2, 'x': 600, 'y': 200},
+      {'n': 3, 'x': 700, 'y': 200, 'click': true},
+    ];
+    final seen = <int>{};
+    for (var k = 0; k < 30; k++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      seen.add((left() / scale).round());
+    }
+    expect(seen, {500, 600, 700});
+    expect(find.byKey(const ValueKey('click:3')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('opens the browser of a sleeping agent and takes it over (#954)', (tester) async {
+    final i = _Instance(state: 'asleep');
+    await _show(tester, i);
+    await tester.tap(find.byKey(const ValueKey('open-browser')));
+    await _settle(tester);
+    expect(find.text('Wird geöffnet …'), findsOneWidget);
+    i.state = 'none';
+    await tester.pump(const Duration(milliseconds: 1100));
+    await _settle(tester);
+    expect(i.sent.skip(1), [
+      {'mode': 'taken'},
+      {'type': 'navigate', 'url': 'https://www.bing.com/'},
+    ]);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('an instance without the live browser is said to be older, not "404" (#904)', (tester) async {

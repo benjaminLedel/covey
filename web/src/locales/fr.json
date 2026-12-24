@@ -4376,6 +4376,10 @@
     "tour": "Les validations et questions figurent en haut de l’équipe. Décidez-y ou dans la conversation."
   },
   "liveBrowser": {
+    "open": "Ouvrir le navigateur",
+    "opening": "Ouverture…",
+    "openFailed": "Le navigateur n’a pas pu être ouvert.",
+    "clickToControl": "Cliquer pour prendre la main",
     "unequipped": "{{name}} n’a pas encore de navigateur.",
     "give": "Donner un navigateur",
     "giveHint": "{{name}} pourra ensuite ouvrir, lire et utiliser des pages. Les règles réseau déterminent les adresses accessibles.",

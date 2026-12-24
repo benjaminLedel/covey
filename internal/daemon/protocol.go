@@ -742,6 +742,12 @@ type RequestBrowser struct {
 	Op        string `json:"op"`
 	// MaxWidth bounds the picture (op frame).
 	MaxWidth int `json:"max_width,omitempty"`
+	// The size of the window the page is watched in, in CSS pixels, and its
+	// device pixels per CSS pixel (op frame). The page takes that size while it
+	// is asked for; 0 leaves it as it is.
+	FitWidth  int     `json:"fit_width,omitempty"`
+	FitHeight int     `json:"fit_height,omitempty"`
+	FitScale  float64 `json:"fit_scale,omitempty"`
 	// HoldSecs is how long the agent's browser actions wait (op hold). It ends
 	// by itself; the control plane renews it while a person holds the browser.
 	HoldSecs int `json:"hold_secs,omitempty"`

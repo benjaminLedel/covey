@@ -101,6 +101,12 @@ The page an agent has open can be watched while the agent works on it, paused, a
 - **A takeover ends by itself** 60 seconds after the person was last seen, a pause after ten minutes, and both when the sandbox ends. Losing the access has the same effect as leaving.
 - **The person acts from inside the sandbox.** Their page loads take the same egress path as the agent's and reach nothing the agent could not. Guard rails on the agent's own actions, such as a denied `browser:click`, bind the agent and not the person.
 
+**The pointer's way is shown, not only where it ended** (#954). An agent's browser action has no pointer of its own: a click names an element and happens. While somebody watches, the pointer glides to the element first, and the browser reports every place it passed and every click; the view plays them one after the other. Unwatched, nothing is slowed down.
+
+**The page takes the size of the view it is shown in** (#954), so that it fills the view and can be read, rather than being a wide page scaled down. Never narrower than 720 px, below which sites hand out their phone layout, and not at all where the agent itself chose a size, because then the size is part of its work. Some seconds after the last look the page has its old size back.
+
+**The browser can be opened and steered without a task** (#954). A click on the picture takes it over and does nothing else, so that nobody presses a button on a page by reaching for it. Hovering, double clicks and dragging reach the page as well. Where the agent sleeps, whoever may take the browser over can open it: the sandbox starts without a run and without the model's credential, and costs no tokens. After the work it stays while somebody watches: for five minutes, or ten after the person's last act, and never longer than 45 seconds after the last look; a task that arrives in between is done in the same sandbox.
+
 **One picture is kept: the last page the agent was on** (#929). It is taken after the agent's own browser actions, whether somebody watches or not, and replaced by the next, so that whoever looks once the work is done still sees where it ended, with the time beside it. It follows the recording like the live view: the same people see it, none is taken at the depth `minimal`, and it goes when the retention of the transcript runs out. The pictures a person sees while watching or acting are passed on and not kept.
 
 **An agent without a browser is told apart from one that rests** (#929). The view says so and offers whoever may change it to do that in one step.

@@ -4376,6 +4376,10 @@
     "tour": "Freigaben und Rückfragen stehen im Team ganz oben. Du entscheidest dort oder direkt im Gespräch."
   },
   "liveBrowser": {
+    "open": "Browser öffnen",
+    "opening": "Wird geöffnet …",
+    "openFailed": "Der Browser ließ sich nicht öffnen.",
+    "clickToControl": "Klicken, um zu steuern",
     "unequipped": "{{name}} hat noch keinen Browser.",
     "give": "Browser geben",
     "giveHint": "Mit einem Browser kann {{name}} Seiten öffnen, lesen und bedienen. Welche Adressen erreichbar sind, regeln die Netzfreigaben.",

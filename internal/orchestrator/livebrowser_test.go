@@ -145,7 +145,7 @@ func TestBrowserLease(t *testing.T) {
 		t.Fatalf("a second takeover: %v", err)
 	}
 	mode := func(w Watcher) string {
-		v, err := o.WatchBrowser(ctx, agent.ID, w, 800)
+		v, err := o.WatchBrowser(ctx, agent.ID, w, Window{Picture: 800})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -181,5 +181,63 @@ func TestBrowserLease(t *testing.T) {
 	}
 	if err := o.ActInBrowser(ctx, agent.ID, ada, map[string]any{"type": "reload"}); !errors.Is(err, ErrBrowserNotYours) {
 		t.Fatalf("acting after the end: %v", err)
+	}
+}
+
+// TestBrowserStays (#954): the sandbox stays after the work for whoever is at
+// its browser, and not for anybody else.
+func TestBrowserStays(t *testing.T) {
+	d, id, now := newBrowserDesk(), uuid.New(), time.Now()
+	set := func(s browserStay) { d.stays[id] = &s }
+	if d.linger(id) || !d.left(id) {
+		t.Fatal("nobody has looked")
+	}
+	set(browserStay{seen: now.Add(-time.Minute), open: true})
+	if d.linger(id) {
+		t.Fatal("somebody who left a minute ago keeps it")
+	}
+	set(browserStay{seen: now})
+	if d.linger(id) {
+		t.Fatal("there is no page to look at")
+	}
+	set(browserStay{seen: now, open: true})
+	if !d.linger(id) || d.left(id) || !d.stays[id].until.After(now) {
+		t.Fatal("somebody is looking")
+	}
+	set(browserStay{seen: now, until: now.Add(time.Minute)})
+	if !d.linger(id) {
+		t.Fatal("opened, and no page yet")
+	}
+	d.stays[id].seen = now.Add(-time.Hour)
+	if !d.left(id) {
+		t.Fatal("nobody there any more")
+	}
+	set(browserStay{seen: now, until: now.Add(-time.Second), open: true})
+	if !d.left(id) {
+		t.Fatal("looking alone does not keep it for good")
+	}
+}
+
+// TestBrowserFit (#954): one window decides the size, and the person who has
+// taken over goes first.
+func TestBrowserFit(t *testing.T) {
+	d, id := newBrowserDesk(), uuid.New()
+	ada, bo := Watcher{ID: uuid.New(), MayAct: true}, Watcher{ID: uuid.New(), MayAct: true}
+	size := func(w Watcher, width int) int {
+		return d.fitted(id, w, Window{Picture: 1000, Width: width, Height: 700, Scale: 1}).Width
+	}
+	if size(Watcher{ID: uuid.New()}, 900) != 0 {
+		t.Fatal("somebody who may only watch changes the agent's page")
+	}
+	if size(ada, 800) != 800 || size(bo, 1200) != 800 {
+		t.Fatal("two windows pull the page to and fro")
+	}
+	d.held[id] = &browserHeld{mode: BrowserTaken, by: bo}
+	if size(bo, 1200) != 1200 || size(ada, 800) != 1200 {
+		t.Fatal("the one who has taken over does not decide")
+	}
+	d.fits[id].seen = time.Now().Add(-time.Minute)
+	if size(bo, 900) != 900 {
+		t.Fatal("a resized window is not followed")
 	}
 }

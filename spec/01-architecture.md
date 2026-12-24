@@ -87,7 +87,7 @@ Bidirectional (WebSocket or gRPC stream) between control plane and daemon. The p
 | `inject_credentials` | Pass a short-lived, scoped token for a target system |
 | `approve` / `deny` | Answer to a previously reported approval gate |
 | `pause` / `kill` | Stop the agent immediately (kill switch) |
-| `request_browser` | The live browser: one picture of the page the agent has open (`frame`), the agent's browser actions held back or released (`hold` / `free`), one act of the person who has taken over (`input`) → answer `browser_reply` |
+| `request_browser` | The live browser: one picture of the page the agent has open (`frame`), the agent's browser actions held back or released (`hold` / `free`), one act of the person who has taken over (`input`). A `frame` names the size of the view (`fit_width`, `fit_height`, `fit_scale`) where the page should take it → answer `browser_reply` |
 | `sleep` | Task finished/parked → shut the sandbox down |
 
 The outer runtime receives `COVEY_AGENT_ID` (the agent's stable UUID) and `COVEY_AGENT_SLUG` (its current slug, unique within the organisation). The control plane sends the slug in `inject_config.agent_slug` at each dispatch so a warm sandbox can pick up a rename. With an older control plane the variable stays unset. These values identify the agent for scripts and integrations. They provide no proof of identity. The daemon passes them explicitly to the outer runtime and keeps them out of isolated sub-runs.
@@ -107,7 +107,7 @@ The outer runtime receives `COVEY_AGENT_ID` (the agent's stable UUID) and `COVEY
 | `request_message` | Agent writes to a person of its organisation — the supervisor, or one named by e-mail or display name — into their direct conversation, with files from the sandbox when it hands some over (base64, at most 10 files and 10 MiB); the run goes on → answer `inject_message` (see [`28-team-surface.md`](28-team-surface.md)) |
 | `set_stage` | Agent moves the task into a (possibly new) kanban stage — purely presentational, not a lifecycle transition (see [`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)) |
 | `note` | A proactive note from the agent mid-run: `scope=task` attaches it to the task, `scope=memory` feeds it into memory immediately (see [`05-memory.md`](05-memory.md)) |
-| `browser_reply` | Answer to `request_browser`: the picture and where the page stands, or that there is none — no page open, or a browser plugin that cannot be watched |
+| `browser_reply` | Answer to `request_browser`: the picture, where the page stands and the pointer's way since the last seconds, or that there is none — no page open, or a browser plugin that cannot be watched |
 | `cost` | Tokens/compute consumed, for budget tracking. The input side travels in three parts — fresh input, cache read, cache write — because with a caching runtime the uncached share is the smallest of the three by orders of magnitude (see [`06-observability-control.md`](06-observability-control.md)) |
 | `heartbeat` | Sign of life |
 

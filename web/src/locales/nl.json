@@ -4376,6 +4376,10 @@
     "tour": "Goedkeuringen en vragen staan bovenaan bij Team. Beslis daar of in het gesprek zelf."
   },
   "liveBrowser": {
+    "open": "Browser openen",
+    "opening": "Wordt geopend…",
+    "openFailed": "De browser kon niet worden geopend.",
+    "clickToControl": "Klik om te besturen",
     "unequipped": "{{name}} heeft nog geen browser.",
     "give": "Browser geven",
     "giveHint": "Daarna kan {{name}} pagina’s openen, lezen en bedienen. De netwerkregels bepalen welke adressen bereikbaar zijn.",

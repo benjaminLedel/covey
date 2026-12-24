@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'api.dart';
 import 'screens/agent_tools.dart' show withAccess;
 
+/// One place the pointer went to; [n] counts up.
+typedef BrowserMove = ({int n, double x, double y, bool click});
+
 /// The page an agent has open in its browser. Lengths are CSS pixels of the
 /// visible area; [x] and [y] are where the agent last pointed.
 class BrowserPage {
@@ -15,12 +18,24 @@ class BrowserPage {
       back = j['back'] as bool? ?? false,
       forward = j['forward'] as bool? ?? false,
       x = (j['x'] as num?)?.toDouble(),
-      y = (j['y'] as num?)?.toDouble();
+      y = (j['y'] as num?)?.toDouble(),
+      trail = [
+        for (final m in (j['trail'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (
+            n: (m['n'] as num).toInt(),
+            x: (m['x'] as num).toDouble(),
+            y: (m['y'] as num).toDouble(),
+            click: m['click'] as bool? ?? false,
+          ),
+      ];
 
   final String url, title;
   final double width, height;
   final bool back, forward;
   final double? x, y;
+
+  /// The pointer's way in the last seconds.
+  final List<BrowserMove> trail;
 }
 
 /// One thing the agent did on the page: what and where, never which text.
@@ -47,7 +62,8 @@ class LiveBrowser {
       mode = j['mode'] as String? ?? 'agent',
       by = j['by'] as String? ?? '',
       mine = j['mine'] as bool? ?? false,
-      mayAct = j['may_act'] as bool? ?? false;
+      mayAct = j['may_act'] as bool? ?? false,
+      opening = j['opening'] as bool? ?? false;
 
   /// open, none, busy, asleep, unsupported, withheld or unequipped.
   final String state;
@@ -70,14 +86,30 @@ class LiveBrowser {
   /// agent, paused or taken; [by] is the person who holds it.
   final String mode, by;
   final bool mine, mayAct;
+
+  /// Asked for while the agent slept; its sandbox is starting.
+  final bool opening;
 }
 
 /// The live browser of an agent (#887).
 extension BrowserApi on CoveyApi {
   /// The picture at most [width] pixels wide; left out when it is still [have].
-  Future<LiveBrowser> liveBrowser(String agentId, {int width = 800, String have = ''}) async => LiveBrowser.fromJson(
-    await get('/agents/$agentId/browser?width=$width&have=${Uri.encodeQueryComponent(have)}') as Map<String, dynamic>,
+  /// The page takes the size of [window], the place it is shown in (#954).
+  Future<LiveBrowser> liveBrowser(
+    String agentId, {
+    int width = 800,
+    String have = '',
+    ({int width, int height})? window,
+  }) async => LiveBrowser.fromJson(
+    await get(
+          '/agents/$agentId/browser?width=$width&have=${Uri.encodeQueryComponent(have)}'
+          '${window == null ? '' : '&w=${window.width}&h=${window.height}'}',
+        )
+        as Map<String, dynamic>,
   );
+
+  /// Brings the browser of a sleeping agent up, without a task.
+  Future<void> openBrowser(String agentId) => post('/agents/$agentId/browser/open', const {});
 
   /// Gives an agent a browser: switched on for the organisation where it is
   /// not yet, and the agent's line in ACCESS.md.

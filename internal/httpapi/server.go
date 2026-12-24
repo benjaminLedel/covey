@@ -770,6 +770,7 @@ func (s *Server) Handler() http.Handler {
 	// The agent's open browser, live (browser.go, #887).
 	mux.Handle("GET /api/v1/agents/{id}/browser", s.agentAccess(anyRole, recordingRule(), s.handleBrowser))
 	mux.Handle("POST /api/v1/agents/{id}/browser/control", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserControl))
+	mux.Handle("POST /api/v1/agents/{id}/browser/open", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserOpen))
 	mux.Handle("POST /api/v1/agents/{id}/browser/input", s.agentAccess(anyRole, browserHandRule(), s.handleBrowserInput))
 	mux.Handle("GET /api/v1/recordings/blobs/{id}", s.rbac(anyRole, s.handleRecordingBlob))
 	mux.Handle("GET /api/v1/agents/{id}/cost", s.agentAccess(anyRole, levelOr(access.View, []string{identity.RoleControlling, identity.RoleOrgAdmin}, access.Meta), s.handleCost))

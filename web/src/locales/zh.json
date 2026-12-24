@@ -4376,6 +4376,10 @@
     "tour": "审批和提问位于团队页面顶部。您可以在那里或在对话中直接决定。"
   },
   "liveBrowser": {
+    "open": "打开浏览器",
+    "opening": "正在打开…",
+    "openFailed": "无法打开浏览器。",
+    "clickToControl": "点击即可操作",
     "unequipped": "{{name}} 还没有浏览器。",
     "give": "提供浏览器",
     "giveHint": "之后 {{name}} 就能打开、阅读和操作网页。可访问的地址由网络规则决定。",

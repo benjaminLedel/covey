@@ -38,13 +38,25 @@ var (
 	pausedLease = 10 * time.Minute
 	holdRenews  = 10 * time.Second
 	browserWait = 6 * time.Second
+
+	// After the work the browser stays for whoever is looking at it (#954).
+	// lingerFor without anybody doing anything in it, usedFor after the last
+	// act, and never longer than unseenFor after the last look.
+	lingerFor = 5 * time.Minute
+	usedFor   = 10 * time.Minute
+	unseenFor = 45 * time.Second
+	// openFor is how long opening it may take, an image to fetch included.
+	openFor = 5 * time.Minute
+	// fitHeld: another window decides the size of the page once this one has
+	// not asked for that long.
+	fitHeld = 1500 * time.Millisecond
 )
 
 const (
 	// The daemon's own end of a hold, renewed every holdRenews.
 	holdSecs = 30
 	// frameShared: two people watching the same page look at one picture.
-	frameShared = 400 * time.Millisecond
+	frameShared = 250 * time.Millisecond
 	// silentFor: a daemon that did not know the question is not asked again
 	// for this long.
 	silentFor    = time.Minute
@@ -75,6 +87,33 @@ type BrowserView struct {
 	// State adds "asleep" to the daemon's: no sandbox is up.
 	Mode string
 	By   *Watcher
+	// Opening: somebody has asked for the browser and its sandbox is starting.
+	Opening bool
+}
+
+// Window is what the page is watched in: the picture's width in device pixels,
+// and the size of the window in CSS pixels. Without a size the page stays as it
+// is.
+type Window struct {
+	Picture       int
+	Width, Height int
+	Scale         float64
+}
+
+// browserStay is why a sandbox without work is still there.
+type browserStay struct {
+	until time.Time // renewed by opening it and by every act
+	seen  time.Time // the last look of somebody who may act
+	open  bool      // that look found a page
+	// opening: asked for while no sandbox was up.
+	opening bool
+}
+
+// browserFit is the window that decides the size of the page.
+type browserFit struct {
+	who  uuid.UUID
+	size Window
+	seen time.Time
 }
 
 // BrowserAsleep: the agent has no sandbox, and so no browser.
@@ -210,12 +249,15 @@ type browserDesk struct {
 	turns map[uuid.UUID]*sync.Mutex
 	// keeping: a picture is being kept for this agent; true = and another after it.
 	keeping map[uuid.UUID]bool
+	stays   map[uuid.UUID]*browserStay
+	fits    map[uuid.UUID]*browserFit
 }
 
 type sharedFrame struct {
 	mu    sync.Mutex
 	at    time.Time
 	width int
+	fit   Window
 	tap   *browserTap
 	reply daemon.BrowserReply
 }
@@ -223,7 +265,81 @@ type sharedFrame struct {
 func newBrowserDesk() *browserDesk {
 	return &browserDesk{taps: map[uuid.UUID]*browserTap{}, held: map[uuid.UUID]*browserHeld{},
 		frames: map[uuid.UUID]*sharedFrame{}, turns: map[uuid.UUID]*sync.Mutex{},
-		keeping: map[uuid.UUID]bool{}}
+		keeping: map[uuid.UUID]bool{}, stays: map[uuid.UUID]*browserStay{}, fits: map[uuid.UUID]*browserFit{}}
+}
+
+// stay returns the agent's entry. d.mu is held.
+func (d *browserDesk) stay(agentID uuid.UUID) *browserStay {
+	s := d.stays[agentID]
+	if s == nil {
+		s = &browserStay{}
+		d.stays[agentID] = s
+	}
+	return s
+}
+
+// used: somebody has just done something in the browser.
+func (d *browserDesk) used(agentID uuid.UUID) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.stay(agentID).until = time.Now().Add(usedFor)
+}
+
+// opening: the sandbox is to come up for a person, without any work.
+func (d *browserDesk) opening(agentID uuid.UUID) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	s := d.stays[agentID]
+	return s != nil && s.opening && time.Now().Before(s.until)
+}
+
+// linger decides, once the work is done, whether the sandbox stays for whoever
+// is at its browser.
+func (d *browserDesk) linger(agentID uuid.UUID) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	s := d.stays[agentID]
+	if s == nil {
+		return false
+	}
+	now := time.Now()
+	switch {
+	case now.Before(s.until) && (s.opening || now.Sub(s.seen) < unseenFor): // opened, or used
+	case s.open && now.Sub(s.seen) < unseenFor/3:
+		if until := now.Add(lingerFor); s.until.Before(until) {
+			s.until = until
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// left: nobody is at the browser of this parked sandbox any more.
+func (d *browserDesk) left(agentID uuid.UUID) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	s, now := d.stays[agentID], time.Now()
+	return s == nil || now.After(s.until) || (!s.opening && now.Sub(s.seen) > unseenFor)
+}
+
+// fitted returns the size the page is asked to take: that of one window, until
+// it is gone. Two windows of different sizes would otherwise pull the page to
+// and fro. Whoever has taken over goes first. d.mu is held.
+func (d *browserDesk) fitted(agentID uuid.UUID, who Watcher, w Window) Window {
+	size := Window{Width: w.Width, Height: w.Height, Scale: w.Scale}
+	f, h := d.fits[agentID], d.held[agentID]
+	taken := h != nil && h.mode == BrowserTaken
+	if who.MayAct && w.Width > 0 && w.Height > 0 && (!taken || h.by.ID == who.ID) {
+		if f == nil || (f.who == who.ID && f.size == size) || time.Since(f.seen) > fitHeld || (taken && f.who != who.ID) {
+			f = &browserFit{who: who.ID, size: size, seen: time.Now()}
+			d.fits[agentID] = f
+		}
+	}
+	if f == nil || time.Since(f.seen) > fitHeld {
+		return Window{}
+	}
+	return f.size
 }
 
 // turn waits for the agent's turn and returns its end.
@@ -264,7 +380,8 @@ func (d *browserDesk) tap(agentID uuid.UUID) *browserTap {
 }
 
 // WatchBrowser is one look at the page an agent has open.
-func (o *Orchestrator) WatchBrowser(ctx context.Context, agentID uuid.UUID, who Watcher, width int) (BrowserView, error) {
+func (o *Orchestrator) WatchBrowser(ctx context.Context, agentID uuid.UUID, who Watcher, win Window) (BrowserView, error) {
+	width := win.Picture
 	d := o.browsers
 	view := BrowserView{Mode: BrowserAgent}
 	t := d.tap(agentID)
@@ -281,6 +398,10 @@ func (o *Orchestrator) WatchBrowser(ctx context.Context, agentID uuid.UUID, who 
 		f = &sharedFrame{}
 		d.frames[agentID] = f
 	}
+	fit := d.fitted(agentID, who, win)
+	if s := d.stays[agentID]; s != nil {
+		view.Opening = s.opening && t == nil && time.Now().Before(s.until)
+	}
 	d.mu.Unlock()
 	if t == nil {
 		view.State = BrowserAsleep
@@ -291,8 +412,9 @@ func (o *Orchestrator) WatchBrowser(ctx context.Context, agentID uuid.UUID, who 
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.tap != t || f.width != width || time.Since(f.at) > frameShared {
-		rep, err := t.ask(ctx, daemon.RequestBrowser{Op: daemon.BrowserOpFrame, MaxWidth: width})
+	if f.tap != t || f.width != width || f.fit != fit || time.Since(f.at) > frameShared {
+		rep, err := t.ask(ctx, daemon.RequestBrowser{Op: daemon.BrowserOpFrame, MaxWidth: width,
+			FitWidth: fit.Width, FitHeight: fit.Height, FitScale: fit.Scale})
 		if errors.Is(err, ErrBrowserGone) {
 			view.State = BrowserAsleep
 			return view, nil
@@ -300,9 +422,18 @@ func (o *Orchestrator) WatchBrowser(ctx context.Context, agentID uuid.UUID, who 
 		if err != nil {
 			return view, err
 		}
-		f.reply, f.at, f.width, f.tap = rep, time.Now(), width, t
+		f.reply, f.at, f.width, f.fit, f.tap = rep, time.Now(), width, fit, t
 	}
 	view.BrowserReply = f.reply
+	if who.MayAct {
+		d.mu.Lock()
+		s := d.stay(agentID)
+		s.seen, s.open = time.Now(), f.reply.State == daemon.BrowserOpen || f.reply.State == daemon.BrowserBusy
+		if s.opening {
+			s.opening = false // it is there
+		}
+		d.mu.Unlock()
+	}
 	return view, nil
 }
 
@@ -350,6 +481,7 @@ func (o *Orchestrator) ControlBrowser(ctx context.Context, agent agents.Agent, w
 	h := &browserHeld{mode: mode, by: who, agent: agent, tap: t, since: time.Now(), over: make(chan struct{})}
 	h.renew()
 	d.held[agent.ID] = h
+	d.stay(agent.ID).until = time.Now().Add(usedFor)
 	d.mu.Unlock()
 	if old != nil {
 		// Paused, then taken over (or the other way round): the first ends
@@ -360,6 +492,31 @@ func (o *Orchestrator) ControlBrowser(ctx context.Context, agent agents.Agent, w
 	o.recordBrowser(h, mode, who.Name)
 	o.nebenlaeufig(func() { o.keepBrowser(h) })
 	return nil
+}
+
+// OpenBrowser brings the agent's sandbox up for a person who wants to use its
+// browser (#954): no task, no model, only the place. It stays while they are at
+// it, and a task that arrives meanwhile is worked on in the same sandbox.
+func (o *Orchestrator) OpenBrowser(agentID uuid.UUID) {
+	d := o.browsers
+	if d.tap(agentID) != nil {
+		d.used(agentID)
+		return
+	}
+	d.mu.Lock()
+	s := d.stay(agentID)
+	s.opening, s.until, s.seen = true, time.Now().Add(openFor), time.Now()
+	d.mu.Unlock()
+	o.WakeNow(agentID)
+}
+
+// openFailed: the sandbox asked for did not come up.
+func (d *browserDesk) openFailed(agentID uuid.UUID) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if s := d.stays[agentID]; s != nil {
+		s.opening = false
+	}
 }
 
 // ActInBrowser carries out one act of the person who has taken over.
@@ -373,7 +530,10 @@ func (o *Orchestrator) ActInBrowser(ctx context.Context, agentID uuid.UUID, who 
 		return ErrBrowserNotYours
 	}
 	h.renew()
-	h.acts++
+	d.stay(agentID).until = time.Now().Add(usedFor)
+	if event["type"] != "move" {
+		h.acts++
+	}
 	switch event["type"] {
 	case "text", "key":
 		h.typed = true

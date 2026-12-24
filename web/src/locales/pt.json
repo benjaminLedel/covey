@@ -4376,6 +4376,10 @@
     "tour": "As aprovações e perguntas estão no topo da equipa. Decida aí ou na própria conversa."
   },
   "liveBrowser": {
+    "open": "Abrir navegador",
+    "opening": "A abrir…",
+    "openFailed": "Não foi possível abrir o navegador.",
+    "clickToControl": "Clique para assumir o controlo",
     "unequipped": "{{name}} ainda não tem navegador.",
     "give": "Dar um navegador",
     "giveHint": "Depois, {{name}} pode abrir, ler e usar páginas. As regras de rede definem que endereços são acessíveis.",
