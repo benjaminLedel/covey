@@ -1307,13 +1307,6 @@
       "zoomIn": "Inzoomen",
       "zoomOut": "Uitzoomen"
     },
-    "teamSurface": {
-      "title": "Teamomgeving",
-      "beta": "Bèta",
-      "hint": "De teamomgeving is het werkoverzicht voor wie met de agents werkt in plaats van ze in te richten: collega's per afdeling, een gesprek per agent, wat op een antwoord wacht. Aan: ze wordt de startpagina voor iedereen in de organisatie, en Beheer zit achter de schakelaar. Uit: Beheer blijft de startpagina, en berichten aan agents worden geweigerd.",
-      "off": "Uit — Beheer is de startpagina",
-      "on": "Aan — de teamomgeving is de startpagina"
-    },
     "triage": {
       "title": "Antwoorden of taak",
       "hint": "Uit: elk bericht in het team wordt een taak. Aan: de agent beslist of hij antwoordt of er werk van maakt — één korte beurt in de control plane, zonder sandbox, zonder doelsystemen, zonder inloggegevens.",
@@ -2810,6 +2803,10 @@
       "updateDone": "Vervangen: {{from}} → {{to}}. De runner start opnieuw en is zo terug.",
       "updateCurrent": "Al op {{version}} — er is niets vervangen.",
       "updateFailed": "Niet bijgewerkt: {{error}}",
+      "autoUpdate": "Automatisch bijwerken",
+      "autoUpdateHint": "Zodra deze host niets te doen heeft, haalt hij de versie op die bij de server past. Lopend werk wordt daar nooit voor onderbroken.",
+      "autoUpdateFailed": "De laatste automatische update naar {{to}} is niet gelukt: {{error}} covey probeert het later opnieuw.",
+      "updateWithApp": "Deze runner hoort bij de desktop-app en wordt daarmee bijgewerkt.",
       "pauseTitle": "Buiten dienst",
       "pauseHint": "Gepauzeerd krijgt deze host geen nieuwe sandboxen. Al het andere blijft: token, labels, werkkopieën — en wat draait, maakt af. Dat is het onderhoudsvenster, en op de ingebouwde runner is het de zin “geen rekenwerk op deze machine”.",
       "pausedHint": "Deze host is buiten dienst en krijgt geen nieuwe sandboxen. Hervatten maakt hem meteen weer kiesbaar — de runner hoeft niet opnieuw te starten.",

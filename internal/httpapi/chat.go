@@ -553,7 +553,7 @@ func (s *Server) handleChatMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := principalFrom(r)
-	if !s.teamSurfaceAn(w, r) || !s.erreicht(w, r, id) || s.gestoppt(w, r, id) {
+	if !s.erreicht(w, r, id) || s.gestoppt(w, r, id) {
 		return
 	}
 	// JSON as always, or a form with files (#586).
@@ -604,22 +604,6 @@ func (s *Server) handleChatMessage(w http.ResponseWriter, r *http.Request) {
 		task = a.tasks[0]
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"message": alt, "task": task, "answered": false})
-}
-
-// teamSurfaceAn refuses a message while the organisation has not turned the
-// team surface on (#328). Checked here and not only in the interface, since
-// the interface is not the only client of these endpoints.
-func (s *Server) teamSurfaceAn(w http.ResponseWriter, r *http.Request) bool {
-	on, err := s.Chat.TeamSurface(r.Context(), principalFrom(r).OrgID)
-	if err != nil {
-		mapErr(w, err)
-		return false
-	}
-	if !on {
-		writeErr(w, http.StatusForbidden, "the team surface is not enabled for this organisation")
-		return false
-	}
-	return true
 }
 
 // sprecher is who wrote a message, with what the triage needs of them.
@@ -1719,31 +1703,6 @@ func (s *Server) handleSetTriage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"mode": in.Mode})
-}
-
-// handleGetTeamSurface says whether this organisation has the team surface on.
-func (s *Server) handleGetTeamSurface(w http.ResponseWriter, r *http.Request) {
-	on, err := s.Chat.TeamSurface(r.Context(), principalFrom(r).OrgID)
-	if err != nil {
-		mapErr(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"enabled": on})
-}
-
-func (s *Server) handleSetTeamSurface(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Enabled *bool `json:"enabled"`
-	}
-	if err := readJSON(r, &in); err != nil || in.Enabled == nil {
-		writeErr(w, http.StatusBadRequest, "invalid body: expected {\"enabled\": true|false}")
-		return
-	}
-	if err := s.Chat.SetTeamSurface(r.Context(), principalFrom(r).OrgID, *in.Enabled); err != nil {
-		mapErr(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"enabled": *in.Enabled})
 }
 
 // chatReply is what comes back from a reply: the note always, the task only

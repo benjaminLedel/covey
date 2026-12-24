@@ -172,50 +172,6 @@ function RepoZugang({
    all" and now means "the project this program comes from". */
 const REPO_AUS = "-";
 
-const useTeamSurface = () =>
-  useQuery({
-    queryKey: ["org-team-surface"],
-    queryFn: () => api<{ enabled: boolean }>("/org/team-surface"),
-  });
-
-/* The switch for the team surface (#328). Off by default while it is in beta.
- * It decides the start page for everyone in the organisation, so it sits with
- * the organisation's settings and not in a person's preferences; switching it
- * refetches /auth/me, which is where the shell reads it. */
-export function TeamSurfaceSettings() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const team = useTeamSurface();
-  const setEnabled = useMutation({
-    mutationFn: (enabled: boolean) => patch<{ enabled: boolean }>("/org/team-surface", { enabled }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["org-team-surface"] });
-      qc.invalidateQueries({ queryKey: ["me"] });
-    },
-  });
-
-  if (!team.data) return null;
-
-  return (
-    <div className="card mb-4">
-      <h2 className="text-sm mb-1" style={{ fontWeight: 600 }}>
-        {t("org.teamSurface.title")}{" "}
-        <span className="muted text-xs" style={{ fontWeight: 500 }}>· {t("org.teamSurface.beta")}</span>
-      </h2>
-      <p className="muted text-xs mt-0 mb-2" style={{ maxWidth: 640 }}>{t("org.teamSurface.hint")}</p>
-      <select
-        key={`team:${team.data.enabled}`}
-        defaultValue={team.data.enabled ? "on" : "off"}
-        disabled={setEnabled.isPending}
-        onChange={(e) => setEnabled.mutate(e.target.value === "on")}
-      >
-        <option value="off">{t("org.teamSurface.off")}</option>
-        <option value="on">{t("org.teamSurface.on")}</option>
-      </select>
-    </div>
-  );
-}
-
 type AccessProvisioning = {
   enabled: boolean;
   systems: { name: string; label: string; enabled: boolean; secrets: string[]; missing: string[] }[];
@@ -296,14 +252,13 @@ export function AccessProvisioningSettings() {
 export function PushSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const team = useTeamSurface();
   const pushQ = useQuery({ queryKey: ["org-push"], queryFn: () => api<{ preview: boolean }>("/org/push") });
   const setPreview = useMutation({
     mutationFn: (preview: boolean) => patch<{ preview: boolean }>("/org/push", { preview }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["org-push"] }),
   });
 
-  if (!pushQ.data || !team.data?.enabled) return null;
+  if (!pushQ.data) return null;
 
   return (
     <div className="card mb-4">
@@ -334,7 +289,6 @@ export function PushSettings() {
 export function TriageSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const team = useTeamSurface();
   const triage = useQuery({
     queryKey: ["org-triage"],
     queryFn: () => api<{ mode: string; available: boolean }>("/org/chat-triage"),
@@ -354,8 +308,7 @@ export function TriageSettings() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["org-chat-config-proposals"] }),
   });
 
-  /* Without the team surface there are no messages to decide about (#328). */
-  if (!triage.data || !team.data?.enabled) return null;
+  if (!triage.data) return null;
   const an = triage.data.mode === "on";
 
   return (
@@ -408,7 +361,6 @@ export function TriageSettings() {
 export function ReachSettings({ me }: { me: { Role: string } }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const team = useTeamSurface();
   const reach = useQuery({
     queryKey: ["org-reach"],
     queryFn: () => api<{ reach: string }>("/org/chat-reach"),
@@ -420,7 +372,7 @@ export function ReachSettings({ me }: { me: { Role: string } }) {
       qc.invalidateQueries({ queryKey: ["reachable-agents"] });
     },
   });
-  if (!reach.data || !team.data?.enabled) return null;
+  if (!reach.data) return null;
   const darf = me.Role === "org_admin";
   return (
     <div className="card mb-4">
@@ -449,7 +401,6 @@ export function ReachSettings({ me }: { me: { Role: string } }) {
 export function ChatToneSettings({ me }: { me: { Role: string } }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const team = useTeamSurface();
   const tone = useQuery({
     queryKey: ["org-chat-tone"],
     queryFn: () => api<ChatTone>("/org/chat-tone"),
@@ -459,7 +410,7 @@ export function ChatToneSettings({ me }: { me: { Role: string } }) {
     mutationFn: (v: ChatTone) => patch<ChatTone>("/org/chat-tone", v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["org-chat-tone"] }),
   });
-  if (!tone.data || !team.data?.enabled) return null;
+  if (!tone.data) return null;
   const darf = me.Role === "org_admin" || me.Role === "agent_owner";
   return (
     <div className="card mb-4">

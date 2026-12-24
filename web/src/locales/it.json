@@ -1307,13 +1307,6 @@
       "zoomIn": "Ingrandisci",
       "zoomOut": "Riduci"
     },
-    "teamSurface": {
-      "title": "Area team",
-      "beta": "Beta",
-      "hint": "L'area team è la vista di lavoro di chi lavora con gli agenti invece di configurarli: colleghi per reparto, una conversazione per agente, ciò che attende una risposta. Attiva: diventa la pagina iniziale per tutti nell'organizzazione e l'Amministrazione sta dietro il selettore. Disattiva: l'Amministrazione resta la pagina iniziale e i messaggi agli agenti vengono rifiutati.",
-      "off": "Disattiva — l'Amministrazione è la pagina iniziale",
-      "on": "Attiva — l'area team è la pagina iniziale"
-    },
     "triage": {
       "title": "Rispondere o compito",
       "hint": "Spento: ogni messaggio nella squadra diventa un compito. Acceso: l'agente decide se rispondere o farne lavoro — un turno breve nel piano di controllo, senza sandbox, senza sistemi di destinazione, senza credenziali.",
@@ -2810,6 +2803,10 @@
       "updateDone": "Sostituito: {{from}} → {{to}}. Il runner si sta riavviando e tornerà a breve.",
       "updateCurrent": "Già su {{version}} — non è stato sostituito nulla.",
       "updateFailed": "Non aggiornato: {{error}}",
+      "autoUpdate": "Aggiorna automaticamente",
+      "autoUpdateHint": "Appena questo host non ha nulla da fare, scarica la versione adatta al server. Un lavoro in corso non viene mai interrotto per questo.",
+      "autoUpdateFailed": "L'ultimo aggiornamento automatico a {{to}} non è riuscito: {{error}} covey riproverà più tardi.",
+      "updateWithApp": "Questo runner fa parte dell'app desktop e si aggiorna insieme a essa.",
       "pauseTitle": "Fuori servizio",
       "pauseHint": "In pausa, questo host non riceve nuove sandbox. Tutto il resto resta: token, etichette, copie di lavoro — e ciò che gira arriva in fondo. È la finestra di manutenzione, e sul runner integrato è la frase «nessun calcolo su questa macchina».",
       "pausedHint": "Questo host è fuori servizio e non riceve nuove sandbox. Riprendendolo torna subito selezionabile — non serve riavviare il runner.",

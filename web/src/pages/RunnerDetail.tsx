@@ -30,6 +30,8 @@ type RunnerView = {
   protocol?: number;
   last_seen_at?: string;
   paused_at?: string;
+  auto_update?: boolean;
+  owner_id?: string;
   created_at: string;
   log_level?: string;
   live?: {
@@ -46,6 +48,8 @@ type RunnerView = {
     features?: string[];
     outdated: boolean;
     unresponsive?: boolean;
+    update_error?: string;
+    update_error_to?: string;
   };
   capacity?: {
     sandboxes: number;
@@ -375,11 +379,38 @@ export default function RunnerDetail({ me }: { me: Principal }) {
 
           {sub === "maintenance" && manage && (
             <>
-              {r.kind === "remote" && (
+              {r.kind === "remote" && r.owner_id && (
+                <div className="card rd-card">
+                  <h2 className="text-[15px]">{t("runners.detail.updateTitle")}</h2>
+                  <Reported label={t("runners.colVersion")} value={r.live?.version || r.version || "—"} />
+                  <p className="muted text-xs">{t("runners.detail.updateWithApp")}</p>
+                </div>
+              )}
+              {r.kind === "remote" && !r.owner_id && (
                 <div className="card rd-card">
                   <h2 className="text-[15px]">{t("runners.detail.updateTitle")}</h2>
                   <p className="muted text-xs">{t("runners.detail.updateHint")}</p>
                   <Reported label={t("runners.colVersion")} value={r.live?.version || r.version || "—"} />
+                  <div>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={r.auto_update !== false}
+                        disabled={save.isPending}
+                        onChange={(e) => save.mutate({ auto_update: e.target.checked })}
+                      />
+                      {t("runners.detail.autoUpdate")}
+                    </label>
+                    <p className="muted text-xs mt-1 mb-0">{t("runners.detail.autoUpdateHint")}</p>
+                  </div>
+                  {r.auto_update !== false && r.live?.update_error && (
+                    <p className="text-sm danger-text">
+                      {t("runners.detail.autoUpdateFailed", {
+                        to: r.live.update_error_to,
+                        error: r.live.update_error,
+                      })}
+                    </p>
+                  )}
                   {!connected && <p className="muted text-sm">{t("runners.detail.updateOffline")}</p>}
                   <div>
                     <button

@@ -18,7 +18,6 @@ import 'targets.dart';
 typedef Profile = ({
   Map<String, dynamic> org,
   Object? fields,
-  Map<String, dynamic>? team,
   Map<String, dynamic>? triage,
   Map<String, dynamic>? proposals,
   Map<String, dynamic>? reach,
@@ -41,7 +40,6 @@ class OrganisationProfile extends StatelessWidget {
     }
 
     final answers = await Future.wait([
-      map('/org/team-surface'),
       map('/org/chat-triage'),
       map('/org/chat-config-proposals'),
       map('/org/chat-reach'),
@@ -53,14 +51,13 @@ class OrganisationProfile extends StatelessWidget {
     return (
       org: object(await api.get('/org')),
       fields: await optional(() => api.get('/org/profile-fields')),
-      team: answers[0],
-      triage: answers[1],
-      proposals: answers[2],
-      reach: answers[3],
-      push: answers[4],
-      provisioning: answers[5],
-      access: answers[6],
-      recording: answers[7],
+      triage: answers[0],
+      proposals: answers[1],
+      reach: answers[2],
+      push: answers[3],
+      provisioning: answers[4],
+      access: answers[5],
+      recording: answers[6],
     );
   }
 
@@ -68,7 +65,6 @@ class OrganisationProfile extends StatelessWidget {
   Widget build(BuildContext context) => Loaded<Profile>(
     read: _read,
     builder: (context, p, reload) {
-      final teamOn = p.team?['enabled'] == true;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -82,21 +78,8 @@ class OrganisationProfile extends StatelessWidget {
           ),
           if (p.fields != null) _ProfileFields(admin: admin, fields: rows(p.fields), reload: reload),
           _Group(context.t('administration.groupWork')),
-          if (p.team != null)
-            _Choice(
-              key: const ValueKey('team'),
-              admin: admin,
-              title: '${context.t('org.teamSurface.title')} · ${context.t('org.teamSurface.beta')}',
-              hint: context.t('org.teamSurface.hint'),
-              value: teamOn ? 'on' : 'off',
-              items: [('off', context.t('org.teamSurface.off')), ('on', context.t('org.teamSurface.on'))],
-              path: '/org/team-surface',
-              body: (v) => {'enabled': v == 'on'},
-              reload: reload,
-            ),
-          if (teamOn && p.triage != null)
-            _Triage(admin: admin, triage: p.triage!, proposals: p.proposals, reload: reload),
-          if (teamOn && p.reach != null)
+          if (p.triage != null) _Triage(admin: admin, triage: p.triage!, proposals: p.proposals, reload: reload),
+          if (p.reach != null)
             _Choice(
               key: const ValueKey('reach'),
               admin: admin,
@@ -110,7 +93,7 @@ class OrganisationProfile extends StatelessWidget {
               editable: admin.me.isOrgAdmin,
               note: admin.me.isOrgAdmin ? null : context.t('org.reach.adminOnly'),
             ),
-          if (teamOn && p.push != null)
+          if (p.push != null)
             _Choice(
               key: const ValueKey('push'),
               admin: admin,
@@ -126,7 +109,7 @@ class OrganisationProfile extends StatelessWidget {
           if (p.access != null)
             _Access(key: ValueKey(jsonEncode(p.access)), admin: admin, access: p.access!, reload: reload),
           _Group(context.t('administration.groupVoice')),
-          OrganisationVoice(admin, teamOn: teamOn),
+          OrganisationVoice(admin),
           if (LevelPref.level.value.atLeast(Level.tech)) ...[
             _Group(context.t('administration.advanced')),
             SheetHint(context.t('administration.advancedDesc')),

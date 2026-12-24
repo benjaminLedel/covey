@@ -15,7 +15,7 @@ faq:
 
 One Flutter app, built from [`mobile/`](../../../mobile/README.md), for the iPhone and iPad, Android, the Mac and Windows; a Linux build is scaffolded. It pairs with an instance, shows the agents and what waits for this person, carries a message to an agent and an answer back, and dictates on the device. It covers what the web interface covers, the administration included ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)); on a Mac it also shares folders with agents and lets them work on that computer.
 
-**Status: a prototype.** It signs in with an API key that the pairing hands it; the device-bound badge the specification asks for does not exist yet. Writing to an agent needs the organisation's team surface switched on (**Administration → Settings**, tab **Profile**, card **Team surface**); off, the app reads along and says why it cannot write.
+**Status: a prototype.** It signs in with an API key that the pairing hands it; the device-bound badge the specification asks for does not exist yet.
 
 The app is the same for every installation: on its first start it asks which covey to work with.
 

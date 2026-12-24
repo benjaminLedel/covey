@@ -1307,13 +1307,6 @@
       "zoomIn": "Ampliar",
       "zoomOut": "Reduzir"
     },
-    "teamSurface": {
-      "title": "Área da equipa",
-      "beta": "Beta",
-      "hint": "A área da equipa é a vista de trabalho de quem trabalha com os agentes em vez de os configurar: colegas por departamento, uma conversa por agente, o que aguarda resposta. Ativada: torna-se a página inicial para todos na organização, e a Administração fica atrás do comutador. Desativada: a Administração continua a ser a página inicial e as mensagens aos agentes são recusadas.",
-      "off": "Desativada — a Administração é a página inicial",
-      "on": "Ativada — a área da equipa é a página inicial"
-    },
     "triage": {
       "title": "Responder ou tarefa",
       "hint": "Desligado: cada mensagem na equipa torna-se uma tarefa. Ligado: o agente decide se responde ou se faz dela trabalho — um turno curto no plano de controlo, sem sandbox, sem sistemas de destino, sem credenciais.",
@@ -2810,6 +2803,10 @@
       "updateDone": "Substituído: {{from}} → {{to}}. O runner está a reiniciar e volta já.",
       "updateCurrent": "Já está em {{version}} — nada foi substituído.",
       "updateFailed": "Não foi atualizado: {{error}}",
+      "autoUpdate": "Atualizar automaticamente",
+      "autoUpdateHint": "Assim que este host não tem nada para fazer, vai buscar a versão que corresponde ao servidor. Um trabalho em curso nunca é interrompido por isso.",
+      "autoUpdateFailed": "A última atualização automática para {{to}} não funcionou: {{error}} O covey tenta de novo mais tarde.",
+      "updateWithApp": "Este runner faz parte da app para computador e é atualizado com ela.",
       "pauseTitle": "Fora de serviço",
       "pauseHint": "Em pausa, este anfitrião não recebe sandboxes novas. Tudo o resto fica: token, etiquetas, cópias de trabalho — e o que estiver a correr termina. É a janela de manutenção e, no runner integrado, é a frase «nenhum cálculo nesta máquina».",
       "pausedHint": "Este anfitrião está fora de serviço e não recebe sandboxes novas. Retomá-lo torna-o de novo escolhível de imediato — não é preciso reiniciar o runner.",

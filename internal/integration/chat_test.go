@@ -668,43 +668,30 @@ func TestHiringIsADialogueInTheThread(t *testing.T) {
 	}
 }
 
-// teamLogin signs the seeded admin in and turns the team surface on for the
-// organisation: it is off by default (#328), and every test in this file
-// speaks through it.
+// teamLogin signs the seeded admin in, for the tests that speak in
+// conversations.
 func teamLogin(t *testing.T, s *stack) *apiClient {
 	t.Helper()
-	admin := login(t, s, "admin@test.local", "admin-passwort")
-	admin.expect(http.MethodPatch, "/api/v1/org/team-surface", map[string]any{"enabled": true}, http.StatusOK)
-	return admin
+	return login(t, s, "admin@test.local", "admin-passwort")
 }
 
-// TestTheTeamSurfaceIsAnOptIn checks the switch (#328): off by default, and
-// off means the server refuses a message — not only that the interface hides
-// the box. /auth/me carries the state, because that is where the interface
-// reads which shell to show.
-func TestTheTeamSurfaceIsAnOptIn(t *testing.T) {
+// Conversations are part of every organisation (#944): nobody has to turn
+// anything on before a message goes through, and /auth/me says so to the apps
+// that still ask.
+func TestEveryOrganisationHasConversations(t *testing.T) {
 	s := newStack(t)
-	agent := s.newSupportAgent("team-optin")
+	agent := s.newSupportAgent("always-on")
+	s.ohneLaeufe(agent.ID)
 	admin := login(t, s, "admin@test.local", "admin-passwort")
-	base := "/api/v1/agents/" + agent.ID.String()
 
-	if me := admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["TeamSurface"] != false {
-		t.Fatalf("the team surface must be off by default: %v", me["TeamSurface"])
+	me := admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK)
+	if me["TeamSurface"] != true {
+		t.Errorf("an organisation without conversations: %v", me["TeamSurface"])
 	}
-	if got := admin.expect(http.MethodGet, "/api/v1/org/team-surface", nil, http.StatusOK); got["enabled"] != false {
-		t.Fatalf("GET /org/team-surface: %v", got)
+	if me["Email"] != "admin@test.local" {
+		t.Errorf("/auth/me must still carry the principal: %v", me)
 	}
-	admin.expect(http.MethodPost, base+"/messages", map[string]any{"text": "hallo"}, http.StatusForbidden)
-	admin.expect(http.MethodPatch, "/api/v1/org/team-surface", map[string]any{}, http.StatusBadRequest)
-
-	admin.expect(http.MethodPatch, "/api/v1/org/team-surface", map[string]any{"enabled": true}, http.StatusOK)
-	if me := admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["TeamSurface"] != true {
-		t.Fatalf("after switching on, /auth/me must say so: %v", me["TeamSurface"])
-	}
-	if me := admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["Email"] != "admin@test.local" {
-		t.Fatalf("/auth/me must still carry the principal: %v", me)
-	}
-	admin.expect(http.MethodPost, base+"/messages", map[string]any{"text": "hallo"}, http.StatusCreated)
+	admin.expect(http.MethodPost, "/api/v1/agents/"+agent.ID.String()+"/messages", map[string]any{"text": "hallo"}, http.StatusCreated)
 }
 
 // TestAuthMeSaysWhetherTheSeatMayWrite (#339): the app leads only a seat that
@@ -726,7 +713,6 @@ func TestAuthMeSaysWhetherTheSeatMayWrite(t *testing.T) {
 	/* Since #440 every member writes to the agents the organisation's reach
 	   allows — the auditor too; creating a task by hand stays with the
 	   manage roles. */
-	admin.expect(http.MethodPatch, "/api/v1/org/team-surface", map[string]any{"enabled": true}, http.StatusOK)
 	agent := s.newSupportAgent("write-check")
 	s.ohneLaeufe(agent.ID)
 	aud.expect(http.MethodPost, "/api/v1/agents/"+agent.ID.String()+"/messages", map[string]any{"text": "hallo"}, http.StatusCreated)

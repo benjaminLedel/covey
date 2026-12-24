@@ -171,9 +171,6 @@ func (s *Server) memberIn(ctx context.Context, orgID uuid.UUID, ref chat.Ref) er
 //	{"kind": "direct", "member": {"kind": "agent", "id": "…"}}
 //	{"kind": "group", "title": "…", "members": [{"kind": "human", "id": "…"}, …]}
 func (s *Server) handleCreateConversation(w http.ResponseWriter, r *http.Request) {
-	if !s.teamSurfaceAn(w, r) {
-		return
-	}
 	p := principalFrom(r)
 	var in struct {
 		Kind    string     `json:"kind"`
@@ -333,9 +330,6 @@ func (s *Server) handleConversationMessages(w http.ResponseWriter, r *http.Reque
 // in a call from the app (#494), and the conversation records it so. Nothing
 // else a client could claim about its own message is taken.
 func (s *Server) handlePostConversationMessage(w http.ResponseWriter, r *http.Request, c chat.Conversation) {
-	if !s.teamSurfaceAn(w, r) {
-		return
-	}
 	p := principalFrom(r)
 	var in struct {
 		Text    string            `json:"text"`

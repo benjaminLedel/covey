@@ -15,7 +15,7 @@ faq:
 
 Eine Flutter-App, gebaut aus [`mobile/`](../../../mobile/README.md), für iPhone und iPad, Android, den Mac und Windows; ein Linux-Build ist angelegt. Sie koppelt sich mit einer Instanz, zeigt die Agenten und was auf diesen Menschen wartet, bringt eine Nachricht zu einem Agenten und eine Antwort zurück und diktiert auf dem Gerät. Sie deckt ab, was die Weboberfläche abdeckt, die Verwaltung eingeschlossen ([`spec/27-mobile-app.md`](../../../spec/27-mobile-app.md)); auf dem Mac teilt sie außerdem Ordner mit Agenten und lässt sie auf diesem Rechner arbeiten.
 
-**Stand: ein Prototyp.** Sie meldet sich mit einem API-Schlüssel an, den ihr das Koppeln gibt; die gerätegebundene Anmeldung, die die Spezifikation verlangt, gibt es noch nicht. Einem Agenten schreiben setzt voraus, dass die Team-Oberfläche der Organisation eingeschaltet ist (**Verwaltung → Administration**, Reiter **Profil**, Karte **Team-Oberfläche**); ausgeschaltet liest die App mit und sagt, warum sie nicht schreiben kann.
+**Stand: ein Prototyp.** Sie meldet sich mit einem API-Schlüssel an, den ihr das Koppeln gibt; die gerätegebundene Anmeldung, die die Spezifikation verlangt, gibt es noch nicht.
 
 Die App ist für jede Installation dieselbe: Beim ersten Start fragt sie, mit welcher covey sie arbeiten soll.
 

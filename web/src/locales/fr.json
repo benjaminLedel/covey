@@ -1307,13 +1307,6 @@
       "zoomIn": "Agrandir",
       "zoomOut": "Réduire"
     },
-    "teamSurface": {
-      "title": "Espace d'équipe",
-      "beta": "Bêta",
-      "hint": "L'espace d'équipe est la vue de travail de ceux qui travaillent avec les agents plutôt que de les configurer : les collègues par service, une conversation par agent, ce qui attend une réponse. Activé : il devient la page d'accueil de toute l'organisation, et l'Administration se trouve derrière le commutateur. Désactivé : l'Administration reste la page d'accueil, et les messages aux agents sont refusés.",
-      "off": "Désactivé — l'Administration est la page d'accueil",
-      "on": "Activé — l'espace d'équipe est la page d'accueil"
-    },
     "triage": {
       "title": "Répondre ou tâche",
       "hint": "Désactivé : chaque message de l'équipe devient une tâche. Activé : l'agent décide s'il répond ou s'il en fait du travail — un tour court dans le plan de contrôle, sans bac à sable, sans systèmes cibles, sans identifiants.",
@@ -2810,6 +2803,10 @@
       "updateDone": "Remplacé : {{from}} → {{to}}. Le runner redémarre et revient sous peu.",
       "updateCurrent": "Déjà en {{version}} — rien n'a été remplacé.",
       "updateFailed": "Pas mis à jour : {{error}}",
+      "autoUpdate": "Mettre à jour automatiquement",
+      "autoUpdateHint": "Dès que cet hôte n'a rien à faire, il récupère la version qui correspond au serveur. Un travail en cours n'est jamais interrompu pour cela.",
+      "autoUpdateFailed": "La dernière mise à jour automatique vers {{to}} a échoué : {{error}} covey réessaiera plus tard.",
+      "updateWithApp": "Ce runner fait partie de l'app de bureau et se met à jour avec elle.",
       "pauseTitle": "Hors service",
       "pauseHint": "En pause, cet hôte ne reçoit plus de nouveaux bacs à sable. Tout le reste demeure : jeton, étiquettes, copies de travail — et ce qui tourne s'achève. C'est la fenêtre de maintenance, et sur le runner intégré, c'est la phrase « aucun calcul sur cette machine ».",
       "pausedHint": "Cet hôte est hors service et ne reçoit pas de nouveaux bacs à sable. Le reprendre le rend aussitôt sélectionnable — aucun redémarrage du runner n'est nécessaire.",

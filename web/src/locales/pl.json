@@ -1307,13 +1307,6 @@
       "zoomIn": "Powiększ",
       "zoomOut": "Pomniejsz"
     },
-    "teamSurface": {
-      "title": "Widok zespołu",
-      "beta": "Beta",
-      "hint": "Widok zespołu to widok pracy dla osób, które pracują z agentami, zamiast je konfigurować: współpracownicy według działów, jedna rozmowa na agenta, to, co czeka na odpowiedź. Włączony: staje się stroną startową dla wszystkich w organizacji, a Administracja jest za przełącznikiem. Wyłączony: Administracja pozostaje stroną startową, a wiadomości do agentów są odrzucane.",
-      "off": "Wyłączony — Administracja jest stroną startową",
-      "on": "Włączony — widok zespołu jest stroną startową"
-    },
     "triage": {
       "title": "Odpowiedź albo zadanie",
       "hint": "Wyłączone: każda wiadomość w zespole staje się zadaniem. Włączone: agent decyduje, czy odpowiedzieć, czy zrobić z tego pracę — krótka tura w warstwie sterowania, bez piaskownicy, bez systemów docelowych, bez danych dostępowych.",
@@ -2810,6 +2803,10 @@
       "updateDone": "Podmieniono: {{from}} → {{to}}. Runner uruchamia się ponownie i zaraz wróci.",
       "updateCurrent": "Już na {{version}} — nic nie podmieniono.",
       "updateFailed": "Nie zaktualizowano: {{error}}",
+      "autoUpdate": "Aktualizuj automatycznie",
+      "autoUpdateHint": "Gdy ten host nie ma nic do zrobienia, pobiera wersję pasującą do serwera. Trwająca praca nigdy nie jest z tego powodu przerywana.",
+      "autoUpdateFailed": "Ostatnia automatyczna aktualizacja do {{to}} nie powiodła się: {{error}} covey spróbuje ponownie później.",
+      "updateWithApp": "Ten runner należy do aplikacji na komputer i jest aktualizowany razem z nią.",
       "pauseTitle": "Wyłączony z użytku",
       "pauseHint": "Wstrzymany host nie dostaje nowych piaskownic. Cała reszta zostaje: token, etykiety, kopie robocze — a to, co działa, dokończy. To jest okno serwisowe, a przy wbudowanym runnerze zdanie „żadnych obliczeń na tej maszynie”.",
       "pausedHint": "Ten host jest wyłączony z użytku i nie dostaje nowych piaskownic. Wznowienie od razu przywraca go do wyboru — restart runnera nie jest potrzebny.",

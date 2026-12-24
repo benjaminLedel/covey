@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/google/uuid"
+
 	runnerstore "covey/internal/runner/store"
 )
 
@@ -61,5 +63,62 @@ func TestEinGeplantesUpdateStehtAnDerRunnerZeile(t *testing.T) {
 	geplant, err = s.runners.PlannedUpdate(ctx, runnerID)
 	if err != nil || geplant != "" {
 		t.Fatalf("der Plan wurde nicht zurückgenommen: %q (%v)", geplant, err)
+	}
+}
+
+// A registered host follows the server unless somebody switched that off, and
+// neither the built-in runner nor a person's own computer is ever asked (#942).
+func TestWhichRunnersUpdateThemselves(t *testing.T) {
+	s := newStack(t)
+	c := login(t, s, "admin@test.local", "admin-passwort")
+	ctx := context.Background()
+	ask := func(id uuid.UUID) bool {
+		t.Helper()
+		on, err := s.runners.AutoUpdate(ctx, id)
+		if err != nil {
+			t.Fatalf("AutoUpdate: %v", err)
+		}
+		return on
+	}
+	add := func(kind string, owner any) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		if _, err := s.pool.Exec(ctx, `INSERT INTO runners (id, org_id, kind, name, token_hash, owner_id)
+			VALUES ($1, $2, $3, 'host', $4, $5)`, id, s.orgID, kind, id.String(), owner); err != nil {
+			t.Fatalf("runner: %v", err)
+		}
+		return id
+	}
+
+	host := add("remote", nil)
+	if !ask(host) {
+		t.Fatal("on by default")
+	}
+	path := "/api/v1/runners/" + host.String()
+	if r := c.expect(http.MethodPatch, path, map[string]any{"auto_update": false}, http.StatusOK); r["auto_update"] != false {
+		t.Errorf("the answer does not carry the switch: %v", r)
+	}
+	if ask(host) {
+		t.Error("switched off, it stays where it is")
+	}
+	// Another change leaves the switch alone.
+	c.expect(http.MethodPatch, path, map[string]any{"name": "other"}, http.StatusOK)
+	if ask(host) {
+		t.Error("renaming the host switched it on again")
+	}
+
+	var human uuid.UUID
+	if err := s.pool.QueryRow(ctx, `SELECT id FROM humans WHERE email='admin@test.local'`).Scan(&human); err != nil {
+		t.Fatal(err)
+	}
+	if ask(add("remote", human)) {
+		t.Error("a personal computer is updated with the app")
+	}
+	builtin, err := s.runners.EnsureBuiltin(ctx, s.orgID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ask(builtin.ID) || ask(uuid.New()) {
+		t.Error("neither the built-in runner nor an unknown one")
 	}
 }

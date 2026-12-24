@@ -52,6 +52,7 @@ import (
 	"covey/internal/reqlog"
 	"covey/internal/speech"
 
+	"covey/installer"
 	reqlogstore "covey/internal/reqlog/store"
 	"covey/internal/runner"
 	runnerstore "covey/internal/runner/store"
@@ -1262,6 +1263,9 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		}
 	}
 	runnerPool.RunnerDownloadBase = cfg.RunnerDownloadBase
+	// Without being asked: a host that carries nothing follows the server.
+	runnerPool.AutoUpdate = runnerStore.AutoUpdate
+	runnerPool.AutoTarget = runner.AutoTarget(installer.VersionFuerRelease(buildinfo.Get().Version), cfg.RunnerDownloadBase)
 	// How a host is called right now — for the line in the recording that says
 	// where a run happened.
 	runnerPool.RunnerLabel = func(ctx context.Context, runnerID uuid.UUID) string {

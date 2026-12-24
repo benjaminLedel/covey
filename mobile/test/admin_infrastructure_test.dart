@@ -222,6 +222,8 @@ void main() {
     expect(i.asked.last, contains('agent=a1-xyz'));
 
     await tap(tester, find.byKey(const ValueKey('runner:maintenance')));
+    await tap(tester, find.widgetWithText(SwitchListTile, 'Update automatically'));
+    expect(i.writes.last.$2, {'auto_update': false});
     await tap(tester, button('Update to the newest version'));
     expect(i.writes.last.$1, 'POST /runners/r1-abc/update');
     await tap(tester, button('Delete registration'));

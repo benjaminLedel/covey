@@ -95,6 +95,11 @@ type Node struct {
 	// A field so that a test can watch instead of disappearing; nil = execSelf,
 	// which is what a runner does.
 	Restart func() error
+	// Packaged: this binary is part of something that is updated as a whole —
+	// an app bundle, whose signature a replaced file breaks, or an image built
+	// with a provider the published binary does not have. It does not offer to
+	// replace itself, and refuses when it is told to (#942).
+	Packaged bool
 	// executable answers where this process's binary lies — the file an update
 	// replaces. A seam of the same kind as Restart: a test must be able to say
 	// which file, or it would overwrite the one running the test.
@@ -132,6 +137,15 @@ type sandboxProc struct {
 	// the most frequent and least informative message the platform produces.
 	stopping bool
 	cancel   context.CancelFunc
+}
+
+// features is what this node can do beyond the base protocol.
+func (n *Node) features() []string {
+	f := []string{FeatureLogShipping, FeatureStreamCredit}
+	if !n.Packaged {
+		f = append(f, FeatureSelfUpdate)
+	}
+	return f
 }
 
 func NewNode(runnerID, orgID uuid.UUID, docker *Docker, log *slog.Logger) *Node {
@@ -176,7 +190,7 @@ func (n *Node) Run(ctx context.Context, t Transport) error {
 		Arch:     runtime.GOARCH,
 		Tags:     n.Tags,
 		Images:   n.Images,
-		Features: []string{FeatureSelfUpdate, FeatureLogShipping, FeatureStreamCredit},
+		Features: n.features(),
 		Running:  n.runningAgents(),
 
 		MaxSandboxes: n.MaxSandboxes,
