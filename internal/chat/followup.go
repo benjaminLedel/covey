@@ -13,10 +13,10 @@ import (
 
 /* What the person might say next (#933).
  *
- * A message that asks brings its answers along (suggestions.go). After one
- * that does not — an answer, a result, a failure — one short turn on the fast
- * tier reads the end of the conversation and writes the messages the person
- * is likely to send next. They stand in the message's meta like the others,
+ * A message may bring its answers along (suggestions.go). For one that does
+ * not — an answer, a result, a failure, a question asked without them — one
+ * short turn on the fast tier reads the end of the conversation and writes the
+ * messages the person is likely to send next. They stand in the message's meta like the others,
  * so every client shows them the same way.
  *
  * It is a turn of its own and not a field of the triage's answer: what is
@@ -38,12 +38,17 @@ A good one:
 - is something this colleague can do, given who they are, and has not been done or answered above;
 - is written as this person writes, addressed to the colleague, in the language of the conversation: a short request or question, complete in itself, at most 8 words and 60 characters.
 
+When the last message asks the person something, the buttons are answers to it, and nothing else:
+- where it names options, one button for each, in its words but as the person would say it;
+- where yes or no is the answer, both, each with what follows from it: "Yes, send it", "No, wait until Monday". Agreeing to what was asked is an answer, whatever it is about;
+- where only the person can know the answer — a name, a number, a place, a file — [].
+
 Never:
 - what fits any conversation: "Thanks", "What's next?", "Anything else?", "Tell me more", "Give me a summary";
 - something the last message already answers, offers as done, or says is under way;
 - a guess at a fact: no names, amounts, dates or addresses that do not stand in the conversation;
 - two that amount to the same;
-- anything that would send, pay, delete or publish without a look first: ask for a draft instead.
+- unasked, anything that would send, pay, delete or publish without a look first: ask for a draft instead.
 
 After a greeting, a thank-you, small talk or a goodbye the answer is []. One good suggestion is better than three; [] is better than one that does not fit.`
 
@@ -91,12 +96,21 @@ func readFollowups(raw string) ([]string, error) {
 	return list[:min(len(list), FollowupsMax)], nil
 }
 
+// Suggested says whether somebody has thought about suggestions for this
+// message, also when none came of it.
+func Suggested(m Message) bool {
+	_, ok := m.Meta[MetaSuggestions]
+	return ok
+}
+
 // Suggest puts suggestions beside a message that has none — only while it is
-// still the last word of its conversation. Answers whether it did.
+// still the last word of its conversation. An empty list is kept too: it says
+// that nothing was likely, and nobody asks again (#946). Answers whether it
+// did.
 func (s *Store) Suggest(ctx context.Context, messageID uuid.UUID, suggestions []string) (bool, error) {
 	meta := WithSuggestions(nil, suggestions)
 	if meta == nil {
-		return false, nil
+		meta = map[string]string{MetaSuggestions: "[]"}
 	}
 	tag, err := s.pool.Exec(ctx, `UPDATE conversation_messages m SET meta = coalesce(m.meta, '{}'::jsonb) || $2::jsonb
 		WHERE m.id = $1 AND NOT coalesce(m.meta, '{}'::jsonb) ? 'suggestions'
