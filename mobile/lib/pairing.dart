@@ -91,6 +91,7 @@ Future<Paired> redeemPairing(PairingCode p, {http.Client? client, String? device
             key: o['token'] as String,
             orgId: o['org_id'] as String? ?? '',
             label: o['org_name'] as String? ?? '',
+            personal: o['personal'] as bool? ?? false,
           ),
     ],
   );

@@ -21,8 +21,8 @@ import (
 func (d *doctor) checkAccounts(ctx context.Context, pool *pgxpool.Pool) {
 	// 1. Addresses that differ only in spelling: two rows in humans, one login
 	//    in accounts — which would hand one person another's access.
-	rows, err := pool.Query(ctx, `SELECT lower(email), count(*) FROM humans
-		GROUP BY lower(email) HAVING count(*) > 1`)
+	rows, err := pool.Query(ctx, `SELECT lower(email), count(DISTINCT email) FROM humans
+		GROUP BY lower(email) HAVING count(DISTINCT email) > 1`)
 	if err == nil {
 		defer rows.Close()
 		var found int
@@ -85,7 +85,7 @@ func (d *doctor) checkAccounts(ctx context.Context, pool *pgxpool.Pool) {
 	//    hangs on the answer.
 	var admins, orgs int
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM accounts WHERE platform_role='system_admin'`).Scan(&admins)
-	_ = pool.QueryRow(ctx, `SELECT count(*) FROM organizations`).Scan(&orgs)
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM organizations WHERE personal_account_id IS NULL`).Scan(&orgs)
 	switch {
 	case admins > 0:
 		d.ok("instance administration", fmt.Sprintf("%d system administrator(s)", admins))

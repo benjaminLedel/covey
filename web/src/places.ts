@@ -76,16 +76,48 @@ export const AREAS: { title: string; areas: Area[] }[] = [
   },
 ];
 
-const all = AREAS.flatMap((g) => g.areas);
+/** A personal workspace (#948) has two settings, and the operator's page where
+ *  the person runs the installation. */
+const PERSONAL: typeof AREAS = [
+  {
+    title: "place.settings",
+    areas: [
+      { to: "/workspace", icon: "user", label: "personal.title" },
+      { to: "/targets", icon: "plug", label: "place.connections" },
+      { to: "/secrets", icon: "key", label: "nav.secrets", from: "standard" },
+    ],
+  },
+  AREAS[AREAS.length - 1],
+];
+
+const areasOf = (me: Principal) => (inWorkspace(me) ? PERSONAL : AREAS);
+
+/** The session is in a personal workspace, one's own or as the operator. */
+export const inWorkspace = (me: Principal) => !!(me.Personal || me.Inspecting);
+
+/** Views a workspace has no use for: nobody to chart, no workflows between
+ *  departments, no skill library. */
+export const COMPANY_VIEWS: readonly string[] = ["org", "flows", "skills"];
+
+/** Addresses of an organisation's settings, which a workspace answers with its
+ *  own page. */
+export const COMPANY_PAGES = [
+  "/guardrails", "/egress", "/audit", "/voices", "/templates", "/administration", "/costs", "/infrastructure",
+  "/requests", "/org", "/workflows", "/skills",
+];
+
+const all = [...AREAS, PERSONAL[0]].flatMap((g) => g.areas);
 
 /** The area an address belongs to: the longest one that leads to it. */
-export const areaOf = (path: string): Area | undefined =>
-  all.filter((a) => path === a.to || path.startsWith(a.to + "/")).sort((a, b) => b.to.length - a.to.length)[0];
+export const areaOf = (path: string, me?: Principal): Area | undefined =>
+  (me ? areasOf(me).flatMap((g) => g.areas) : all)
+    .filter((a) => path === a.to || path.startsWith(a.to + "/"))
+    .sort((a, b) => b.to.length - a.to.length)[0];
 
 /** The groups as this seat sees them, empty ones left out. The area one is
  *  in stays, whatever the level: a link may lead to one it would hide. */
 export function areaGroups(me: Principal, level: Level, here?: Area) {
-  return AREAS.map((g) => ({
+  return areasOf(me).map((g) => ({
     title: g.title,
     areas: g.areas.filter((a) => (a.open?.(me) ?? true) && (a === here || atLevel(level, a.from ?? "simple"))),
   })).filter((g) => g.areas.length > 0);
@@ -93,4 +125,4 @@ export function areaGroups(me: Principal, level: Level, here?: Area) {
 
 /** Whether a more detailed level would show this seat more. */
 export const hidesAreas = (me: Principal, level: Level) =>
-  all.some((a) => (a.open?.(me) ?? true) && !atLevel(level, a.from ?? "simple"));
+  areasOf(me).flatMap((g) => g.areas).some((a) => (a.open?.(me) ?? true) && !atLevel(level, a.from ?? "simple"));

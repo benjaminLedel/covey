@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, inbox, myThreads, setupIsOpen, type Principal, type SetupState } from "../api";
 import { Marke } from "./BirdMark";
+import { inWorkspace } from "../places";
 import { canManage } from "../pages/agent/roles";
 import { MenuButton, type MenuItem } from "./Menu";
 import { NavIcon } from "./navicons";
@@ -166,7 +167,7 @@ export default function Rail({
         {item("knowledge", "/knowledge", "book", t("place.knowledge"))}
         {/* With the team surface the agent list is a view of the team, so the
             console opens on its first page of its own. */}
-        {item("admin", team ? "/guardrails" : "/agents", "cog", t("team.verwaltung"))}
+        {item("admin", inWorkspace(me) ? "/workspace" : team ? "/guardrails" : "/agents", "cog", t(inWorkspace(me) ? "place.settings" : "team.verwaltung"))}
         {!wide && !phone && (
           <>
             {plus}

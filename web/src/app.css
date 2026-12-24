@@ -5214,3 +5214,20 @@ button.tm-vorgang-titel { border: 0; background: none; padding: 0; font: inherit
 .dt-ordner span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .dt-ordner small { font-size: 12px; color: var(--text-secondary); }
 .dt-ordner b { min-width: 60px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* The personal workspace (#948). */
+.ws-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin: 12px 16px; padding: 11px 16px; border-radius: 14px;
+  background: var(--surface-2); color: var(--text-primary); font-size: 14px; line-height: 1.45;
+}
+.konsole-inhalt > .ws-notice { margin: 0 0 18px; }
+.ws-meter { height: 8px; max-width: 420px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ws-meter i { display: block; height: 100%; border-radius: inherit; background: var(--text-primary); }
+.ws-meter i.hoch { background: var(--text-warning); }
+.ws-meter + p { margin-top: 8px; }
+.ws-looks { list-style: none; margin: 0; padding: 0; }
+.ws-looks li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+.ws-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+.ws-amount { display: inline-flex; align-items: center; gap: 8px; }
+.ws-amount input { width: 92px; }

@@ -8,8 +8,9 @@ import 'platform_orgs.dart';
 import 'platform_push.dart';
 import 'platform_settings.dart';
 import 'platform_waitlist.dart';
+import 'platform_workspaces.dart';
 
-enum PlatformTab { orgs, accounts, settings, mail, push, waitlist }
+enum PlatformTab { orgs, accounts, workspaces, settings, mail, push, waitlist }
 
 /// The installation, not an organisation inside it: for its system admins.
 class PlatformPage extends StatefulWidget {
@@ -40,6 +41,7 @@ class _PlatformPageState extends State<PlatformPage> {
             tabs: [
               (PlatformTab.orgs, context.t('platform.tabOrgs')),
               (PlatformTab.accounts, context.t('platform.tabAccounts')),
+              (PlatformTab.workspaces, context.t('personal.tab')),
               (PlatformTab.settings, context.t('platform.tabSettings')),
               (PlatformTab.mail, context.t('platform.tabMail')),
               (PlatformTab.push, context.t('platform.tabPush')),
@@ -53,6 +55,7 @@ class _PlatformPageState extends State<PlatformPage> {
             child: switch (_tab) {
               PlatformTab.orgs => Organizations(widget.admin),
               PlatformTab.accounts => Accounts(widget.admin),
+              PlatformTab.workspaces => Workspaces(widget.admin),
               PlatformTab.settings => InstallationSettings(widget.admin),
               PlatformTab.mail => MailSettings(widget.admin),
               PlatformTab.push => PushSettingsPanel(widget.admin),

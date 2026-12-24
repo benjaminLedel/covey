@@ -36,14 +36,44 @@ import (
 
 type guardKey struct{}
 
+// The two marks: an organisation's URL may lead into the operator's network, a
+// personal workspace's (#948) only to the internet. Its owner is whoever has
+// an account, not somebody who administers anything there.
+type level int
+
+const (
+	hostOnly level = iota + 1
+	publicOnly
+)
+
 // Guard marks ctx: requests made with it may not reach a refused address.
 func Guard(ctx context.Context) context.Context {
-	return context.WithValue(ctx, guardKey{}, true)
+	if levelOf(ctx) == publicOnly {
+		return ctx
+	}
+	return context.WithValue(ctx, guardKey{}, hostOnly)
+}
+
+// GuardPublic marks ctx as Guard does and refuses private networks as well. A
+// later Guard does not loosen it.
+func GuardPublic(ctx context.Context) context.Context {
+	return context.WithValue(ctx, guardKey{}, publicOnly)
+}
+
+func levelOf(ctx context.Context) level {
+	v, _ := ctx.Value(guardKey{}).(level)
+	return v
+}
+
+func refused(ctx context.Context, ip net.IP) bool {
+	if levelOf(ctx) == publicOnly {
+		return RefusedPublic(ip)
+	}
+	return Refused(ip)
 }
 
 func guarded(ctx context.Context) bool {
-	v, _ := ctx.Value(guardKey{}).(bool)
-	return v
+	return levelOf(ctx) != 0
 }
 
 // ErrRefused is the answer for a destination on the host itself.
@@ -91,14 +121,48 @@ func SetAllow(spec string) error {
 
 // Refused tells whether ip is an address on the host itself or otherwise not
 // a destination for an organisation-configured URL.
-func Refused(ip net.IP) bool {
+func Refused(ip net.IP) bool { return !excepted(ip) && ownHost(ip) }
+
+// internal are the ranges beyond ip.IsPrivate that lead into a network rather
+// than onto the internet: shared address space, benchmarking, "this network",
+// IETF assignments, and the IPv6 forms that carry an IPv4 address.
+var internal = func() (out []*net.IPNet) {
+	for _, c := range []string{"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4",
+		"64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "fec0::/10"} {
+		_, n, _ := net.ParseCIDR(c)
+		out = append(out, n)
+	}
+	return out
+}()
+
+// RefusedPublic refuses everything that is not on the public internet.
+func RefusedPublic(ip net.IP) bool {
+	if excepted(ip) {
+		return false
+	}
+	if ownHost(ip) || ip.IsPrivate() {
+		return true
+	}
+	for _, n := range internal {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func excepted(ip net.IP) bool {
 	allowMu.RLock()
 	defer allowMu.RUnlock()
 	for _, n := range allow {
 		if n.Contains(ip) {
-			return false
+			return true
 		}
 	}
+	return false
+}
+
+func ownHost(ip net.IP) bool {
 	return ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() || ip.IsMulticast()
 }
@@ -110,13 +174,18 @@ func CheckURL(ctx context.Context, raw string) error {
 	if strings.TrimSpace(raw) == "" {
 		return nil
 	}
-	u, err := url.Parse(strings.TrimSpace(raw))
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		// "imap.example.com:993" is an address too.
+		u, err = url.Parse("//" + strings.Fields(raw)[0])
+	}
 	if err != nil || u.Hostname() == "" {
 		return nil // not a URL; the plugin says what is wrong with it
 	}
 	host := u.Hostname()
 	if ip := net.ParseIP(host); ip != nil {
-		if Refused(ip) {
+		if refused(ctx, ip) {
 			return ErrRefused
 		}
 		return nil
@@ -126,7 +195,7 @@ func CheckURL(ctx context.Context, raw string) error {
 		return nil // unreachable anyway; the request reports it
 	}
 	for _, a := range addrs {
-		if Refused(a.IP) {
+		if refused(ctx, a.IP) {
 			return ErrRefused
 		}
 	}
@@ -143,18 +212,28 @@ func dialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	}
 	d := *dialer
 	d.Control = Control
+	if levelOf(ctx) == publicOnly {
+		d.Control = ControlPublic
+	}
 	return d.DialContext(ctx, network, addr)
 }
 
 // Control is a net.Dialer.Control hook that refuses a connection to a refused
 // address. It runs after name resolution, on the address the socket is about
 // to connect to — the egress proxy dials with it too (#705).
-func Control(_, address string, _ syscall.RawConn) error {
+func Control(_, address string, _ syscall.RawConn) error { return control(address, Refused) }
+
+// ControlPublic is Control for a connection that may only go to the internet.
+func ControlPublic(_, address string, _ syscall.RawConn) error {
+	return control(address, RefusedPublic)
+}
+
+func control(address string, no func(net.IP) bool) error {
 	host, _, err := net.SplitHostPort(address)
 	if err != nil {
 		return err
 	}
-	if ip := net.ParseIP(host); ip == nil || Refused(ip) {
+	if ip := net.ParseIP(host); ip == nil || no(ip) {
 		return ErrRefused
 	}
 	return nil
@@ -163,6 +242,7 @@ func Control(_, address string, _ syscall.RawConn) error {
 var (
 	transportOnce sync.Once
 	transport     *http.Transport
+	transportPub  *http.Transport
 )
 
 // Transport is http.DefaultTransport with the dial-time check: unmarked
@@ -175,15 +255,19 @@ func Transport() http.RoundTripper {
 		base := http.DefaultTransport.(*http.Transport).Clone()
 		base.DialContext = dialContext
 		transport = base
+		transportPub = base.Clone()
 	})
-	return splitPool{plain: http.DefaultTransport, guarded: transport}
+	return splitPool{plain: http.DefaultTransport, guarded: transport, public: transportPub}
 }
 
 type splitPool struct {
-	plain, guarded http.RoundTripper
+	plain, guarded, public http.RoundTripper
 }
 
 func (s splitPool) RoundTrip(req *http.Request) (*http.Response, error) {
+	if levelOf(req.Context()) == publicOnly {
+		return s.public.RoundTrip(req)
+	}
 	if guarded(req.Context()) {
 		return s.guarded.RoundTrip(req)
 	}

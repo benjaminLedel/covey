@@ -21,11 +21,13 @@ import 'secrets.dart';
 import 'targets.dart';
 import 'templates.dart';
 import 'voices.dart';
+import 'workspace.dart';
 
 /// The places of the administration (#884), with the level of detail from
 /// which they are shown (#886). Workflows, skills and the org chart are not
 /// among them: they stand with the tasks, the knowledge and the team.
 enum AdminArea {
+  workspace('personal.title', AppIcons.person),
   guardrails('place.guardrails', AppIcons.shield),
   egress('nav.egress', AppIcons.globe, Level.tech),
   audit('nav.audit', AppIcons.log, Level.standard),
@@ -50,6 +52,7 @@ enum AdminArea {
 
   /// Who sees the place: the web's conditions. The server checks either way.
   bool openTo(Me me) => switch (this) {
+    workspace => me.personal,
     audit => const {'org_admin', 'security', 'auditor'}.contains(me.role),
     requests => me.isSecurity,
     members || organisation || signIn || diagnostics => me.isOrgAdmin,
@@ -58,6 +61,7 @@ enum AdminArea {
   };
 
   Widget page(Admin a) => switch (this) {
+    workspace => WorkspacePage(a),
     costs => CostsPage(a),
     targets => TargetsPage(a),
     secrets => SecretsPage(a),
@@ -84,15 +88,24 @@ const _groups = <(String, List<AdminArea>)>[
   ('place.gInstallation', [AdminArea.platform]),
 ];
 
+/// A personal workspace (#948) has two settings, and the operator's page where
+/// the person runs the installation.
+const _personal = <(String, List<AdminArea>)>[
+  ('place.settings', [AdminArea.workspace, AdminArea.targets, AdminArea.secrets]),
+  ('place.gInstallation', [AdminArea.platform]),
+];
+
+List<(String, List<AdminArea>)> _groupsOf(Me me) => me.personal ? _personal : _groups;
+
 /// The groups as this seat sees them at [level], empty ones left out.
 List<(String, List<AdminArea>)> adminGroups(Me me, Level level) => [
-  for (final (title, areas) in _groups)
+  for (final (title, areas) in _groupsOf(me))
     if (areas.where((a) => a.openTo(me) && level.atLeast(a.from)).toList() case final shown when shown.isNotEmpty)
       (title, shown),
 ];
 
 /// Whether a more detailed level would show this seat more places.
-bool _hides(Me me, Level level) => AdminArea.values.any((a) => a.openTo(me) && !level.atLeast(a.from));
+bool _hides(Me me, Level level) => _groupsOf(me).any((g) => g.$2.any((a) => a.openTo(me) && !level.atLeast(a.from)));
 
 /// The administration unfolded in the sidebar (#886), under its own entry:
 /// quiet group names and indented rows.
@@ -203,7 +216,7 @@ class AdminSpace extends StatelessWidget {
   );
 
   Widget _build(BuildContext context, Level level) => SpaceScroll(
-    title: context.t('team.verwaltung'),
+    title: context.t(me.personal ? 'place.settings' : 'team.verwaltung'),
     actions: actions,
     bottomClearance: bottomClearance,
     compact: compact,

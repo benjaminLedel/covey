@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -20,10 +21,14 @@ import (
 // handleMemberships — GET /api/v1/auth/memberships: the seats of the signed-in
 // account.
 func (s *Server) handleMemberships(w http.ResponseWriter, r *http.Request) {
+	s.ensureWorkspace(r, principalFrom(r).AccountID)
 	list, err := s.Identity.Memberships(r.Context(), principalFrom(r).AccountID)
 	if err != nil {
 		mapErr(w, err)
 		return
+	}
+	if s.Workspaces != nil && !s.Settings.PersonalOn(r.Context()) {
+		list = slices.DeleteFunc(list, func(m identity.Membership) bool { return m.Personal })
 	}
 	if list == nil {
 		list = []identity.Membership{}

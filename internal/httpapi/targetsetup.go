@@ -311,6 +311,9 @@ func (s *Server) handleTargetProbe(w http.ResponseWriter, r *http.Request) {
 	// The URL is the organisation's, the request the control plane's: it may
 	// not reach the host's own services (#692).
 	ctx = netguard.Guard(ctx)
+	if p.Personal {
+		ctx = netguard.GuardPublic(ctx)
+	}
 	if err := netguard.CheckURL(ctx, cred.BaseURL); err != nil {
 		writeJSON(w, http.StatusOK, probeResult{Error: err.Error()})
 		return

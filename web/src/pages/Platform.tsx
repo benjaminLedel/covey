@@ -12,6 +12,7 @@ import Organizations from "./Organizations";
 import PlatformHeader from "./platform/Header";
 import Mail from "./platform/Mail";
 import Push from "./platform/Push";
+import Workspaces from "./platform/Workspaces";
 
 // The platform panel: the installation, not an organisation inside it.
 //
@@ -25,6 +26,7 @@ export default function Platform({ me }: { me: Principal }) {
     <Routes>
       <Route index element={<Organizations me={me} />} />
       <Route path="accounts" element={<Accounts me={me} />} />
+      <Route path="workspaces" element={<Workspaces me={me} />} />
       <Route path="settings" element={<Settings />} />
       <Route path="mail" element={<Mail />} />
       <Route path="push" element={<Push />} />

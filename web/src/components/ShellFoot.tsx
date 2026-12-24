@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { buildInfo, photoUrl, post, type Principal } from "../api";
-import { useMemberships, useSwitchOrg } from "./OrgSwitcher";
+import { useMemberships, useSeatName, useSwitchOrg } from "./OrgSwitcher";
 import { NavIcon, initials } from "./navicons";
 import GitHubLink from "./GitHubLink";
 import AppsDialog from "./AppsDialog";
@@ -40,6 +40,7 @@ export default function ShellFoot({
   const memberships = useMemberships();
   const seats = memberships.data ?? [];
   const switchOrg = useSwitchOrg(onLogout);
+  const seatName = useSeatName();
   /* The row names the organisation always, so a list of one is read too. */
   const seat = Array.isArray(seats) ? seats.find((m) => m.org_id === me.OrgID) : undefined;
   /* In the menu the organisation is only worth naming where there is more
@@ -73,7 +74,7 @@ export default function ShellFoot({
       {row && (
         <span className="min-w-0">
           <span className="nm truncate block">{me.DisplayName}</span>
-          <span className="rl truncate block">{seat?.org_name ?? t(`role.${me.Role}`, me.Role)}</span>
+          <span className="rl truncate block">{seat ? seatName(seat) : me.Personal ? t("personal.title") : t(`role.${me.Role}`, me.Role)}</span>
         </span>
       )}
     </button>
@@ -86,8 +87,8 @@ export default function ShellFoot({
             <span className="min-w-0">
               <span className="nm truncate block">{me.DisplayName}</span>
               <span className="rl block truncate">
-                {t(`role.${me.Role}`, me.Role)}
-                {activeOrg && ` · ${activeOrg.org_name}`}
+                {me.Personal && activeOrg ? seatName(activeOrg) : t(`role.${me.Role}`, me.Role)}
+                {!me.Personal && activeOrg && ` · ${seatName(activeOrg)}`}
               </span>
             </span>
           </NavLink>
@@ -105,8 +106,8 @@ export default function ShellFoot({
                     disabled={active || switchOrg.isPending}
                     aria-current={active ? "true" : undefined}
                   >
-                    <NavIcon name={active ? "check" : "box"} />
-                    <span className="truncate">{m.org_name}</span>
+                    <NavIcon name={active ? "check" : m.personal ? "user" : "box"} />
+                    <span className="truncate">{seatName(m)}</span>
                   </button>
                 );
               })}

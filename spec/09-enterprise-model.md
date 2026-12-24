@@ -69,6 +69,21 @@ Hence the two administration surfaces, and the question that tells them apart is
 
 Day-to-day work on the workforce — secrets, target systems, skills, templates, runtimes, guard rails, egress — sits in neither. It is not administration of an organisation but the work itself, and it stays where the work is.
 
+### The personal workspace
+
+Every account also has a **personal workspace** (#948): an organisation with one member, marked with the account it belongs to (`organizations.personal_account_id`). The unit does not change by this — agents, secrets, tasks and costs stay scoped to an organisation, and nothing in a workspace reaches a company or the other way round. What changes is who decides: there is nobody to govern but oneself, so there is almost nothing to set.
+
+- **It comes into being by itself**, for accounts that exist as well as for new ones, with one hired assistant. There is room for three agents. The operator can switch workspaces off for the installation (`personal.workspaces`); what is in them is kept.
+- **What is there:** conversations, tasks and schedules, files, notes, connected accesses, shared folders. Each agent works on the server or on the person's own computer ([`16-runner.md`](16-runner.md)).
+- **What is not:** members, departments, guard rails, runtimes, workflows, the store, systems of one's own, webhooks, sandbox services. The server holds a list of the changes a workspace takes and refuses every other; the interfaces only leave out what would be refused. A new setting of an organisation is therefore closed here until somebody opens it.
+- **The model is the platform's**, up to an amount per month ([`18-runtimes-capacity.md`](18-runtimes-capacity.md)).
+- **The network is the internet and nothing else.** A workspace runs on the operator's hosts for somebody who has no say in the operator's network. Its proxy releases every public host and refuses private addresses, and so do the requests the control plane makes to an address entered there. An agent on the person's own computer is in the person's own network and not held to that. In the cooperative egress mode this binds only what uses the proxy: an installation that offers workspaces to people it does not trust runs the hard one.
+- **After signing in** one is where one was last; the first time in the company, and without a company in the workspace.
+
+**The operator does not see into it.** The platform's page shows the consumption, the number of agents and the limit. Looking in is for an emergency: a `system_admin` gives a reason, gets one hour of read access, the entry stays, and the person is told at once and finds it on the workspace's page. An organisation's administrator has no way in at all — with one limit that has to be named: whoever may reset a member's password can sign in with it, and that login opens the workspace too. An organisation that wants to rule this out signs its people in through its identity provider.
+
+A workspace is deleted with its account.
+
 ## Two identity layers
 
 covey separates cleanly between **human identity** and **agent identity**:
@@ -109,7 +124,7 @@ Enterprise means: the **audit trail has to survive an external inspection**. In 
 
 | | Single-user "AI employee" (Lindy, Relevance, Frontier …) | covey |
 |---|---|---|
-| **Unit** | User / small team | Organisation |
+| **Unit** | User / small team | Organisation (a personal workspace is one with a single member) |
 | **The agent belongs to** | the user | the company |
 | **Governance** | per agent owner, inside the tool | central, org-wide, role-separated |
 | **Human roles** | essentially one | several, with RBAC |

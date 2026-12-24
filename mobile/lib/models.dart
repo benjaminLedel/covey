@@ -26,6 +26,7 @@ class Me {
     this.systemAdmin = false,
     this.accountId = '',
     this.level,
+    this.personal = false,
   }) : canChat = canChat ?? canWrite;
 
   factory Me.fromJson(Map<String, dynamic> j) => Me(
@@ -46,11 +47,15 @@ class Me {
     systemAdmin: j['PlatformRole'] == 'system_admin',
     accountId: j['AccountID'] as String? ?? '',
     level: j['Level'] as String?,
+    personal: j['Personal'] as bool? ?? false,
   );
 
   /// Runs the installation, not only an organisation on it: the account's
   /// level, which no organisation hands out.
   final bool systemAdmin;
+
+  /// The seat is in the person's own workspace (#948), not in an organisation.
+  final bool personal;
 
   /// The login behind the seat, the same in every organisation.
   final String accountId;
@@ -98,6 +103,8 @@ class Me {
     orgId: orgId,
     systemAdmin: systemAdmin,
     accountId: accountId,
+    level: level,
+    personal: personal,
   );
 }
 
@@ -1007,14 +1014,17 @@ class Attachment {
 /// One seat of the person's account (GET /auth/memberships, #417): an
 /// organisation they belong to, whether or not the app is paired there.
 class Membership {
-  Membership({required this.orgId, required this.orgName, required this.role});
+  Membership({required this.orgId, required this.orgName, required this.role, this.personal = false});
 
   factory Membership.fromJson(Map<String, dynamic> j) => Membership(
     orgId: j['org_id'] as String? ?? '',
     orgName: j['org_name'] as String? ?? '',
     role: j['role'] as String? ?? '',
+    personal: j['personal'] as bool? ?? false,
   );
 
+  /// The person's own workspace (#948).
+  final bool personal;
   final String orgId;
   final String orgName;
   final String role;

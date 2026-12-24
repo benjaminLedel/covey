@@ -129,7 +129,9 @@ func (r *resolver) reload(ctx context.Context, id uuid.UUID) (cachedEntry, error
 		return cachedEntry{}, err
 	}
 	all := append(append([]string{}, r.defaults...), patterns...)
-	entry := cachedEntry{allow: NewAllowlist(all), tokenHash: tokenHash, loaded: now, expires: now.Add(r.ttl)}
+	allow := NewAllowlist(all)
+	allow.base = NewAllowlist(r.defaults)
+	entry := cachedEntry{allow: allow, tokenHash: tokenHash, loaded: now, expires: now.Add(r.ttl)}
 	r.mu.Lock()
 	r.cache[id] = entry
 	r.mu.Unlock()

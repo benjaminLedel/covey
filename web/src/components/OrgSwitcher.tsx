@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { api, post, type Membership, type Principal } from "../api";
 
@@ -10,6 +11,12 @@ export function useMemberships() {
     queryFn: () => api<Membership[]>("/auth/memberships"),
     staleTime: 60_000,
   });
+}
+
+/** What a seat is called: the workspaces by a word of the reader's language. */
+export function useSeatName() {
+  const { t } = useTranslation();
+  return (m: Membership) => (m.inspecting ? t("personal.someones") : m.personal ? t("personal.title") : m.org_name);
 }
 
 /* Switching rewrites the session's active seat on the server. Everything the

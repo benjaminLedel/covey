@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	identbuiltin "covey/internal/identity/builtin"
+	"covey/internal/settings"
 )
 
 // P1: the login hangs on the account, the organisation on the membership
@@ -22,6 +23,10 @@ func TestKontoOhneOrganisation(t *testing.T) {
 	s := newStack(t)
 	ctx := context.Background()
 
+	// Without personal workspaces (#948); with them an account always has one.
+	if err := s.settings.Set(ctx, settings.PersonalWorkspaces, "off", nil); err != nil {
+		t.Fatal(err)
+	}
 	hash, _ := identbuiltin.HashPassword("hinreichend-lang")
 	if _, err := s.pool.Exec(ctx, `INSERT INTO accounts (id, email, password_hash, display_name, email_verified_at)
 		VALUES ($1,'heimatlos@example.de',$2,'Ohne Organisation',now())`, uuid.New(), hash); err != nil {

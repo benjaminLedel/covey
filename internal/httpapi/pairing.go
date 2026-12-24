@@ -197,14 +197,16 @@ type pairedOrg struct {
 	OrgID   uuid.UUID `json:"org_id"`
 	OrgName string    `json:"org_name"`
 	Token   string    `json:"token"`
+	// Personal is the account's own workspace (#948).
+	Personal bool `json:"personal,omitempty"`
 }
 
 // pairOtherSeats mints a key for every seat of the account but the one the
 // code was made from.
 func pairOtherSeats(ctx context.Context, tx pgx.Tx, accountID, humanID uuid.UUID, name string) ([]pairedOrg, error) {
-	rows, err := tx.Query(ctx, `SELECT h.id, h.org_id, o.name
+	rows, err := tx.Query(ctx, `SELECT h.id, h.org_id, o.name, o.personal_account_id IS NOT NULL
 		FROM humans h JOIN organizations o ON o.id = h.org_id
-		WHERE h.account_id=$1 AND h.id<>$2 ORDER BY h.created_at`, accountID, humanID)
+		WHERE h.account_id=$1 AND h.id<>$2 AND h.expires_at IS NULL ORDER BY h.created_at`, accountID, humanID)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +216,7 @@ func pairOtherSeats(ctx context.Context, tx pgx.Tx, accountID, humanID uuid.UUID
 	for rows.Next() {
 		var seat uuid.UUID
 		var o pairedOrg
-		if err := rows.Scan(&seat, &o.OrgID, &o.OrgName); err != nil {
+		if err := rows.Scan(&seat, &o.OrgID, &o.OrgName, &o.Personal); err != nil {
 			return nil, err
 		}
 		seats, out = append(seats, seat), append(out, o)

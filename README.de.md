@@ -66,6 +66,7 @@ Worauf ein Agent zugreifen darf, entscheidet die Plattform, nicht der Prompt:
 | ⚙️ **Austauschbare Engines** | Claude Code, Codex, SevenCode und Seven AI hinter einem Daemon-Protokoll, je Agent gewählt. |
 | 🧠 **Ein lesbares Gedächtnis** | Ein Wiki aus verlinkten Markdown-Seiten mit pgvector-Index. Du kannst es lesen und von Hand korrigieren. |
 | 📱 **App für Desktop und Handy** | Mac, Windows, iPhone und Android, per QR-Code gekoppelt. Du bekommst eine Mitteilung, wenn ein Agent etwas fragt. Auf dem Mac kannst du Ordner mit einem Agenten teilen oder ihn auf dem eigenen Rechner arbeiten lassen. |
+| 🏠 **Ein persönlicher Workspace** | Jedes Konto hat außerdem einen kleinen eigenen Bereich mit einem Assistenten und bis zu drei Agenten. Der Betreiber bezahlt die Modelle und legt ein Monatslimit fest. |
 | 📦 **Ein Binary** | Frontend und Migrationen sind einkompiliert. `covey serve` starten, PostgreSQL daneben. |
 
 **Stand:** benutzbar und jung. Die erste Version erschien im August 2026. [app.covey.work](https://app.covey.work) läuft auf `main` und wird bei jedem Push neu ausgerollt.

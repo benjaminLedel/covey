@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { post, type Principal } from "../api";
-import { useMemberships, useSwitchOrg } from "../components/OrgSwitcher";
+import { useMemberships, useSeatName, useSwitchOrg } from "../components/OrgSwitcher";
 import { Blatt } from "../public/chrome";
 
 /* Signed in, but without an organisation.
@@ -21,6 +21,7 @@ export default function NoOrganization({ me, onLogout }: { me: Principal; onLogo
   const { t } = useTranslation();
   const memberships = useMemberships();
   const switchOrg = useSwitchOrg(onLogout);
+  const seatName = useSeatName();
   const seats = memberships.data ?? [];
 
   const abmelden = async () => {
@@ -44,7 +45,7 @@ export default function NoOrganization({ me, onLogout }: { me: Principal; onLogo
                     onClick={() => switchOrg.mutate(m.org_id)}
                     disabled={switchOrg.isPending}
                   >
-                    {m.org_name}
+                    {seatName(m)}
                   </button>
                 ))}
               </>

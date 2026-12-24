@@ -49,6 +49,7 @@ import (
 	targetstore "covey/internal/target/store"
 	"covey/internal/voice"
 	"covey/internal/workplaces"
+	"covey/internal/workspace"
 	"github.com/benjaminLedel/covey-plugin-sdk/target"
 )
 
@@ -148,6 +149,9 @@ type Options struct {
 	// answers that it is not available on this instance.
 	Chat *chat.Store
 	Org  *org.Store
+	// Workspaces are the personal workspaces (#948): their agents reach the
+	// model through the control plane's gateway. nil = there are none.
+	Workspaces *workspace.Store
 	// Platform are the target systems whose actions run here instead of in
 	// the sandbox, by name (#710: teamsapp). Empty = none on this instance.
 	Platform map[string]PlatformSystem
@@ -966,7 +970,7 @@ func (o *Orchestrator) heartbeatCheck(ctx context.Context, agentID, orgID uuid.U
 	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	// The URL is the organisation's; the request is the control plane's (#692).
-	cctx, err = orgURLContext(cctx, cred.BaseURL)
+	cctx, err = o.orgURLContext(cctx, orgID, cred.BaseURL)
 	if err != nil {
 		o.Log.Warn("nur-wenn: check failed — firing anyway", "system", system, "kind", kind, "err", err)
 		return true, ""
@@ -1308,6 +1312,14 @@ func (o *Orchestrator) runAgent(ctx context.Context, agentID uuid.UUID, s *sessi
 	// the backlog and is picked up when the value is free again.
 	cred, credErr := o.llmCredentialFor(ctx, agent)
 	if errors.Is(credErr, runtimes.ErrExhausted) {
+		// A workspace may wait for weeks, and says so itself (/me/workspace):
+		// a line in the log now and then, and no entry per attempt.
+		if personal, _ := o.Workspaces.Of(ctx, agent.OrgID); personal {
+			if o.noteMissingCredential(agent.ID) {
+				o.Log.Info("wake postponed — the workspace's model allowance is not open", "agent", agent.ID)
+			}
+			return nil
+		}
 		payload := map[string]any{"system": "anthropic", "granted": false, "reason": "pool exhausted"}
 		var pe *runtimes.Exhausted
 		if errors.As(credErr, &pe) {
@@ -1594,6 +1606,11 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 	env := o.seatEnv(ctx, agent)
 	for k, v := range pluginEnv() {
 		env[k] = v
+	}
+	if personal, err := o.Workspaces.Of(ctx, agent.OrgID); err != nil {
+		return nil, nil, err
+	} else if personal {
+		env[workspace.EngineURLEnv] = gatewayURL(o.PublicWSURL)
 	}
 	env["COVEY_WS_URL"] = o.PublicWSURL
 	env["COVEY_DAEMON_TOKEN"] = tok.Value
@@ -2036,6 +2053,11 @@ func (o *Orchestrator) sendMsg(ctx context.Context, link DaemonLink, msgType str
 // list here. That list was the reason a second provider could not be added
 // without touching the orchestrator (spec/18).
 func (o *Orchestrator) llmCredentialFor(ctx context.Context, agent agents.Agent) (llmCredential, error) {
+	if personal, err := o.Workspaces.Of(ctx, agent.OrgID); err != nil {
+		return llmCredential{}, err
+	} else if personal {
+		return o.workspaceCredential(ctx, agent)
+	}
 	if o.Runtimes == nil || agent.RuntimeID == nil {
 		return llmCredential{}, errNoRuntime
 	}
@@ -2981,6 +3003,13 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		// every estimate the limit makes — park the value before the next run
 		// walks into the same wall.
 		o.noteCredentialRejection(ctx, agent, s, d.Error)
+		// The workspace's allowance ran out in the middle of the run: the task
+		// waits for the next month or a higher limit, like the ones behind it.
+		if d.Status == "failed" && workspace.Refused(d.Error) {
+			_, err := o.Backlog.Reopen(ctx, taskID, workspace.ExhaustedText)
+			o.publishTask(taskID, agent)
+			return true, err
+		}
 		if d.Status == statusIncomplete {
 			return true, o.handleIncomplete(ctx, agent, taskID, d)
 		}

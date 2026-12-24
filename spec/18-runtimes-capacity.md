@@ -312,6 +312,14 @@ Both are secrets, both can be held several times over, and the mechanics of pick
 
 Calling both "a pool" invites someone to eventually balance load across bot accounts, which is a governance regression dressed as an optimisation. Same machinery, different names.
 
+## The platform's access, for the personal workspaces
+
+A personal workspace ([`09-enterprise-model.md`](09-enterprise-model.md)) brings no contract and has no runtime to choose. Its agents work on one Anthropic API key that the operator stores for the installation, and that key never reaches a sandbox — which matters more here than elsewhere, since the person giving the orders is not the one who pays.
+
+**The model gateway** (`/api/llm`) stands in between. The sandbox gets the gateway's address as its engine's endpoint and an agent token that is good for the gateway only, for a day, and only while that agent is at work. The gateway puts the key on, passes the answer through, reads the usage from it and books it against the workspace. It takes only models whose price it knows, and refuses what would be billed outside the tokens it counts. The calls the control plane makes for a workspace — a reply in the chat, a suggestion, a summary — are booked the same way.
+
+**The limit** is an amount in dollars per calendar month: a default for everybody (`personal.limit_usd`, 0 until the operator raises it) and, where set, one for a single person. When it is used up, no new call begins, the tasks stay where they are, and the workspace says until when. A call already under way is finished, so the month can end slightly above the limit; the number of simultaneous calls is capped to keep that small.
+
 ## Where this stands, and what is open
 
 Built: everything described above, apart from the two points below. The runtime as a named contract with its credentials in merit order, the assignment of agents to it, sticky selection with dodging and return, limits over a rolling window, the hard signal from a refused credential, deferral when nothing is free, cost attribution per credential, the engine's declaration of its credentials (environment variable or file) and its capabilities, reported utilisation via the engine, and the price list for engines that report no money.

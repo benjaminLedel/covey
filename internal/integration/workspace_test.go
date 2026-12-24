@@ -1,0 +1,426 @@
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"covey/internal/agents"
+	"covey/internal/claudeapi"
+	"covey/internal/egress"
+	"covey/internal/identity"
+	"covey/internal/orchestrator"
+	"covey/internal/settings"
+	"covey/internal/workspace"
+)
+
+// Personal workspaces (#948).
+
+const platformKey = "sk-ant-api03-test-platform"
+
+func workspaceOf(t *testing.T, s *stack, email string) (org uuid.UUID) {
+	t.Helper()
+	if err := s.pool.QueryRow(context.Background(), `SELECT o.id FROM organizations o
+		JOIN accounts a ON a.id=o.personal_account_id WHERE a.email=$1`, email).Scan(&org); err != nil {
+		t.Fatal(err)
+	}
+	return org
+}
+
+// enter signs somebody in and moves them to their workspace.
+func enter(t *testing.T, s *stack, email, password string) (*apiClient, uuid.UUID) {
+	t.Helper()
+	c := login(t, s, email, password)
+	org := workspaceOf(t, s, email)
+	c.expect(http.MethodPost, "/api/v1/auth/switch-org", map[string]string{"org_id": org.String()}, http.StatusOK)
+	return c, org
+}
+
+// operator makes the stack's admin the one who runs the installation.
+func operator(t *testing.T, s *stack) {
+	t.Helper()
+	if _, err := s.pool.Exec(context.Background(), `UPDATE accounts SET platform_role='system_admin' WHERE email='admin@test.local'`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func open(t *testing.T, s *stack, limit string) {
+	t.Helper()
+	ctx := context.Background()
+	if err := s.settings.SetSecret(ctx, settings.PersonalAPIKey, platformKey, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.settings.Set(ctx, settings.PersonalLimit, limit, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Whoever signs in has a workspace with one assistant in it, once, and starts
+// in the company as before; next time where they were last.
+func TestEverybodyHasAWorkspace(t *testing.T) {
+	s := newStack(t)
+	operator(t, s)
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	if me := admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["OrgID"] != s.orgID.String() || me["Personal"] == true {
+		t.Fatalf("the first sign-in starts in the company: %v", me)
+	}
+	login(t, s, "admin@test.local", "admin-passwort")
+	var n int
+	if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM organizations WHERE personal_account_id IS NOT NULL`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("%d workspaces after two sign-ins, %v", n, err)
+	}
+	mine, org := enter(t, s, "admin@test.local", "admin-passwort")
+	list := mine.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)
+	if len(list) != 1 || list[0]["hired_at"] == nil || list[0]["runtime"] != agents.DefaultRuntime {
+		t.Fatalf("one assistant, at work: %v", list)
+	}
+	again := login(t, s, "admin@test.local", "admin-passwort")
+	if me := again.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["OrgID"] != org.String() || me["Personal"] != true {
+		t.Fatalf("the next sign-in starts where the last one was: %v", me)
+	}
+	// The operator's list of organisations is not one of people.
+	if orgs := mine.expectList(http.MethodGet, "/api/v1/platform/orgs", nil, http.StatusOK); len(orgs) != 1 {
+		t.Fatalf("a workspace among the organisations: %v", orgs)
+	}
+
+	// Switched off, it is gone from sight, and the session goes on in the company.
+	if err := s.settings.Set(context.Background(), settings.PersonalWorkspaces, settings.Off, nil); err != nil {
+		t.Fatal(err)
+	}
+	if me := again.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["OrgID"] != s.orgID.String() {
+		t.Fatalf("switched off, the company again: %v", me)
+	}
+	if seats := again.expectList(http.MethodGet, "/api/v1/auth/memberships", nil, http.StatusOK); len(seats) != 1 {
+		t.Fatalf("switched off, one membership: %v", seats)
+	}
+}
+
+// Three agents, one engine, and none of an organisation's settings.
+func TestAWorkspaceStaysSimple(t *testing.T) {
+	s := newStack(t)
+	c, _ := enter(t, s, "admin@test.local", "admin-passwort")
+	first := c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["id"].(string)
+	for _, slug := range []string{"zwei", "drei"} {
+		a := c.expect(http.MethodPost, "/api/v1/agents", map[string]string{"slug": slug, "display_name": slug, "runtime": "mock"}, http.StatusCreated)
+		if a["runtime"] != agents.DefaultRuntime {
+			t.Fatalf("the engine is the workspace's: %v", a["runtime"])
+		}
+	}
+	c.expect(http.MethodPost, "/api/v1/agents", map[string]string{"slug": "vier", "display_name": "Vier"}, http.StatusConflict)
+
+	id := "/api/v1/agents/" + first
+	c.expect(http.MethodPut, id+"/config", map[string]any{"files": map[string]string{"SOUL.md": "# Ich"}}, http.StatusOK)
+	c.expect(http.MethodPut, "/api/v1/secrets/github_token", map[string]string{"value": "x"}, http.StatusOK)
+	for _, r := range [][2]string{
+		{http.MethodPatch, id + "/runtime"}, {http.MethodPatch, id + "/services"}, {http.MethodPatch, id + "/sandbox-image"},
+		{http.MethodPatch, id + "/runner-tags"}, {http.MethodPost, "/api/v1/users"}, {http.MethodPost, "/api/v1/departments"},
+		{http.MethodPost, "/api/v1/runtimes"}, {http.MethodPost, "/api/v1/runners"},
+	} {
+		resp := c.do(r[0], r[1], map[string]any{})
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Errorf("%s %s in a workspace: HTTP %d", r[0], r[1], resp.StatusCode)
+		}
+	}
+}
+
+type fakeProvider struct {
+	*httptest.Server
+	mu   sync.Mutex
+	seen []http.Header
+}
+
+func newFakeProvider(t *testing.T) *fakeProvider {
+	f := &fakeProvider{}
+	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.seen = append(f.seen, r.Header.Clone())
+		f.mu.Unlock()
+		raw, _ := io.ReadAll(r.Body)
+		if strings.HasSuffix(r.URL.Path, "count_tokens") {
+			_, _ = io.WriteString(w, `{"input_tokens":12}`)
+			return
+		}
+		if strings.Contains(string(raw), `"stream":true`) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-opus-5-6\",\"usage\":{\"input_tokens\":1000000,\"output_tokens\":1}}}\n\n"+
+				"event: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":100000}}\n\n"+
+				"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"model":"claude-opus-5-6","content":[{"type":"text","text":"ja"}],"usage":{"input_tokens":1000000,"output_tokens":0}}`)
+	}))
+	t.Cleanup(f.Close)
+	return f
+}
+
+// The gateway: the platform's key stays on this side, only an agent at work
+// gets through, what comes back is booked, and at the limit it ends.
+func TestWorkspaceModelGateway(t *testing.T) {
+	model := newFakeProvider(t)
+	old := claudeapi.BaseURL
+	claudeapi.BaseURL = model.URL
+	t.Cleanup(func() { claudeapi.BaseURL = old })
+
+	s := newStack(t)
+	operator(t, s)
+	ctx := context.Background()
+	c, org := enter(t, s, "admin@test.local", "admin-passwort")
+	agent := uuid.MustParse(c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["id"].(string))
+	s.ohneLaeufe(agent)
+	status := func(id uuid.UUID, st string) {
+		t.Helper()
+		if _, err := s.pool.Exec(ctx, `UPDATE agents SET status=$2 WHERE id=$1`, id, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	token := func(id uuid.UUID, audience string) string {
+		t.Helper()
+		tok, err := s.srv.Identity.IssueAgentToken(ctx, id, identity.Scope{Audience: audience}, time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tok.Value
+	}
+	call := func(tok, path, body string) (int, string) {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodPost, s.http.URL+workspace.GatewayPath+path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+tok)
+		req.Header.Set("Anthropic-Version", "2023-06-01")
+		req.Header.Set("Cookie", "covey_session=x")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(raw)
+	}
+	const ask = `{"model":"claude-opus-5-6","max_tokens":10,"messages":[]}`
+	const asks = `{"model":"claude-opus-5-6","max_tokens":10,"stream":true,"messages":[]}`
+	tok := token(agent, workspace.Audience)
+	status(agent, "working")
+
+	// Nobody has released an amount.
+	if code, body := call(tok, "/v1/messages", ask); code != http.StatusForbidden || !strings.Contains(body, workspace.ExhaustedText) {
+		t.Fatalf("a limit of nothing: HTTP %d %s", code, body)
+	}
+	open(t, s, "9")
+
+	for name, try := range map[string][3]string{
+		"another audience": {token(agent, "daemon"), "/v1/messages", ask},
+		"no token":         {"", "/v1/messages", ask},
+		"another endpoint": {tok, "/v1/files", ask},
+		"an unknown model": {tok, "/v1/messages", `{"model":"claude-opus-9","messages":[]}`},
+		"fast mode":        {tok, "/v1/messages", `{"model":"claude-opus-5-5","speed":"fast","messages":[]}`},
+		"code execution":   {tok, "/v1/messages", `{"model":"claude-opus-5-6","tools":[{"type":"code_execution_20250825"}],"messages":[]}`},
+	} {
+		if code, body := call(try[0], try[1], try[2]); code < 400 || code >= 500 {
+			t.Errorf("%s: HTTP %d %s", name, code, body)
+		}
+	}
+	// A company's agent has its company's access.
+	other := s.newSupportAgent("firma")
+	s.ohneLaeufe(other.ID)
+	status(other.ID, "working")
+	if code, _ := call(token(other.ID, workspace.Audience), "/v1/messages", ask); code != http.StatusForbidden {
+		t.Errorf("an agent of a company: HTTP %d", code)
+	}
+	status(agent, agents.StatusSleeping)
+	if code, _ := call(tok, "/v1/messages", ask); code != http.StatusUnauthorized {
+		t.Errorf("an agent that is not at work: HTTP %d", code)
+	}
+	if len(model.seen) != 0 {
+		t.Fatalf("%d refused calls reached the provider", len(model.seen))
+	}
+
+	status(agent, "working")
+	if code, body := call(tok, "/v1/messages/count_tokens", ask); code != http.StatusOK || !strings.Contains(body, "12") {
+		t.Fatalf("counting: HTTP %d %s", code, body)
+	}
+	if code, body := call(tok, "/v1/messages", ask); code != http.StatusOK || !strings.Contains(body, `"ja"`) {
+		t.Fatalf("a call: HTTP %d %s", code, body)
+	}
+	if code, body := call(tok, "/v1/messages", asks); code != http.StatusOK || !strings.HasSuffix(body, "{\"type\":\"message_stop\"}\n\n") {
+		t.Fatalf("a stream: HTTP %d %s", code, body)
+	}
+	for _, h := range model.seen {
+		if h.Get("X-Api-Key") != platformKey || h.Get("Authorization") != "" || h.Get("Cookie") != "" {
+			t.Fatalf("what the provider gets: %v", h)
+		}
+	}
+	// 4 for the first, 4 + 2 for the second.
+	got := c.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK)
+	if math.Abs(got["spent_usd"].(float64)-10) > 1e-6 || got["open"] != false {
+		t.Fatalf("what was booked: %v", got)
+	}
+	if code, body := call(tok, "/v1/messages", ask); code != http.StatusForbidden || !strings.Contains(body, workspace.ExhaustedText) {
+		t.Fatalf("over the limit: HTTP %d %s", code, body)
+	}
+
+	// The operator raises it for this one.
+	c.expect(http.MethodPatch, "/api/v1/platform/workspaces/"+org.String(), map[string]any{"limit_usd": 20}, http.StatusOK)
+	if code, _ := call(tok, "/v1/messages", ask); code != http.StatusOK {
+		t.Fatalf("raised: HTTP %d", code)
+	}
+	list := c.expectList(http.MethodGet, "/api/v1/platform/workspaces", nil, http.StatusOK)
+	if len(list) != 1 || list[0]["limit_usd"] != float64(20) || list[0]["agents"] != float64(1) {
+		t.Fatalf("the operator's list: %v", list)
+	}
+}
+
+type capturing struct {
+	orchestrator.SandboxProvider
+	mu   sync.Mutex
+	envs []map[string]string
+}
+
+func (c *capturing) Start(ctx context.Context, spec orchestrator.SandboxSpec) (orchestrator.Sandbox, error) {
+	c.mu.Lock()
+	c.envs = append(c.envs, spec.Env)
+	c.mu.Unlock()
+	return c.SandboxProvider.Start(ctx, spec)
+}
+
+// An agent of a workspace waits while nothing is released, and its sandbox is
+// pointed at the gateway once something is.
+func TestWorkspaceSandboxGoesThroughTheGateway(t *testing.T) {
+	cap := &capturing{}
+	s := newStackWith(t, stackOpts{provider: func(home string, log *slog.Logger) orchestrator.SandboxProvider {
+		cap.SandboxProvider = &inprocProvider{homeBase: home, log: log}
+		return cap
+	}})
+	c, _ := enter(t, s, "admin@test.local", "admin-passwort")
+	agent := c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["id"].(string)
+	c.expect(http.MethodPost, "/api/v1/agents/"+agent+"/tasks", map[string]any{"title": "Etwas"}, http.StatusCreated)
+	starts := func() []map[string]string {
+		cap.mu.Lock()
+		defer cap.mu.Unlock()
+		return cap.envs
+	}
+	time.Sleep(1200 * time.Millisecond)
+	if n := len(starts()); n != 0 {
+		t.Fatalf("%d sandboxes without an allowance", n)
+	}
+	open(t, s, "5")
+	for end := time.Now().Add(8 * time.Second); len(starts()) == 0 && time.Now().Before(end); {
+		time.Sleep(50 * time.Millisecond)
+	}
+	envs := starts()
+	if len(envs) == 0 {
+		t.Fatal("the task was not taken up once the allowance was open")
+	}
+	if got := envs[0][workspace.EngineURLEnv]; !strings.HasPrefix(got, "http://") || !strings.HasSuffix(got, workspace.GatewayPath) {
+		t.Fatalf("the engine's address: %q", got)
+	}
+	raw, _ := json.Marshal(envs)
+	if strings.Contains(string(raw), platformKey) {
+		t.Fatal("the platform's key is in the sandbox")
+	}
+}
+
+// Looking in: with a reason, to read, for an hour, and known to the owner.
+func TestLookingIntoAWorkspace(t *testing.T) {
+	s := newStack(t)
+	operator(t, s)
+	ctx := context.Background()
+	s.mitglied(t, "ada@test.local", "Ada", "controlling", "ada-passwort-123")
+	ada, org := enter(t, s, "ada@test.local", "ada-passwort-123")
+	op := login(t, s, "admin@test.local", "admin-passwort")
+	look := "/api/v1/platform/workspaces/" + org.String() + "/inspection"
+	to := map[string]string{"org_id": org.String()}
+
+	ada.expect(http.MethodPost, look, map[string]string{"reason": "weil ich es möchte"}, http.StatusNotFound)
+	op.expect(http.MethodPost, "/api/v1/auth/switch-org", to, http.StatusNotFound)
+	op.expect(http.MethodPost, look, map[string]string{"reason": "kurz"}, http.StatusBadRequest)
+	op.expect(http.MethodPost, look, map[string]string{"reason": "Verdacht auf Missbrauch"}, http.StatusCreated)
+	op.expect(http.MethodPost, "/api/v1/auth/switch-org", to, http.StatusOK)
+
+	list := op.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)
+	if len(list) != 1 {
+		t.Fatalf("the look shows the agents: %v", list)
+	}
+	op.expect(http.MethodPost, "/api/v1/agents/"+list[0]["id"].(string)+"/messages", map[string]string{"text": "Hallo"}, http.StatusForbidden)
+	op.expect(http.MethodPost, "/api/v1/auth/api-keys", map[string]string{"name": "x"}, http.StatusForbidden)
+
+	got := ada.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK)
+	looks := got["inspections"].([]any)
+	if len(looks) != 1 || looks[0].(map[string]any)["reason"] != "Verdacht auf Missbrauch" {
+		t.Fatalf("the owner sees it: %v", got)
+	}
+	var told int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM notifications n JOIN accounts a ON a.id=n.account_id
+		WHERE a.email='ada@test.local' AND n.kind='break_glass'`).Scan(&told); err != nil || told != 1 {
+		t.Fatalf("the owner is told: %d %v", told, err)
+	}
+
+	// The hour is over: the session has nothing there any more.
+	if _, err := s.pool.Exec(ctx, `UPDATE humans SET expires_at=now()-interval '1 second' WHERE expires_at IS NOT NULL`); err != nil {
+		t.Fatal(err)
+	}
+	op.expect(http.MethodGet, "/api/v1/agents", nil, http.StatusConflict)
+	if err := s.workspaces.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if me := op.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["OrgID"] != s.orgID.String() {
+		t.Fatalf("back in the company: %v", me)
+	}
+}
+
+// An account that is deleted takes its workspace with it.
+func TestDeletingAnAccountDeletesItsWorkspace(t *testing.T) {
+	s := newStack(t)
+	operator(t, s)
+	s.mitglied(t, "ada@test.local", "Ada", "controlling", "ada-passwort-123")
+	login(t, s, "ada@test.local", "ada-passwort-123")
+	org := workspaceOf(t, s, "ada@test.local")
+	op := login(t, s, "admin@test.local", "admin-passwort")
+	var id string
+	if err := s.pool.QueryRow(context.Background(), `SELECT id::text FROM accounts WHERE email='ada@test.local'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	op.expect(http.MethodDelete, "/api/v1/platform/accounts/"+id, nil, http.StatusOK)
+	var n int
+	if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM organizations WHERE id=$1`, org).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("%d left, %v", n, err)
+	}
+}
+
+// A workspace runs on the platform's hosts for somebody who has no business in
+// their network: its agent reaches the internet, and neither the sandbox nor a
+// connection test an internal address.
+func TestAWorkspaceReachesOnlyTheInternet(t *testing.T) {
+	s := newStack(t)
+	mine, org := enter(t, s, "admin@test.local", "admin-passwort")
+	ctx := context.Background()
+	var agent uuid.UUID
+	if err := s.pool.QueryRow(ctx, `SELECT id FROM agents WHERE org_id=$1 LIMIT 1`, org).Scan(&agent); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.egress.EffectiveAllowlist(ctx, agent)
+	if err != nil || !slices.Equal(list, []string{egress.MatchAll, egress.PublicOnly}) {
+		t.Fatalf("allowlist %v, %v", list, err)
+	}
+	mine.expect(http.MethodPatch, "/api/v1/targets/jira", map[string]any{"enabled": true}, http.StatusOK)
+	for k, v := range map[string]string{"jira_url": "http://10.255.255.1", "jira_token": "ada@example.org:dummy"} {
+		if err := s.secrets.Put(ctx, org, k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := mine.expect(http.MethodPost, "/api/v1/targets/jira/probe", nil, http.StatusOK)
+	if msg, _ := out["error"].(string); !strings.Contains(msg, "destination refused") {
+		t.Fatalf("a connection into the internal network was not refused: %v", out)
+	}
+}

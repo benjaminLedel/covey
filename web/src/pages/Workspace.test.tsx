@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { Workspace as Space } from "../api";
+import WorkspaceNotice from "../components/WorkspaceNotice";
+import { areaGroups } from "../places";
+import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
+import Platform from "./Platform";
+import Workspace from "./Workspace";
+
+const space: Space = {
+  owner: "ada@example.org", enabled: true, connected: true, open: true,
+  limit_usd: 20, spent_usd: 5, renews_at: "2027-01-01T00:00:00Z", max_agents: 3,
+  inspections: [{ id: "i", inspector: "ops@example.org", reason: "Verdacht auf Missbrauch", created_at: "2026-12-20T10:00:00Z", expires_at: "2026-12-20T11:00:00Z" }],
+};
+const me = { ...testPrincipal(), Personal: true };
+
+describe("personal workspace", () => {
+  beforeEach(() => useGerman());
+
+  it("shows what is used and who looked in", async () => {
+    mockFetch({ "/api/v1/me/workspace": space, "/api/v1/agents": [{ id: "a" }] });
+    renderWithProviders(<Workspace />);
+    expect(await screen.findByText(/von .*20.* verbraucht/)).toBeInTheDocument();
+    expect(screen.getByText("Verdacht auf Missbrauch")).toBeInTheDocument();
+    expect(await screen.findByText(/1 von 3 Agenten/)).toBeInTheDocument();
+  });
+
+  it("says why the agents wait, and nothing while they need not", async () => {
+    mockFetch({ "/api/v1/me/workspace": { ...space, open: false, spent_usd: 20 }, "/api/v1/auth/memberships": [] });
+    const used = renderWithProviders(<WorkspaceNotice me={me} onLeave={() => {}} />);
+    expect(await screen.findByText(/Am 1\. Januar geht es weiter/)).toBeInTheDocument();
+    used.unmount();
+    mockFetch({ "/api/v1/me/workspace": { ...space, open: false, limit_usd: 0 }, "/api/v1/auth/memberships": [] });
+    renderWithProviders(<WorkspaceNotice me={me} onLeave={() => {}} />);
+    expect(await screen.findByText(/noch kein Betrag freigegeben/)).toBeInTheDocument();
+  });
+
+  it("has none of an organisation's settings", () => {
+    const to = areaGroups(me, "tech").flatMap((g) => g.areas.map((a) => a.to));
+    expect(to).toEqual(["/workspace", "/targets", "/secrets"]);
+    expect(areaGroups(testPrincipal(), "tech").flatMap((g) => g.areas.map((a) => a.to))).toContain("/guardrails");
+  });
+
+  it("asks the operator for a reason before opening one", async () => {
+    const { calls } = mockFetch({
+      "/api/v1/platform/settings": [
+        { key: "personal.workspaces", value: "on", default: "on" },
+        { key: "personal.limit_usd", value: "0", default: "0" },
+        { key: "personal.anthropic_api_key", value: "", default: "", set: true },
+      ],
+      "/api/v1/platform/workspaces": [
+        { org_id: "o1", account_id: "x", email: "ada@example.org", display_name: "Ada", agents: 2, spent_usd: 1, limit_usd: null },
+      ],
+      "PATCH /api/v1/platform/workspaces/o1": { ok: true },
+      "POST /api/v1/platform/workspaces/o1/inspection": { id: "i" },
+      "POST /api/v1/auth/switch-org": {},
+    });
+    renderWithProviders(<Platform me={testPrincipal("org_admin", "system_admin")} />, { route: "/workspaces" });
+    const own = await screen.findByLabelText("Limit für Ada");
+    await userEvent.type(own, "15{Enter}");
+    await waitFor(() => expect(calls).toContain("PATCH /api/v1/platform/workspaces/o1"));
+    await userEvent.click(screen.getByRole("button", { name: "Hineinsehen" }));
+    const go = screen.getByRole("button", { name: "Workspace öffnen" });
+    expect(go).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Grund"), "Verdacht auf Missbrauch");
+    await userEvent.click(go);
+    await waitFor(() => expect(calls).toContain("POST /api/v1/auth/switch-org"));
+  });
+});

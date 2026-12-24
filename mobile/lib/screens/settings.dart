@@ -142,7 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.onSetup != null && widget.me.teamSurface && maySetUp(widget.me.role)) {
+    if (widget.onSetup != null && widget.me.teamSurface && !widget.me.personal && maySetUp(widget.me.role)) {
       openSetup(widget.api).then((s) {
         if (mounted) setState(() => _setup = s);
       });
@@ -1214,6 +1214,7 @@ class _OrganisationsState extends State<_Organisations> {
     };
     final open = _seats.where((m) => !paired.contains(m.orgId)).toList();
     String name(Profile p) {
+      if (p.personal) return context.t('personal.title');
       if (p.label.isNotEmpty) return p.label;
       return _seats.where((m) => m.orgId == p.orgId).firstOrNull?.orgName ??
           (Uri.tryParse(p.instance)?.host ?? p.instance);
@@ -1237,7 +1238,7 @@ class _OrganisationsState extends State<_Organisations> {
             if (open.isNotEmpty && widget.onConnectAll != null)
               GroupRow(
                 title: context.t('mobile.alleVerbinden'),
-                subtitle: open.map((m) => m.orgName).join(', '),
+                subtitle: open.map((m) => m.personal ? context.t('personal.title') : m.orgName).join(', '),
                 trailing: Icon(AppIcons.link.of(context), color: c.textAccent, size: 20),
                 onTap: widget.onConnectAll,
               ),

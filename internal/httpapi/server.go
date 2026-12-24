@@ -5,9 +5,11 @@ package httpapi
 
 import (
 	"context"
+	"covey/internal/claudeapi"
 	"covey/internal/sso"
 	"covey/internal/teamsapp"
 	"covey/internal/teamsuser"
+	"covey/internal/workspace"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -224,6 +226,8 @@ type Server struct {
 	// GitHubApp connects organisations to GitHub through a GitHub App (the
 	// platform's shared one or their own). nil = not offered.
 	GitHubApp *githubapp.Service
+	// Workspaces are the personal workspaces (#948); nil = there are none.
+	Workspaces *workspace.Store
 	// SSO is single sign-on per organisation (#723); nil = not offered.
 	SSO        *sso.Service
 	AuthMode   AuthMode
@@ -362,6 +366,7 @@ func (s *Server) Handler() http.Handler {
 	// The profile photo (#377): set and removed by its person, seen by the
 	// organisation.
 	// One's own computer as a place for one's agents (#885).
+	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
 	mux.Handle("DELETE /api/v1/me/computers/{id}", s.auth(s.handleRemoveComputer))
@@ -990,6 +995,10 @@ func (s *Server) Handler() http.Handler {
 	// Deleting a login with all its seats (#732): session only, like every
 	// move that cannot be taken back.
 	mux.Handle("DELETE /api/v1/platform/accounts/{id}", s.platformAdmin(s.sessionOnly(s.handleDeleteAccount)))
+	mux.Handle("GET /api/v1/platform/workspaces", s.platformAdmin(s.handleListWorkspaces))
+	mux.Handle("PATCH /api/v1/platform/workspaces/{id}", s.platformAdmin(s.handleSetWorkspaceLimit))
+	mux.Handle("POST /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.sessionOnly(s.handleInspectWorkspace)))
+	mux.Handle("DELETE /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.handleLeaveWorkspace))
 	mux.Handle("GET /api/v1/platform/settings", s.platformAdmin(s.handleListSettings))
 	mux.Handle("PUT /api/v1/platform/settings/{key}", s.platformAdmin(s.handleSetSetting))
 	mux.Handle("POST /api/v1/platform/mail/test", s.platformAdmin(s.handleTestMail))
@@ -1032,6 +1041,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/webhooks/{system}/workflows/{id}", s.logIncoming(s.handleWorkflowWebhook))
 	mux.HandleFunc("POST /api/trigger/workflows/{token}", s.logIncoming(s.handleWorkflowTrigger))
 	mux.HandleFunc("GET /api/daemon/ws", s.handleDaemonWS)
+	// The model access of the personal workspaces' sandboxes, with a token of
+	// its own (internal/workspace).
+	if s.Workspaces != nil {
+		mux.Handle(workspace.GatewayPath+"/", &workspace.Gateway{Store: s.Workspaces, Identity: s.Identity,
+			Upstream: claudeapi.BaseURL})
+	}
 
 	// The runner API (spec/16): a runner's only interface to the platform,
 	// authenticated with its own token and scoped to its organisation. Its
@@ -1157,7 +1172,7 @@ func mapErr(w http.ResponseWriter, err error) {
 		errors.Is(err, skills.ErrNotFound), errors.Is(err, workplaces.ErrNotFound),
 		errors.Is(err, targetstore.ErrNotFound), errors.Is(err, sandboxfs.ErrNotFound),
 		errors.Is(err, marketplace.ErrNotFound), errors.Is(err, chat.ErrNotFound),
-		errors.Is(err, pgx.ErrNoRows):
+		errors.Is(err, workspace.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		writeErr(w, http.StatusNotFound, "not found")
 	case errors.Is(err, backlog.ErrInvalidTransition),
 		errors.Is(err, backlog.ErrStageContradictsState),
@@ -1165,7 +1180,7 @@ func mapErr(w http.ResponseWriter, err error) {
 		errors.Is(err, org.ErrAlreadyMember), errors.Is(err, org.ErrSharedLogin),
 		errors.Is(err, org.ErrUnconfirmedLogin),
 		errors.Is(err, accounts.ErrLastSystemAdmin), errors.Is(err, org.ErrManagerCycle),
-		errors.Is(err, org.ErrLastSystemAdmin):
+		errors.Is(err, org.ErrLastSystemAdmin), errors.Is(err, agents.ErrWorkspaceFull):
 		writeErr(w, http.StatusConflict, err.Error())
 	default:
 		writeErr(w, http.StatusInternalServerError, err.Error())
@@ -1214,6 +1229,7 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 				writeErr(w, http.StatusUnauthorized, "api key invalid or expired")
 				return
 			}
+			p = s.workspaceSeat(r.Context(), p)
 			if h, ok := r.Context().Value(akteurKey).(*akteurHalter); ok {
 				h.p = p
 			}
@@ -1226,12 +1242,23 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			return
 		}
 		p, expires, err := s.sessions().Principal(r.Context(), hashToken(cookie.Value))
+		if err == nil && p.Personal && !s.Settings.PersonalOn(r.Context()) {
+			// Switched off while somebody was in theirs: on to their company.
+			if seat, serr := s.sessions().StartSeat(r.Context(), p.AccountID, false); serr == nil && seat != uuid.Nil &&
+				s.sessions().moveSeat(r.Context(), hashToken(cookie.Value), seat) == nil {
+				p, expires, err = s.sessions().Principal(r.Context(), hashToken(cookie.Value))
+			}
+		}
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			s.authUnavailable(w, r, err)
 			return
 		}
 		if err != nil || !s.permittedPrincipal(r, p) || (s.AuthMode.domain != "" && !recoveryRequest(r) && !strings.HasPrefix(cookie.Value, "oidc.")) {
 			writeErr(w, http.StatusUnauthorized, "session expired")
+			return
+		}
+		if p = s.workspaceSeat(r.Context(), p); p.Inspecting && !inspectorMay(r) {
+			writeErr(w, http.StatusForbidden, "this workspace is somebody else's: you may read it, not change it")
 			return
 		}
 		// Sliding session: whoever is working here keeps their session. The
@@ -1335,6 +1362,10 @@ func (s *Server) rbac(roles []string, next http.HandlerFunc) http.Handler {
 				"error": "no_organization",
 				"hint":  "this account does not belong to an organisation yet",
 			})
+			return
+		}
+		if (p.Personal || p.Inspecting) && !workspaceRoute(r) {
+			writeErr(w, http.StatusForbidden, "a personal workspace has no such setting")
 			return
 		}
 		for _, role := range roles {
@@ -1506,10 +1537,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.loginLimiter.reset(key)
+	seat := s.startSeat(r, p)
 	buf := make([]byte, 32)
 	rand.Read(buf)
 	token := hex.EncodeToString(buf)
-	if err := s.sessions().Create(r.Context(), hashToken(token), p.AccountID, p.ID, time.Now().Add(s.SessionTTL)); err != nil {
+	if err := s.sessions().Create(r.Context(), hashToken(token), p.AccountID, seat, time.Now().Add(s.SessionTTL)); err != nil {
 		mapErr(w, err)
 		return
 	}

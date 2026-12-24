@@ -112,7 +112,7 @@ func (p *Provider) AuthenticateHuman(ctx context.Context, creds identity.Credent
 	// reproducible choice rather than whatever the database happens to return
 	// first; switching is a decision of its own (org switcher, P5).
 	if err := p.pool.QueryRow(ctx, `SELECT id, org_id, role FROM humans
-		WHERE account_id=$1 ORDER BY created_at LIMIT 1`, pr.AccountID).
+		WHERE account_id=$1 AND expires_at IS NULL ORDER BY created_at LIMIT 1`, pr.AccountID).
 		Scan(&pr.ID, &pr.OrgID, &pr.Role); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return identity.Principal{}, err
 	}
@@ -133,9 +133,11 @@ func (p *Provider) AuthenticateHuman(ctx context.Context, creds identity.Credent
 // Memberships lists the seats of an account — the organisations this login
 // works in.
 func (p *Provider) Memberships(ctx context.Context, accountID uuid.UUID) ([]identity.Membership, error) {
-	rows, err := p.pool.Query(ctx, `SELECT h.id, h.org_id, o.name, h.role
+	rows, err := p.pool.Query(ctx, `SELECT h.id, h.org_id, o.name, h.role,
+			o.personal_account_id IS NOT NULL AND h.expires_at IS NULL, h.expires_at IS NOT NULL
 		FROM humans h JOIN organizations o ON o.id = h.org_id
-		WHERE h.account_id=$1 ORDER BY h.created_at`, accountID)
+		WHERE h.account_id=$1 AND (h.expires_at IS NULL OR h.expires_at > now())
+		ORDER BY o.personal_account_id IS NOT NULL, h.created_at`, accountID)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +145,7 @@ func (p *Provider) Memberships(ctx context.Context, accountID uuid.UUID) ([]iden
 	var out []identity.Membership
 	for rows.Next() {
 		var m identity.Membership
-		if err := rows.Scan(&m.HumanID, &m.OrgID, &m.OrgName, &m.Role); err != nil {
+		if err := rows.Scan(&m.HumanID, &m.OrgID, &m.OrgName, &m.Role, &m.Personal, &m.Inspecting); err != nil {
 			return nil, err
 		}
 		m.Role = identity.NormalizeRole(m.Role)

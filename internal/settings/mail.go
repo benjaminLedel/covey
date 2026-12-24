@@ -145,6 +145,12 @@ func (s *Store) SetSecret(ctx context.Context, key, value string, by *uuid.UUID)
 			return err
 		}
 	}
+	if key == PersonalAPIKey {
+		value = strings.TrimSpace(value)
+		if err := validatePersonal(key, value); err != nil {
+			return err
+		}
+	}
 	if value == "" {
 		_, err := s.pool.Exec(ctx,
 			`INSERT INTO system_settings (key, value, nonce, ciphertext, updated_by, updated_at)

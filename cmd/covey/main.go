@@ -51,6 +51,7 @@ import (
 	"covey/internal/push"
 	"covey/internal/reqlog"
 	"covey/internal/speech"
+	"covey/internal/workspace"
 
 	"covey/installer"
 	reqlogstore "covey/internal/reqlog/store"
@@ -249,7 +250,7 @@ func runBootstrap(ctx context.Context, cfg config.Config, log *slog.Logger) erro
 
 	// Organization.
 	var orgID uuid.UUID
-	err = pool.QueryRow(ctx, "SELECT id FROM organizations LIMIT 1").Scan(&orgID)
+	err = pool.QueryRow(ctx, "SELECT id FROM organizations WHERE personal_account_id IS NULL ORDER BY created_at LIMIT 1").Scan(&orgID)
 	if err != nil {
 		orgID = uuid.New()
 		if _, err := pool.Exec(ctx, "INSERT INTO organizations (id, name) VALUES ($1,$2)",
@@ -273,7 +274,8 @@ func runBootstrap(ctx context.Context, cfg config.Config, log *slog.Logger) erro
 		log.Warn("bootstrap: COVEY_ADMIN_PASSWORD not set — using the well-known default password 'covey-admin'. Change it before any non-local use (set COVEY_ADMIN_PASSWORD or change the password in the UI).")
 	}
 	var adminID uuid.UUID
-	err = pool.QueryRow(ctx, "SELECT id FROM humans WHERE email=$1", adminEmail).Scan(&adminID)
+	err = pool.QueryRow(ctx, `SELECT h.id FROM humans h JOIN organizations o ON o.id = h.org_id
+		WHERE h.email=$1 AND o.personal_account_id IS NULL ORDER BY h.org_id = $2 DESC LIMIT 1`, adminEmail, orgID).Scan(&adminID)
 	if err != nil {
 		// No human with the bootstrap e-mail. If an org admin already
 		// exists (renamed or created under a different address), NO new one is
@@ -1438,9 +1440,11 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 
 	wsURL := strings.Replace(cfg.PublicURL, "http", "ws", 1) + "/api/daemon/ws"
+	workspaces := &workspace.Store{Pool: pool, Settings: settingsStore, Agents: registry, Stages: backlogStore, Log: log}
 	orch := orchestrator.New(orchestrator.Options{
-		Platform: platform,
-		Pool:     pool, Registry: registry, Backlog: backlogStore, Obs: obs,
+		Workspaces: workspaces,
+		Platform:   platform,
+		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Rails: rails, Secrets: secretStore, Identity: idp, Memory: mem,
 		GitHubApp: gitHubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
@@ -1549,11 +1553,12 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 	pushes := &push.Provider{Settings: settingsStore, Env: pushEnv, Log: log}
 	srv := &httpapi.Server{
-		BaseCtx: ctx,
-		Speech:  speechSet,
-		Push:    pushes,
-		Audit:   auditStore,
-		Pool:    pool, Registry: registry, Backlog: backlogStore, Obs: obs,
+		BaseCtx:    ctx,
+		Workspaces: workspaces,
+		Speech:     speechSet,
+		Push:       pushes,
+		Audit:      auditStore,
+		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Chat:  chat.New(pool),
 		Rails: rails, Secrets: secretStore, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
 		Org: org.NewStore(pool), Targets: targets, Templates: templateStore,
@@ -1635,10 +1640,26 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 			if err != nil {
 				return nil, false
 			}
-			p, err := llm.Resolve(ctx, secretStore, runtimeStore, a.OrgID)
+			p, err := workspaces.Resolve(ctx, a.OrgID, func() (llm.Provider, error) {
+				return llm.Resolve(ctx, secretStore, runtimeStore, a.OrgID)
+			})
 			return p, err == nil
 		}, log)
 	}
+	// Seats of operators whose hour in a personal workspace is over (#948).
+	go func() {
+		for t := time.NewTicker(10 * time.Minute); ; {
+			if err := workspaces.Sweep(ctx); err != nil && ctx.Err() == nil {
+				log.Warn("expired workspace seats not removed", "err", err)
+			}
+			select {
+			case <-ctx.Done():
+				t.Stop()
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	// The notification mails (#169). One loop, one pass a minute: what is due
 	// goes out, what has resolved itself in the meantime does not.
 	//

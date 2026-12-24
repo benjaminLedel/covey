@@ -114,13 +114,14 @@ func (st apiKeyStore) Principal(ctx context.Context, tokenHash string) (identity
 	var role string
 	var lastUsed *time.Time
 	err := st.pool.QueryRow(ctx, `SELECT k.id, k.last_used_at, a.id, a.email, a.display_name, a.platform_role,
-			h.id, h.org_id, h.role
+			h.id, h.org_id, h.role, COALESCE(o.personal_account_id = a.id, false)
 		FROM api_keys k
 		JOIN accounts a ON a.id = k.account_id
-		JOIN humans h ON h.id = k.human_id
+		JOIN humans h ON h.id = k.human_id AND h.expires_at IS NULL
+		JOIN organizations o ON o.id = h.org_id
 		WHERE k.token_hash = $1 AND (k.expires_at IS NULL OR k.expires_at > now())`, tokenHash).
 		Scan(&keyID, &lastUsed, &p.AccountID, &p.Email, &p.DisplayName, &p.PlatformRole,
-			&p.ID, &p.OrgID, &role)
+			&p.ID, &p.OrgID, &role, &p.Personal)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return identity.Principal{}, uuid.Nil, errAPIKeyAuth

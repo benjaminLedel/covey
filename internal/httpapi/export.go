@@ -602,6 +602,11 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 	// infrastructure and not like a bundle typo. Checked against the engine
 	// it will land on, not against a fixed list.
 	b.Agent.Effort = strings.TrimSpace(b.Agent.Effort)
+	// Not in a personal workspace: containers beside the sandbox run on the
+	// platform's hosts, and a trigger address is an organisation's.
+	if p.Personal {
+		b.Agent.Services, b.Agent.WebhookEnabled = nil, false
+	}
 	importRuntime := b.Agent.Runtime
 	if importRuntime == "" {
 		importRuntime = agents.DefaultRuntime

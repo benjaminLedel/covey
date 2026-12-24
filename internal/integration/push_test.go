@@ -133,7 +133,7 @@ func TestAnAnswerReachesThePhone(t *testing.T) {
 
 func adminID(t *testing.T, s *stack) (id [16]byte) {
 	t.Helper()
-	if err := s.pool.QueryRow(context.Background(), `SELECT id FROM humans WHERE email='admin@test.local'`).Scan(&id); err != nil {
+	if err := s.pool.QueryRow(context.Background(), `SELECT id FROM humans WHERE email='admin@test.local' ORDER BY created_at LIMIT 1`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	return id

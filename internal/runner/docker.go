@@ -22,6 +22,7 @@ import (
 	"covey/internal/engines"
 	"covey/internal/homestore"
 	"covey/internal/sandbox"
+	"covey/internal/workspace"
 )
 
 // Docker starts coveyd in a container — real isolation at the namespace level
@@ -426,7 +427,7 @@ func (p *Docker) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 	}
 
 	for k, v := range spec.Env {
-		if k == "COVEY_WS_URL" {
+		if k == "COVEY_WS_URL" || k == workspace.EngineURLEnv {
 			v = rewriteLoopbackForDocker(v)
 		}
 		args = append(args, "-e", k+"="+v)

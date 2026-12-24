@@ -44,8 +44,8 @@ func TestAccountInTwoOrganisations(t *testing.T) {
 	chefClient.expect(http.MethodPost, members, map[string]string{"account_id": chef, "role": "org_admin"}, http.StatusNotFound)
 
 	annaClient := login(t, s, "anna@test.local", "anna-passwort")
-	if seats := annaClient.expectList(http.MethodGet, "/api/v1/auth/memberships", nil, http.StatusOK); len(seats) != 2 {
-		t.Fatalf("%d memberships, expected 2: %v", len(seats), seats)
+	if seats := annaClient.expectList(http.MethodGet, "/api/v1/auth/memberships", nil, http.StatusOK); len(seats) != 3 || seats[2]["personal"] != true {
+		t.Fatalf("%d memberships, expected both organisations and the workspace: %v", len(seats), seats)
 	}
 	// Sign-in starts in the older seat, where she is agent_owner.
 	if me := annaClient.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK); me["OrgID"] != first {

@@ -20,8 +20,14 @@ class _MemoryProfiles extends ProfileStore {
   Future<({String instance, String key})?> read() async => saved;
 
   @override
-  Future<void> write(String instance, String key, {String orgId = '', String label = '', String account = ''}) async =>
-      saved = (instance: instance, key: key);
+  Future<void> write(
+    String instance,
+    String key, {
+    String orgId = '',
+    String label = '',
+    String account = '',
+    bool personal = false,
+  }) async => saved = (instance: instance, key: key);
 
   @override
   Future<void> clear() async => saved = null;

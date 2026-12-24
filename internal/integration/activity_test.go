@@ -96,7 +96,7 @@ func TestADayHasOneReview(t *testing.T) {
 	ctx := context.Background()
 
 	var humanID, orgID uuid.UUID
-	if err := s.pool.QueryRow(ctx, `SELECT id, org_id FROM humans WHERE email='admin@test.local'`).Scan(&humanID, &orgID); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT id, org_id FROM humans WHERE email='admin@test.local' ORDER BY created_at LIMIT 1`).Scan(&humanID, &orgID); err != nil {
 		t.Fatal(err)
 	}
 	store := notes.NewStore(s.pool)
@@ -173,7 +173,7 @@ func TestSuggestionsAreTheSeatsOwn(t *testing.T) {
 	// Kept suggestions are the seat's own.
 	ctx := context.Background()
 	var humanID, orgID uuid.UUID
-	if err := s.pool.QueryRow(ctx, `SELECT id, org_id FROM humans WHERE email='admin@test.local'`).Scan(&humanID, &orgID); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT id, org_id FROM humans WHERE email='admin@test.local' ORDER BY created_at LIMIT 1`).Scan(&humanID, &orgID); err != nil {
 		t.Fatal(err)
 	}
 	store := activity.NewStore(s.pool)

@@ -268,7 +268,7 @@ func (s *Server) handleSetupPeople(w http.ResponseWriter, r *http.Request) {
 	// Tier 2: personalise on top of the base. Best effort by design — the base
 	// bundle is a working agent, and a provider that does not answer must not
 	// cost the card.
-	if provider, perr := llm.Resolve(ctx, s.Secrets, s.Runtimes, p.OrgID); perr == nil && strings.TrimSpace(org.Description) != "" {
+	if provider, perr := s.resolveOrgLLM(ctx, p.OrgID); perr == nil && strings.TrimSpace(org.Description) != "" {
 		if files, ferr := personaliseFiles(ctx, provider, bundle.Files, org.Name, org.Description); ferr == nil {
 			bundle.Files = files
 		} else {

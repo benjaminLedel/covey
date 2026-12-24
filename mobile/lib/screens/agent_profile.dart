@@ -524,7 +524,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     if (role.isNotEmpty) rows.add((context.t('hire.role'), word(role)));
     // Who answers for it; nobody is said once the chart is there.
     final chart = _chart;
-    if (chart != null) {
+    if (chart != null && !widget.me.personal) {
       final owner = chart.humans.where((h) => h.id == _a.ownerId).firstOrNull;
       if (owner != null || _a.ownerId == null) {
         rows.add((

@@ -20,6 +20,10 @@ export type Principal = {
      while it is in beta; /auth/me carries it so the shell is picked on the
      first answer. */
   TeamSurface?: boolean;
+  /* The session is in the account's own workspace (#948), or, as the
+     operator, in somebody else's to read. */
+  Personal?: boolean;
+  Inspecting?: boolean;
   /* The person's profile photo (#377); absent = the monogram. */
   PhotoID?: string;
 };
@@ -997,6 +1001,38 @@ export type Membership = {
   org_id: string;
   org_name: string;
   role: string;
+  /** The account's own workspace (#948). */
+  personal?: boolean;
+  /** Somebody else's workspace, open to an operator for an hour. */
+  inspecting?: boolean;
+};
+
+/** A look an operator took into a personal workspace. */
+export type Inspection = { id: string; inspector: string; reason: string; created_at: string; expires_at: string };
+
+/** GET /me/workspace: what this workspace may use this month. */
+export type Workspace = {
+  owner: string;
+  enabled: boolean;
+  connected: boolean;
+  open: boolean;
+  limit_usd: number;
+  spent_usd: number;
+  renews_at: string;
+  max_agents: number;
+  inspections: Inspection[];
+};
+
+/** A workspace as the operator sees it: use and size, nothing of its content. */
+export type ListedWorkspace = {
+  org_id: string;
+  account_id: string;
+  email: string;
+  display_name: string;
+  agents: number;
+  spent_usd: number;
+  limit_usd: number | null;
+  open_until?: string;
 };
 
 /** A login of this installation. The level `platform_role` belongs to the

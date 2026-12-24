@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -61,12 +62,14 @@ func (st sessionStore) Principal(ctx context.Context, tokenHash string) (identit
 	var role *string
 	var expires time.Time
 	err := st.pool.QueryRow(ctx, `SELECT a.id, a.email, a.display_name, a.platform_role,
-			h.id, h.org_id, h.role, s.expires_at
+			h.id, h.org_id, h.role, s.expires_at,
+			COALESCE(o.personal_account_id = a.id, false), h.expires_at IS NOT NULL
 		FROM http_sessions s
 		JOIN accounts a ON a.id = s.account_id
-		LEFT JOIN humans h ON h.id = s.human_id
+		LEFT JOIN humans h ON h.id = s.human_id AND (h.expires_at IS NULL OR h.expires_at > now())
+		LEFT JOIN organizations o ON o.id = h.org_id
 		WHERE s.token_hash = $1 AND s.expires_at > now()`, tokenHash).
-		Scan(&p.AccountID, &p.Email, &p.DisplayName, &p.PlatformRole, &humanID, &orgID, &role, &expires)
+		Scan(&p.AccountID, &p.Email, &p.DisplayName, &p.PlatformRole, &humanID, &orgID, &role, &expires, &p.Personal, &p.Inspecting)
 	if err != nil {
 		return identity.Principal{}, time.Time{}, err
 	}
@@ -100,14 +103,40 @@ func (st sessionStore) SwitchSeat(ctx context.Context, tokenHash string, account
 	tag, err := st.pool.Exec(ctx, `UPDATE http_sessions s SET human_id = h.id
 		FROM humans h
 		WHERE s.token_hash = $1 AND s.account_id = $2 AND s.expires_at > now()
-		  AND h.account_id = $2 AND h.org_id = $3`, tokenHash, accountID, orgID)
+		  AND h.account_id = $2 AND h.org_id = $3
+		  AND (h.expires_at IS NULL OR h.expires_at > now())`, tokenHash, accountID, orgID)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
 		return pgx.ErrNoRows
 	}
-	return nil
+	// The next sign-in starts here (StartSeat). A look into somebody else's
+	// workspace is not where one works.
+	_, err = st.pool.Exec(ctx, `UPDATE accounts SET last_org_id=$2 WHERE id=$1 AND EXISTS (
+		SELECT 1 FROM humans h WHERE h.account_id=$1 AND h.org_id=$2 AND h.expires_at IS NULL)`, accountID, orgID)
+	return err
+}
+
+func (st sessionStore) moveSeat(ctx context.Context, tokenHash string, seat uuid.UUID) error {
+	_, err := st.pool.Exec(ctx, `UPDATE http_sessions SET human_id=$2 WHERE token_hash=$1`, tokenHash, seat)
+	return err
+}
+
+// StartSeat is the seat a sign-in begins from: where the account was last,
+// otherwise its oldest seat in a company, otherwise its own workspace.
+// uuid.Nil without any.
+func (st sessionStore) StartSeat(ctx context.Context, accountID uuid.UUID, workspaces bool) (uuid.UUID, error) {
+	var id uuid.UUID
+	err := st.pool.QueryRow(ctx, `SELECT h.id FROM humans h
+		JOIN organizations o ON o.id = h.org_id JOIN accounts a ON a.id = h.account_id
+		WHERE h.account_id=$1 AND h.expires_at IS NULL AND ($2 OR o.personal_account_id IS NULL)
+		ORDER BY h.org_id IS NOT DISTINCT FROM a.last_org_id DESC, o.personal_account_id IS NOT NULL, h.created_at
+		LIMIT 1`, accountID, workspaces).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, nil
+	}
+	return id, err
 }
 
 // Delete ends a single session (sign-out).

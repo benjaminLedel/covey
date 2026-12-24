@@ -149,8 +149,9 @@ func (s *Sender) Zahlen(ctx context.Context) (map[string]any, error) {
 		return nil
 	}
 	for name, query := range map[string]string{
-		"orgs":             `SELECT count(*) FROM organizations`,
-		"humans":           `SELECT count(*) FROM humans`,
+		"orgs":             `SELECT count(*) FROM organizations WHERE personal_account_id IS NULL`,
+		"workspaces":       `SELECT count(*) FROM organizations WHERE personal_account_id IS NOT NULL`,
+		"humans":           `SELECT count(*) FROM humans h JOIN organizations o ON o.id=h.org_id WHERE o.personal_account_id IS NULL`,
 		"agents":           `SELECT count(*) FROM agents`,
 		"agents_hired":     `SELECT count(*) FROM agents WHERE hired_at IS NOT NULL`,
 		"tasks_24h":        `SELECT count(*) FROM backlog_tasks WHERE created_at > now() - interval '1 day'`,

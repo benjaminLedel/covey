@@ -4,7 +4,7 @@
 
 A central platform that treats AI agents like employees — with an identity, a workplace, credentials, a backlog and a manager — and gives the IT admin the tooling to lead and supervise them.
 
-**covey's unit is the organisation, not the individual user.** That is the load-bearing distinction from single-user "AI employee" apps: covey is the platform a *company* operates to manage and govern its entire agent workforce — with many human stakeholders (IT, team leads, security/compliance, audit, controlling), central governance and a company-wide org chart. Agents are organisation-owned resources, not personal assistants. Details in [`09-enterprise-model.md`](09-enterprise-model.md).
+**covey's unit is the organisation, not the individual user.** That is the load-bearing distinction from single-user "AI employee" apps: covey is the platform a *company* operates to manage and govern its entire agent workforce — with many human stakeholders (IT, team leads, security/compliance, audit, controlling), central governance and a company-wide org chart. Agents are organisation-owned resources. The one exception is the personal workspace every account has beside its organisations: a small one of its own, paid for and limited by the operator. Details in [`09-enterprise-model.md`](09-enterprise-model.md).
 
 The guiding metaphor from which the whole architecture follows: the platform is the **IT and HR department for AI agents**. Nearly every component has a counterpart in a real company, and that is exactly what gives us the blueprint — proven prior art can be adopted everywhere instead of reinvented.
 

@@ -233,6 +233,12 @@ const (
 // the detour around the name lock.
 func IsDoctor(a Agent) bool { return a.Slug == DoctorSlug }
 
+// MaxPersonalAgents is how many agents a personal workspace has room for.
+const MaxPersonalAgents = 3
+
+// ErrWorkspaceFull: a personal workspace has all the agents it may have.
+var ErrWorkspaceFull = fmt.Errorf("a personal workspace has room for %d agents", MaxPersonalAgents)
+
 func (r *Registry) create(ctx context.Context, orgID uuid.UUID, slug, displayName, runtime string, ownerID *uuid.UUID, draft bool) (Agent, error) {
 	if runtime == "" {
 		runtime = DefaultRuntime
@@ -243,6 +249,21 @@ func (r *Registry) create(ctx context.Context, orgID uuid.UUID, slug, displayNam
 	// against renaming would already find a wrong name at the import.
 	if slug == DoctorSlug {
 		displayName = DoctorName
+	}
+	// A personal workspace (#948): a bounded number of agents, on the one
+	// engine its model access is for. Here, so that no way in goes past it.
+	var personal bool
+	var have int
+	err := r.pool.QueryRow(ctx, `SELECT personal_account_id IS NOT NULL,
+		(SELECT count(*) FROM agents WHERE org_id=o.id) FROM organizations o WHERE o.id=$1`, orgID).Scan(&personal, &have)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Agent{}, err
+	}
+	if personal {
+		if have >= MaxPersonalAgents {
+			return Agent{}, ErrWorkspaceFull
+		}
+		runtime = DefaultRuntime
 	}
 	hired := "now()"
 	if draft {

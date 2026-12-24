@@ -59,7 +59,9 @@ class _PersonMenuState extends State<_PersonMenu> {
     final here = widget.api.base.toString();
     bool isActive(Profile p) => widget.active != null && p.sameAs(widget.active!) && p.key == widget.active!.key;
     String host(Profile p) => Uri.tryParse(p.instance)?.host ?? p.instance;
-    String name(Profile p) => p.label.isNotEmpty
+    String name(Profile p) => p.personal
+        ? context.t('personal.title')
+        : p.label.isNotEmpty
         ? p.label
         : _seats.where((m) => m.orgId == (p.orgId.isEmpty ? me.orgId : p.orgId)).firstOrNull?.orgName ?? host(p);
     // The address only where it tells two connections apart.
@@ -88,9 +90,13 @@ class _PersonMenuState extends State<_PersonMenu> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(me.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.titleSmall),
-                    if (me.role.isNotEmpty)
+                    if (me.personal || me.role.isNotEmpty)
                       Text(
-                        role.startsWith('role.') ? me.role : role,
+                        me.personal
+                            ? context.t('personal.title')
+                            : role.startsWith('role.')
+                            ? me.role
+                            : role,
                         style: context.type.bodySmall?.copyWith(color: context.colors.textMuted),
                       ),
                   ],
@@ -113,7 +119,7 @@ class _PersonMenuState extends State<_PersonMenu> {
         for (final p in widget.profiles)
           MenuRow(
             key: ValueKey('org:${p.instance}|${p.orgId}'),
-            AppIcons.organisation,
+            p.personal ? AppIcons.person : AppIcons.organisation,
             name(p),
             isActive(p) ? () => Navigator.pop(context) : () => pick(to: p),
             detail: hosts ? host(p) : '',
@@ -125,7 +131,7 @@ class _PersonMenuState extends State<_PersonMenu> {
             AppIcons.link,
             context.t('mobile.alleVerbinden'),
             () => pick(all: true),
-            detail: missing.map((m) => m.orgName).join(', '),
+            detail: missing.map((m) => m.personal ? context.t('personal.title') : m.orgName).join(', '),
           ),
         // One way at a time; another server stays in the settings.
         if (missing.isEmpty)

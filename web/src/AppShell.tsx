@@ -33,7 +33,8 @@ import { ConfigSourceNotice, useConfigClosed } from "./components/ConfigSource";
 import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
-import { areaGroups, areaOf, hidesAreas } from "./places";
+import WorkspaceNotice from "./components/WorkspaceNotice";
+import { COMPANY_PAGES, areaGroups, areaOf, hidesAreas, inWorkspace } from "./places";
 import { setLevel, useLevel } from "./level";
 
 /* The look of the interface comes with it, not before it — see app.css. */
@@ -65,6 +66,7 @@ const Templates = lazy(() => import("./pages/Templates"));
 const NewAgent = lazy(() => import("./pages/NewAgent"));
 const Setup = lazy(() => import("./pages/Setup"));
 const Costs = lazy(() => import("./pages/Costs"));
+const Workspace = lazy(() => import("./pages/Workspace"));
 
 
 function NavItem({
@@ -261,6 +263,12 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   });
   const wartetBei = new Set((inboxCount.data?.items ?? []).map((e) => e.agent_id));
 
+  /* A workspace has no such page: a bookmark, or the address left over from
+     the organisation. */
+  if (inWorkspace(me) && [...COMPANY_PAGES, "/setup"].some((p) => location.pathname === p || location.pathname.startsWith(p + "/"))) {
+    return <Navigate to="/workspace" replace />;
+  }
+
   /* The onboarding runs without the shell: no side menu, no help shelf,
      nothing that calls from the side. Its questions are the one thing
      somebody should do the first time, and a navigation offering thirteen
@@ -292,7 +300,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
   const eigenerOrt = inTasks || inKnowledge;
   // A person opened from the member list keeps the list marked.
   const vonMitgliedern = unter("/people") && (location.state as { from?: string } | null)?.from === "members";
-  const hier = areaOf(vonMitgliedern ? "/administration/members" : location.pathname);
+  const hier = areaOf(vonMitgliedern ? "/administration/members" : location.pathname, me);
   /* With the team surface the agent list and the org chart are two views of
      the team (components/PlaceViews.tsx): the sidebar marks Team there and
      keeps the console's navigation out of the way. */
@@ -320,13 +328,13 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
             ref={menuPanel}
             id="konsole-nav"
             className={`sidebar konsole-spalte${drawerOpen ? " offen" : ""}${teamAnsicht ? " team-ansicht" : ""}`}
-            aria-label={t("team.verwaltung")}
+            aria-label={t(inWorkspace(me) ? "place.settings" : "team.verwaltung")}
             /* A link to the page one is on changes no address; it closes too. */
             onClick={(e) => drawerOpen && (e.target as Element).closest("a") && closeMenu()}
             {...(narrow ? { role: "dialog", "aria-modal": drawerOpen || undefined, inert: !drawerOpen || undefined } : {})}
           >
             <div className="tm-spalte-kopf">
-              <h1 className="tm-spalte-titel">{t("team.verwaltung")}</h1>
+              <h1 className="tm-spalte-titel">{t(inWorkspace(me) ? "place.settings" : "team.verwaltung")}</h1>
             </div>
             {/* Without the team surface there is no other way to these. */}
             {!me.TeamSurface && (
@@ -392,6 +400,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
               spinner for two hundred milliseconds is a flicker, not a
               signal. */}
           <ConfigSourceNotice />
+          <WorkspaceNotice me={me} onLeave={onLogout} />
           <Suspense fallback={null}>
           <Routes>
             <Route path="/agents" element={<Dashboard me={me} />} />
@@ -405,6 +414,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
             <Route path="/voices" element={<Voices me={me} />} />
             <Route path="/voices/:id" element={<VoicePage me={me} />} />
             <Route path="/org" element={<Org me={me} />} />
+            <Route path="/workspace" element={inWorkspace(me) ? <Workspace /> : <Navigate to="/agents" replace />} />
             <Route path="/costs" element={<Costs />} />
             <Route path="/people/:id" element={<PersonPage me={me} />} />
             <Route path="/profile" element={<Navigate to={`/people/${me.ID}`} replace />} />

@@ -27,6 +27,7 @@ import (
 
 	"covey/internal/accounts"
 	"covey/internal/buildinfo"
+	"covey/internal/identity"
 	identbuiltin "covey/internal/identity/builtin"
 	"covey/internal/mail"
 	"covey/internal/settings"
@@ -467,10 +468,9 @@ func (s *Server) handlePasswordResetConfirm(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "email": acc.Email})
 }
 
-// startSession signs an account in without a seat. The org gate is what picks
-// the membership up from there (FR-002, P5); until then such a session sees
-// the instance and no organisation, which is exactly what a freshly confirmed
-// account has.
+// startSession signs a freshly confirmed account in, in its personal workspace
+// (#948). With workspaces switched off it has no seat: such a session sees the
+// instance and no organisation.
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request, acc accounts.Account) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
@@ -478,7 +478,8 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, acc accoun
 		return
 	}
 	token := hex.EncodeToString(buf)
-	if err := s.sessions().Create(r.Context(), hashToken(token), acc.ID, uuid.Nil,
+	if err := s.sessions().Create(r.Context(), hashToken(token), acc.ID,
+		s.startSeat(r, identity.Principal{AccountID: acc.ID}),
 		time.Now().Add(s.SessionTTL)); err != nil {
 		s.Log.Error("could not create a session", "err", err)
 		return

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -411,10 +412,13 @@ func (s *Store) DeleteDefaultHost(ctx context.Context, orgID, hostID uuid.UUID) 
 // refuses one. Answered here, not in the proxy, so that the in-process proxy
 // and a runner's standalone one read the same list without a protocol change.
 func (s *Store) EffectiveAllowlist(ctx context.Context, agentID uuid.UUID) ([]string, error) {
-	var open bool
-	if err := s.pool.QueryRow(ctx, `SELECT o.egress_open FROM agents a
-		JOIN organizations o ON o.id=a.org_id WHERE a.id=$1`, agentID).Scan(&open); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	var open, personal bool
+	if err := s.pool.QueryRow(ctx, `SELECT o.egress_open, o.personal_account_id IS NOT NULL FROM agents a
+		JOIN organizations o ON o.id=a.org_id WHERE a.id=$1`, agentID).Scan(&open, &personal); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
+	}
+	if open && personal {
+		return []string{MatchAll, PublicOnly}, nil
 	}
 	if open {
 		return []string{MatchAll}, nil
@@ -453,6 +457,21 @@ func (s *Store) EffectiveAllowlist(ctx context.Context, agentID uuid.UUID) ([]st
 // stored host, so "everything" is one visible decision rather than an entry
 // hidden in a template.
 const MatchAll = "*"
+
+// PublicOnly in an allowlist keeps its agent on the public internet: a private
+// address is refused even where the name is allowed. For the personal
+// workspaces (#948), which run on the platform's hosts for people who have no
+// business in the platform's network.
+const PublicOnly = "!public-only"
+
+// ForProxy is the list as a proxy may have it. One that does not know
+// PublicOnly would open everything and drop the condition, so it gets neither.
+func ForProxy(patterns []string, knowsPublicOnly bool) []string {
+	if knowsPublicOnly || !slices.Contains(patterns, PublicOnly) {
+		return patterns
+	}
+	return slices.DeleteFunc(slices.Clone(patterns), func(p string) bool { return p == MatchAll || p == PublicOnly })
+}
 
 // OrgEgressOpen reports whether an organisation lets its agents reach every host.
 func (s *Store) OrgEgressOpen(ctx context.Context, orgID uuid.UUID) (bool, error) {

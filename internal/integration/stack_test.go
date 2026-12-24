@@ -61,6 +61,7 @@ import (
 	"covey/internal/workflow"
 	"covey/internal/workflowhost"
 	"covey/internal/workplaces"
+	"covey/internal/workspace"
 
 	_ "github.com/benjaminLedel/covey-plugin-pack/browser"
 	_ "github.com/benjaminLedel/covey-plugin-pack/confluence"
@@ -190,9 +191,10 @@ type stack struct {
 	// settings are the instance's own switches. The stack holds the same
 	// store the server uses, so a test can prove the mailer (mail_test.go)
 	// without building a second one over the same table.
-	settings *settings.Store
-	dreams   *dream.Store
-	orch     *orchestrator.Orchestrator
+	settings   *settings.Store
+	workspaces *workspace.Store
+	dreams     *dream.Store
+	orch       *orchestrator.Orchestrator
 	// githubApp is the GitHub App service; a test points its API at a
 	// stand-in and configures the shared App.
 	githubApp *githubapp.Service
@@ -399,9 +401,11 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	if opts.platform != nil {
 		platform = opts.platform(s)
 	}
+	s.workspaces = &workspace.Store{Pool: pool, Settings: s.settings, Agents: s.registry, Stages: s.backlog, Log: log}
 	s.orch = orchestrator.New(orchestrator.Options{
-		Platform: platform,
-		Pool:     pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
+		Workspaces: s.workspaces,
+		Platform:   platform,
+		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
 		Rails: s.rails, Secrets: secretStore, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		GitHubApp: s.githubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
@@ -433,8 +437,9 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.backlog.OnComplete = s.workflows.TaskEnded
 
 	srv := &httpapi.Server{
-		GitHubApp: s.githubApp,
-		Pool:      pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
+		Workspaces: s.workspaces,
+		GitHubApp:  s.githubApp,
+		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
 		/* Das Gespräch. Ohne ihn läuft der Chat-Endpunkt in ein nil, und der
 		   Test bekommt ein EOF statt einer Antwort. */
 		Chat:  chat.New(pool),

@@ -121,7 +121,7 @@ func (o *Orchestrator) checkCredential(ctx context.Context, st secrets.Stored) {
 	}
 
 	now := time.Now()
-	info, err := o.probeStored(ctx, inspector, prober, cred)
+	info, err := o.probeStored(ctx, st.OrgID, inspector, prober, cred)
 	rec := secrets.Probe{At: now, Identity: info.Identity, ExpiresAt: info.ExpiresAt,
 		CredentialID: info.ID, Rotatable: info.Rotatable}
 	if err != nil {
@@ -206,11 +206,11 @@ func (o *Orchestrator) storedCredential(ctx context.Context, st secrets.Stored, 
 }
 
 // probeStored asks the plugin the richest question it answers.
-func (o *Orchestrator) probeStored(ctx context.Context, inspector target.CredentialInspector, prober target.Prober, cred target.Credential) (target.CredentialInfo, error) {
+func (o *Orchestrator) probeStored(ctx context.Context, orgID uuid.UUID, inspector target.CredentialInspector, prober target.Prober, cred target.Credential) (target.CredentialInfo, error) {
 	ctx, cancel := context.WithTimeout(ctx, credentialProbeTimeout)
 	defer cancel()
 	// The URL is the organisation's; the request is the control plane's (#692).
-	ctx, err := orgURLContext(ctx, cred.BaseURL)
+	ctx, err := o.orgURLContext(ctx, orgID, cred.BaseURL)
 	if err != nil {
 		return target.CredentialInfo{}, err
 	}
@@ -250,7 +250,7 @@ func (o *Orchestrator) rotateStored(ctx context.Context, st secrets.Stored, syst
 	}
 	inspector, _ := target.Inspects(sys)
 	prober, _ := target.Probes(sys)
-	seen, err := o.probeStored(ctx, inspector, prober, next)
+	seen, err := o.probeStored(ctx, st.OrgID, inspector, prober, next)
 	if err != nil {
 		return fail("verify", err)
 	}

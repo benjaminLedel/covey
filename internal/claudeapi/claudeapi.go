@@ -54,6 +54,10 @@ type Call struct {
 	// thinking the model can write tool calls into the prose, and occasionally
 	// <thinking> markers slip into the answer.
 	NoThinking bool
+	// OnUsage gets the usage block of the answer as the API sent it: once for
+	// a whole answer, once per event that carries one for a stream. The model
+	// is empty where the event does not name it.
+	OnUsage func(model string, usage json.RawMessage)
 }
 
 type textBlock struct {
@@ -84,7 +88,9 @@ type messagesResp struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"content"`
-	StopReason string `json:"stop_reason"`
+	StopReason string          `json:"stop_reason"`
+	Model      string          `json:"model"`
+	Usage      json.RawMessage `json:"usage"`
 	Error      *struct {
 		Type    string `json:"type"`
 		Message string `json:"message"`
@@ -109,6 +115,9 @@ func Messages(ctx context.Context, credential string, oauth bool, call Call, sys
 		}
 		return "", errors.New("HTTP " + resp.Status)
 	}
+	if call.OnUsage != nil && len(parsed.Usage) > 0 {
+		call.OnUsage(parsed.Model, parsed.Usage)
+	}
 	var out strings.Builder
 	for _, c := range parsed.Content {
 		if c.Type == "text" {
@@ -126,6 +135,11 @@ type streamEvent struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"delta"`
+	Usage   json.RawMessage `json:"usage"`
+	Message struct {
+		Model string          `json:"model"`
+		Usage json.RawMessage `json:"usage"`
+	} `json:"message"`
 	Error *struct {
 		Type    string `json:"type"`
 		Message string `json:"message"`
@@ -164,6 +178,14 @@ func MessagesStream(ctx context.Context, credential string, oauth bool, call Cal
 		var ev streamEvent
 		if json.Unmarshal([]byte(strings.TrimSpace(data)), &ev) != nil {
 			continue
+		}
+		if call.OnUsage != nil {
+			if len(ev.Message.Usage) > 0 {
+				call.OnUsage(ev.Message.Model, ev.Message.Usage)
+			}
+			if len(ev.Usage) > 0 {
+				call.OnUsage("", ev.Usage)
+			}
 		}
 		switch ev.Type {
 		case "content_block_delta":

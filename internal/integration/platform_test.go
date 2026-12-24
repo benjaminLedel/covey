@@ -9,6 +9,7 @@ import (
 
 	"covey/internal/accounts"
 	identbuiltin "covey/internal/identity/builtin"
+	"covey/internal/settings"
 )
 
 // P2: the instance level (FR-003, finding F).
@@ -77,6 +78,10 @@ func TestSystemadminOhneOrganisation(t *testing.T) {
 	s := newStack(t)
 	ctx := context.Background()
 
+	// Without personal workspaces (#948); with them an account always has one.
+	if err := s.settings.Set(ctx, settings.PersonalWorkspaces, "off", nil); err != nil {
+		t.Fatal(err)
+	}
 	hash, _ := identbuiltin.HashPassword("hinreichend-lang")
 	if _, err := s.pool.Exec(ctx, `INSERT INTO accounts (id, email, password_hash, display_name, email_verified_at, platform_role)
 		VALUES ($1,'betreiber@example.de',$2,'Betreiber',now(),'system_admin')`, uuid.New(), hash); err != nil {

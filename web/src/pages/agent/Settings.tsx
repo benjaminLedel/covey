@@ -27,6 +27,8 @@ import { AgentVoices } from "../voices/Slots";
 import { AgentAccessPanel } from "../../components/AgentAccess";
 import { useConfigClosed } from "../../components/ConfigSource";
 
+import { usePersonal } from "../../personal";
+
 type PaneProps = {
   agent: Agent;
   editable: boolean;
@@ -39,16 +41,16 @@ type PaneProps = {
 /** The areas of an agent's settings this seat may open, in order: key and
  *  title. The agent page shows them as a menu at the side; the panel beside a
  *  conversation lists them under "advanced" and opens one at a time. */
-export function settingsSubs(t: TFunction, canManage: boolean, canSecrets: boolean): [string, string][] {
+export function settingsSubs(t: TFunction, canManage: boolean, canSecrets: boolean, personal = false): [string, string][] {
   return (
     [
       ["allgemein", t("agent.settings.subGeneral"), true],
       ["heartbeat", t("agent.settings.subSchedule"), true],
-      ["webhook", t("agent.settings.subTrigger"), canManage],
+      ["webhook", t("agent.settings.subTrigger"), canManage && !personal],
       ["config", t("agent.settings.subBehaviour"), true],
-      ["egress", t("agent.settings.subEgress"), true],
+      ["egress", t("agent.settings.subEgress"), !personal],
       ["secrets", t("agent.settings.subSecrets"), canSecrets],
-      ["zugriff", t("agent.settings.subAccess"), true],
+      ["zugriff", t("agent.settings.subAccess"), !personal],
     ] as [string, string, boolean][]
   )
     .filter(([, , allowed]) => allowed)
@@ -87,7 +89,7 @@ export function AgentSettings(props: PaneProps) {
   const [sp, setSp] = useSearchParams();
   // The sub-item stands in the URL: shareable links to the config of an
   // agent were possible before and should stay that way.
-  const subs = settingsSubs(t, canManage, canSecrets);
+  const subs = settingsSubs(t, canManage, canSecrets, usePersonal());
   const wanted = sp.get("sub") ?? "allgemein";
   const sub = subs.some(([k]) => k === wanted) ? wanted : "allgemein";
   const setSub = (key: string) =>
@@ -131,6 +133,8 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  /* A personal workspace has one engine and one workplace, the platform's. */
+  const personal = usePersonal();
   const runtimes = useQuery({
     queryKey: ["runtimes"],
     queryFn: () => api<RuntimeInfo[]>("/runtimes"),
@@ -343,7 +347,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
     <div className="card mb-4" style={{ maxWidth: 760, padding: "14px 18px 4px" }}>
       <div className="text-sm font-medium mb-1">{t("agent.settings.group.thinking")}</div>
       <p className="muted text-xs mt-0 mb-2">{t("agent.settings.group.thinkingHint")}</p>
-      <div style={row}>
+      {!personal && <div style={row}>
         <span className="text-sm">{t("agent.settings.runtime")}</span>
         <select
           value={agent.runtime}
@@ -359,7 +363,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
           ))}
         </select>
         <span className="muted text-xs">{t("agent.settings.runtimeHint")}</span>
-      </div>
+      </div>}
       {setRuntime.data?.warning && (
         <p className="text-xs" style={{ color: "var(--warning, #b45309)", margin: "0 0 8px" }}>
           {setRuntime.data.warning}
@@ -451,6 +455,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
     <div className="card mb-4" style={{ maxWidth: 760, padding: "14px 18px 4px" }}>
       <div className="text-sm font-medium mb-1">{t("agent.settings.group.workplace")}</div>
       <p className="muted text-xs mt-0 mb-2">{t("agent.settings.group.workplaceHint")}</p>
+      {!personal && <>
       <div style={row}>
         <span className="text-sm">{t("agent.settings.sandboxImage")}</span>
         {/* An own image of the organisation is a valid value (spec/16),
@@ -567,6 +572,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
           )}
         </span>
       </div>
+      </>}
       <div style={{ ...row, borderBottom: "none" }}>
         <span className="text-sm">{t("agent.settings.warmSandbox")}</span>
         <label className="flex items-center gap-2 text-sm">
