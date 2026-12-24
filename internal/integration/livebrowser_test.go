@@ -375,7 +375,11 @@ func TestLiveBrowserForReal(t *testing.T) {
 			return got["state"] == "open" && ok(p)
 		})
 	}
-	see("the agent's page", func(p map[string]any) bool { return p["title"] == "Prices" && p["x"] != nil })
+	// The pointer is seen on its way as well, so wait for where it clicked.
+	see("the agent's click", func(p map[string]any) bool {
+		trail, _ := p["trail"].([]any)
+		return p["title"] == "Prices" && len(trail) > 0 && trail[len(trail)-1].(map[string]any)["click"] == true
+	})
 	img, _ := base64.StdEncoding.DecodeString(got["image"].(string))
 	if cfg, err := jpeg.DecodeConfig(bytes.NewReader(img)); err != nil || cfg.Width != 900 {
 		t.Fatalf("picture %d wide: %v", cfg.Width, err)
