@@ -184,6 +184,7 @@ func (s *Server) frageZustellen(ctx context.Context, f chat.Question) {
 	}
 	if neu {
 		s.chatEreignis(f.OrgID, f.AgentID, convID, "question", map[string]string{"task_id": f.TaskID.String()})
+		s.suggestNext(ctx, convID, f.AgentID, "")
 	}
 }
 

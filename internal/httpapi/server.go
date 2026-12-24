@@ -134,6 +134,9 @@ type Server struct {
 	// (#315). Not configuration and not state anybody may read: a cache whose
 	// loss costs one extra statement.
 	gesehenZuletzt sync.Map
+	// followupTried is when a message was last given to the turn that writes
+	// suggestions (followup.go), by its id; gone once it worked.
+	followupTried sync.Map
 	// Notify records what a person should be told about by mail (#169).
 	// nil = the installation keeps its news to itself; the preference
 	// endpoints then answer with an empty set instead of failing.

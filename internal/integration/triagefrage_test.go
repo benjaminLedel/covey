@@ -24,6 +24,9 @@ type frageModell struct {
 func (m *frageModell) Name() string { return "test" }
 
 func (m *frageModell) Complete(_ context.Context, req llm.Request) (string, error) {
+	if isSuggesting(req) {
+		return "[]", nil
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	p := req.Messages[0].Content

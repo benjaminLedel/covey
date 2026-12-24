@@ -215,6 +215,9 @@ func (s *Server) handleThread(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.kartenAnhaengen(r, msgs)
+		if begriff == "" {
+			s.suggestOnOpen(r.Context(), convID, id, p.Email, msgs)
+		}
 		for _, m := range msgs {
 			out.Entries = append(out.Entries, alsEintrag(m, p.Email))
 		}
