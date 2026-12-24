@@ -780,6 +780,11 @@ class _MaintenanceState extends State<_Maintenance> with Acting {
     if (ok) await widget.reload();
   }
 
+  Future<void> _auto(bool on) async {
+    final ok = await act(() => widget.admin.api.patch(_path, {'auto_update': on}));
+    if (ok) await widget.reload();
+  }
+
   Future<void> _remove() async {
     final yes = await confirmDanger(
       context,
@@ -799,17 +804,40 @@ class _MaintenanceState extends State<_Maintenance> with Acting {
     final connected = live['connected'] == true;
     final remote = r['kind'] == 'remote';
     final paused = str(r['paused_at']).isNotEmpty;
+    final auto = r['auto_update'] != false;
+    final autoError = str(live['update_error']);
     final result = _result;
     final version = str(live['version']).isNotEmpty ? str(live['version']) : str(r['version']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (remote)
+        if (remote && str(r['owner_id']).isNotEmpty)
+          SheetCard(
+            title: context.t('runners.detail.updateTitle'),
+            children: [
+              SheetHint('${context.t('runners.colVersion')}: ${version.isEmpty ? '—' : version}'),
+              SheetHint(context.t('runners.detail.updateWithApp')),
+            ],
+          )
+        else if (remote)
           SheetCard(
             title: context.t('runners.detail.updateTitle'),
             children: [
               SheetHint(context.t('runners.detail.updateHint')),
               SheetHint('${context.t('runners.colVersion')}: ${version.isEmpty ? '—' : version}'),
+              AdminSwitch(
+                title: context.t('runners.detail.autoUpdate'),
+                text: context.t('runners.detail.autoUpdateHint'),
+                value: auto,
+                onChanged: busy ? null : _auto,
+              ),
+              if (auto && autoError.isNotEmpty)
+                SheetError(
+                  context.t(
+                    'runners.detail.autoUpdateFailed',
+                    args: {'to': str(live['update_error_to']), 'error': autoError},
+                  ),
+                ),
               if (!connected) SheetHint(context.t('runners.detail.updateOffline')),
               MainButton(label: context.t('runners.detail.update'), onPressed: connected && !busy ? _update : null),
               if (_updating) SheetHint(context.t('runners.detail.updateRunning')),

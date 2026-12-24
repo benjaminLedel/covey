@@ -41,6 +41,10 @@ type Live struct {
 	// rather than merely tolerated — version drift between separately delivered
 	// parts is a thing you want to see before it becomes a symptom.
 	Outdated bool `json:"outdated"`
+	// UpdateError is why the last automatic update did not happen, UpdateTo
+	// the version it was for. Empty once the host is there.
+	UpdateError string `json:"update_error,omitempty"`
+	UpdateTo    string `json:"update_error_to,omitempty"`
 	// Unresponsive: the line stands, the host says nothing. It gets no new
 	// sandboxes in this state (see answering), and that is worth a word of its
 	// own — "connected" beside an agent that does not start is the sentence
@@ -65,13 +69,18 @@ func (p *Pool) LiveFor(orgID uuid.UUID) map[uuid.UUID]Live {
 		running := c.sandboxCount()
 		tags, images := c.effective()
 		reportedTags, reportedImages := c.reported()
+		auto := p.autoAttemptOf(c.runnerID)
+		if auto.err == "" {
+			auto.to = ""
+		}
 		out[c.runnerID] = Live{
 			RunnerID: c.runnerID, Connected: true, Protocol: c.protocol,
 			Version: c.version, Arch: c.arch, Tags: tags, Images: images,
 			ReportedTags: reportedTags, ReportedImages: reportedImages,
 			Features:  c.features,
 			Sandboxes: running, MaxSandboxes: c.maxSandboxes, Outdated: c.protocol < Protocol,
-			Egress:       c.egress,
+			Egress:      c.egress,
+			UpdateError: auto.err, UpdateTo: auto.to,
 			Unresponsive: !c.answering(),
 		}
 	}
@@ -142,7 +151,8 @@ func (p *Pool) Update(ctx context.Context, orgID, runnerID uuid.UUID, version, b
 		// this message existed ignores it, and the caller would wait out the
 		// whole timeout for something that is never coming. Said in a sentence
 		// instead, with what to do about it.
-		return UpdateResult{}, fmt.Errorf("%w: this runner is older than the self-update — install it once by hand "+
+		return UpdateResult{}, fmt.Errorf("%w: this runner cannot replace its own binary. In the desktop app or on Kubernetes it is "+
+			"updated together with the app or the image; one from before the self-update is installed once by hand "+
 			"(curl -fsSL <this server>/install.sh | sh -s -- --runner), after that the button works", ErrNotSupported)
 	}
 	// One at a time, and out of the scheduler's sight while it runs: the host

@@ -709,6 +709,7 @@ func (d *desk) carryOnce(parent context.Context, cfg deskConfig, c deskComputer,
 		defer closeEgress()
 	}
 	node := runner.NewNode(me.RunnerID, me.OrgID, docker, d.log)
+	node.Packaged = true
 	node.MaxSandboxes = c.MaxSandboxes
 	node.Blobs = homestore.NewHTTPStore(cfg.URL, c.Token)
 	if way == "system" {

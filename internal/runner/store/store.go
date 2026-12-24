@@ -87,6 +87,9 @@ type Runner struct {
 	// forget what an operator asked for.
 	UpdateTo        string     `json:"update_to,omitempty"`
 	UpdatePlannedAt *time.Time `json:"update_planned_at,omitempty"`
+	// AutoUpdate: this host brings itself to the server's release when it
+	// carries nothing (#942). On unless somebody switched it off.
+	AutoUpdate bool `json:"auto_update"`
 	// OwnerID makes this a person's own computer (#885): it carries the agents
 	// its owner put there and is no candidate for any other. nil = the
 	// organisation's.
@@ -123,7 +126,7 @@ func NewToken() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-const columns = `id, org_id, kind, name, description, tags, extra_tags, assigned_images, version, arch, protocol, egress, created_at, last_seen_at, paused_at, log_level, update_to, update_planned_at, owner_id`
+const columns = `id, org_id, kind, name, description, tags, extra_tags, assigned_images, version, arch, protocol, egress, created_at, last_seen_at, paused_at, log_level, update_to, update_planned_at, owner_id, auto_update`
 
 // prefixed are the columns read through a table alias, for a join.
 func prefixed(alias string) string {
@@ -135,7 +138,7 @@ func scan(row pgx.Row) (Runner, error) {
 	var images []string
 	err := row.Scan(&r.ID, &r.OrgID, &r.Kind, &r.Name, &r.Description, &r.Tags, &r.ExtraTags, &images,
 		&r.Version, &r.Arch, &r.Protocol, &r.Egress, &r.CreatedAt, &r.LastSeenAt, &r.PausedAt, &r.LogLevel,
-		&r.UpdateTo, &r.UpdatePlannedAt, &r.OwnerID)
+		&r.UpdateTo, &r.UpdatePlannedAt, &r.OwnerID, &r.AutoUpdate)
 	if images != nil {
 		r.AssignedImages, r.ImagesDecided = images, true
 	}
@@ -169,6 +172,18 @@ func (s *Store) PlannedUpdate(ctx context.Context, id uuid.UUID) (string, error)
 	return version, err
 }
 
+// AutoUpdate says whether a host may update itself unasked. Never a person's
+// own computer: its runner lives in the desktop app and comes with it.
+func (s *Store) AutoUpdate(ctx context.Context, id uuid.UUID) (bool, error) {
+	var on bool
+	err := s.pool.QueryRow(ctx,
+		`SELECT auto_update AND owner_id IS NULL AND kind = 'remote' FROM runners WHERE id=$1`, id).Scan(&on)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return on, err
+}
+
 // Patch is what the interface may change about a runner. Every field is a
 // pointer because "not sent" and "set to empty" are different answers, and for
 // the images the difference is the whole feature: nil = the runner's own claim
@@ -182,6 +197,8 @@ type Patch struct {
 	// flag, because "since when" is the first thing anybody asks about a host
 	// that is standing still.
 	Paused *bool
+	// AutoUpdate: whether the host updates itself when it carries nothing.
+	AutoUpdate *bool
 }
 
 // Update writes what an operator decided about a host. Tags and images were
@@ -211,9 +228,10 @@ func (s *Store) Update(ctx context.Context, orgID, id uuid.UUID, p Patch) (Runne
 		                         WHEN $8::boolean IS NULL THEN paused_at
 		                         WHEN $8::boolean THEN coalesce(paused_at, now())
 		                         ELSE NULL
-		                       END
+		                       END,
+		     auto_update     = coalesce($9, auto_update)
 		 WHERE id = $1 AND org_id = $2 RETURNING `+columns,
-		id, orgID, extraTags, p.Images != nil, images, p.Name, p.Description, p.Paused))
+		id, orgID, extraTags, p.Images != nil, images, p.Name, p.Description, p.Paused, p.AutoUpdate))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Runner{}, ErrNotFound
 	}

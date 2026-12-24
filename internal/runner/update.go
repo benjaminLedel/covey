@@ -19,7 +19,8 @@ package runner
 //
 // What it deliberately does NOT do: decide when. An update replaces a running
 // process, and a host in the middle of a job would lose the sandboxes it is
-// watching. Somebody presses the button, and this refuses while work is on it.
+// watching. The control plane asks in a gap (autoupdate.go) or because somebody
+// pressed the button, and this refuses while work is on it.
 
 import (
 	"archive/tar"
@@ -83,6 +84,10 @@ func (n *Node) updateSelf(ctx context.Context, req Update) UpdateResult {
 	info := buildinfo.Get()
 	from := info.Version
 	res := UpdateResult{From: from}
+	if n.Packaged {
+		res.Err = "this runner is updated together with the app or the image it comes in"
+		return res
+	}
 
 	// Not while it is in the middle of something. The replacement itself would
 	// survive a running sandbox — the containers belong to Docker, not to this

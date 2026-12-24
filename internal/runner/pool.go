@@ -128,6 +128,11 @@ type Pool struct {
 	// to press the button again at the right minute.
 	PlannedUpdate     func(ctx context.Context, runnerID uuid.UUID) (string, error)
 	PlannedUpdateDone func(ctx context.Context, runnerID uuid.UUID, version string)
+	// AutoUpdate says whether this host may bring itself up to date when it
+	// carries nothing, AutoTarget which release that is (#942). nil = nobody
+	// updates without being told to.
+	AutoUpdate func(ctx context.Context, runnerID uuid.UUID) (bool, error)
+	AutoTarget func(ctx context.Context) string
 	// RunnerDownloadBase is where a planned update fetches its binary from —
 	// the same address the interface would have sent.
 	RunnerDownloadBase string
@@ -210,6 +215,8 @@ type Pool struct {
 	// agent that wakes elsewhere in the meantime would materialise a snapshot
 	// that does not have it.
 	dirty map[uuid.UUID]*dirtyHome
+	// auto is what became of the last automatic update per host.
+	auto map[uuid.UUID]autoAttempt
 	// placed records which runner each running sandbox was started on. It is
 	// what lets a message about an agent be checked against the host that
 	// sent it without a database query per message (see conn.serves).
@@ -444,6 +451,7 @@ func NewPool(log *slog.Logger) *Pool {
 		Log: log, conns: map[uuid.UUID]*conn{},
 		ensuring: map[uuid.UUID]*sync.Mutex{},
 		dirty:    map[uuid.UUID]*dirtyHome{},
+		auto:     map[uuid.UUID]autoAttempt{},
 		placed:   map[uuid.UUID]uuid.UUID{},
 		Phases:   NewPhases(),
 	}
@@ -1161,7 +1169,7 @@ const plannedRetry = 5 * time.Minute
 // it there by hand.
 func (c *conn) runPlannedUpdate(ctx context.Context) {
 	p := c.pool
-	if p.PlannedUpdate == nil || c.builtin {
+	if (p.PlannedUpdate == nil && p.AutoUpdate == nil) || c.builtin {
 		return
 	}
 	c.mu.Lock()
@@ -1173,8 +1181,16 @@ func (c *conn) runPlannedUpdate(ctx context.Context) {
 	version := c.version
 	c.mu.Unlock()
 
-	want, err := p.PlannedUpdate(ctx, c.runnerID)
-	if err != nil || strings.TrimSpace(want) == "" {
+	want := ""
+	if p.PlannedUpdate != nil {
+		var err error
+		if want, err = p.PlannedUpdate(ctx, c.runnerID); err != nil {
+			return
+		}
+	}
+	if strings.TrimSpace(want) == "" {
+		// Nobody asked for a version: then the host looks after itself.
+		c.runAutoUpdate(ctx, version)
 		return
 	}
 	// The host says "v0.7.2 (abc1234, 2026-…, go1.26)", the plan says

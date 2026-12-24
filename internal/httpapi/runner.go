@@ -333,12 +333,14 @@ func (s *Server) handleUpdateRunner(w http.ResponseWriter, r *http.Request) {
 		Name        *string   `json:"name"`
 		Description *string   `json:"description"`
 		Paused      *bool     `json:"paused"`
+		AutoUpdate  *bool     `json:"auto_update"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "body not readable")
 		return
 	}
-	patch := runnerstore.Patch{Name: trimmed(in.Name), Description: trimmed(in.Description), Paused: in.Paused}
+	patch := runnerstore.Patch{Name: trimmed(in.Name), Description: trimmed(in.Description), Paused: in.Paused,
+		AutoUpdate: in.AutoUpdate}
 	if in.Tags != nil {
 		tags := clean(*in.Tags)
 		patch.ExtraTags = &tags

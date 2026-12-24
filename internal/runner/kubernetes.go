@@ -76,6 +76,7 @@ func NewKubernetesNode(ctx context.Context, n *Node, helper string) error {
 		return err
 	}
 	n.provider = k
+	n.Packaged = true
 	n.Docker = nil
 	return nil
 }
