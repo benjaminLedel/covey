@@ -2289,18 +2289,40 @@
     "title": "Ajuda",
     "openHint": "abre com",
     "close": "Fechar a ajuda",
-    "spec": "A fundo: a especificação no repositório, em spec/.",
     "openProfile": "Perfil e definições",
     "topics": {
-      "gettingStarted": "Primeiros passos",
-      "agents": "Agentes (vista geral)",
-      "orgChart": "Organograma",
-      "agentPage": "Página do agente e backlog",
-      "approvals": "Aprovações",
-      "guardrails": "Barreiras",
-      "secrets": "Segredos",
-      "egress": "Saída de rede",
-      "usersRoles": "Utilizadores e papéis"
+      "talk": {
+        "title": "Falar com os agentes",
+        "text": "Escreva a um agente como num chat. A uma pergunta, responde logo. O que é trabalho torna-se uma tarefa, e o resultado chega à mesma conversa, mesmo que demore. É possível anexar ficheiros e juntar vários agentes num grupo."
+      },
+      "needed": {
+        "title": "Quando um agente precisa de si",
+        "text": "Se um agente não consegue avançar ou uma regra pede a sua aprovação, fica à espera. Isso aparece no topo da equipa e na conversa com ele. Assim que responde ou decide, ele continua."
+      },
+      "browser": {
+        "title": "Acompanhar o navegador",
+        "text": "Os agentes pesquisam e leem na web com um navegador próprio. No perfil do agente vê em direto que página está aberta. Pode pausar o navegador ou assumir o controlo, por exemplo para iniciar sessão, e devolvê-lo depois."
+      },
+      "regular": {
+        "title": "Tarefas regulares",
+        "text": "No perfil de um agente define o que ele deve fazer repetidamente: todas as manhãs, a cada hora, a uma hora fixa. Também pode simplesmente escrever-lhe."
+      },
+      "hire": {
+        "title": "Contratar novos agentes",
+        "text": "Com + descreve em poucas frases o que o novo agente deve fazer, ou escolhe um modelo. Só trabalha depois de ser contratado. Até lá pode mudar tudo, incluindo o nome e o pássaro."
+      },
+      "where": {
+        "title": "Onde trabalha um agente",
+        "text": "Na nuvem, um agente continua a trabalhar com o seu computador desligado. No seu Mac trabalha com pastas que devem ficar lá, enquanto a app covey estiver aberta. Pode mudar isto no perfil a qualquer momento."
+      },
+      "access": {
+        "title": "Acessos e regras",
+        "text": "Um agente só chega aos sistemas que lhe dá no perfil. Palavras-passe e chaves pertencem aos acessos, nunca ao chat. O que precisa de aprovação, quanto pode custar e que endereços são acessíveis vale para todos, e nenhum agente o pode contornar."
+      },
+      "view": {
+        "title": "Vista e pesquisa",
+        "text": "Simples, padrão ou técnica: é quanto vê do trabalho dos agentes. A escolha pertence à sua conta e vale em todos os dispositivos. A pesquisa encontra agentes, conversas, tarefas e páginas."
+      }
     }
   },
   "activity": {
@@ -3524,6 +3546,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey também é uma app, com notificações, ditado e os seus pássaros.",
+    "bannerInstall": "Instalar a app",
+    "bannerClose": "Não mostrar novamente",
     "title": "App covey",
     "intro": "Uma só app para iPhone, Android, Mac e Windows. No primeiro arranque pergunta com que covey trabalhar.",
     "install": "Instalar",
@@ -4180,6 +4205,7 @@
     "title": "Espaço pessoal",
     "someones": "Espaço de outra pessoa",
     "lead": "Um espaço teu, só para ti. Os colegas e administradores da tua organização não o veem.",
+    "notConnected": "A plataforma ainda não tem acesso a um modelo para os espaços pessoais. Os seus agentes esperam até o operador o adicionar.",
     "notOpen": "Ainda não foi atribuído um valor ao teu espaço. Os teus agentes esperam até o operador da plataforma definir um.",
     "usedUp": "O teu valor deste mês está esgotado. Continua a {{date}}.",
     "usage": "Consumo",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Workspace as Space } from "../api";
 import WorkspaceNotice from "../components/WorkspaceNotice";
@@ -33,7 +33,13 @@ describe("personal workspace", () => {
     used.unmount();
     mockFetch({ "/api/v1/me/workspace": { ...space, open: false, limit_usd: 0 }, "/api/v1/auth/memberships": [] });
     renderWithProviders(<WorkspaceNotice me={me} onLeave={() => {}} />);
-    expect(await screen.findByText(/noch kein Betrag freigegeben/)).toBeInTheDocument();
+    const closed = await screen.findByText(/noch kein Betrag freigegeben/);
+    expect(closed).toBeInTheDocument();
+    cleanup();
+    // An amount alone opens nothing: what is missing is named.
+    mockFetch({ "/api/v1/me/workspace": { ...space, open: false, connected: false }, "/api/v1/auth/memberships": [] });
+    renderWithProviders(<WorkspaceNotice me={me} onLeave={() => {}} />);
+    expect(await screen.findByText(/noch keinen Modellzugang/)).toBeInTheDocument();
   });
 
   it("has none of an organisation's settings", () => {

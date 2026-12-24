@@ -2289,18 +2289,40 @@
     "title": "Hulp",
     "openHint": "openen met",
     "close": "Hulp sluiten",
-    "spec": "Verdieping: de specificatie in de repository onder spec/.",
     "openProfile": "Profiel en instellingen",
     "topics": {
-      "gettingStarted": "Aan de slag",
-      "agents": "Agenten (overzicht)",
-      "orgChart": "Organigram",
-      "agentPage": "Agentpagina en backlog",
-      "approvals": "Goedkeuringen",
-      "guardrails": "Vangrails",
-      "secrets": "Geheimen",
-      "egress": "Uitgaand netwerkverkeer",
-      "usersRoles": "Gebruikers en rollen"
+      "talk": {
+        "title": "Met agents praten",
+        "text": "Schrijf een agent zoals in een chat. Een vraag beantwoordt hij meteen. Wat werk is, wordt een taak, en het resultaat komt in hetzelfde gesprek, ook als het even duurt. Je kunt bestanden toevoegen en meerdere agents in een groep zetten."
+      },
+      "needed": {
+        "title": "Als een agent je nodig heeft",
+        "text": "Komt een agent niet verder of vraagt een regel om je toestemming, dan wacht hij op je. Je vindt dat bovenaan bij het team en in het gesprek met hem. Zodra je antwoordt of beslist, werkt hij verder."
+      },
+      "browser": {
+        "title": "Meekijken in de browser",
+        "text": "Agents zoeken en lezen op het web met een eigen browser. In het profiel van de agent zie je live welke pagina open is. Je kunt de browser pauzeren of zelf overnemen, bijvoorbeeld om in te loggen, en hem daarna teruggeven."
+      },
+      "regular": {
+        "title": "Terugkerende taken",
+        "text": "In het profiel van een agent leg je vast wat hij steeds weer moet doen: elke ochtend, elk uur, op een vaste tijd. Je kunt het hem ook gewoon schrijven."
+      },
+      "hire": {
+        "title": "Nieuwe agents aannemen",
+        "text": "Met + beschrijf je in een paar zinnen wat de nieuwe agent moet doen, of je neemt een sjabloon. Hij werkt pas als je hem aanneemt. Tot dan kun je alles wijzigen, ook zijn naam en zijn vogel."
+      },
+      "where": {
+        "title": "Waar een agent werkt",
+        "text": "In de cloud werkt een agent door als je computer uit staat. Op je Mac werkt hij met mappen die daar moeten blijven, zolang de covey-app open is. Je kunt dat altijd in het profiel wijzigen."
+      },
+      "access": {
+        "title": "Toegang en regels",
+        "text": "Een agent bereikt alleen de systemen die je hem in zijn profiel geeft. Wachtwoorden en sleutels horen bij de toegang, nooit in de chat. Wat toestemming vraagt, wat het mag kosten en welke adressen bereikbaar zijn, geldt voor iedereen, en geen agent kan eromheen."
+      },
+      "view": {
+        "title": "Weergave en zoeken",
+        "text": "Eenvoudig, standaard of technisch: zoveel zie je van het werk van de agents. De keuze hoort bij je account en geldt op al je apparaten. Zoeken vindt agents, gesprekken, taken en pagina’s."
+      }
     }
   },
   "activity": {
@@ -3524,6 +3546,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey is er ook als app, met meldingen, dicteren en je vogels.",
+    "bannerInstall": "App installeren",
+    "bannerClose": "Niet meer tonen",
     "title": "covey-app",
     "intro": "Eén app voor iPhone, Android, Mac en Windows. Bij de eerste start vraagt hij met welke covey hij werkt.",
     "install": "Installeren",
@@ -4180,6 +4205,7 @@
     "title": "Persoonlijke werkruimte",
     "someones": "Werkruimte van iemand anders",
     "lead": "Een eigen plek, alleen voor jou. Collega's en beheerders van je organisatie zien die niet.",
+    "notConnected": "Het platform heeft nog geen modeltoegang voor persoonlijke werkruimtes. Je agents wachten tot de beheerder die toevoegt.",
     "notOpen": "Voor je werkruimte is nog geen bedrag vrijgegeven. Je agents wachten tot de beheerder van het platform er een instelt.",
     "usedUp": "Je bedrag voor deze maand is op. Op {{date}} gaat het verder.",
     "usage": "Verbruik",

@@ -151,7 +151,7 @@ void main() {
       await open();
       expect(find.byType(BottomSheet), name == 'phone' ? findsOneWidget : findsNothing);
       final here = tester.widget<MenuRow>(find.byKey(const ValueKey('org:https://c.example|org-a')));
-      expect(here.checked, isTrue);
+      expect(here.selected, isTrue);
       final dir = Platform.environment['SHOTS_DIR'];
       if (dir != null) {
         await tester.runAsync(() async {
@@ -166,7 +166,7 @@ void main() {
 
       // What is missing is one line, however many there are (#897).
       await open();
-      await tester.tap(find.byKey(const ValueKey('org-all')));
+      await tester.tap(find.byKey(const ValueKey('seat:org-c')));
       await settle();
       expect(all, 1);
 

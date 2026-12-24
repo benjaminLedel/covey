@@ -112,6 +112,7 @@ void main() {
     for (final (space, words) in [
       (_space(), null),
       (_space(limit: 0, open: false), strings.t('personal.notOpen')),
+      ({..._space(open: false), 'connected': false}, strings.t('personal.notConnected')),
       (_space(spent: 20, open: false), strings.t('personal.usedUp', args: {'date': 'January 1'})),
     ]) {
       final i = Instance({'/me/workspace': space});

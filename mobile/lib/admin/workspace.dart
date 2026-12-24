@@ -44,7 +44,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                 children: [
                   SheetHint(context.t('personal.usageText')),
                   const SizedBox(height: 10),
-                  if (space.limitUsd > 0) ...[
+                  if (space.connected && space.limitUsd > 0) ...[
                     Semantics(
                       label: context.t('team.profil.anteil', args: {'n': (share * 100).round()}),
                       child: ClipRRect(
@@ -62,7 +62,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     const SizedBox(height: 8),
                   ],
                   Text(
-                    space.limitUsd > 0
+                    space.connected && space.limitUsd > 0
                         ? context.t(
                             'personal.spent',
                             args: {
@@ -71,7 +71,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                               'date': space.renews(context),
                             },
                           )
-                        : context.t('personal.notOpen'),
+                        : space.waits(context),
                     style: context.type.bodyMedium?.copyWith(color: context.colors.textPrimary),
                   ),
                 ],

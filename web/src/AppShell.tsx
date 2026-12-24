@@ -33,6 +33,7 @@ import { ConfigSourceNotice, useConfigClosed } from "./components/ConfigSource";
 import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
+import AppBanner from "./components/AppBanner";
 import WorkspaceNotice from "./components/WorkspaceNotice";
 import { COMPANY_PAGES, areaGroups, areaOf, hidesAreas, inWorkspace } from "./places";
 import { setLevel, useLevel } from "./level";
@@ -399,6 +400,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
               called for. No placeholder: the frame already stands, and a
               spinner for two hundred milliseconds is a flicker, not a
               signal. */}
+          <AppBanner />
           <ConfigSourceNotice />
           <WorkspaceNotice me={me} onLeave={onLogout} />
           <Suspense fallback={null}>

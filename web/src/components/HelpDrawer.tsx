@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { getHelpTopics, topicForPath } from "../help";
+import { helpTopics, topicForPath } from "../help";
 
 export default function HelpDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [active, setActive] = useState<string>(topicForPath(location.pathname));
 
   useEffect(() => {
@@ -23,8 +23,6 @@ export default function HelpDrawer({ open, onClose }: { open: boolean; onClose: 
 
   if (!open) return null;
 
-  const topics = getHelpTopics(i18n.language);
-
   return (
     <>
       <div className="help-backdrop" onClick={onClose} />
@@ -38,23 +36,26 @@ export default function HelpDrawer({ open, onClose }: { open: boolean; onClose: 
             ✕
           </button>
         </div>
-        {topics.map((topic) => {
-          const isOpen = active === topic.id;
+        {helpTopics.map((id) => {
+          const isOpen = active === id;
           return (
-            <section key={topic.id} className="help-topic">
+            <section key={id} className="help-topic">
               <button
                 className={`help-topic-head ${isOpen ? "open" : ""}`}
-                onClick={() => setActive(isOpen ? "" : topic.id)}
+                onClick={() => setActive(isOpen ? "" : id)}
                 aria-expanded={isOpen}
               >
-                <span>{topic.title}</span>
+                <span>{t(`help.topics.${id}.title`)}</span>
                 <span className="muted">{isOpen ? "−" : "+"}</span>
               </button>
-              {isOpen && <div className="help-body fade">{topic.body}</div>}
+              {isOpen && (
+                <div className="help-body fade">
+                  <p>{t(`help.topics.${id}.text`)}</p>
+                </div>
+              )}
             </section>
           );
         })}
-        <p className="muted text-xs mt-4">{t("help.spec")}</p>
       </aside>
     </>
   );

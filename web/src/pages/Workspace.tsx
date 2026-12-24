@@ -21,7 +21,7 @@ export default function Workspace() {
       <p className="muted text-sm mt-1 mb-4">{t("personal.lead")}</p>
 
       <Section title={t("personal.usage")} desc={t("personal.usageText")}>
-        {space.limit_usd > 0 ? (
+        {space.connected && space.limit_usd > 0 ? (
           <>
             <div className="ws-meter" role="img" aria-label={t("team.profil.anteil", { n: part })}>
               <i className={part >= 80 ? "hoch" : undefined} style={{ width: `${part}%` }} />
@@ -35,7 +35,7 @@ export default function Workspace() {
             </p>
           </>
         ) : (
-          <p className="text-sm">{t("personal.notOpen")}</p>
+          <p className="text-sm">{t(space.connected ? "personal.notOpen" : "personal.notConnected")}</p>
         )}
       </Section>
 

@@ -46,7 +46,7 @@ function Notice({ me, onLeave }: { me: Principal; onLeave: () => void }) {
           ? t("personal.usedUp", {
               date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
             })
-          : t("personal.notOpen")}
+          : t(space.connected ? "personal.notOpen" : "personal.notConnected")}
       </span>
     </div>
   );

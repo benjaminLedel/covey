@@ -85,6 +85,22 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+/// Asks before this device gives its connection back.
+Future<bool> confirmDisconnect(BuildContext context) async {
+  final t = context.t;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(t('nav.logout')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('team.abbrechen'))),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('nav.logout'))),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   final _model = SpeechModel.instance;
 
@@ -304,18 +320,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _disconnect() async {
-    final t = context.t;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t('mobile.trennen')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('team.abbrechen'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('mobile.trennen'))),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+    if (!await confirmDisconnect(context) || !mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
     widget.onDisconnect();
   }
@@ -859,10 +864,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Center(
-                child: Text(
-                  context.t('mobile.trennen'),
-                  style: context.type.titleMedium?.copyWith(color: c.textDanger),
-                ),
+                child: Text(context.t('nav.logout'), style: context.type.titleMedium?.copyWith(color: c.textDanger)),
               ),
             ),
           ),

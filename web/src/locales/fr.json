@@ -2289,18 +2289,40 @@
     "title": "Aide",
     "openHint": "s'ouvre avec",
     "close": "Fermer l'aide",
-    "spec": "Pour aller plus loin : la spécification dans le dépôt, sous spec/.",
     "openProfile": "Profil et réglages",
     "topics": {
-      "gettingStarted": "Premiers pas",
-      "agents": "Agents (vue d'ensemble)",
-      "orgChart": "Organigramme",
-      "agentPage": "Page de l'agent et backlog",
-      "approvals": "Validations",
-      "guardrails": "Garde-fous",
-      "secrets": "Secrets",
-      "egress": "Sortie réseau",
-      "usersRoles": "Utilisateurs et rôles"
+      "talk": {
+        "title": "Parler aux agents",
+        "text": "Écrivez à un agent comme dans une messagerie. Il répond tout de suite à une question. Un travail devient une tâche, et le résultat arrive dans la même conversation, même si cela prend du temps. Vous pouvez joindre des fichiers et réunir plusieurs agents dans un groupe."
+      },
+      "needed": {
+        "title": "Quand un agent a besoin de vous",
+        "text": "Si un agent est bloqué ou si une règle demande votre accord, il vous attend. Cela apparaît tout en haut de l’équipe et dans votre conversation avec lui. Dès que vous répondez ou décidez, il reprend."
+      },
+      "browser": {
+        "title": "Suivre le navigateur",
+        "text": "Les agents cherchent et lisent sur le web avec leur propre navigateur. Dans le profil de l’agent, vous voyez en direct quelle page est ouverte. Vous pouvez mettre le navigateur en pause ou en prendre la main, par exemple pour vous connecter, puis le rendre."
+      },
+      "regular": {
+        "title": "Tâches régulières",
+        "text": "Dans le profil d’un agent, vous fixez ce qu’il doit faire régulièrement : chaque matin, chaque heure, à heure fixe. Vous pouvez aussi simplement le lui écrire."
+      },
+      "hire": {
+        "title": "Recruter de nouveaux agents",
+        "text": "Avec +, décrivez en quelques phrases ce que le nouvel agent doit faire, ou prenez un modèle. Il ne travaille qu’une fois recruté. D’ici là, tout peut changer, y compris son nom et son oiseau."
+      },
+      "where": {
+        "title": "Où travaille un agent",
+        "text": "Dans le cloud, un agent continue même quand votre ordinateur est éteint. Sur votre Mac, il travaille avec des dossiers qui doivent y rester, tant que l’app covey est ouverte. Vous pouvez changer cela à tout moment dans le profil."
+      },
+      "access": {
+        "title": "Accès et règles",
+        "text": "Un agent n’atteint que les systèmes que vous lui donnez dans son profil. Mots de passe et clés vont dans les accès, jamais dans la conversation. Ce qui demande un accord, ce que cela peut coûter et les adresses accessibles valent pour tous, et aucun agent ne peut les contourner."
+      },
+      "view": {
+        "title": "Affichage et recherche",
+        "text": "Simple, standard ou technique : voilà ce que vous voyez du travail des agents. Le choix appartient à votre compte et vaut sur tous les appareils. La recherche trouve agents, conversations, tâches et pages."
+      }
     }
   },
   "activity": {
@@ -3524,6 +3546,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey existe aussi en app, avec notifications, dictée et vos oiseaux.",
+    "bannerInstall": "Installer l’app",
+    "bannerClose": "Ne plus afficher",
     "title": "App covey",
     "intro": "Une seule app pour iPhone, Android, Mac et Windows. Au premier lancement, elle demande avec quel covey travailler.",
     "install": "Installer",
@@ -4180,6 +4205,7 @@
     "title": "Espace personnel",
     "someones": "Espace d'une autre personne",
     "lead": "Un espace à toi, pour toi seul. Les collègues et les administrateurs de ton organisation ne le voient pas.",
+    "notConnected": "La plateforme n’a pas encore d’accès à un modèle pour les espaces personnels. Vos agents attendent que son opérateur en ajoute un.",
     "notOpen": "Aucun montant n'est encore accordé à ton espace. Tes agents attendent que l'exploitant de la plateforme en fixe un.",
     "usedUp": "Ton montant pour ce mois est épuisé. Reprise le {{date}}.",
     "usage": "Consommation",

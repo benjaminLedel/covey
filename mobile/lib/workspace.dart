@@ -44,7 +44,9 @@ class Workspace {
       ? ''
       : connected && limitUsd > 0
       ? context.t('personal.usedUp', args: {'date': renews(context)})
-      : context.t('personal.notOpen');
+      : connected
+      ? context.t('personal.notOpen')
+      : context.t('personal.notConnected');
 }
 
 extension WorkspaceApi on CoveyApi {

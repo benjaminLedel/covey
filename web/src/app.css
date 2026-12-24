@@ -510,6 +510,11 @@
   stroke-linejoin: round;
   flex-shrink: 0;
 }
+.foot-menu-link {
+  display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px;
+  font-size: 12.5px; color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+}
+.foot-menu-link:hover { background: var(--surface-2); color: var(--text-primary); }
 .foot-menu .sep { height: 0.5px; background: var(--border); margin: 3px 6px; }
 /* A caption only above a choice (organisation, appearance), not above
    actions, and in the menu's own voice rather than in capitals (#432). */
@@ -5216,6 +5221,17 @@ button.tm-vorgang-titel { border: 0; background: none; padding: 0; font: inherit
 .dt-ordner b { min-width: 60px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* The personal workspace (#948). */
+.app-banner {
+  display: flex; align-items: center; gap: 12px;
+  margin: 12px 16px; padding: 9px 10px 9px 16px; border-radius: 14px;
+  background: var(--surface-2); color: var(--text-primary); font-size: 14px; line-height: 1.4;
+}
+.app-banner > span { flex: 1; min-width: 0; }
+.app-banner > .ic { width: 18px; height: 18px; flex: none; }
+.app-banner .btn { white-space: nowrap; }
+.app-banner-zu { display: inline-flex; padding: 8px 10px; font-size: 13px; line-height: 1; border: 0; border-radius: 999px; background: none; color: var(--text-muted); cursor: pointer; }
+.app-banner-zu:hover { background: var(--tint); color: var(--text-primary); }
+.konsole-inhalt > .app-banner { margin: 0 0 18px; }
 .ws-notice {
   display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   margin: 12px 16px; padding: 11px 16px; border-radius: 14px;

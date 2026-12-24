@@ -37,6 +37,7 @@ import '../workspace.dart';
 import 'new_agent.dart';
 import 'notes.dart';
 import 'onboarding.dart';
+import 'help.dart';
 import 'person_menu.dart';
 import 'plus_menu.dart';
 import 'popover.dart';
@@ -849,6 +850,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.only(left: LightsInset.of(context)),
                   child: PlaceBar(
                     compact: compact,
+                    roomy: isWide,
                     titles: [for (final v in siblings) (v.name, name(v))],
                     selected: siblings.indexOf(_view),
                     onSelect: (i) => _look(siblings[i]),
@@ -1004,7 +1006,13 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       main = Stack(
         children: [
-          Positioned.fill(child: headed(body)),
+          Positioned.fill(
+            // Beside a sidebar the page and its heading keep the web's distance.
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: isWide ? 10 : 0),
+              child: headed(body),
+            ),
+          ),
           // The detail between two layouts: held, unseen, for the frame until
           // [_settle] has moved it to its page.
           if (detail != null) Offstage(child: detail),
@@ -1182,8 +1190,18 @@ class _AccountButton extends StatelessWidget {
     );
     if (choice == null || !context.mounted) return;
     if (choice.to case final p?) return to(p);
-    if (choice.all) return onConnectAll?.call();
-    choice.add ? onAddOrganisation?.call() : _settings(context);
+    switch (choice.go) {
+      case PersonGo.connect:
+        onConnectAll?.call();
+      case PersonGo.help:
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
+      case PersonGo.tour:
+        onTour();
+      case PersonGo.leave:
+        if (await confirmDisconnect(context)) onDisconnect();
+      case PersonGo.settings || null:
+        _settings(context);
+    }
   }
 
   void _settings(BuildContext context, {String area = 'account'}) => Navigator.of(context).push(

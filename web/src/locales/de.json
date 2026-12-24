@@ -2289,18 +2289,40 @@
     "title": "Hilfe",
     "openHint": "öffnen mit",
     "close": "Hilfe schließen",
-    "spec": "Vertiefung: die Spezifikation im Repository unter spec/.",
     "openProfile": "Profil & Einstellungen",
     "topics": {
-      "gettingStarted": "Erste Schritte",
-      "agents": "Agenten (Übersicht)",
-      "orgChart": "Organigramm",
-      "agentPage": "Agenten-Seite & Backlog",
-      "approvals": "Freigaben",
-      "guardrails": "Guard-Rails",
-      "secrets": "Secrets",
-      "egress": "Egress (Netzwerk-Ausgang)",
-      "usersRoles": "Benutzer & Rollen"
+      "talk": {
+        "title": "Mit Agenten sprechen",
+        "text": "Schreib einem Agenten wie in einem Chat. Eine Frage beantwortet er gleich. Was Arbeit ist, wird zur Aufgabe, und das Ergebnis kommt in dieselbe Unterhaltung, auch wenn es dauert. Du kannst Dateien anhängen und mehrere Agenten in eine Gruppe holen."
+      },
+      "needed": {
+        "title": "Wenn ein Agent dich braucht",
+        "text": "Kommt ein Agent nicht weiter oder verlangt eine Regel deine Zustimmung, wartet er auf dich. Du findest das ganz oben im Team und in der Unterhaltung mit ihm. Sobald du antwortest oder entscheidest, arbeitet er weiter."
+      },
+      "browser": {
+        "title": "Im Browser zusehen",
+        "text": "Agenten suchen und lesen im Web mit einem eigenen Browser. Im Profil des Agenten siehst du live, welche Seite offen ist. Du kannst den Browser anhalten oder selbst übernehmen, etwa für eine Anmeldung, und ihn danach zurückgeben."
+      },
+      "regular": {
+        "title": "Regelmäßige Aufgaben",
+        "text": "Im Profil eines Agenten legst du fest, was er immer wieder tun soll: jeden Morgen, jede Stunde, zu einer festen Zeit. Du kannst es ihm auch einfach schreiben."
+      },
+      "hire": {
+        "title": "Neue Agenten einstellen",
+        "text": "Mit + beschreibst du in ein paar Sätzen, was der neue Agent tun soll, oder du nimmst eine Vorlage. Er arbeitet erst, wenn du ihn einstellst. Bis dahin kannst du alles ändern, auch seinen Namen und seinen Vogel."
+      },
+      "where": {
+        "title": "Wo ein Agent arbeitet",
+        "text": "In der Cloud arbeitet ein Agent weiter, wenn dein Rechner aus ist. Auf deinem Mac arbeitet er mit Ordnern, die dort bleiben sollen, solange die covey-App geöffnet ist. Du kannst das jederzeit im Profil ändern."
+      },
+      "access": {
+        "title": "Zugänge und Regeln",
+        "text": "Ein Agent erreicht nur die Systeme, die du ihm im Profil gibst. Passwörter und Schlüssel gehören zu den Zugängen, nie in den Chat. Was nur mit Zustimmung geht, was es kosten darf und welche Adressen erreichbar sind, gilt für alle und kann kein Agent umgehen."
+      },
+      "view": {
+        "title": "Ansicht und Suche",
+        "text": "Einfach, Standard oder Technisch: So viel siehst du von der Arbeit der Agenten. Die Wahl gilt für dein Konto auf allen Geräten. Die Suche findet Agenten, Unterhaltungen, Aufgaben und Seiten."
+      }
     }
   },
   "activity": {
@@ -3524,6 +3546,9 @@
     }
   },
   "apps": {
+    "bannerText": "covey gibt es auch als App, mit Mitteilungen, Diktieren und deinen Vögeln.",
+    "bannerInstall": "App installieren",
+    "bannerClose": "Nicht mehr anzeigen",
     "title": "covey-App",
     "intro": "Dieselbe App für iPhone, Android, Mac und Windows. Sie fragt beim ersten Start, mit welcher covey sie arbeiten soll.",
     "install": "Installieren",
@@ -4180,6 +4205,7 @@
     "title": "Persönlicher Workspace",
     "someones": "Workspace einer anderen Person",
     "lead": "Dein eigener Bereich, nur für dich. Kollegen und Administratoren deiner Organisation sehen ihn nicht.",
+    "notConnected": "Die Plattform hat noch keinen Modellzugang für Workspaces. Deine Agenten warten, bis der Betreiber einen hinterlegt.",
     "notOpen": "Für deinen Workspace ist noch kein Betrag freigegeben. Deine Agenten warten, bis der Betreiber der Plattform einen festlegt.",
     "usedUp": "Dein Betrag für diesen Monat ist aufgebraucht. Am {{date}} geht es weiter.",
     "usage": "Verbrauch",

@@ -4,7 +4,7 @@ title: Die covey-App
 description: 'Die App für iPhone, Android, Mac und Windows: woher die Builds kommen, Koppeln per QR-Code oder covey://-Link, Mitteilungen und Grenzen je Plattform.'
 faq:
   - q: Gibt es die covey-App im App Store oder bei Google Play?
-    a: 'Noch nicht. Der App-Dialog der Weboberfläche sagt das für beide. Jedes Release lädt den iPhone-Build zu App Store Connect hoch, wo TestFlight ihn den internen Testern des Projekts gibt; zur Prüfung eingereicht wird nichts. Einen Android-Build veröffentlicht das Release nicht. Die Mac- und die Windows-App hängen an jedem GitHub-Release.'
+    a: 'Für iPhone und iPad ja: Der App-Dialog der Weboberfläche führt in den App Store. Bei Google Play ist sie noch nicht, und das Release veröffentlicht keinen Android-Build. Die Mac- und die Windows-App hängen an jedem GitHub-Release.'
   - q: Wie verbindet sich die App mit meiner Instanz?
     a: 'Durch Koppeln: Die Weboberfläche zeigt einen QR-Code, der einmal und fünf Minuten lang gilt, die App scannt ihn und tauscht ihn gegen einen API-Schlüssel, benannt nach dem Gerät. Auf einem Desktop öffnet derselbe Code die App über einen covey://-Link. Die Instanz muss über HTTPS erreichbar sein.'
   - q: Warum zeigt die Windows-App keine Mitteilungen?
@@ -21,11 +21,11 @@ Die App ist für jede Installation dieselbe: Beim ersten Start fragt sie, mit we
 
 ## Die App bekommen
 
-In der Weboberfläche hat das Benutzermenü einen Eintrag **covey-App**. Er listet die vier Plattformen, verlinkt die Downloads für Mac und Windows und zeigt darunter den Kopplungscode.
+In der Weboberfläche hat das Benutzermenü einen Eintrag **covey-App**. Er listet die vier Plattformen, verlinkt den App Store und die Downloads für Mac und Windows und zeigt darunter den Kopplungscode. Auf einem iPhone oder iPad weist außerdem eine Zeile über jeder Seite auf die App hin, bis sie jemand schließt; auf dem Mac erscheint sie, sobald ein Release eine signierte App trägt.
 
 | Plattform | Woher sie kommt |
 |---|---|
-| iPhone und iPad | **Noch nicht im App Store.** Jedes Release lädt den Build zu App Store Connect hoch, wo TestFlight ihn den internen Testern des Projekts gibt; zur Prüfung eingereicht wird nichts. iOS 16 oder neuer. |
+| iPhone und iPad | [App Store](https://apps.apple.com/app/id6817223004). Jedes Release lädt seinen Build zu App Store Connect hoch und gibt ihn den internen Testern des Projekts; in den Store kommt er, wenn er dort eingereicht und geprüft ist. iOS 16 oder neuer. |
 | Android | **Noch nicht bei Google Play**, und das Release veröffentlicht keinen Android-Build. Mit Flutter aus `mobile/` bauen. |
 | Mac | `covey-app_<Version>_macos.zip`, am GitHub-Release. macOS 12 oder neuer. Sie aktualisiert sich selbst über Sparkle, wenn das Release einen Update-Feed trägt. |
 | Windows | `covey-app_<Version>_windows.zip`, am GitHub-Release. Irgendwohin entpacken und `covey_mobile.exe` starten; einen Installer gibt es nicht. |
@@ -129,7 +129,7 @@ Die App ist eine Codebasis, aber mehrere Funktionen beruhen auf macOS-Schnittste
 | Einen Agenten anrufen (Test) | — | — | ja | — |
 | Der eigene Ton des Computers neben dem Mikrofon in einer Notiz | — | — | ja | — |
 | Eine Audiodatei in eine Notiz transkribieren | ja | ja | ja | — |
-| Sich selbst aktualisieren | TestFlight, für Tester | — | Sparkle | — |
+| Sich selbst aktualisieren | App Store | — | Sparkle | — |
 
 Das Diktat wird auf dem Gerät mit sherpa-onnx erkannt; das Sprachmodell kommt von der Instanz, wenn zum ersten Mal jemand diktiert ([Sprachmodell](operations.md#sprachmodell)).
 

@@ -1014,17 +1014,27 @@ class Attachment {
 /// One seat of the person's account (GET /auth/memberships, #417): an
 /// organisation they belong to, whether or not the app is paired there.
 class Membership {
-  Membership({required this.orgId, required this.orgName, required this.role, this.personal = false});
+  Membership({
+    required this.orgId,
+    required this.orgName,
+    required this.role,
+    this.personal = false,
+    this.inspecting = false,
+  });
 
   factory Membership.fromJson(Map<String, dynamic> j) => Membership(
     orgId: j['org_id'] as String? ?? '',
     orgName: j['org_name'] as String? ?? '',
     role: j['role'] as String? ?? '',
     personal: j['personal'] as bool? ?? false,
+    inspecting: j['inspecting'] as bool? ?? false,
   );
 
   /// The person's own workspace (#948).
   final bool personal;
+
+  /// Somebody else's workspace, looked into for an hour; on the web only.
+  final bool inspecting;
   final String orgId;
   final String orgName;
   final String role;

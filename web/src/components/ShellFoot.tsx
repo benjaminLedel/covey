@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
-import { buildInfo, photoUrl, post, type Principal } from "../api";
+import { buildInfo, photoUrl, post, type Membership, type Principal } from "../api";
 import { useMemberships, useSeatName, useSwitchOrg } from "./OrgSwitcher";
 import { NavIcon, initials } from "./navicons";
 import GitHubLink from "./GitHubLink";
@@ -11,7 +11,8 @@ import AppsDialog from "./AppsDialog";
 import { LEVELS, setLevel, useLevel } from "../level";
 
 /* Who is signed in, and behind it everything one needs rarely: the profile,
- * switching the organisation, the apps, help, signing out.
+ * switching the organisation, the apps, help, signing out. The app has the same
+ * menu in the same order, without the apps (mobile/lib/screens/person_menu.dart).
  *
  * One component for both shells and all widths: a row at the foot of the
  * sidebar, or only the avatar in the icon rail and in the phone's top bar.
@@ -59,6 +60,22 @@ export default function ShellFoot({
     <span className="avatar">{initials(me.DisplayName)}</span>
   );
 
+  const seatRow = (m: Membership) => {
+    const active = m.org_id === me.OrgID;
+    return (
+      <button
+        key={m.org_id}
+        className={active ? "on" : undefined}
+        onClick={() => { setUserMenu(false); switchOrg.mutate(m.org_id); }}
+        disabled={active || switchOrg.isPending}
+        aria-current={active ? "true" : undefined}
+      >
+        <NavIcon name={active ? "check" : m.personal ? "user" : "box"} />
+        <span className="truncate">{seatName(m)}</span>
+      </button>
+    );
+  };
+
   return (
     <div className={`side-foot${row ? "" : " compact"}`}>
   <div className="suser-row">
@@ -96,22 +113,16 @@ export default function ShellFoot({
           {seats.length > 1 && (
             <>
               <div className="foot-menu-sec">{t("nav.orgSwitch")}</div>
-              {seats.map((m) => {
-                const active = m.org_id === me.OrgID;
-                return (
-                  <button
-                    key={m.org_id}
-                    className={active ? "on" : undefined}
-                    onClick={() => { setUserMenu(false); switchOrg.mutate(m.org_id); }}
-                    disabled={active || switchOrg.isPending}
-                    aria-current={active ? "true" : undefined}
-                  >
-                    <NavIcon name={active ? "check" : m.personal ? "user" : "box"} />
-                    <span className="truncate">{seatName(m)}</span>
-                  </button>
-                );
-              })}
+              {seats.filter((m) => !m.personal).map(seatRow)}
               <div className="sep" />
+              {/* One's own workspace is no organisation among others, so it
+                  stands by itself. */}
+              {seats.some((m) => m.personal) && (
+                <>
+                  {seats.filter((m) => m.personal).map(seatRow)}
+                  <div className="sep" />
+                </>
+              )}
             </>
           )}
           {/* How much of an agent's work is shown (#864): a choice one
@@ -132,6 +143,10 @@ export default function ShellFoot({
             ))}
           </div>
           <div className="sep" />
+          <NavLink to="/profile" className="foot-menu-link" onClick={() => setUserMenu(false)}>
+            <NavIcon name="cog" />
+            {t("nav.profile")}
+          </NavLink>
           <button onClick={() => { setUserMenu(false); setApps(true); }}>
             <NavIcon name="phone" />
             {t("nav.apps")}
