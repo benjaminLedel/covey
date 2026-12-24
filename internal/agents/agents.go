@@ -269,10 +269,24 @@ func (r *Registry) create(ctx context.Context, orgID uuid.UUID, slug, displayNam
 	if draft {
 		hired = "NULL"
 	}
-	row := r.pool.QueryRow(ctx, `INSERT INTO agents (id, org_id, slug, display_name, runtime, owner_id, hired_at)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Agent{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	a, err := scanAgent(tx.QueryRow(ctx, `INSERT INTO agents (id, org_id, slug, display_name, runtime, owner_id, hired_at)
 		VALUES ($1,$2,$3,$4,$5,$6,`+hired+`) RETURNING `+agentCols,
-		uuid.New(), orgID, slug, displayName, runtime, ownerID)
-	return scanAgent(row)
+		uuid.New(), orgID, slug, displayName, runtime, ownerID))
+	if err != nil {
+		return Agent{}, err
+	}
+	// What an agent without a configuration may use already.
+	for _, acc := range EffectiveAccess("") {
+		if _, err := tx.Exec(ctx, "INSERT INTO system_accesses (agent_id, system) VALUES ($1,$2)", a.ID, acc.System); err != nil {
+			return Agent{}, err
+		}
+	}
+	return a, tx.Commit(ctx)
 }
 
 // Hire ends the draft state: from this moment the agent is dispatched, its
@@ -894,7 +908,7 @@ func (r *Registry) SetDepartment(ctx context.Context, id uuid.UUID, deptID *uuid
 // compiles the system prompt and materialises ACCESS.md for the broker.
 func (r *Registry) SaveConfig(ctx context.Context, agentID uuid.UUID, files map[string]string, createdBy *uuid.UUID) (ConfigVersion, error) {
 	compiled := CompilePrompt(files)
-	accesses := ParseAccess(files["ACCESS.md"])
+	accesses := EffectiveAccess(files["ACCESS.md"])
 	heartbeats, err := ParseHeartbeat(files["HEARTBEAT.md"])
 	if err != nil {
 		return ConfigVersion{}, fmt.Errorf("HEARTBEAT.md: %w", err)

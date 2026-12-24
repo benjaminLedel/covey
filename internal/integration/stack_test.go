@@ -401,7 +401,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	if opts.platform != nil {
 		platform = opts.platform(s)
 	}
-	s.workspaces = &workspace.Store{Pool: pool, Settings: s.settings, Agents: s.registry, Stages: s.backlog, Log: log}
+	s.workspaces = &workspace.Store{Pool: pool, Settings: s.settings, Agents: s.registry, Stages: s.backlog, Chat: chat.New(pool), Log: log}
 	s.orch = orchestrator.New(orchestrator.Options{
 		Workspaces: s.workspaces,
 		Platform:   platform,

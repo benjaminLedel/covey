@@ -446,7 +446,9 @@ Two consequences follow, and both are worth knowing before tuning anything:
 
 The built-in tool scope of a run, comma-separated; empty = the default. The
 default deliberately carries only what a covey agent uses — file, shell, search,
-web and task tools. The runtime's full built-in set costs 20.811 prompt tokens,
+web and task tools; an agent with a browser goes without the web tools, because
+it looks things up in the browser ([Browser](../integrations/browser.md)). A
+list set here is taken as it is. The runtime's full built-in set costs 20.811 prompt tokens,
 the default 11.045.
 
 The list decides not only what a run **may** use but what **exists** for it at

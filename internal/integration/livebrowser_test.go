@@ -280,13 +280,30 @@ func TestLiveBrowserUnsupported(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := "/api/v1/agents/" + agent.ID.String() + "/browser"
-	// Neither switched on nor granted: the agent has none, and the tab says so.
+	// Every agent has one (#949), until its organisation or its ACCESS.md says no.
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "asleep" {
+		t.Fatalf("a new agent has a browser: %v", got)
+	}
+	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": false}, http.StatusOK)
 	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "unequipped" || got["enabled"] != nil {
-		t.Fatalf("without a browser: %v", got)
+		t.Fatalf("switched off for the organisation: %v", got)
 	}
 	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": true}, http.StatusOK)
+	config := "/api/v1/agents/" + agent.ID.String() + "/config"
+	admin.expect(http.MethodPut, config, map[string]any{"files": map[string]string{"SOUL.md": "# Old", "ACCESS.md": "- system: browser scope: none"}}, http.StatusOK)
 	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "unequipped" || got["enabled"] != true {
-		t.Fatalf("switched on, not granted: %v", got)
+		t.Fatalf("taken from the agent: %v", got)
+	}
+	// Read and saved again, it stays without; a file that never mentions the
+	// browser has it.
+	files := admin.expect(http.MethodGet, config, nil, http.StatusOK)["files"]
+	admin.expect(http.MethodPut, config, map[string]any{"files": files}, http.StatusOK)
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "unequipped" {
+		t.Fatalf("the refusal was lost on the way through the editor: %v", got)
+	}
+	admin.expect(http.MethodPut, config, map[string]any{"files": map[string]string{"SOUL.md": "# Old", "ACCESS.md": "- system: zammad"}}, http.StatusOK)
+	if got := admin.expect(http.MethodGet, page, nil, http.StatusOK); got["state"] != "asleep" {
+		t.Fatalf("not mentioned, so it is there: %v", got)
 	}
 	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Old", "ACCESS.md": "- system: browser"}, &s.adminID); err != nil {
 		t.Fatal(err)

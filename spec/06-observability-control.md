@@ -103,7 +103,11 @@ The page an agent has open can be watched while the agent works on it, paused, a
 
 **One picture is kept: the last page the agent was on** (#929). It is taken after the agent's own browser actions, whether somebody watches or not, and replaced by the next, so that whoever looks once the work is done still sees where it ended, with the time beside it. It follows the recording like the live view: the same people see it, none is taken at the depth `minimal`, and it goes when the retention of the transcript runs out. The pictures a person sees while watching or acting are passed on and not kept.
 
-**An agent without a browser is told apart from one that rests** (#929). The browser is a system like any other, off until the organisation switches it on and refused without a line in ACCESS.md. The view says so and offers whoever may do both to do it in one step.
+**An agent without a browser is told apart from one that rests** (#929). The view says so and offers whoever may change it to do that in one step.
+
+**Every agent has a browser** (#949), in an organisation and in a personal workspace. It is the one system that needs no line in ACCESS.md and no activation: it carries no account, and which hosts it reaches is still decided by the egress rules. Two ways out remain, both explicit. The organisation switches the system off, or an agent's ACCESS.md says `- system: browser scope: none`. A file that does not mention the browser is one that was written without thinking of it, not a refusal.
+
+**What an agent looks up, it looks up in the browser.** A search that runs inside the engine is seen by nobody. So a run with a browser is not given the engine's own web tools ([`12-claude-code-adapter.md`](12-claude-code-adapter.md)), and the prompt names the search page to use. Two limits: where the egress rules keep the browser from the search page, the engine's search stays, because it is the only one there is; and a page that asks for a proof of not being a robot is left, never solved.
 
 What the recording keeps of a takeover is that somebody took the browser or paused it and gave it back: who, when, for how long, how many acts, which addresses they opened (without the query) and *whether* they typed. What they typed is not recorded, because a takeover is exactly the moment somebody enters a password the agent is not supposed to have. That protects the text on its way, not the page: whatever the person leaves on the page or in the session afterwards, the agent can see.
 

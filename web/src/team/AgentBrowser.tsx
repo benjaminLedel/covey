@@ -159,7 +159,8 @@ export default function AgentBrowser({
     mutationFn: async () => {
       if (!data?.enabled) await patch("/targets/browser", { enabled: true });
       const cfg = await api<ConfigVersion>(`/agents/${a.id}/config`);
-      const before = (cfg.files["ACCESS.md"] ?? "").trimEnd();
+      const text = cfg.files["ACCESS.md"] ?? "";
+      const before = text.split("\n").filter((l) => !/^\s*-?\s*system:\s*browser\s+scopes?:\s*none\b/.test(l)).join("\n").trimEnd();
       await put(`/agents/${a.id}/config`, {
         files: { ...cfg.files, "ACCESS.md": /^\s*-?\s*system:\s*browser(?=[\s,]|$)/m.test(before) ? before : `${before ? `${before}\n` : ""}- system: browser\n` },
       });

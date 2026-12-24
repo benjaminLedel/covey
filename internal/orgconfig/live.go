@@ -219,7 +219,7 @@ func sameFile(name, a, b string) bool {
 }
 
 func accessKey(content string) string {
-	accs := agents.ParseAccess(normalize(content))
+	accs := agents.EffectiveAccess(normalize(content))
 	for i := range accs {
 		accs[i].Scopes, accs[i].Tools = sorted(accs[i].Scopes), sorted(accs[i].Tools)
 	}

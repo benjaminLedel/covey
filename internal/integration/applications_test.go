@@ -63,8 +63,8 @@ func TestApplicationsAsOneList(t *testing.T) {
 	if len(byID) != 3 {
 		t.Fatalf("three drafts, three applications: %v", list)
 	}
-	if r := byID[ready.String()]; r["ready"] != true || len(r["accesses"].([]any)) != 1 {
-		t.Fatalf("zammad with its credentials stored is ready: %v", r)
+	if r := byID[ready.String()]; r["ready"] != true || len(r["accesses"].([]any)) != 2 {
+		t.Fatalf("zammad with its credentials stored is ready, beside the browser everybody has: %v", r)
 	}
 	u := byID[unready.String()]
 	if u["ready"] != false || !slices.Contains(u["missing_secrets"].([]any), any("gitlab_token")) {

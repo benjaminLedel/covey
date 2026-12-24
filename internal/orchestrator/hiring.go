@@ -581,7 +581,7 @@ func (o *Orchestrator) hiringSetConfig(ctx context.Context, agent agents.Agent, 
 		if current, err := o.Registry.CurrentConfig(ctx, target.ID); err == nil {
 			before = current.Files["ACCESS.md"]
 		}
-		if added := accessAdded(agents.ParseAccess(before), agents.ParseAccess(files["ACCESS.md"])); len(added) > 0 {
+		if added := accessAdded(agents.EffectiveAccess(before), agents.EffectiveAccess(files["ACCESS.md"])); len(added) > 0 {
 			return fail("%s is already working, and this would give it more access (%s) — a hired colleague's access grows only with a human's yes; propose it with propose_agent_config",
 				target.Slug, strings.Join(added, ", "))
 		}

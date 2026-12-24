@@ -28,7 +28,7 @@ import (
 var workspaceRoutes = []string{
 	"POST /api/v1/agents", "POST /api/v1/agents/import", "POST /api/v1/names/roll",
 	"POST /api/v1/templates/{id}/instantiate",
-	"POST /api/v1/approvals/{id}/decide", "POST /api/v1/dream-actions/{id}/undo",
+	"POST /api/v1/approvals/{id}/decide", "POST /api/v1/improvements/{id}/decide", "POST /api/v1/dream-actions/{id}/undo",
 	// Connecting an account: switching the system on and storing its secret.
 	"PATCH /api/v1/targets/{name}", "POST /api/v1/targets/{name}/probe",
 }

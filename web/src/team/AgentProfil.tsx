@@ -92,15 +92,17 @@ export function mitGeaendertem(text: string, a: Abschnitt, titel: string, inhalt
 
 /* ── ACCESS.md and HEARTBEAT.md: one line per entry ──────────────────────── */
 
-/** ACCESS.md without the line that names this system. */
+/** ACCESS.md without the line that names this system. The browser every agent
+ *  has (#949): taking it away has to be said. */
 export function ohneZugang(text: string, system: string): string {
-  return text
+  const rest = text
     .split("\n")
     .filter((z) => {
       const m = /^\s*-?\s*system:\s*(\S+)/.exec(z);
       return !m || m[1].replace(/,$/, "") !== system;
     })
     .join("\n");
+  return system === "browser" ? `${rest.trimEnd()}${rest.trim() ? "\n" : ""}- system: browser scope: none\n` : rest;
 }
 
 /** The line of HEARTBEAT.md that carries this title — only where exactly one

@@ -144,6 +144,10 @@ type Options struct {
 	// Empty → daemon.DefaultAllowedTools. The list decides not only what a run
 	// may use but what exists for it at all — see daemon.DefaultAllowedTools.
 	RuntimeTools []string
+	// EgressBase are the hosts every sandbox reaches whatever its organisation
+	// allows: COVEY_EGRESS_ALLOW, or egress.MatchAll where the rules are not
+	// enforced. Read to know whether an agent's browser reaches a search page.
+	EgressBase []string
 	// Chat and Org carry covey/message (#537): the agent writes to a person
 	// of its organisation, into their direct conversation. nil = the action
 	// answers that it is not available on this instance.
@@ -178,6 +182,11 @@ type Upstream interface {
 
 type Orchestrator struct {
 	Options
+
+	// webTool: RuntimeTools is the default, so that a run with a browser may
+	// lose the runtime's web tools (webTools). A list the operator wrote stays
+	// as it is.
+	webTool bool
 
 	mu sync.Mutex
 	// laufend counts what the orchestrator started of its own concurrency: the
@@ -289,7 +298,8 @@ func New(opts Options) *Orchestrator {
 		// this time.
 		opts.StaleAfter = 5 * time.Minute
 	}
-	if len(opts.RuntimeTools) == 0 {
+	defaultTools := len(opts.RuntimeTools) == 0
+	if defaultTools {
 		opts.RuntimeTools = daemon.DefaultAllowedTools
 	}
 	if opts.Log == nil {
@@ -297,6 +307,7 @@ func New(opts Options) *Orchestrator {
 	}
 	return &Orchestrator{
 		Options:      opts,
+		webTool:      defaultTools,
 		usage:        newUsageCache(),
 		browsers:     newBrowserDesk(),
 		sessions:     map[uuid.UUID]*session{},
@@ -2594,6 +2605,13 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 			}
 		}
 	}
+	tools := o.RuntimeTools
+	if grantedSystems[agents.BrowserSystem] {
+		doc := ""
+		if tools, doc = o.webTools(ctx, agent); doc != "" {
+			compiled += "\n\n" + doc
+		}
+	}
 	// Hiring only for whoever has the access for it: `- system: covey scope:
 	// agents:write` in ACCESS.md. The same check the actions themselves run, and
 	// that is the point — otherwise an agent would read in its prompt that it can
@@ -2725,7 +2743,7 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 		Runtime:      agent.Runtime,
 		Model:        agent.Model,
 		Effort:       agent.Effort,
-		AllowedTools: o.RuntimeTools,
+		AllowedTools: tools,
 		MaxTurns:     maxTurns,
 		ActionTools:  actionTools,
 	}); err != nil {

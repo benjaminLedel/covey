@@ -1009,6 +1009,10 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 
 	// Egress enforcement can only be enforced with real network isolation (docker).
 	egressEnforced := cfg.EgressEnforced()
+	egressBase := cfg.EgressAllow
+	if !egressEnforced {
+		egressBase = []string{egress.MatchAll}
+	}
 
 	if cfg.SandboxProvider != "docker" {
 		return fmt.Errorf("sandbox provider %q: only 'docker' is implemented", cfg.SandboxProvider)
@@ -1440,7 +1444,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 
 	wsURL := strings.Replace(cfg.PublicURL, "http", "ws", 1) + "/api/daemon/ws"
-	workspaces := &workspace.Store{Pool: pool, Settings: settingsStore, Agents: registry, Stages: backlogStore, Log: log}
+	workspaces := &workspace.Store{Pool: pool, Settings: settingsStore, Agents: registry, Stages: backlogStore, Chat: chat.New(pool), Log: log}
 	orch := orchestrator.New(orchestrator.Options{
 		Workspaces: workspaces,
 		Platform:   platform,
@@ -1472,6 +1476,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		TidyEntriesAbove: cfg.TidyHomeAboveEntries,
 		Blobs:            blobs,
 		RuntimeTools:     cfg.RuntimeTools,
+		EgressBase:       egressBase,
 		Notify:           notifyStore,
 		Log:              log,
 	})

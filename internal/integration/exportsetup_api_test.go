@@ -201,12 +201,15 @@ func TestTargetSystemsOverTheAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	var suggested []string
-	for i, sys := range admin.expectList(http.MethodGet, "/api/v1/agents/"+agent.ID.String()+"/systems", nil, http.StatusOK) {
+	others := false
+	for _, sys := range admin.expectList(http.MethodGet, "/api/v1/agents/"+agent.ID.String()+"/systems", nil, http.StatusOK) {
 		if on, _ := sys["suggested"].(bool); on {
 			suggested = append(suggested, sys["name"].(string))
-			if len(suggested) != i+1 {
+			if others {
 				t.Errorf("%v is suggested, but stands behind what is not", sys["name"])
 			}
+		} else if sys["access"] != true {
+			others = true
 		}
 	}
 	if len(suggested) == 0 || suggested[0] != "confluence" {

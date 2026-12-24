@@ -187,7 +187,7 @@ func (s *Server) handleTargetSetup(w http.ResponseWriter, r *http.Request) {
 	for _, a := range agentList {
 		entry := setupAgent{ID: a.ID, Slug: a.Slug, DisplayName: a.DisplayName}
 		if cfg, err := s.Registry.CurrentConfig(r.Context(), a.ID); err == nil {
-			for _, acc := range agents.ParseAccess(cfg.Files["ACCESS.md"]) {
+			for _, acc := range agents.EffectiveAccess(cfg.Files["ACCESS.md"]) {
 				if acc.System == name {
 					entry.Access = true
 					entry.Scopes = acc.Scopes

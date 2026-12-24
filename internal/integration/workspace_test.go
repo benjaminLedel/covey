@@ -424,3 +424,45 @@ func TestAWorkspaceReachesOnlyTheInternet(t *testing.T) {
 		t.Fatalf("a connection into the internal network was not refused: %v", out)
 	}
 }
+
+// The assistant writes first, once, and not before it may work (#950).
+func TestTheAssistantWritesFirst(t *testing.T) {
+	s := newStack(t)
+	c, org := enter(t, s, "admin@test.local", "admin-passwort")
+	said := func() (n int, text string, meta map[string]string) {
+		t.Helper()
+		if err := s.pool.QueryRow(context.Background(), `SELECT count(*), COALESCE(max(text),''), COALESCE((array_agg(meta))[1],'{}')
+			FROM conversation_messages WHERE org_id=$1 AND author_kind='agent'`, org).Scan(&n, &text, &meta); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if n, _, _ := said(); n != 0 {
+		t.Fatal("it asks, and nobody could answer: the limit is 0")
+	}
+	open(t, s, "5")
+	for range 2 {
+		c.expectList(http.MethodGet, "/api/v1/auth/memberships", nil, http.StatusOK)
+	}
+	n, text, meta := said()
+	name := c.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["display_name"].(string)
+	if n != 1 || !strings.Contains(text, name) || meta["suggestions"] == "" {
+		t.Fatalf("%d messages, %q, %v", n, text, meta)
+	}
+	// What it proposes in the conversation, the person may accept here.
+	if resp := c.do(http.MethodPost, "/api/v1/improvements/"+uuid.NewString()+"/decide", map[string]any{"decision": "reject"}); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("deciding on a proposal: HTTP %d", resp.StatusCode)
+	}
+
+	// A workspace somebody has already written in is not greeted.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE conversation_messages SET author_kind='human' WHERE org_id=$1`, org); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE organizations SET personal_welcomed_at=NULL WHERE id=$1`, org); err != nil {
+		t.Fatal(err)
+	}
+	c.expectList(http.MethodGet, "/api/v1/auth/memberships", nil, http.StatusOK)
+	if n, _, _ := said(); n != 0 {
+		t.Fatal("greeted in the middle of a conversation")
+	}
+}

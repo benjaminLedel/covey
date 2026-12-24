@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"covey/internal/agents"
+	"covey/internal/chat"
 	"covey/internal/guardrails"
 	"covey/internal/identity"
 	"covey/internal/settings"
@@ -44,6 +45,7 @@ type Store struct {
 	Settings *settings.Store
 	Agents   *agents.Registry
 	Stages   Stages
+	Chat     *chat.Store
 	Log      *slog.Logger
 }
 
@@ -60,19 +62,20 @@ func (s *Store) Ensure(ctx context.Context, accountID uuid.UUID, lang string) er
 		return nil
 	}
 	var orgID *uuid.UUID
-	var ready, verified bool
+	var ready, verified, welcomed bool
 	var email, name, hash, stored string
 	err := s.Pool.QueryRow(ctx, `SELECT o.id, o.personal_ready_at IS NOT NULL, a.email_verified_at IS NOT NULL,
+			o.personal_welcomed_at IS NOT NULL,
 			a.email, COALESCE(NULLIF(a.display_name,''), a.email), a.password_hash, a.lang
 		FROM accounts a LEFT JOIN organizations o ON o.personal_account_id = a.id
-		WHERE a.id=$1`, accountID).Scan(&orgID, &ready, &verified, &email, &name, &hash, &stored)
+		WHERE a.id=$1`, accountID).Scan(&orgID, &ready, &verified, &welcomed, &email, &name, &hash, &stored)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return err
 	}
-	if ready || !verified {
+	if ready && welcomed || !verified {
 		return nil
 	}
 	if orgID == nil {
@@ -83,7 +86,61 @@ func (s *Store) Ensure(ctx context.Context, accountID uuid.UUID, lang string) er
 	if lang == "" {
 		lang = stored
 	}
-	return s.furnish(ctx, accountID, lang)
+	if !ready {
+		if err := s.furnish(ctx, accountID, lang); err != nil {
+			return err
+		}
+	}
+	return s.welcome(ctx, accountID, lang)
+}
+
+// welcome has the assistant write first, once per workspace (#950). It waits
+// until the workspace may work: a question whose answer goes nowhere is worse
+// than none. Where somebody has written already there is nothing to open.
+func (s *Store) welcome(ctx context.Context, accountID uuid.UUID, lang string) error {
+	if s.Chat == nil {
+		return nil
+	}
+	var orgID, seat uuid.UUID
+	var agent *uuid.UUID
+	var name string
+	var spoken bool
+	err := s.Pool.QueryRow(ctx, `SELECT o.id, h.id, g.id, COALESCE(g.display_name,''),
+			EXISTS (SELECT 1 FROM conversation_messages m WHERE m.org_id=o.id)
+		FROM organizations o JOIN humans h ON h.org_id=o.id AND h.account_id=$1
+		LEFT JOIN LATERAL (SELECT id, display_name FROM agents WHERE org_id=o.id ORDER BY created_at LIMIT 1) g ON true
+		WHERE o.personal_account_id=$1 AND o.personal_ready_at IS NOT NULL AND o.personal_welcomed_at IS NULL`,
+		accountID).Scan(&orgID, &seat, &agent, &name, &spoken)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if agent != nil && !spoken {
+		al, err := s.Allowance(ctx, orgID)
+		if err != nil {
+			return err
+		}
+		if !al.Open() {
+			return nil
+		}
+		conv, err := s.Chat.Direct(ctx, orgID, chat.Agent(*agent), chat.Human(seat), nil)
+		if err != nil {
+			return err
+		}
+		text, answers := welcome(lang, name)
+		// The id is the workspace's, so that two sign-ins at once write once.
+		if _, _, err := s.Chat.Post(ctx, chat.Message{
+			ID: uuid.NewSHA1(orgID, []byte("welcome")), ConversationID: conv,
+			AuthorKind: chat.MemberAgent, AuthorID: agent, Text: text,
+			Meta: chat.WithSuggestions(nil, answers),
+		}); err != nil {
+			return err
+		}
+	}
+	_, err = s.Pool.Exec(ctx, `UPDATE organizations SET personal_welcomed_at=now() WHERE id=$1`, orgID)
+	return err
 }
 
 func (s *Store) create(ctx context.Context, accountID uuid.UUID, email, name, hash string) error {
@@ -97,8 +154,8 @@ func (s *Store) create(ctx context.Context, accountID uuid.UUID, email, name, ha
 	// the proxy still refuses everything that is not on the public internet.
 	var orgID uuid.UUID
 	err = tx.QueryRow(ctx, `INSERT INTO organizations
-			(id, name, personal_account_id, setup_closed_at, personal_computers, egress_open)
-		VALUES ($1,$2,$3,now(),true,true)
+			(id, name, personal_account_id, setup_closed_at, personal_computers, egress_open, chat_config_proposals)
+		VALUES ($1,$2,$3,now(),true,true,true)
 		ON CONFLICT (personal_account_id) DO NOTHING RETURNING id`, uuid.New(), Name, accountID).Scan(&orgID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // somebody else was faster
