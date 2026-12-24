@@ -1194,9 +1194,11 @@ class _AccountButton extends StatelessWidget {
       case PersonGo.connect:
         onConnectAll?.call();
       case PersonGo.help:
-        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
-      case PersonGo.tour:
-        onTour();
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => HelpScreen(api: api, onTour: me.teamSurface ? onTour : null),
+          ),
+        );
       case PersonGo.leave:
         if (await confirmDisconnect(context)) onDisconnect();
       case PersonGo.settings || null:

@@ -835,6 +835,7 @@
   "egress.title": "Accesso a internet",
   "egress.topBlocked": "bloccate più spesso (24 h)",
   "egress.usedBy": "Usato da",
+  "github.hint": "covey è software libero (AGPL-3.0). Una stella aiuta gli altri a trovarlo.",
   "github.star": "Metti una stella su GitHub",
   "guardrails.activate": "Attiva",
   "guardrails.allAgents": "tutti gli agenti (globale)",

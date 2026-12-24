@@ -18,14 +18,13 @@ describe("the person's menu (#951)", () => {
   it("lists the organisations and, by itself, one's own workspace", async () => {
     await useGerman();
     mockFetch({ "/api/v1/auth/memberships": MENU_SEATS });
-    const { container } = renderWithProviders(<ShellFoot me={testPrincipal()} onLogout={() => {}} onHelp={() => {}} onTour={() => {}} />);
+    const { container } = renderWithProviders(<ShellFoot me={testPrincipal()} onLogout={() => {}} onHelp={() => {}} />);
     fireEvent.click(screen.getAllByRole("button")[0]);
     await screen.findByText("Acme");
     const rows = [...container.ownerDocument.querySelectorAll(".foot-menu > *")].map((e) => (e.className === "sep" ? "-" : e.textContent));
     const at = rows.indexOf("Persönlicher Workspace");
     expect(rows.slice(at - 3, at + 2)).toEqual(["Acme", "Globex", "-", "Persönlicher Workspace", "-"]);
-    expect(rows).toContain("Profil & Einstellungen");
-    expect(rows.at(-1)).toBe("Abmelden");
+    expect(rows.slice(at + 2)).toEqual(["Profil & Einstellungen", "covey-App", "Hilfe?", "-", "Abmelden"]);
   });
 });
 

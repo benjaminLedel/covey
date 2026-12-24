@@ -1,13 +1,8 @@
-import 'dart:async';
-
-import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 
-import '../admin/targets_bits.dart' show openBrowser;
 import '../api.dart';
 import '../i18n.dart';
 import '../icons.dart';
-import '../level.dart';
 import '../models.dart';
 import '../photo.dart';
 import '../profile.dart';
@@ -15,7 +10,7 @@ import '../theme.dart';
 import 'popover.dart';
 
 /// Where the menu leads, apart from another organisation.
-enum PersonGo { connect, settings, help, tour, leave }
+enum PersonGo { connect, settings, help, leave }
 
 /// What was picked at the person: another organisation, or one of [PersonGo].
 typedef PersonChoice = ({Profile? to, PersonGo? go});
@@ -52,18 +47,12 @@ class _PersonMenu extends StatefulWidget {
 class _PersonMenuState extends State<_PersonMenu> {
   List<Membership> _seats = const [];
 
-  /// Where the instance has its source; empty until read.
-  String _source = '';
-
   @override
   void initState() {
     super.initState();
     // The connections stand at once; what is not connected joins them.
     widget.api.memberships().then((m) {
       if (mounted) setState(() => _seats = m);
-    }, onError: (_) {});
-    widget.api.source().then((s) {
-      if (mounted) setState(() => _source = s);
     }, onError: (_) {});
   }
 
@@ -175,27 +164,13 @@ class _PersonMenuState extends State<_PersonMenu> {
           line,
           if (own.isNotEmpty) ...[...own, line],
         ],
-        if (me.teamSurface) ...[caption(context.t('level.label')), const _LevelSwitch(), line],
         MenuRow(
           key: const ValueKey('person-settings'),
           AppIcons.gear,
           context.t('nav.profile'),
           () => go(PersonGo.settings),
         ),
-        line,
         MenuRow(key: const ValueKey('person-help'), AppIcons.help, context.t('nav.helpShort'), () => go(PersonGo.help)),
-        if (me.teamSurface)
-          MenuRow(
-            key: const ValueKey('person-tour'),
-            AppIcons.compass,
-            context.t('tour.titel'),
-            () => go(PersonGo.tour),
-          ),
-        if (_source.isNotEmpty)
-          MenuRow(key: const ValueKey('person-source'), AppIcons.star, context.t('github.star'), () {
-            Navigator.pop(context);
-            unawaited(openBrowser(Uri.parse(_source)));
-          }),
         line,
         MenuRow(
           key: const ValueKey('person-leave'),
@@ -207,42 +182,4 @@ class _PersonMenuState extends State<_PersonMenu> {
       ],
     );
   }
-}
-
-/// How much of an agent's work is shown: chosen while working, so it stands in
-/// the menu itself, as on the web.
-class _LevelSwitch extends StatelessWidget {
-  const _LevelSwitch();
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Level>(
-    valueListenable: LevelPref.level,
-    builder: (context, level, _) => CupertinoSlidingSegmentedControl<Level>(
-      key: const ValueKey('person-level'),
-      groupValue: level,
-      backgroundColor: context.colors.fill,
-      thumbColor: context.colors.surface0,
-      children: {
-        for (final (l, title) in [
-          (Level.simple, context.t('level.simple')),
-          (Level.standard, context.t('level.standard')),
-          (Level.tech, context.t('level.tech')),
-        ])
-          l: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                title,
-                style: context.type.bodyMedium?.copyWith(
-                  color: l == level ? context.colors.textPrimary : context.colors.textSecondary,
-                  fontWeight: l == level ? FontWeight.w600 : null,
-                ),
-              ),
-            ),
-          ),
-      },
-      onValueChanged: (l) => unawaited(LevelPref.set(l ?? level)),
-    ),
-  );
 }

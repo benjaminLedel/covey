@@ -835,6 +835,7 @@
   "egress.title": "Internet access",
   "egress.topBlocked": "most frequently blocked (24 h)",
   "egress.usedBy": "Used by",
+  "github.hint": "covey is open source (AGPL-3.0). A star helps others find it.",
   "github.star": "Star on GitHub",
   "guardrails.activate": "Activate",
   "guardrails.allAgents": "all agents (global)",

@@ -473,7 +473,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
         fokus={sucheFokus}
         onFokus={setSucheFokus}
       />
-      <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} tour={!!me.TeamSurface} />
       {neuOffen && (
         <Suspense fallback={null}>
           <NeuesGespraech me={me} onClose={() => setNeuOffen(false)} />

@@ -482,7 +482,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
         fokus={sucheFokus}
         onFokus={setSucheFokus}
       />
-      <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDrawer open={helpOpen} onClose={() => setHelpOpen(false)} tour={!!me.TeamSurface} />
     </div>
   );
 }

@@ -835,6 +835,7 @@
   "egress.title": "インターネット接続",
   "egress.topBlocked": "最も多く遮断（24 時間）",
   "egress.usedBy": "使用中",
+  "github.hint": "covey はオープンソース（AGPL-3.0）です。スターは、ほかの人が見つける助けになります。",
   "github.star": "GitHub でスターを付ける",
   "guardrails.activate": "有効化",
   "guardrails.allAgents": "すべてのエージェント（全体）",

@@ -835,6 +835,7 @@
   "egress.title": "Internetzugriff",
   "egress.topBlocked": "am häufigsten blockiert (24 h)",
   "egress.usedBy": "Verwendet von",
+  "github.hint": "covey ist quelloffen (AGPL-3.0). Ein Stern hilft anderen, es zu finden.",
   "github.star": "Auf GitHub einen Stern geben",
   "guardrails.activate": "Aktivieren",
   "guardrails.allAgents": "alle Agenten (global)",

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,7 @@ import { MenuButton, type MenuItem } from "./Menu";
 import { NavIcon } from "./navicons";
 import { useNarrow } from "./ConsoleDrawer";
 import ShellFoot from "./ShellFoot";
-import Tour, { TEAM_TOUR, tourGesehen } from "./Tour";
+import Tour, { TEAM_TOUR, TOUR_AGAIN, tourGesehen } from "./Tour";
 
 /* The areas of every signed-in page (#388, #389, #926): team, conversations,
  * tasks, knowledge, administration — with search and the person. Both shells
@@ -89,6 +89,12 @@ export default function Rail({
      thing both shells carry — so it lives here, and starts on the first
      visit. */
   const [tour, setTour] = useState(() => team && !tourGesehen());
+  // Asked for in the help, which the shell holds.
+  useEffect(() => {
+    const again = () => setTour(team);
+    window.addEventListener(TOUR_AGAIN, again);
+    return () => window.removeEventListener(TOUR_AGAIN, again);
+  }, [team]);
   const phone = useNarrow(PHONE);
   const wide = !useNarrow();
 
@@ -140,7 +146,7 @@ export default function Rail({
     />
   );
   const person = (
-    <ShellFoot me={me} onLogout={onLogout} onHelp={onHelp} onTour={team ? () => setTour(true) : undefined} row={wide} />
+    <ShellFoot me={me} onLogout={onLogout} onHelp={onHelp} row={wide} />
   );
 
   return (

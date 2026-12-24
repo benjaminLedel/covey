@@ -835,6 +835,7 @@
   "egress.title": "互联网访问",
   "egress.topBlocked": "被拦最多（24 小时）",
   "egress.usedBy": "使用者",
+  "github.hint": "covey 是开源软件（AGPL-3.0）。一颗星能帮别人找到它。",
   "github.star": "在 GitHub 上点个星",
   "guardrails.activate": "启用",
   "guardrails.allAgents": "所有智能体（全局）",

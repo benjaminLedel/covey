@@ -96,7 +96,6 @@ abstract final class AppIcons {
   static const sidebar = AppIcon(Icons.view_sidebar_outlined, CupertinoIcons.sidebar_left);
   static const dice = AppIcon(Icons.casino_outlined, CupertinoIcons.shuffle);
   static const help = AppIcon(Icons.help_outline_rounded, CupertinoIcons.question_circle);
-  static const compass = AppIcon(Icons.explore_outlined, CupertinoIcons.compass);
   static const star = AppIcon(Icons.star_outline_rounded, CupertinoIcons.star);
   static const leave = AppIcon(Icons.logout_rounded, CupertinoIcons.square_arrow_right);
   static const laptop = AppIcon(Icons.laptop_mac_rounded, CupertinoIcons.device_laptop);

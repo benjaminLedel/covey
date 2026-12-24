@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { buildInfo } from "../api";
+import GitHubLink from "./GitHubLink";
+import { NavIcon } from "./navicons";
+import { TOUR_AGAIN } from "./Tour";
 import { helpTopics, topicForPath } from "../help";
 
-export default function HelpDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function HelpDrawer({ open, onClose, tour }: { open: boolean; onClose: () => void; tour: boolean }) {
   const location = useLocation();
   const { t } = useTranslation();
   const [active, setActive] = useState<string>(topicForPath(location.pathname));
+
+  const build = useQuery({ queryKey: ["version"], queryFn: buildInfo, staleTime: Infinity, retry: false, enabled: open });
 
   useEffect(() => {
     if (open) setActive(topicForPath(location.pathname));
@@ -56,6 +63,15 @@ export default function HelpDrawer({ open, onClose }: { open: boolean; onClose: 
             </section>
           );
         })}
+        <div className="help-mehr">
+          {tour && (
+            <button className="foot-menu-link" onClick={() => { onClose(); window.dispatchEvent(new Event(TOUR_AGAIN)); }}>
+              <NavIcon name="compass" />
+              {t("tour.titel")}
+            </button>
+          )}
+          <GitHubLink url={build.data?.source} variant="menu" />
+        </div>
       </aside>
     </>
   );
