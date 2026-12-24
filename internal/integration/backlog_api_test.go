@@ -14,6 +14,9 @@ func TestTaskVerbsOverTheAPI(t *testing.T) {
 	s := newStack(t)
 	admin := login(t, s, "admin@test.local", "admin-passwort")
 	agent := s.newSupportAgent("backlog-agent")
+	// The verbs are the subject, not a run: dispatched, the task may be done
+	// before it is cancelled (#943).
+	s.ohneLaeufe(agent.ID)
 	tasks := "/api/v1/agents/" + agent.ID.String() + "/tasks"
 
 	made := admin.expect(http.MethodPost, tasks,
