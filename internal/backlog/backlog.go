@@ -72,6 +72,8 @@ type Task struct {
 	StageID          *uuid.UUID `json:"stage_id,omitempty"`
 	ParentTaskID     *uuid.UUID `json:"parent_task_id,omitempty"`
 	ArchivedAt       *time.Time `json:"archived_at,omitempty"`
+	// NotBefore: the task was put off and is not started earlier (#956).
+	NotBefore *time.Time `json:"not_before,omitempty"`
 	// DaemonRetries counts how often this task lost its sandbox connection in a
 	// row (see ReopenAfterDaemonLoss). Any run that ends for a different reason
 	// puts it back to zero — "in a row" is the whole point.
@@ -161,13 +163,16 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
 const taskCols = `id, org_id, agent_id, title, body, state, priority, origin,
 	correlation_key, runtime_session_id, resume_input, result, error, stage_id, parent_task_id,
-	archived_at, daemon_retries, created_at, updated_at, conversation_id, chat_answer, said_in_call`
+	archived_at, daemon_retries, created_at, updated_at, conversation_id, chat_answer, said_in_call, not_before`
+
+// due is true of a task that is not put off (#956).
+const due = `(not_before IS NULL OR not_before <= now())`
 
 func scanTask(row pgx.Row) (Task, error) {
 	var t Task
 	err := row.Scan(&t.ID, &t.OrgID, &t.AgentID, &t.Title, &t.Body, &t.State, &t.Priority, &t.Origin,
 		&t.CorrelationKey, &t.RuntimeSessionID, &t.ResumeInput, &t.Result, &t.Error, &t.StageID, &t.ParentTaskID,
-		&t.ArchivedAt, &t.DaemonRetries, &t.CreatedAt, &t.UpdatedAt, &t.ConversationID, &t.ChatAnswer, &t.SaidInCall)
+		&t.ArchivedAt, &t.DaemonRetries, &t.CreatedAt, &t.UpdatedAt, &t.ConversationID, &t.ChatAnswer, &t.SaidInCall, &t.NotBefore)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, ErrNotFound
 	}
@@ -183,14 +188,15 @@ func (s *Store) Create(ctx context.Context, orgID, agentID uuid.UUID, title, bod
 // conversation is written with the row, not afterwards: a dispatcher that
 // picks the task up at once must already see where it answers.
 func (s *Store) CreateIn(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, priority int, conversationID *uuid.UUID) (Task, error) {
-	return s.create(ctx, orgID, agentID, title, body, origin, priority, conversationID, false, false)
+	return s.create(ctx, orgID, agentID, title, body, origin, priority, conversationID, false, false, nil)
 }
 
 // CreateFromMessage creates the task a message of a conversation becomes:
 // as CreateIn, or — with chatAnswer — as CreateChatAnswer, and marked as
-// said in a call when it was (#502). Both flags are written with the row.
-func (s *Store) CreateFromMessage(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, conversationID uuid.UUID, chatAnswer, saidInCall bool) (Task, error) {
-	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, chatAnswer, saidInCall)
+// said in a call when it was (#502), and put off until notBefore where the
+// person asked for something later (#956). All of it is written with the row.
+func (s *Store) CreateFromMessage(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, conversationID uuid.UUID, chatAnswer, saidInCall bool, notBefore *time.Time) (Task, error) {
+	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, chatAnswer, saidInCall, notBefore)
 }
 
 // CreateChatAnswer creates the task a chat message becomes when nobody
@@ -199,19 +205,19 @@ func (s *Store) CreateFromMessage(ctx context.Context, orgID, agentID uuid.UUID,
 // report and its result is posted as that reply. Marked in the same insert —
 // a dispatcher that claims the task a moment later must already see it.
 func (s *Store) CreateChatAnswer(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, conversationID uuid.UUID) (Task, error) {
-	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, true, false)
+	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, true, false, nil)
 }
 
-func (s *Store) create(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, priority int, conversationID *uuid.UUID, chatAnswer, saidInCall bool) (Task, error) {
+func (s *Store) create(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, priority int, conversationID *uuid.UUID, chatAnswer, saidInCall bool, notBefore *time.Time) (Task, error) {
 	if priority == 0 {
 		priority = 5
 	}
 	// A new task lands in the agent's first stage (if one is defined).
-	row := s.pool.QueryRow(ctx, `INSERT INTO backlog_tasks (id, org_id, agent_id, title, body, origin, priority, stage_id, conversation_id, chat_answer, said_in_call)
+	row := s.pool.QueryRow(ctx, `INSERT INTO backlog_tasks (id, org_id, agent_id, title, body, origin, priority, stage_id, conversation_id, chat_answer, said_in_call, not_before)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,
-			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $8, $9, $10)
+			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $8, $9, $10, $11)
 		RETURNING `+taskCols,
-		uuid.New(), orgID, agentID, title, body, origin, priority, conversationID, chatAnswer, saidInCall)
+		uuid.New(), orgID, agentID, title, body, origin, priority, conversationID, chatAnswer, saidInCall, notBefore)
 	t, err := scanTask(row)
 	if err != nil {
 		return t, err
@@ -235,6 +241,9 @@ type ChildSpec struct {
 	Priority    int
 	SessionID   string
 	ResumeInput string
+	// NotBefore puts the task off. A task that is put off is the same work
+	// later, so it reports where its parent would have.
+	NotBefore *time.Time
 }
 
 // CreateChild creates a task that hangs off an originating task. It inherits
@@ -257,19 +266,22 @@ func (s *Store) CreateChild(ctx context.Context, parentID uuid.UUID, spec ChildS
 	   nowhere unless somebody gives it a conversation. */
 	var conversationID *uuid.UUID
 	chatAnswer, saidInCall := false, false
-	if strings.HasPrefix(spec.Origin, "continuation:") && agentID == parent.AgentID {
+	carriedOn := strings.HasPrefix(spec.Origin, "continuation:")
+	if (carriedOn || spec.NotBefore != nil) && agentID == parent.AgentID {
 		conversationID = parent.ConversationID
-		chatAnswer = parent.ChatAnswer
-		saidInCall = parent.SaidInCall
+		// Later it is news rather than the answer to a message, and nobody is
+		// on the phone any more.
+		chatAnswer = parent.ChatAnswer && carriedOn
+		saidInCall = parent.SaidInCall && carriedOn
 	}
 	row := s.pool.QueryRow(ctx, `INSERT INTO backlog_tasks
 		(id, org_id, agent_id, title, body, origin, priority, parent_task_id,
-		 runtime_session_id, resume_input, stage_id, conversation_id, chat_answer, said_in_call)
+		 runtime_session_id, resume_input, stage_id, conversation_id, chat_answer, said_in_call, not_before)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8, NULLIF($9,''), NULLIF($10,''),
-			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $11, $12, $13)
+			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $11, $12, $13, $14)
 		RETURNING `+taskCols,
 		uuid.New(), parent.OrgID, agentID, spec.Title, spec.Body, spec.Origin, spec.Priority,
-		parentID, spec.SessionID, spec.ResumeInput, conversationID, chatAnswer, saidInCall)
+		parentID, spec.SessionID, spec.ResumeInput, conversationID, chatAnswer, saidInCall, spec.NotBefore)
 	t, err := scanTask(row)
 	if err != nil {
 		return t, err
@@ -435,7 +447,7 @@ func (s *Store) ListByAgents(ctx context.Context, agentIDs []uuid.UUID, finished
 		limit = ListMax
 	}
 	filter := `state NOT IN ('done','failed','cancelled')
-		ORDER BY (state = 'in_progress') DESC, (state = 'blocked') DESC, priority, created_at`
+		ORDER BY (state = 'in_progress') DESC, (state = 'blocked') DESC, ` + due + ` DESC, not_before NULLS FIRST, priority, created_at`
 	if finished {
 		filter = `state IN ('done','failed','cancelled') ORDER BY updated_at DESC`
 	}
@@ -507,7 +519,7 @@ func (s *Store) ClaimNext(ctx context.Context, agentID uuid.UUID) (Task, error) 
 	defer tx.Rollback(ctx)
 
 	t, err := scanTask(tx.QueryRow(ctx, "SELECT "+taskCols+` FROM backlog_tasks
-		WHERE agent_id=$1 AND state='open'
+		WHERE agent_id=$1 AND state='open' AND `+due+`
 		ORDER BY priority, created_at
 		FOR UPDATE SKIP LOCKED LIMIT 1`, agentID))
 	if err != nil {
@@ -801,7 +813,7 @@ func (s *Store) RequeueOrphaned(ctx context.Context) (int64, error) {
 // fail again on its first hiccup.
 func (s *Store) Retry(ctx context.Context, id uuid.UUID, note string) (Task, error) {
 	t, err := s.transition(ctx, id, StateOpen, note,
-		"result=NULL, error=NULL, correlation_key=NULL, archived_at=NULL, daemon_retries=0")
+		"result=NULL, error=NULL, correlation_key=NULL, archived_at=NULL, daemon_retries=0, not_before=NULL")
 	if err != nil {
 		return t, err
 	}
@@ -885,6 +897,27 @@ func (s *Store) ArchiveTerminal(ctx context.Context, agentID uuid.UUID) (int64, 
 	// Archiving may have emptied agent columns — clear them out.
 	_, _ = cleanupEmptyAgentStages(ctx, s.pool, agentID)
 	return tag.RowsAffected(), nil
+}
+
+// PutOff moves the moment before which an open task is not started; nil is
+// now, and wakes the agent.
+func (s *Store) PutOff(ctx context.Context, id uuid.UUID, until *time.Time, author, note string) (Task, error) {
+	t, err := scanTask(s.pool.QueryRow(ctx, `UPDATE backlog_tasks SET not_before=$2, updated_at=now()
+		WHERE id=$1 AND state='open' RETURNING `+taskCols, id, until))
+	if errors.Is(err, ErrNotFound) {
+		if t, err = s.Get(ctx, id); err != nil {
+			return t, err
+		}
+		return t, fmt.Errorf("%w: only an open task can be put off (state %s)", ErrInvalidTransition, t.State)
+	}
+	if err != nil {
+		return t, err
+	}
+	if _, err := s.AddNote(ctx, id, author, note); err != nil {
+		return t, err
+	}
+	s.notify(ctx, t.AgentID)
+	return t, nil
 }
 
 func (s *Store) Cancel(ctx context.Context, id uuid.UUID, note string) (Task, error) {
@@ -1062,7 +1095,7 @@ func (s *Store) Transitions(ctx context.Context, taskID uuid.UUID) ([]Transition
 func (s *Store) HasOpen(ctx context.Context, agentID uuid.UUID) (bool, error) {
 	var n int
 	err := s.pool.QueryRow(ctx,
-		"SELECT COUNT(*) FROM backlog_tasks WHERE agent_id=$1 AND state='open'", agentID).Scan(&n)
+		"SELECT COUNT(*) FROM backlog_tasks WHERE agent_id=$1 AND state='open' AND "+due, agentID).Scan(&n)
 	return n > 0, err
 }
 

@@ -206,12 +206,12 @@ func (p *actionProxy) httpSink(system string) reqlog.Sink {
 // control plane instead of a target system: set_stage (move the task into a
 // possibly new stage on the board), add_note (note on the task), remember
 // (insight straight into the memory), org_chart (query the org chart),
-// create_task (subtask/delegation), message (a word to a person, #537) and
+// create_task (subtask/delegation), follow_up (the same for later, #956), message (a word to a person, #537) and
 // the wiki tools wiki_search/wiki_read/wiki_write/wiki_delete (spec/05).
 func (p *actionProxy) controlPlane(ctx context.Context, action string, params json.RawMessage) any {
 	switch action {
-	case "create_task":
-		return p.createTask(ctx, params)
+	case "create_task", "follow_up":
+		return p.createTask(ctx, params, action == "follow_up")
 	case "message":
 		return p.message(ctx, params)
 	case "request_tool":
@@ -445,15 +445,28 @@ func (p *actionProxy) controlPlane(ctx context.Context, action string, params js
 // other covey actions it goes through the guard-rails — a task produces work
 // and cost, and delegation (subject covey:create_task:foreign) must be
 // forbiddable separately.
-func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage) any {
+//
+// later is covey/follow_up: a task for the agent itself that starts at "at". A
+// verb of its own, so that a daemon that does not know it says so instead of
+// starting at once; the guard rail is that of creating a task.
+func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage, later bool) any {
 	var in struct {
 		Title    string `json:"title"`
 		Body     string `json:"body"`
 		Agent    string `json:"agent"`
 		Priority int    `json:"priority"`
+		At       string `json:"at"`
 	}
 	if err := json.Unmarshal(params, &in); err != nil || strings.TrimSpace(in.Title) == "" {
 		return map[string]string{"status": "error", "error": "title missing"}
+	}
+	switch at := strings.TrimSpace(in.At) != ""; {
+	case later && !at:
+		return map[string]string{"status": "error", "error": `"at" missing: when to come back to it, e.g. "3d" or "2030-01-31T09:00"`}
+	case later && strings.TrimSpace(in.Agent) != "":
+		return map[string]string{"status": "error", "error": "follow_up is for yourself; for a colleague use create_task"}
+	case !later && at:
+		return map[string]string{"status": "error", "error": `create_task starts at once; for later use follow_up with the same fields`}
 	}
 	subject := "covey:create_task"
 	if strings.TrimSpace(in.Agent) != "" {
@@ -475,14 +488,14 @@ func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage) an
 	}
 
 	resp, err := p.client.createTask(ctx, RequestCreateTask{
-		TaskID: p.taskID, Agent: in.Agent, Title: in.Title, Body: in.Body, Priority: in.Priority,
+		TaskID: p.taskID, Agent: in.Agent, Title: in.Title, Body: in.Body, Priority: in.Priority, At: in.At,
 		ApprovalID: dec.ApprovalID,
 	})
 	if err != nil {
 		return map[string]string{"status": "error", "error": err.Error()}
 	}
 	audit, _ := json.Marshal(map[string]any{"action": subject, "params": params,
-		"ok": resp.OK, "created_task": resp.TaskID, "agent": resp.Agent})
+		"ok": resp.OK, "created_task": resp.TaskID, "agent": resp.Agent, "at": resp.At})
 	_ = p.client.send(TypeEvent, Event{TaskID: p.taskID, Kind: "action", Payload: audit})
 	if !resp.OK {
 		return map[string]string{"status": "error", "error": resp.Error}
@@ -490,6 +503,9 @@ func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage) an
 	data := map[string]string{"task_id": resp.TaskID, "agent": resp.Agent}
 	if resp.Notice != "" {
 		data["notice"] = resp.Notice
+	}
+	if resp.At != "" {
+		data["at"] = resp.At
 	}
 	return map[string]any{"status": "ok", "data": data}
 }

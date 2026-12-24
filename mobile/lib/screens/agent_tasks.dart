@@ -138,8 +138,12 @@ class _AgentTasksState extends State<AgentTasks> {
     ];
     final open = [
       for (final t in list)
-        if (t.state != 'in_progress' && !t.finished) t,
+        if (t.state != 'in_progress' && !t.finished && !t.later) t,
     ];
+    final later = [
+      for (final t in list)
+        if (t.later) t,
+    ]..sort((x, y) => x.notBefore!.compareTo(y.notBefore!));
     final done = [
       for (final t in list)
         if (t.finished) t,
@@ -199,7 +203,8 @@ class _AgentTasksState extends State<AgentTasks> {
             ),
           if (running.isNotEmpty) _group(context, context.t('team.aufgaben.laeuft'), running, level),
           if (open.isNotEmpty) _group(context, context.t('team.aufgaben.offen'), open, level),
-          if (_tasks != null && running.isEmpty && open.isEmpty)
+          if (later.isNotEmpty) _group(context, context.t('team.aufgaben.spaeter'), later, level),
+          if (_tasks != null && running.isEmpty && open.isEmpty && later.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
               child: Text(
@@ -246,10 +251,12 @@ class _AgentTasksState extends State<AgentTasks> {
     final state = context.t(stateKey);
     final since = run?.since;
     final line = [
-      state == stateKey ? t.state : state,
+      if (t.later) context.t('team.aufgaben.kommt') else state == stateKey ? t.state : state,
       if (run != null) ?_step(context, run.step),
       if (since != null)
         fmtDelta(DateTime.now().difference(since))
+      else if (t.later)
+        DateFormat.MMMEd(lang).add_Hm().format(t.notBefore!)
       else if (t.updatedAt != null)
         DateFormat.MMMd(lang).format(t.updatedAt!),
       // Where the work came from is a technical detail.
@@ -397,6 +404,21 @@ class _TaskDetailState extends State<TaskDetail> {
     }
   }
 
+  Future<void> _move() async {
+    final at = widget.task.notBefore!, now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: at,
+      firstDate: now,
+      lastDate: DateTime(now.year + 1, now.month, now.day),
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(at));
+    if (time == null || !mounted) return;
+    final until = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    await _act((id) => widget.api.putOffTask(id, until));
+  }
+
   Future<void> _discard() async {
     final yes = await confirmDanger(
       context,
@@ -459,6 +481,20 @@ class _TaskDetailState extends State<TaskDetail> {
                   quiet: true,
                   onTap: _acting ? null : () => _act(widget.api.archiveTask),
                 ),
+              if (may && t.later) ...[
+                SheetLink(
+                  key: ValueKey('task-now:${t.id}'),
+                  label: context.t('team.aufgaben.jetzt'),
+                  quiet: true,
+                  onTap: _acting ? null : () => _act((id) => widget.api.putOffTask(id, null)),
+                ),
+                SheetLink(
+                  key: ValueKey('task-move:${t.id}'),
+                  label: context.t('team.aufgaben.verschieben'),
+                  quiet: true,
+                  onTap: _acting ? null : _move,
+                ),
+              ],
               if (may && !t.finished)
                 SheetLink(
                   key: ValueKey('task-discard:${t.id}'),

@@ -50,6 +50,8 @@ const CoveyActionsDoc = `The platform's own actions — your board, your memory,
    create_task {"title":"...","body":"<assignment with all names>","agent":"<slug, optional>"} —
    a task of your own for the rest, or a delegation to a colleague. The assignment is a
    handover to somebody without your context.
+   follow_up {"title":"...","body":"<assignment with all names>","at":"<3h, 2d or 2030-01-31T09:00>"} —
+   the same for yourself, later. See "Coming back to something" in point 6.
    message {"to":"<e-mail or display name; empty = your supervisor>","text":"<what you tell them>"} —
    a word to a person of your organisation, into your conversation with them. They are
    notified; their answer reaches you as a message or a task. Use it when you are unsure
@@ -186,6 +188,17 @@ You are an agent on the covey platform. The following rules apply:
      anyone, and not as a way of getting rid of unpleasant work.
    If the proxy answers ` + "`denied`" + `, creating or delegating is forbidden by a
    guard rail — then work on it yourself or escalate.
+
+   **Coming back to something:** when the next step has to wait for time to
+   pass — an answer that is due by Friday, a parcel, a page that changes — put
+   it off yourself instead of asking a person to remind you:
+   ` + "`curl -s -X POST http://localhost:$COVEY_ACTION_PORT/actions/covey/follow_up -d '{\"title\":\"<title>\",\"body\":\"<assignment>\",\"at\":\"2d\"}'`" + `
+   ` + "`at`" + ` is a distance (` + "`30m`, `3h`, `2d`, `1w`" + `, at least 10 minutes) or a point
+   in time (` + "`2030-01-31T09:00`" + `). You are woken then, with nothing but what the
+   assignment says, and the result reaches the same people as this task's.
+   Finish the running task as usual and say when you come back to it. **Never
+   promise to look at something later without a follow_up:** nothing else wakes
+   you. For something that repeats, propose a heartbeat instead.
 
    **Writing to a person:** when something is unclear that only a human can
    settle — which branch, how a requirement is meant, whether you may touch a

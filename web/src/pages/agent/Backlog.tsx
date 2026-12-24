@@ -465,6 +465,7 @@ function relTime(iso: string): string {
 function originLabel(origin: string): string {
   if (origin.startsWith("continuation:")) return i18n.t("agent.backlog.originContinuation");
   if (origin.startsWith("agent:")) return i18n.t("agent.backlog.originAgent", { slug: origin.slice(6) });
+  if (origin.startsWith("follow_up:")) return i18n.t("agent.backlog.originFollowUp");
   if (origin === "heartbeat") return i18n.t("agent.backlog.originHeartbeat");
   return origin;
 }
@@ -586,6 +587,9 @@ function TaskCard({
       )}
       <div className="t">
         {subtitle} · {originLabel(task.origin)}
+        {task.state === "open" && task.not_before && Date.parse(task.not_before) > Date.now() && (
+          <> · {t("team.aufgaben.kommt")} {new Date(task.not_before).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" })}</>
+        )}
         {stageName && <> · {stageName}</>}
         {task.cost_usd !== undefined && (
           <>

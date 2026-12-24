@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -47,6 +48,8 @@ type evalTone struct {
 
 // evalRahmen mirrors Rahmen field for field; the bridge converts.
 type evalRahmen struct {
+	// The clock of #956; the scenarios name no time, so none is told.
+	Jetzt        time.Time
 	Rolle, Seele string
 	Gegenueber   string
 	Raum         string

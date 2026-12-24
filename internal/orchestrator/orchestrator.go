@@ -571,6 +571,7 @@ func (o *Orchestrator) tick(ctx context.Context) {
 	o.fireHeartbeats(ctx)
 	rows, err := o.Pool.Query(ctx, `SELECT DISTINCT a.id FROM agents a
 		JOIN backlog_tasks t ON t.agent_id=a.id AND t.state='open'
+			AND (t.not_before IS NULL OR t.not_before <= now())
 		JOIN organizations org ON org.id=a.org_id
 		WHERE NOT a.killed AND NOT org.fleet_killed AND a.hired_at IS NOT NULL`)
 	if err != nil {
@@ -3459,6 +3460,28 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		return fail(reason)
 	}
 
+	var notBefore *time.Time
+	origin := originAgentTask + ":" + agent.Slug
+	if req.At != "" {
+		at, err := backlog.Later(req.At, time.Now())
+		if err != nil {
+			return fail(err.Error())
+		}
+		if strings.TrimSpace(req.Agent) != "" {
+			return fail("a follow-up is for yourself")
+		}
+		// Counted by itself: waiting is not decomposing, and what waits
+		// between two looks cannot run hot.
+		times, err := o.Backlog.AncestorsWithOrigin(ctx, taskID, originFollowUp+":")
+		if err != nil {
+			return fail("origin chain cannot be checked")
+		}
+		if times >= maxFollowUps {
+			return fail(fmt.Sprintf("this has been put off %d times already — finish it or ask a person how to go on", times))
+		}
+		notBefore, origin = &at, originFollowUp+":"+agent.Slug
+	}
+
 	// Target agent: empty = myself, otherwise a colleague from the same org.
 	targetAgent := agent
 	if slug := strings.TrimSpace(req.Agent); slug != "" && slug != agent.Slug {
@@ -3528,7 +3551,11 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	// The same work under another wording counts as well: an agent names the
 	// issue it is about the same way on every run, and the rest of the title
 	// differently (backlog.SameWork).
-	dup, err := o.Backlog.OpenDuplicate(ctx, targetAgent.ID, title)
+	except := uuid.Nil
+	if notBefore != nil {
+		except = taskID // the same work, later
+	}
+	dup, err := o.Backlog.OpenDuplicate(ctx, targetAgent.ID, title, except)
 	if err != nil {
 		return fail("duplicate check failed")
 	}
@@ -3537,11 +3564,12 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	}
 
 	created, err := o.Backlog.CreateChild(ctx, taskID, backlog.ChildSpec{
-		AgentID:  targetAgent.ID,
-		Title:    title,
-		Body:     req.Body,
-		Origin:   originAgentTask + ":" + agent.Slug,
-		Priority: req.Priority,
+		AgentID:   targetAgent.ID,
+		Title:     title,
+		Body:      req.Body,
+		Origin:    origin,
+		Priority:  req.Priority,
+		NotBefore: notBefore,
 	})
 	if err != nil {
 		return fail(err.Error())
@@ -3553,13 +3581,17 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		// visible on it: whoever asks later why it waited finds the answer here.
 		fields["target_paused"] = "true"
 	}
+	resp := daemon.InjectCreateTask{RequestID: req.RequestID, OK: true,
+		TaskID: created.ID.String(), Agent: targetAgent.Slug}
+	if notBefore != nil {
+		resp.At = notBefore.Format(time.RFC3339)
+		fields["not_before"] = resp.At
+	}
 	_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindLifecycle, fields)
 	o.publishTask(created.ID, targetAgent)
 	if targetAgent.ID != agent.ID && !targetAgent.Killed {
 		o.EnsureRunning(targetAgent.ID) // delegation wakes the colleague
 	}
-	resp := daemon.InjectCreateTask{RequestID: req.RequestID, OK: true,
-		TaskID: created.ID.String(), Agent: targetAgent.Slug}
 	if targetAgent.ID != agent.ID && targetAgent.Killed {
 		// Created, as #202 wants — but the delegating agent is told, so that it
 		// can tell "delivered" from "waiting for a person" (#556).

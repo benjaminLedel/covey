@@ -507,6 +507,38 @@ func (s *Server) handleCancelTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, t)
 }
 
+// handlePutOffTask moves the moment before which an open task is not started
+// (#956); without one it starts now.
+func (s *Server) handlePutOffTask(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var in struct {
+		Until *time.Time `json:"until"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	note := "started now"
+	if in.Until != nil {
+		if !in.Until.After(time.Now()) {
+			writeErr(w, http.StatusBadRequest, "the time is over")
+			return
+		}
+		note = "put off until " + in.Until.UTC().Format(time.RFC3339)
+	}
+	t, err := s.Backlog.PutOff(r.Context(), id, in.Until, principalFrom(r).Email, note)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	s.publishTask(t)
+	writeJSON(w, http.StatusOK, t)
+}
+
 // handleRetryTask schedules a failed/discarded task again.
 func (s *Server) handleRetryTask(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)

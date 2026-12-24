@@ -568,6 +568,7 @@
       "showFewer": "显示更少",
       "originContinuation": "续办",
       "originAgent": "由 {{slug}} 创建",
+      "originFollowUp": "跟进",
       "originHeartbeat": "心跳",
       "parentTask": "父任务",
       "redactedTitle": "来自对话的任务",
@@ -3184,6 +3185,11 @@
       "laeuft": "正在进行",
       "offen": "待处理",
       "erledigt": "最近完成",
+      "spaeter": "稍后处理",
+      "kommt": "再次处理",
+      "jetzt": "立即开始",
+      "verschieben": "改期",
+      "wann": "时间",
       "nichtsOffen": "没有待处理的任务。"
     }
   },

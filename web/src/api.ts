@@ -190,6 +190,8 @@ export type Task = {
   // (origin "continuation:<id>").
   parent_task_id?: string;
   archived_at?: string;
+  /** Put off: not started before (#956). */
+  not_before?: string;
   created_at: string;
   updated_at: string;
   // What the run of this task cost, in USD, and how many cost
@@ -1745,13 +1747,16 @@ export function setUnauthorizedHandler(fn: (() => void) | null) {
   abgelaufenMelden = fn;
 }
 
+/** The person's zone, for what they ask for at a time (#956). */
+const zone = { "X-Covey-Zone": `tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}` };
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   // With FormData the browser sets the Content-Type itself — including the
   // multipart boundary, which we do not even know. Overwriting it made
   // the upload unreadable.
   const isForm = init?.body instanceof FormData;
   const res = await fetch(`/api/v1${path}`, {
-    headers: isForm ? undefined : { "Content-Type": "application/json" },
+    headers: isForm ? zone : { "Content-Type": "application/json", ...zone },
     ...init,
   });
   if (!res.ok) {

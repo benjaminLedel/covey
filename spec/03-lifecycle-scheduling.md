@@ -238,6 +238,18 @@ Duplicate protection is the most important of the four: without it, a recurring 
 
 Delegation stays inside the organisation: the target agent is resolved by its slug **within the sender's org**, and a paused agent accepts nothing. Inter-agent tasks are therefore subject to the same recording and policy rules as everything else (cf. the "agent-to-agent abuse" risk in [`04-identity-secrets.md`](04-identity-secrets.md)).
 
+### Coming back to something (`covey/follow_up`)
+
+Some work has to wait for nothing but time: an answer that is due by Friday, a parcel, a page that changes. `blocked` is the wrong state for it, because no event arrives that would end the wait, and a heartbeat is for what repeats. So an agent puts it off itself (#956), with a title, an assignment and when: a distance (`30m`, `3h`, `2d`, `1w`) or a point in time, read in the server's time where it names no offset.
+
+It becomes an ordinary task in the state `open` with `not_before` set. Before that moment neither the tick nor a run that takes the next task sees it, so the agent sleeps and costs nothing; afterwards the normal lifecycle applies. It carries the origin `follow_up:<slug>` and inherits the conversation of the task it came from, because the people who asked are the ones who want to hear how it went.
+
+- **Policy:** the guard-rail subject is `covey:create_task`. Whoever may not create work may not create it for later either.
+- **Limits:** at least 10 minutes and at most a year ahead, and one thing is put off 20 times at most. After that the agent is told to finish it or to ask a person. The width per run and the duplicate check apply as above, except that the running task does not count as a duplicate of its own follow-up.
+- **People keep the say:** what is put off stands in its own group among the agent's tasks, with the moment. Whoever may work with the agent starts it now, moves it (`POST /tasks/{id}/put-off`) or discards it.
+
+The prompt says the other half: no promise to look at something later without a follow-up, because nothing else wakes the agent.
+
 ### Irony/opportunity: the backlog = a ticket system for agents
 
 The backlog basically *is* a ticket system — for the agents themselves. Two options:

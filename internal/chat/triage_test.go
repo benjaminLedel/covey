@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -191,6 +192,20 @@ func TestKonfigNurWennAngeboten(t *testing.T) {
 	}
 	if !strings.Contains(m.prompt, "alle: 30m") {
 		t.Fatalf("the heartbeat must be in the prompt:\n%s", m.prompt)
+	}
+}
+
+// TestTriageFuerSpaeter (#956): the turn is told the person's clock and may
+// name when a task starts.
+func TestTriageFuerSpaeter(t *testing.T) {
+	m := &fangModell{antwort: `{"action":"task","title":"Look again","body":"Look","at":"2030-01-31T09:00","text":"Will do."}`}
+	now := time.Date(2030, 1, 30, 14, 5, 0, 0, time.FixedZone("", 3600))
+	e, err := Triagieren(context.Background(), m, Rahmen{Rolle: "Demo", Jetzt: now}, "", nil, nil, nil, "Look again tomorrow at nine", nil)
+	if err != nil || e.Aktion != AktionAufgabe || e.Wann != "2030-01-31T09:00" {
+		t.Fatalf("%+v, %v", e, err)
+	}
+	if !strings.Contains(m.prompt, "Wednesday, 2030-01-30 14:05 (+01:00)") {
+		t.Fatalf("the clock is missing:\n%s", m.prompt)
 	}
 }
 

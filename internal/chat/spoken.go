@@ -39,6 +39,11 @@ const (
 	MetaEndCall = "end_call"
 )
 
+// MetaZone is the zone of the person who wrote, as the client names it
+// ("tz:Europe/Berlin", "offset:60"): "tomorrow at nine" is nine where they
+// are (#956).
+const MetaZone = "zone"
+
 // SaidInCall says whether a person's message was said aloud in a call.
 func SaidInCall(m Message) bool { return m.Meta[ViaMeta] == ViaCall }
 

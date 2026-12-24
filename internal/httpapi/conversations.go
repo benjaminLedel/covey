@@ -384,7 +384,7 @@ func (s *Server) handlePostConversationMessage(w http.ResponseWriter, r *http.Re
 			return
 		}
 	}
-	a, err := s.annehmen(r.Context(), c, sprecherVon(p), text, bezug, in.Meta, langFrom(r), files)
+	a, err := s.annehmen(r.Context(), c, sprecherVon(p), text, bezug, mitZone(in.Meta, r), langFrom(r), files)
 	if err != nil {
 		writeChatErr(w, err)
 		return

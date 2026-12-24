@@ -87,7 +87,12 @@ class CoveyApi {
     );
   }
 
-  Map<String, String> get _headers => {'Authorization': 'Bearer $_key', 'Accept': 'application/json'};
+  Map<String, String> get _headers => {
+    'Authorization': 'Bearer $_key',
+    'Accept': 'application/json',
+    // For what the person asks for at a time (#956).
+    'X-Covey-Zone': 'offset:${DateTime.now().timeZoneOffset.inMinutes}',
+  };
 
   /// Opens the instance's event stream (#419): server-sent events for this
   /// key's organisation, held open by the server. No timeout — it is meant

@@ -128,6 +128,12 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
       '/agents/a1/backlog' => _json([
         {'id': 't2', 'title': 'Mahnung schreiben', 'state': 'open', 'body': 'An den Kunden.'},
         {'id': 't3', 'title': 'Konto abgleichen', 'state': 'failed', 'error': 'Kein Zugang'},
+        {
+          'id': 't5',
+          'title': 'Beim Lieferanten nachsehen',
+          'state': 'open',
+          'not_before': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+        },
         {'id': 't4', 'title': 'Beleg ablegen', 'state': 'done', 'result': 'Liegt im Archiv.'},
       ]),
       '/agents/a1/recording' => _json([
@@ -476,6 +482,28 @@ void main() {
 
     await _pump(tester, _api(access: 'meta'), AgentPanelTab.activity, role: 'member');
     expect(tabs(), ['profile']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('what is put off stands by itself, can be moved and started now (#956)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent), AgentPanelTab.tasks);
+    expect(find.text('Wiedervorlage'), findsOneWidget);
+    expect(find.textContaining('kommt wieder'), findsOneWidget);
+    await _tap(tester, 'task:t5');
+    await _tap(tester, 'task-move:t5');
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    await _tap(tester, 'task:t5');
+    await _tap(tester, 'task-now:t5');
+    expect([for (final s in sent) s.$1], ['POST /tasks/t5/put-off', 'POST /tasks/t5/put-off']);
+    final until = DateTime.parse((sent.first.$2! as Map)['until'] as String);
+    expect(until.difference(DateTime.now()).inHours, inInclusiveRange(46, 48));
+    expect(sent.last.$2, {'until': null});
     await tester.pumpWidget(const SizedBox());
   });
 

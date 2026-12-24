@@ -1381,6 +1381,7 @@ class AgentTask {
     required this.state,
     this.origin = '',
     this.updatedAt,
+    this.notBefore,
     this.redacted = false,
     this.body = '',
     this.result = '',
@@ -1394,11 +1395,16 @@ class AgentTask {
     state: j['state'] as String? ?? '',
     origin: j['origin'] as String? ?? '',
     updatedAt: _time(j['updated_at']),
+    notBefore: _time(j['not_before']),
     redacted: j['redacted'] as bool? ?? false,
     body: j['body'] as String? ?? '',
     result: j['result'] as String? ?? '',
     error: j['error'] as String? ?? '',
   );
+
+  /// Put off: not started before (#956).
+  final DateTime? notBefore;
+  bool get later => state == 'open' && (notBefore?.isAfter(DateTime.now()) ?? false);
 
   /// Whose task it is.
   final String agentId;

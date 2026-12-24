@@ -103,7 +103,7 @@ The outer runtime receives `COVEY_AGENT_ID` (the agent's stable UUID) and `COVEY
 | `request_org_chart` | Agent queries the org chart (humans & agents including profiles, departments, reporting lines) → answer `inject_org_chart` (see [`09-enterprise-model.md`](09-enterprise-model.md)) |
 | `blocked` | Agent parks the task, waits for an external event (with a correlation key) |
 | `task_done` | Task finished (with result + memory update). Status `incomplete` reports a run aborted at the turn limit — a handover state instead of a result (see [`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)) |
-| `request_create_task` | Agent creates a task: a subtask for itself or a delegation to a colleague → answer `inject_create_task` (see [`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)) |
+| `request_create_task` | Agent creates a task: a subtask for itself, something it puts off (`at`) or a delegation to a colleague → answer `inject_create_task` (see [`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)) |
 | `request_message` | Agent writes to a person of its organisation — the supervisor, or one named by e-mail or display name — into their direct conversation, with files from the sandbox when it hands some over (base64, at most 10 files and 10 MiB); the run goes on → answer `inject_message` (see [`28-team-surface.md`](28-team-surface.md)) |
 | `set_stage` | Agent moves the task into a (possibly new) kanban stage — purely presentational, not a lifecycle transition (see [`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)) |
 | `note` | A proactive note from the agent mid-run: `scope=task` attaches it to the task, `scope=memory` feeds it into memory immediately (see [`05-memory.md`](05-memory.md)) |

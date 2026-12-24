@@ -5096,6 +5096,9 @@ button.tm-sekt-zeile:hover .ic { stroke: var(--text-primary); }
 .tm-aufg-gruppe h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .tm-aufg-gruppe ul { list-style: none; margin: 0; padding: 0; }
 .tm-aufg { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.tm-aufg:has(.tm-aufg-wann) { flex-wrap: wrap; }
+.tm-aufg-wann { flex-basis: 100%; display: flex; gap: 6px; padding-left: 18px; }
+.tm-aufg-wann input { flex: 1; min-width: 0; max-width: 240px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--text-primary); font: inherit; font-size: 14px; }
 .tm-aufg + .tm-aufg { border-top: 0.5px solid var(--border); }
 .tm-aufg-punkt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
 .tm-aufg.s-in_progress .tm-aufg-punkt { background: var(--text-primary); animation: tm-schritt-puls 1.2s infinite; }

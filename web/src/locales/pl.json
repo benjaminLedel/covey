@@ -568,6 +568,7 @@
       "showFewer": "Pokaż mniej",
       "originContinuation": "kontynuacja",
       "originAgent": "utworzone przez {{slug}}",
+      "originFollowUp": "przypomnienie",
       "originHeartbeat": "puls",
       "parentTask": "zadanie nadrzędne",
       "redactedTitle": "Zadanie z rozmowy",
@@ -3184,6 +3185,11 @@
       "laeuft": "W toku",
       "offen": "Otwarte",
       "erledigt": "Ostatnio zakończone",
+      "spaeter": "Na później",
+      "kommt": "wraca",
+      "jetzt": "Zacznij teraz",
+      "verschieben": "Przełóż",
+      "wann": "Kiedy",
       "nichtsOffen": "Nic otwartego."
     }
   },

@@ -568,6 +568,7 @@
       "showFewer": "Show fewer",
       "originContinuation": "continuation",
       "originAgent": "created by {{slug}}",
+      "originFollowUp": "follow-up",
       "originHeartbeat": "heartbeat",
       "parentTask": "parent task",
       "redactedTitle": "Task from a conversation",
@@ -3184,6 +3185,11 @@
       "laeuft": "Running now",
       "offen": "Open",
       "erledigt": "Recently done",
+      "spaeter": "For later",
+      "kommt": "comes back",
+      "jetzt": "Start now",
+      "verschieben": "Move",
+      "wann": "When",
       "nichtsOffen": "Nothing open."
     }
   },

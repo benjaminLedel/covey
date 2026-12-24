@@ -799,6 +799,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PATCH /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleUpdateMemory))
 	mux.Handle("DELETE /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleDeleteMemory))
 	mux.Handle("POST /api/v1/tasks/{id}/cancel", s.taskScoped(anyRole, level(access.Work), s.handleCancelTask))
+	mux.Handle("POST /api/v1/tasks/{id}/put-off", s.taskScoped(anyRole, level(access.Work), s.handlePutOffTask))
 	mux.Handle("POST /api/v1/tasks/{id}/retry", s.taskScoped(anyRole, level(access.Work), s.handleRetryTask))
 	mux.Handle("POST /api/v1/tasks/{id}/archive", s.taskScoped(anyRole, level(access.Work), s.handleArchiveTask))
 	mux.Handle("POST /api/v1/agents/{id}/backlog/cleanup", s.agentAccess(anyRole, level(access.Own), s.handleCleanupBacklog))

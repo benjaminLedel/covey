@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -86,6 +87,9 @@ type Entscheidung struct {
 	// Bei einer Aufgabe: Titel und Rumpf, wie der Agent sie formuliert.
 	Titel string `json:"title"`
 	Rumpf string `json:"body"`
+	// With a task that is for later (#956): when it starts, in the person's
+	// time (backlog.Later reads it).
+	Wann string `json:"at"`
 	// Bei einer Notiz: welche der offenen Aufgaben gemeint ist, mit der
 	// kurzen Kennung aus der Liste, die dem Zug gezeigt wurde.
 	Aufgabe string `json:"task"`
@@ -158,6 +162,9 @@ type Beitrag struct {
  * jede neue Zeile dieses Rahmens (die Gruppe, #440; der Umgangston, #457)
  * sonst eine Unterschrift mehr in jedem Aufrufer war. */
 type Rahmen struct {
+	// Jetzt is the clock of the person who wrote, in their zone (#956). Only
+	// the triage reads it; zero: it is not told.
+	Jetzt time.Time
 	// Rolle und Seele: der Agent — Name, Titel, Zuständigkeit, SOUL.md.
 	Rolle, Seele string
 	// Gegenueber: die Person, von der die Nachricht kam (#412).
@@ -289,6 +296,7 @@ A person wrote a message to this agent. Decide what kind of thing it is, and ans
 {"action":"answer","text":"…?","suggestions":["…","…"]} — you have to ask the person something first
 {"action":"note","task":"ab12","text":"…","reply":"…"} — this adds to a task you already have
 {"action":"task","title":"…","body":"…","text":"…"} — this is new work
+{"action":"task","title":"…","body":"…","at":"2030-01-31T09:00","text":"…"} — this is work for later
 {"action":"search","query":"…"}                — you need to look something up first
 
 Decide in this order.
@@ -298,6 +306,8 @@ First: is it a request to DO something — reply to a customer, refund, send, ch
 The one exception: the work cannot even begin without something that only this person knows and that nobody can look up — somebody wants a flyer made and has not said for what. Then do not open a task that would only start in order to ask. Ask here, as an "answer" with "suggestions": the one thing you need most, in one short question — one thing, not two joined by "and"; the rest you ask next, or decide. When the reply comes, open the task with everything said so far in its "body". A task's "title" and "body" name the thing itself, also when the message only says "yes, do it" or "the other one": whoever does the work reads the task first. Never ask for what you could find out while working (which ticket, which invoice, where a file is), for what was already said, or for a detail that has a sensible default; then it is a "task".
 
 An "answer" is finished once it is said: nothing happens after it. So it never says that you will look, search, check, write, send or get back to somebody — if that is what you would say, it is a "task", and only a "task" makes it happen. Looking something up on the web, finding what is new or current about a subject, comparing offers: all of that is a "task".
+
+Work that is asked for later is a task with "at": "look again on Friday", "remind me tomorrow at nine", "check in two hours whether they answered". "at" is the moment it starts, worked out from the clock below and in the same time: a date with an hour ("2030-01-31T09:00"), or a distance ("2h", "3d"); where only a day is named, take 09:00. You sleep until then and are woken by it, so the "body" says what to do at that moment, not to wait for it, and the "text" says when you come back to it. At least ten minutes ahead; what is due sooner starts at once, without "at". It is for one time: only what repeats is a change to your heartbeat. When part of it is to happen now and part later, leave "at" out and put both into the "body" — whoever does the work can put off the rest.
 
 A task's "text" never asks anything: the work starts at once and does not wait for a reply, so the question would be asked twice. Either you ask, or you start.
 
@@ -326,7 +336,7 @@ Fit what you say to the person you are talking to (described below, when known).
 
 For "answer": answer from the lists above and from this thread, never from memory of anything else: if a task is not in them, say that you cannot see it rather than guessing what became of it.
 For "note": the "text" is what the run should know, in one or two sentences; the "reply" is what you say in the chat.
-For "task": the title is one line in the imperative, the body carries what the person said and any context from the thread that the run will need. The text is what you say in the chat right now, before you start: a short acknowledgement that you are on it ("Mach ich, ich schau mir die Rechnung an und melde mich."). Promise nothing about the outcome and no time.`
+For "task": the title is one line in the imperative, the body carries what the person said and any context from the thread that the run will need. The text is what you say in the chat right now, before you start: a short acknowledgement that you are on it ("Mach ich, ich schau mir die Rechnung an und melde mich."). Promise nothing about the outcome, and no time except the one in "at".`
 
 // TaktMax: so much HEARTBEAT.md goes into a turn. A heartbeat is a few
 // lines; one that is longer is still answered from its beginning.
@@ -343,7 +353,7 @@ Your organisation also lets people change your own configuration from this chat 
 {"action":"config","title":"…","change":"…","text":"…"} — change how YOU are set up
 
 Choose "config" when the message asks you to change your own setup from now on: when or how often you check your queue or wake up (your heartbeat, shown below), a procedure you follow (your playbooks), who you are or how you talk (your soul), which systems or hosts you may use (your access). "Check your queue only on weekdays" is config; "don't do the Monday report any more" is config.
-It is NOT config when the message only asks about your setup — "how often do you check your queue?" is an answer, from your heartbeat below; when it is one piece of work — "check the queue now" is a task; or when it is about a colleague's setup — then answer that it is theirs to change and name them. In a group, choose it only when the message addresses you.
+It is NOT config when the message only asks about your setup — "how often do you check your queue?" is an answer, from your heartbeat below; when it is one piece of work — "check the queue now" is a task, and so is a single time later — "look again on Friday" is a task with "at", never a heartbeat; or when it is about a colleague's setup — then answer that it is theirs to change and name them. In a group, choose it only when the message addresses you.
 "title" is one line naming the change. "change" says what to change in plain words, complete enough for somebody who edits your configuration files: the person's wish and any detail from the conversation. "text" is what you say in the chat, short and in the language of the message: that you drafted it and that it waits for ` + ApproversPlatzhalter + ` to accept it — write ` + ApproversPlatzhalter + ` literally, covey puts in the names. Nothing changes before somebody accepts it: never say it is done.`
 
 // Triagieren führt den Zug aus. Der Fehlerfall ist bewusst weich: Wer nicht
@@ -401,6 +411,9 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 		b.WriteString("\n\n")
 	}
 	gespraech(&b, verlauf)
+	if !r.Jetzt.IsZero() {
+		fmt.Fprintf(&b, "It is %s for the person who writes.\n\n", r.Jetzt.Format("Monday, 2006-01-02 15:04 (-07:00)"))
+	}
 	if r.Anruf {
 		b.WriteString("The new message, said aloud in a call:\n")
 	} else {

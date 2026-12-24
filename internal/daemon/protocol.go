@@ -421,6 +421,10 @@ type RequestCreateTask struct {
 	Title     string `json:"title"`
 	Body      string `json:"body"`
 	Priority  int    `json:"priority,omitempty"`
+	// At puts the task off (covey/follow_up, #956), in the agent's own words:
+	// a point in time or a distance ("3d"). The control plane reads it, whose
+	// clock decides.
+	At string `json:"at,omitempty"`
 	// ApprovalID is the approval the daemon's guard-rail check consumed for
 	// this request, if a rule required one. The control plane checks the rule
 	// again itself and accepts the request only with that approval (#703).
@@ -478,6 +482,7 @@ type InjectCreateTask struct {
 	Error     string `json:"error,omitempty"`
 	TaskID    string `json:"task_id,omitempty"` // the created task
 	Agent     string `json:"agent,omitempty"`   // resolved target agent (slug)
+	At        string `json:"at,omitempty"`      // when a task that was put off starts
 	// Notice is something the delegating agent should know about a task that
 	// was created all the same — that its colleague is stopped, say (#556).
 	Notice string `json:"notice,omitempty"`

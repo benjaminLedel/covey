@@ -390,6 +390,7 @@ func (s *Server) offeneVorgaenge(ctx context.Context, agentID uuid.UUID, leser *
 		   FROM backlog_tasks
 		  WHERE agent_id=$1 AND archived_at IS NULL
 		    AND state IN ('open','in_progress','blocked')
+		    AND (not_before IS NULL OR not_before <= now())
 		  ORDER BY CASE state WHEN 'in_progress' THEN 0 WHEN 'blocked' THEN 1 ELSE 2 END,
 		           created_at
 		  LIMIT $2`, agentID, threadTasks)
@@ -584,7 +585,7 @@ func (s *Server) handleChatMessage(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	a, err := s.annehmen(r.Context(), conv, sprecherVon(p), text, nil, nil, langFrom(r), files)
+	a, err := s.annehmen(r.Context(), conv, sprecherVon(p), text, nil, mitZone(nil, r), langFrom(r), files)
 	if err != nil {
 		writeChatErr(w, err)
 		return
@@ -1073,6 +1074,37 @@ func (s *Server) entscheidungAnwenden(
 	return "task", map[string]string{"task_id": t.ID.String()}, nil
 }
 
+// zoneHeader names the client's time zone, as parseZone reads it.
+const zoneHeader = "X-Covey-Zone"
+
+// mitZone adds the client's zone to what a message keeps, where it names a
+// valid one.
+func mitZone(meta map[string]string, r *http.Request) map[string]string {
+	z := r.Header.Get(zoneHeader)
+	if z == "" || len(z) > 64 {
+		return meta
+	}
+	if _, _, err := parseZone(z); err != nil {
+		return meta
+	}
+	out := map[string]string{chat.MetaZone: z}
+	for k, v := range meta {
+		out[k] = v
+	}
+	return out
+}
+
+// uhrVon is the clock of the person who wrote the message; the server's where
+// the client named no zone.
+func uhrVon(msg chat.Message) time.Time {
+	if z := msg.Meta[chat.MetaZone]; z != "" {
+		if loc, _, err := parseZone(z); err == nil {
+			return time.Now().In(loc)
+		}
+	}
+	return time.Now()
+}
+
 /*
 aufgabeAusNachricht legt den Vorgang an und hängt die Nachricht daran.
 
@@ -1114,12 +1146,27 @@ func (s *Server) aufgabeAusNachricht(
 	   what came before. The last part of the conversation goes into the
 	   body, the message itself excepted — it is the task. */
 	rumpf += s.gespraechFuerLauf(ctx, conv.ID, agentID, msg.ID)
+	/* For later (#956). A moment that cannot be read is no reason to lose the
+	   work: it starts now, and the run, which sees the person's words and
+	   their clock, puts it off itself. */
+	jetzt := uhrVon(msg)
+	if msg.Meta[chat.MetaZone] != "" {
+		rumpf += "\n\n(Written on " + jetzt.Format("Monday, 2006-01-02 15:04 (-07:00)") + ", the person's time.)"
+	}
+	var wann *time.Time
+	if entscheidung.Wann != "" && !antwort {
+		if at, err := backlog.Later(entscheidung.Wann, jetzt); err != nil {
+			s.Log.Warn("triage: the moment was not understood — the task starts now", "agent", agentID, "err", err)
+		} else {
+			wann = &at
+		}
+	}
 	var t backlog.Task
 	var err error
 	/* Said in a call (#502): the reply or the result is heard as well as
 	   read. Marked with the row, so that the run of a chat answer is told
 	   at dispatch to give a spoken form too. */
-	t, err = s.Backlog.CreateFromMessage(ctx, conv.OrgID, agentID, titel, rumpf, "chat:"+email, conv.ID, antwort, chat.SaidInCall(msg))
+	t, err = s.Backlog.CreateFromMessage(ctx, conv.OrgID, agentID, titel, rumpf, "chat:"+email, conv.ID, antwort, chat.SaidInCall(msg), wann)
 	if err != nil {
 		return backlog.Task{}, err
 	}
@@ -1246,6 +1293,7 @@ func (s *Server) triagieren(ctx context.Context, conv chat.Conversation, agentID
 		Rolle: s.rolleVon(ctx, agentID), Seele: s.seeleVon(ctx, agentID),
 		Gegenueber: s.gegenueberVon(ctx, conv.OrgID, email),
 		Raum:       chat.Raum(conv, agentID, s.nameVon(ctx, conv.OrgID, email), true),
+		Jetzt:      uhrVon(msg),
 		// Said in a call (#502): the turn gives a spoken form too.
 		Anruf: chat.SaidInCall(msg),
 	}
@@ -1421,10 +1469,14 @@ func (s *Server) offeneAufgaben(ctx context.Context, agentID uuid.UUID, wer iden
 			continue
 		}
 		nach[kurz] = t.ID
+		status := t.State
+		if t.NotBefore != nil && t.NotBefore.After(time.Now()) {
+			status = "put off until " + t.NotBefore.Format("Monday, 2006-01-02 15:04 (-07:00)")
+		}
 		liste = append(liste, chat.Offen{
 			Kurz:   kurz,
 			Titel:  t.Title,
-			Status: t.State,
+			Status: status,
 			Alter:  alter(t.CreatedAt),
 			Frage:  fragen[t.ID],
 		})

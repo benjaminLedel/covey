@@ -568,6 +568,7 @@
       "showFewer": "表示を減らす",
       "originContinuation": "続き",
       "originAgent": "{{slug}} が作成",
+      "originFollowUp": "フォローアップ",
       "originHeartbeat": "ハートビート",
       "parentTask": "親タスク",
       "redactedTitle": "会話から生まれたタスク",
@@ -3184,6 +3185,11 @@
       "laeuft": "実行中",
       "offen": "未完了",
       "erledigt": "最近完了",
+      "spaeter": "あとで",
+      "kommt": "再開",
+      "jetzt": "今すぐ開始",
+      "verschieben": "変更",
+      "wann": "日時",
       "nichtsOffen": "未完了のタスクはありません。"
     }
   },

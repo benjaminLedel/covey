@@ -568,6 +568,7 @@
       "showFewer": "Minder tonen",
       "originContinuation": "vervolg",
       "originAgent": "aangemaakt door {{slug}}",
+      "originFollowUp": "vervolg",
       "originHeartbeat": "hartslag",
       "parentTask": "hoofdtaak",
       "redactedTitle": "Taak uit een gesprek",
@@ -3184,6 +3185,11 @@
       "laeuft": "Loopt nu",
       "offen": "Open",
       "erledigt": "Onlangs afgerond",
+      "spaeter": "Voor later",
+      "kommt": "komt terug",
+      "jetzt": "Nu starten",
+      "verschieben": "Verplaatsen",
+      "wann": "Wanneer",
       "nichtsOffen": "Niets open."
     }
   },
