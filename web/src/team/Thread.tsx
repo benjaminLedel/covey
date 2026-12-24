@@ -10,6 +10,8 @@ import { atLeast, canManage } from "../pages/agent/roles";
 import Gesicht, { federfarbe } from "../components/Gesicht";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
+import AnsEnde from "./AnsEnde";
+import { useAmEnde } from "./amEnde";
 import Kopf, { Zustand } from "./Kopf";
 import Vorschlag from "./Vorschlag";
 import Einstiege, { einstiege } from "./Einstiege";
@@ -111,8 +113,9 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const [anhaenge, setAnhaenge] = useState<File[]>([]);
   const dateiwahl = useRef<HTMLInputElement>(null);
   const feld = useRef<HTMLTextAreaElement>(null);
-  const ende = useRef<HTMLDivElement>(null);
   const verlaufRef = useRef<HTMLDivElement>(null);
+  const inhaltRef = useRef<HTMLDivElement>(null);
+  const { weg, ansEnde, loslassen } = useAmEnde(verlaufRef, inhaltRef);
 
   const agent = useQuery({
     queryKey: ["agent", agentId],
@@ -320,6 +323,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
       }));
       setText("");
       setAnhaenge([]);
+      ansEnde();
       return { vorher, nachricht, dateien };
     },
     onError: (_fehler, _nachricht, ctx) => {
@@ -343,15 +347,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
     },
   });
 
-  /* Ans Ende — außer, es wurde an eine Stelle gesprungen. Zwei Effekte, die
-     gleichzeitig scrollen, enden dort, wo der zweite aufhört, und das wäre
-     verlässlich der falsche Ort. */
-  const springt = useRef(false);
-  useEffect(() => {
-    if (springt.current) return;
-    ende.current?.scrollIntoView?.({ block: "end" });
-  }, [entries.length]);
-
   const [blitz, setBlitz] = useState<string | null>(null);
   /* Hinspringen: an den Vorgang, nicht an die Zeile. Die Zeilen eines
      Vorgangs gehören zusammen, und wer eine Notiz sucht, will sehen, wozu sie
@@ -369,13 +364,10 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
       zeigePanel("aufgaben", "alle");
       return;
     }
-    springt.current = true;
+    loslassen();
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     setBlitz(gruppe);
-    setTimeout(() => {
-      setBlitz(null);
-      springt.current = false;
-    }, 2400);
+    setTimeout(() => setBlitz(null), 2400);
   };
 
   /* ?zu= kommt aus der Suche. Einmal ausgeführt, verschwindet es aus der
@@ -509,6 +501,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
           <RechnerZeile agentId={agent.data.id} name={agent.data.display_name} />
         )}
         <div className="tm-verlauf" ref={verlaufRef}>
+          <div className="tm-verlauf-inhalt" ref={inhaltRef}>
           {thread.isLoading && <p className="tm-leise">{t("common.loading")}</p>}
           {!thread.isLoading && leitfaden && (
             <div className="tm-leitfaden" role="note">
@@ -824,7 +817,8 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
               </div>
             </article>
           )}
-          <div ref={ende} />
+          </div>
+          <AnsEnde zeigen={weg} onClick={ansEnde} />
         </div>
 
         {/* Das Feld unten richtet sich immer an den Agenten — nie an eine
