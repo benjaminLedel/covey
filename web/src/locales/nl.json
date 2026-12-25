@@ -569,6 +569,7 @@
       "originContinuation": "vervolg",
       "originAgent": "aangemaakt door {{slug}}",
       "originFollowUp": "vervolg",
+      "originRoutine": "terugkerend",
       "originHeartbeat": "hartslag",
       "parentTask": "hoofdtaak",
       "redactedTitle": "Taak uit een gesprek",
@@ -3190,6 +3191,15 @@
       "jetzt": "Nu starten",
       "verschieben": "Verplaatsen",
       "wann": "Wanneer",
+      "regelmaessig": "Regelmatig",
+      "taktTage": "Elke {{n}} dagen om {{time}}",
+      "taktWochentage": "{{days}} om {{time}}",
+      "taktWerktags": "Op werkdagen om {{time}}",
+      "taktMonat": "Op dag {{day}} van de maand om {{time}}",
+      "jetztLauf": "Nu uitvoeren",
+      "beenden": "Beëindigen",
+      "beendenFrage": "‘{{title}}’ beëindigen? De agent doet het dan niet meer uit zichzelf.",
+      "naechstesMal": "volgende keer {{when}}",
       "nichtsOffen": "Niets open."
     }
   },

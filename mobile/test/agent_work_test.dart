@@ -136,6 +136,26 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
         },
         {'id': 't4', 'title': 'Beleg ablegen', 'state': 'done', 'result': 'Liegt im Archiv.'},
       ]),
+      '/agents/a1/routines' => _json([
+        {
+          'id': 'r1',
+          'title': 'Zahlen schicken',
+          'parts': {
+            'weekdays': [4, 1],
+            'clock': '09:00',
+          },
+          'next_at': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+        },
+        {
+          'id': 'r2',
+          'redacted': true,
+          'title': '…',
+          'every_seconds': 7200,
+          'pending': true,
+          'parts': <String, Object?>{},
+          'next_at': DateTime.now().add(const Duration(hours: 2)).toUtc().toIso8601String(),
+        },
+      ]),
       '/agents/a1/recording' => _json([
         for (final e in _recording)
           if (q['task_id'] == null || e['task_id'] == q['task_id']) e,
@@ -504,6 +524,24 @@ void main() {
     final until = DateTime.parse((sent.first.$2! as Map)['until'] as String);
     expect(until.difference(DateTime.now()).inHours, inInclusiveRange(46, 48));
     expect(sent.last.$2, {'until': null});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('what the agent repeats stands by itself, runs now and ends (#957)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent), AgentPanelTab.tasks);
+    expect(find.text('Regelmäßig'), findsOneWidget);
+    expect(find.textContaining('Mo, Do um 09:00'), findsOneWidget);
+    expect(find.textContaining('alle 2 h'), findsOneWidget);
+    // From a conversation this person is not in: that it repeats, not what.
+    expect(find.text('Aufgabe aus einem Gespräch'), findsOneWidget);
+    await _tap(tester, 'routine-run:r2');
+    expect(sent, isEmpty, reason: 'its last run is still open');
+    await _tap(tester, 'routine-run:r1');
+    await _tap(tester, 'routine-end:r1');
+    expect(find.textContaining('„Zahlen schicken“ beenden?'), findsOneWidget);
+    await _tap(tester, 'confirm-yes');
+    expect([for (final s in sent) s.$1], ['POST /agents/a1/routines/r1/run', 'DELETE /agents/a1/routines/r1']);
     await tester.pumpWidget(const SizedBox());
   });
 

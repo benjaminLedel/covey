@@ -569,6 +569,7 @@
       "originContinuation": "続き",
       "originAgent": "{{slug}} が作成",
       "originFollowUp": "フォローアップ",
+      "originRoutine": "定期",
       "originHeartbeat": "ハートビート",
       "parentTask": "親タスク",
       "redactedTitle": "会話から生まれたタスク",
@@ -3190,6 +3191,15 @@
       "jetzt": "今すぐ開始",
       "verschieben": "変更",
       "wann": "日時",
+      "regelmaessig": "定期的",
+      "taktTage": "{{n}}日ごと {{time}}",
+      "taktWochentage": "{{days}} {{time}}",
+      "taktWerktags": "平日 {{time}}",
+      "taktMonat": "毎月{{day}}日 {{time}}",
+      "jetztLauf": "今すぐ実行",
+      "beenden": "終了",
+      "beendenFrage": "「{{title}}」を終了しますか？エージェントは自動では行わなくなります。",
+      "naechstesMal": "次回 {{when}}",
       "nichtsOffen": "未完了のタスクはありません。"
     }
   },

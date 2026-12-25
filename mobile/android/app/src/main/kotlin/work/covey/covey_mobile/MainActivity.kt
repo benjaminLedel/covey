@@ -58,6 +58,7 @@ class MainActivity : FlutterActivity() {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "timeZone" -> result.success(java.util.TimeZone.getDefault().id)
             "register" -> {
                 // Asks once; afterwards the answer stands and only the
                 // system's settings change it.

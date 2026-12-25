@@ -569,6 +569,7 @@
       "originContinuation": "Fortsetzung",
       "originAgent": "angelegt von {{slug}}",
       "originFollowUp": "Wiedervorlage",
+      "originRoutine": "regelmäßig",
       "originHeartbeat": "Heartbeat",
       "parentTask": "Ursprungsaufgabe",
       "redactedTitle": "Aufgabe aus einem Gespräch",
@@ -3190,6 +3191,15 @@
       "jetzt": "Jetzt starten",
       "verschieben": "Verschieben",
       "wann": "Wann",
+      "regelmaessig": "Regelmäßig",
+      "taktTage": "Alle {{n}} Tage um {{time}}",
+      "taktWochentage": "{{days}} um {{time}}",
+      "taktWerktags": "Werktags um {{time}}",
+      "taktMonat": "Am {{day}}. des Monats um {{time}}",
+      "jetztLauf": "Jetzt ausführen",
+      "beenden": "Beenden",
+      "beendenFrage": "„{{title}}“ beenden? Der Agent macht das dann nicht mehr von selbst.",
+      "naechstesMal": "nächstes Mal {{when}}",
       "nichtsOffen": "Nichts offen."
     }
   },

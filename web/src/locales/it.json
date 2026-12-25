@@ -569,6 +569,7 @@
       "originContinuation": "continuazione",
       "originAgent": "creato da {{slug}}",
       "originFollowUp": "promemoria",
+      "originRoutine": "ricorrente",
       "originHeartbeat": "battito",
       "parentTask": "compito principale",
       "redactedTitle": "Attività da una conversazione",
@@ -3190,6 +3191,15 @@
       "jetzt": "Inizia ora",
       "verschieben": "Sposta",
       "wann": "Quando",
+      "regelmaessig": "Regolarmente",
+      "taktTage": "Ogni {{n}} giorni alle {{time}}",
+      "taktWochentage": "{{days}} alle {{time}}",
+      "taktWerktags": "Nei giorni feriali alle {{time}}",
+      "taktMonat": "Il giorno {{day}} del mese alle {{time}}",
+      "jetztLauf": "Esegui ora",
+      "beenden": "Termina",
+      "beendenFrage": "Terminare «{{title}}»? L’agente non lo farà più da solo.",
+      "naechstesMal": "prossima volta {{when}}",
       "nichtsOffen": "Niente di aperto."
     }
   },

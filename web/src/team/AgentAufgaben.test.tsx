@@ -16,10 +16,19 @@ function server() {
   const due = new Date(Date.now() + 2 * 86_400_000).toISOString();
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const path = url.split("/api/v1")[1] ?? url;
+    if (init?.method === "DELETE") {
+      sent.push({ path, body: "DELETE" });
+      return new Response(null, { status: 204 });
+    }
     if (init?.method === "POST") sent.push({ path, body: JSON.parse((init.body as string) || "{}") });
     const body = path.includes("/backlog")
       ? [task("now", {}), task("past", { not_before: "2026-01-02T10:00:00Z" }), task("later", { not_before: due, origin: "follow_up:mira" })]
-      : path.includes("/running") ? [] : {};
+      : path.endsWith("/routines")
+        ? [
+            { id: "r1", title: "Zahlen schicken", body: "", parts: { weekdays: [1], clock: "09:00" }, next_at: due, pending: false },
+            { id: "r2", title: "x", body: "", redacted: true, every_seconds: 7200, parts: {}, next_at: due, pending: true },
+          ]
+        : path.includes("/running") ? [] : {};
     return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
   return { sent, due };
@@ -41,6 +50,25 @@ describe("AgentAufgaben", () => {
     expect(within(open).getAllByText(/^Task/).map((e) => e.textContent)).toEqual(["Task now", "Task past"]);
     fireEvent.click(within(later).getByRole("button", { name: "Jetzt starten" }));
     await waitFor(() => expect(sent).toEqual([{ path: "/tasks/later/put-off", body: { until: null } }]));
+  });
+
+  it("shows what the agent repeats, runs it now and ends it (#957)", async () => {
+    vi.stubGlobal("confirm", () => true);
+    const { sent } = server();
+    show();
+    const group = await screen.findByRole("region", { name: "Regelmäßig" });
+    expect(within(group).getByText(/Montag um 09:00/)).toBeInTheDocument();
+    expect(within(group).getByText(/alle 2 h/)).toBeInTheDocument();
+    // From somebody else's conversation: that it repeats, not what.
+    expect(within(group).getByText("Aufgabe aus einem Gespräch")).toBeInTheDocument();
+    const [run, busy] = within(group).getAllByRole("button", { name: "Jetzt ausführen" });
+    expect(busy).toBeDisabled();
+    fireEvent.click(run);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    fireEvent.click(within(group).getAllByRole("button", { name: "Beenden" })[1]);
+    await waitFor(() =>
+      expect(sent).toEqual([{ path: "/agents/a1/routines/r1/run", body: {} }, { path: "/agents/a1/routines/r2", body: "DELETE" }]),
+    );
   });
 
   it("moves it to another time (#956)", async () => {

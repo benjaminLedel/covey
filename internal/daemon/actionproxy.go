@@ -206,12 +206,15 @@ func (p *actionProxy) httpSink(system string) reqlog.Sink {
 // control plane instead of a target system: set_stage (move the task into a
 // possibly new stage on the board), add_note (note on the task), remember
 // (insight straight into the memory), org_chart (query the org chart),
-// create_task (subtask/delegation), follow_up (the same for later, #956), message (a word to a person, #537) and
+// create_task (subtask/delegation), follow_up (the same for later, #956),
+// repeat/repeating/stop_repeating (the same again and again, #957), message (a word to a person, #537) and
 // the wiki tools wiki_search/wiki_read/wiki_write/wiki_delete (spec/05).
 func (p *actionProxy) controlPlane(ctx context.Context, action string, params json.RawMessage) any {
 	switch action {
 	case "create_task", "follow_up":
 		return p.createTask(ctx, params, action == "follow_up")
+	case "repeat", "repeating", "stop_repeating":
+		return p.routine(ctx, action, params)
 	case "message":
 		return p.message(ctx, params)
 	case "request_tool":
@@ -508,6 +511,63 @@ func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage, la
 		data["at"] = resp.At
 	}
 	return map[string]any{"status": "ok", "data": data}
+}
+
+// routine is what the agent repeats on its own account (#957): repeat sets one
+// up or changes it, repeating lists them, stop_repeating ends one. Only the
+// first makes work, so only it is asked of the guard rails, as creating a task.
+func (p *actionProxy) routine(ctx context.Context, action string, params json.RawMessage) any {
+	fail := func(m string) any { return map[string]string{"status": "error", "error": m} }
+	var in struct {
+		Title string `json:"title"`
+		Body  string `json:"body"`
+		Every string `json:"every"`
+	}
+	if err := json.Unmarshal(params, &in); err != nil && action != "repeating" {
+		return fail("the parameters are not JSON")
+	}
+	req := RequestRoutine{TaskID: p.taskID, Action: "list"}
+	if action != "repeating" {
+		if strings.TrimSpace(in.Title) == "" {
+			return fail("title missing")
+		}
+		req.Action, req.Title = "stop", in.Title
+	}
+	if action == "repeat" {
+		if strings.TrimSpace(in.Every) == "" {
+			return fail(`"every" missing: how often, e.g. "2h", "day 09:00", "mon,thu 09:00" or "month 1 09:00"`)
+		}
+		dec, err := p.client.checkAction(ctx, p.taskID, "covey:create_task", params)
+		if err != nil {
+			return fail(err.Error())
+		}
+		switch dec.Status {
+		case "denied":
+			return map[string]string{"status": "denied", "reason": dec.Reason}
+		case "pending":
+			return map[string]string{
+				"status":          "pending_approval",
+				"approval_id":     dec.ApprovalID,
+				"correlation_key": dec.CorrelationKey,
+			}
+		}
+		req.Action, req.Body, req.Every, req.ApprovalID = "set", in.Body, in.Every, dec.ApprovalID
+	}
+	resp, err := p.client.routine(ctx, req)
+	if err != nil {
+		return fail(err.Error())
+	}
+	if action != "repeating" {
+		audit, _ := json.Marshal(map[string]any{"action": "covey:" + action, "params": params, "ok": resp.OK})
+		_ = p.client.send(TypeEvent, Event{TaskID: p.taskID, Kind: "action", Payload: audit})
+	}
+	if !resp.OK {
+		return fail(resp.Error)
+	}
+	if resp.Routines == nil {
+		resp.Routines = []Routine{}
+	}
+	return map[string]any{"status": "ok", "data": resp.Routines}
 }
 
 // message is covey/message (#537): the agent tells a person of its

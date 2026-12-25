@@ -240,7 +240,7 @@ Delegation stays inside the organisation: the target agent is resolved by its sl
 
 ### Coming back to something (`covey/follow_up`)
 
-Some work has to wait for nothing but time: an answer that is due by Friday, a parcel, a page that changes. `blocked` is the wrong state for it, because no event arrives that would end the wait, and a heartbeat is for what repeats. So an agent puts it off itself (#956), with a title, an assignment and when: a distance (`30m`, `3h`, `2d`, `1w`) or a point in time, read in the server's time where it names no offset.
+Some work has to wait for nothing but time: an answer that is due by Friday, a parcel, a page that changes. `blocked` is the wrong state for it, because no event arrives that would end the wait, and a heartbeat is for what repeats. So an agent puts it off itself (#956), with a title, an assignment and when: a distance (`30m`, `3h`, `2d`, `1w`) or a point in time, read on the clock of the person who asked where it names no offset (the zone their client names, [`28-team-surface.md`](28-team-surface.md)), and on the server's where nobody's is known.
 
 It becomes an ordinary task in the state `open` with `not_before` set. Before that moment neither the tick nor a run that takes the next task sees it, so the agent sleeps and costs nothing; afterwards the normal lifecycle applies. It carries the origin `follow_up:<slug>` and inherits the conversation of the task it came from, because the people who asked are the ones who want to hear how it went.
 
@@ -249,6 +249,25 @@ It becomes an ordinary task in the state `open` with `not_before` set. Before th
 - **People keep the say:** what is put off stands in its own group among the agent's tasks, with the moment. Whoever may work with the agent starts it now, moves it (`POST /tasks/{id}/put-off`) or discards it.
 
 The prompt says the other half: no promise to look at something later without a follow-up, because nothing else wakes the agent.
+
+### Doing something again and again (`covey/repeat`)
+
+"Send me the open invoices every Monday" is neither a task for later nor a matter for `HEARTBEAT.md`: that file is what people decided and reviewed, and it reports to nobody. So an agent keeps **routines** of its own (#957), in `agent_routines` and apart from the materialised heartbeats, so that neither overwrites the other.
+
+| Action | Effect |
+|---|---|
+| `repeat` | sets one up, with a title, an assignment and a rhythm; the same title in the same conversation changes it |
+| `repeating` | lists what the agent repeats for this conversation |
+| `stop_repeating` | ends one |
+
+The rhythm is a distance (`30m`, `2h`), days (`day 09:00`, `2d 09:00`), weekdays (`weekdays 09:00`, `mon,thu 09:00`) or a day of the month (`month 1 09:00`, the last day where the month is shorter). The time of day is that of the person who asked, in their time zone, so that nine o'clock stays nine o'clock when the clocks change. The first run is at the first such time, not at once.
+
+When its time comes, the tick sets the next time and creates an ordinary task with the origin `routine:<slug>` in the conversation the routine belongs to. A run that has nothing to tell returns exactly `nothing new`; that stays at the task and is not said in the conversation, or a check every half hour would fill it.
+
+- **Policy:** the guard-rail subject is `covey:create_task`, decided when a routine is set up or changed. The kill switches hold its runs back; once the agent works again it runs once, however many times were missed.
+- **Limits:** at least 15 minutes apart, 20 per agent, and no run beside one that is still open.
+- **Whose it is:** a run sees and ends only the routines of its own conversation.
+- **People keep the say:** routines stand among the agent's tasks with their rhythm and next time. Whoever may work with the agent runs one now (`POST /agents/{id}/routines/{routine}/run`) or ends it (`DELETE /agents/{id}/routines/{routine}`). Who is not in the conversation sees that something repeats and when, not what.
 
 ### Irony/opportunity: the backlog = a ticket system for agents
 

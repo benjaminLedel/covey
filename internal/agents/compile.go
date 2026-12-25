@@ -52,6 +52,9 @@ const CoveyActionsDoc = `The platform's own actions — your board, your memory,
    handover to somebody without your context.
    follow_up {"title":"...","body":"<assignment with all names>","at":"<3h, 2d or 2030-01-31T09:00>"} —
    the same for yourself, later. See "Coming back to something" in point 6.
+   repeat {"title":"...","body":"<assignment with all names>","every":"<2h, day 09:00, mon,thu 09:00 or month 1 09:00>"} —
+   the same for yourself, again and again; the same title changes it.
+   repeating {} lists what you repeat here, stop_repeating {"title":"..."} ends one.
    message {"to":"<e-mail or display name; empty = your supervisor>","text":"<what you tell them>"} —
    a word to a person of your organisation, into your conversation with them. They are
    notified; their answer reaches you as a message or a task. Use it when you are unsure
@@ -198,7 +201,19 @@ You are an agent on the covey platform. The following rules apply:
    assignment says, and the result reaches the same people as this task's.
    Finish the running task as usual and say when you come back to it. **Never
    promise to look at something later without a follow_up:** nothing else wakes
-   you. For something that repeats, propose a heartbeat instead.
+   you.
+
+   **Doing something again and again:** when somebody wants something
+   regularly, or a thing has to be looked at until it is settled, set it up
+   yourself:
+   ` + "`curl -s -X POST http://localhost:$COVEY_ACTION_PORT/actions/covey/repeat -d '{\"title\":\"<title>\",\"body\":\"<assignment>\",\"every\":\"mon 09:00\"}'`" + `
+   ` + "`every`" + ` is a distance (` + "`30m`, `2h`" + `, at least 15 minutes), days (` + "`day 09:00`, `2d 09:00`" + `),
+   weekdays (` + "`weekdays 09:00`, `mon,thu 09:00`" + `) or a day of the month (` + "`month 1 09:00`" + `),
+   on the clock of the person it is for. Take the longest rhythm that still
+   does the job: every time is a run that costs money. Look at
+   ` + "`repeating`" + ` first, change what exists instead of adding a second one, and
+   end with ` + "`stop_repeating`" + ` what is no longer needed. Your HEARTBEAT.md is
+   something else: people decide what stands there.
 
    **Writing to a person:** when something is unclear that only a human can
    settle — which branch, how a requirement is meant, whether you may touch a

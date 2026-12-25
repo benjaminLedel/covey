@@ -508,6 +508,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/agents/{id}/config/assist", s.agentAccess(anyRole, level(access.Own), s.handleConfigAssist))
 	mux.Handle("GET /api/v1/agents/{id}/heartbeats", s.agentAccess(anyRole, level(access.View), s.handleHeartbeats))
 	mux.Handle("POST /api/v1/agents/{id}/heartbeats/{name}/fire", s.agentAccess(anyRole, level(access.Work), s.handleFireHeartbeat))
+	mux.Handle("GET /api/v1/agents/{id}/routines", s.agentAccess(anyRole, level(access.View), s.handleRoutines))
+	mux.Handle("POST /api/v1/agents/{id}/routines/{routine}/run", s.agentAccess(anyRole, level(access.Work), s.handleRunRoutine))
+	mux.Handle("DELETE /api/v1/agents/{id}/routines/{routine}", s.agentAccess(anyRole, level(access.Work), s.handleEndRoutine))
 	mux.Handle("GET /api/v1/agents/{id}/backlog", s.agentAccess(anyRole, level(access.View), s.handleBacklog))
 	mux.Handle("POST /api/v1/agents/{id}/tasks", s.agentAccess(anyRole, level(access.Work), s.handleCreateTask))
 

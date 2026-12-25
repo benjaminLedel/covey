@@ -143,6 +143,8 @@ final class LocalNotices: NSObject, UNUserNotificationCenterDelegate {
 
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     switch call.method {
+    case "timeZone":
+      result(TimeZone.current.identifier)
     case "authorize":
       if watching == nil {
         watching = ProcessInfo.processInfo.beginActivity(

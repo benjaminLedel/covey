@@ -90,6 +90,8 @@ type Entscheidung struct {
 	// With a task that is for later (#956): when it starts, in the person's
 	// time (backlog.Later reads it).
 	Wann string `json:"at"`
+	// With a task that repeats (#957): how often (backlog.ParseRhythm reads it).
+	Wiederholt string `json:"every"`
 	// Bei einer Notiz: welche der offenen Aufgaben gemeint ist, mit der
 	// kurzen Kennung aus der Liste, die dem Zug gezeigt wurde.
 	Aufgabe string `json:"task"`
@@ -165,6 +167,9 @@ type Rahmen struct {
 	// Jetzt is the clock of the person who wrote, in their zone (#956). Only
 	// the triage reads it; zero: it is not told.
 	Jetzt time.Time
+	// Regelmaessig is what the agent repeats for this conversation (#957), one
+	// line each.
+	Regelmaessig []string
 	// Rolle und Seele: der Agent — Name, Titel, Zuständigkeit, SOUL.md.
 	Rolle, Seele string
 	// Gegenueber: die Person, von der die Nachricht kam (#412).
@@ -297,6 +302,7 @@ A person wrote a message to this agent. Decide what kind of thing it is, and ans
 {"action":"note","task":"ab12","text":"…","reply":"…"} — this adds to a task you already have
 {"action":"task","title":"…","body":"…","text":"…"} — this is new work
 {"action":"task","title":"…","body":"…","at":"2030-01-31T09:00","text":"…"} — this is work for later
+{"action":"task","title":"…","body":"…","every":"mon 09:00","text":"…"} — this is work to repeat
 {"action":"search","query":"…"}                — you need to look something up first
 
 Decide in this order.
@@ -307,7 +313,9 @@ The one exception: the work cannot even begin without something that only this p
 
 An "answer" is finished once it is said: nothing happens after it. So it never says that you will look, search, check, write, send or get back to somebody — if that is what you would say, it is a "task", and only a "task" makes it happen. Looking something up on the web, finding what is new or current about a subject, comparing offers: all of that is a "task".
 
-Work that is asked for later is a task with "at": "look again on Friday", "remind me tomorrow at nine", "check in two hours whether they answered". "at" is the moment it starts, worked out from the clock below and in the same time: a date with an hour ("2030-01-31T09:00"), or a distance ("2h", "3d"); where only a day is named, take 09:00. You sleep until then and are woken by it, so the "body" says what to do at that moment, not to wait for it, and the "text" says when you come back to it. At least ten minutes ahead; what is due sooner starts at once, without "at". It is for one time: only what repeats is a change to your heartbeat. When part of it is to happen now and part later, leave "at" out and put both into the "body" — whoever does the work can put off the rest.
+Work that is asked for later is a task with "at": "look again on Friday", "remind me tomorrow at nine", "check in two hours whether they answered". "at" is the moment it starts, worked out from the clock below and in the same time: a date with an hour ("2030-01-31T09:00"), or a distance ("2h", "3d"); where only a day is named, take 09:00. You sleep until then and are woken by it, so the "body" says what to do at that moment, not to wait for it, and the "text" says when you come back to it. At least ten minutes ahead; what is due sooner starts at once, without "at". It is for one time. When part of it is to happen now and part later, leave "at" out and put both into the "body" — whoever does the work can put off the rest.
+
+Work that is asked for again and again is a task with "every": "send me the open invoices every Monday", "look every two hours whether they answered", "on the first of each month". "every" is a distance ("30m", "2h", at least 15 minutes), days ("day 09:00", "2d 09:00"), weekdays ("weekdays 09:00", "mon,thu 09:00") or a day of the month ("month 1 09:00"), on the person's clock; without a time of day take 09:00. Your decision sets it up, at once and without anybody's approval, whatever was said about approvals earlier: the "text" says that you do it from now on and when the first time is ("Mach ich, ab Montag um neun."), never that it is still to be set up or accepted. The first run is at the first such time, not now. The "body" is all that each run gets to read: what to do every time, complete with every name and address from the conversation, and nothing about setting it up or about how often. When it is also to be done right now, or something you already repeat (listed below) is to change or end, leave "every" out and say so in the "body" — whoever does the work can set it up, change it and end it.
 
 A task's "text" never asks anything: the work starts at once and does not wait for a reply, so the question would be asked twice. Either you ask, or you start.
 
@@ -336,7 +344,7 @@ Fit what you say to the person you are talking to (described below, when known).
 
 For "answer": answer from the lists above and from this thread, never from memory of anything else: if a task is not in them, say that you cannot see it rather than guessing what became of it.
 For "note": the "text" is what the run should know, in one or two sentences; the "reply" is what you say in the chat.
-For "task": the title is one line in the imperative, the body carries what the person said and any context from the thread that the run will need. The text is what you say in the chat right now, before you start: a short acknowledgement that you are on it ("Mach ich, ich schau mir die Rechnung an und melde mich."). Promise nothing about the outcome, and no time except the one in "at".`
+For "task": the title is one line in the imperative, the body carries what the person said and any context from the thread that the run will need. The text is what you say in the chat right now, before you start: a short acknowledgement that you are on it ("Mach ich, ich schau mir die Rechnung an und melde mich."). Promise nothing about the outcome, and no time except the one in "at" or "every".`
 
 // TaktMax: so much HEARTBEAT.md goes into a turn. A heartbeat is a few
 // lines; one that is longer is still answered from its beginning.
@@ -352,8 +360,8 @@ Your organisation also lets people change your own configuration from this chat 
 
 {"action":"config","title":"…","change":"…","text":"…"} — change how YOU are set up
 
-Choose "config" when the message asks you to change your own setup from now on: when or how often you check your queue or wake up (your heartbeat, shown below), a procedure you follow (your playbooks), who you are or how you talk (your soul), which systems or hosts you may use (your access). "Check your queue only on weekdays" is config; "don't do the Monday report any more" is config.
-It is NOT config when the message only asks about your setup — "how often do you check your queue?" is an answer, from your heartbeat below; when it is one piece of work — "check the queue now" is a task, and so is a single time later — "look again on Friday" is a task with "at", never a heartbeat; or when it is about a colleague's setup — then answer that it is theirs to change and name them. In a group, choose it only when the message addresses you.
+Choose "config" when the message asks you to change your own setup from now on: when or how often you check your queue or wake up (your heartbeat, shown below), a procedure you follow (your playbooks), who you are or how you talk (your soul), which systems or hosts you may use (your access). "Check your queue only on weekdays" is config; "don't do the Monday report any more" is config when the report stands in your heartbeat.
+It is NOT config when the message only asks about your setup — "how often do you check your queue?" is an answer, from your heartbeat below; when it is one piece of work — "check the queue now" is a task, and so is a single time later — "look again on Friday" is a task with "at"; when somebody wants something from you regularly that your heartbeat below does not already do — "send me the numbers every Monday" is a task with "every"; or when it is about a colleague's setup — then answer that it is theirs to change and name them. In a group, choose it only when the message addresses you.
 "title" is one line naming the change. "change" says what to change in plain words, complete enough for somebody who edits your configuration files: the person's wish and any detail from the conversation. "text" is what you say in the chat, short and in the language of the message: that you drafted it and that it waits for ` + ApproversPlatzhalter + ` to accept it — write ` + ApproversPlatzhalter + ` literally, covey puts in the names. Nothing changes before somebody accepts it: never say it is done.`
 
 // Triagieren führt den Zug aus. Der Fehlerfall ist bewusst weich: Wer nicht
@@ -409,6 +417,13 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 		b.WriteString("Your HEARTBEAT.md, as it runs now:\n")
 		b.WriteString(kuerzen(takt, TaktMax))
 		b.WriteString("\n\n")
+	}
+	if len(r.Regelmaessig) > 0 {
+		b.WriteString("What you already repeat for this conversation:\n")
+		for _, x := range r.Regelmaessig {
+			b.WriteString("  - " + kuerzen(einzeilig(x), 200) + "\n")
+		}
+		b.WriteString("\n")
 	}
 	gespraech(&b, verlauf)
 	if !r.Jetzt.IsZero() {

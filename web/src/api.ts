@@ -484,6 +484,21 @@ export type ConfigVersion = {
   created_at: string;
 };
 
+/** What an agent repeats on its own account (#957). */
+export type Routine = {
+  id: string;
+  title: string;
+  body: string;
+  /** The rhythm in parts; every_seconds for a plain distance. */
+  every_seconds?: number;
+  parts: { days?: number; weekdays?: number[]; month_day?: number; clock?: string };
+  next_at: string;
+  last_fired_at?: string;
+  pending: boolean;
+  /** From a conversation the reader is not in: that it repeats, not what. */
+  redacted?: boolean;
+};
+
 // Monitoring view of a HEARTBEAT.md entry: schedule, last and next
 // run (server-time semantics, ISO timestamps), pending = task of the
 // last run not terminal yet (then nothing fires anew).

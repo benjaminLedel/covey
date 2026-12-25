@@ -569,6 +569,7 @@
       "originContinuation": "kontynuacja",
       "originAgent": "utworzone przez {{slug}}",
       "originFollowUp": "przypomnienie",
+      "originRoutine": "cykliczne",
       "originHeartbeat": "puls",
       "parentTask": "zadanie nadrzędne",
       "redactedTitle": "Zadanie z rozmowy",
@@ -3190,6 +3191,15 @@
       "jetzt": "Zacznij teraz",
       "verschieben": "Przełóż",
       "wann": "Kiedy",
+      "regelmaessig": "Regularnie",
+      "taktTage": "Co {{n}} dni o {{time}}",
+      "taktWochentage": "{{days}} o {{time}}",
+      "taktWerktags": "W dni robocze o {{time}}",
+      "taktMonat": "{{day}}. dnia miesiąca o {{time}}",
+      "jetztLauf": "Uruchom teraz",
+      "beenden": "Zakończ",
+      "beendenFrage": "Zakończyć „{{title}}”? Agent nie będzie już tego robił samodzielnie.",
+      "naechstesMal": "następnym razem {{when}}",
       "nichtsOffen": "Nic otwartego."
     }
   },

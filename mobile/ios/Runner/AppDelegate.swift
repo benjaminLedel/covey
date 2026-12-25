@@ -74,6 +74,8 @@ import UserNotifications
           UIApplication.shared.registerForRemoteNotifications()
         }
       }
+    case "timeZone":
+      result(TimeZone.current.identifier)
     case "launchAgent":
       result(launchAgent)
       launchAgent = nil

@@ -276,6 +276,7 @@ var routedInjectTypes = map[string]bool{
 	TypeInjectHiring:         true,
 	TypeInjectMessage:        true,
 	TypeInjectTool:           true,
+	TypeInjectRoutine:        true,
 	TypeInjectPlatformAction: true,
 	TypeInjectSecret:         true,
 }
@@ -527,6 +528,18 @@ func (c *Client) message(ctx context.Context, req RequestMessage) (InjectMessage
 		return InjectMessage{}, err
 	}
 	return DecodePayload[InjectMessage](msg)
+}
+
+// routine sets up, lists or ends what the agent repeats (#957).
+func (c *Client) routine(ctx context.Context, req RequestRoutine) (InjectRoutine, error) {
+	req.RequestID = uuid.NewString()
+	reqCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	msg, err := c.request(reqCtx, TypeRequestRoutine, req.RequestID, req)
+	if err != nil {
+		return InjectRoutine{}, err
+	}
+	return DecodePayload[InjectRoutine](msg)
 }
 
 // requestTool reports a missing tool to the control plane. It does not fetch

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'diagnostics.dart';
 
 import 'models.dart';
+import 'zone.dart';
 
 /// An answer of the instance that was not a success. [status] is 0 when no
 /// answer arrived at all.
@@ -91,7 +92,7 @@ class CoveyApi {
     'Authorization': 'Bearer $_key',
     'Accept': 'application/json',
     // For what the person asks for at a time (#956).
-    'X-Covey-Zone': 'offset:${DateTime.now().timeZoneOffset.inMinutes}',
+    'X-Covey-Zone': PersonZone.header,
   };
 
   /// Opens the instance's event stream (#419): server-sent events for this

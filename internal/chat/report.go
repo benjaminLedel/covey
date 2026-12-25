@@ -104,6 +104,9 @@ func (s *Store) DueReports(ctx context.Context, window time.Duration, limit int)
 		 WHERE t.conversation_id IS NOT NULL AND t.state IN ('done', 'failed') AND t.archived_at IS NULL
 		   AND t.updated_at > now() - make_interval(secs => $1)
 		   AND CASE WHEN t.state = 'done' THEN coalesce(t.result, '') ELSE coalesce(t.error, '') END <> ''
+		   -- A run of something recurring that found nothing to tell (#957).
+		   AND NOT (t.origin LIKE 'routine:%' AND t.state = 'done'
+		            AND lower(btrim(t.result, E' \t\r\n."\'')) = 'nothing new')
 		   AND NOT EXISTS (SELECT 1 FROM conversation_messages m
 		                    WHERE m.task_id = t.id
 		                      AND CASE WHEN t.state = 'done' THEN 'result' ELSE 'error' END IN (m.kind, m.meta->>'reports'))

@@ -78,6 +78,10 @@ const (
 	// — without this route it rebuilds apt in its own home (spec/16, #106).
 	TypeRequestTool = "request_tool"
 	TypeInjectTool  = "inject_tool"
+	// TypeRequestRoutine/TypeInjectRoutine: what an agent repeats on its own
+	// account (covey/repeat, repeating and stop_repeating, #957).
+	TypeRequestRoutine = "request_routine"
+	TypeInjectRoutine  = "inject_routine"
 	// TypeRequestPlatformAction/TypeInjectPlatformAction: a target-system
 	// action that runs in the control plane rather than in the sandbox,
 	// because its credential belongs to the installation and reaches beyond
@@ -429,6 +433,38 @@ type RequestCreateTask struct {
 	// this request, if a rule required one. The control plane checks the rule
 	// again itself and accepts the request only with that approval (#703).
 	ApprovalID string `json:"approval_id,omitempty"`
+}
+
+// RequestRoutine/InjectRoutine are the meta actions around what an agent
+// repeats (#957): Action "set" (a new one, or a change to the one of that
+// title), "list" and "stop". Setting one goes through the guard rails like
+// creating a task, whose subject it shares.
+type RequestRoutine struct {
+	RequestID string `json:"request_id"`
+	TaskID    string `json:"task_id,omitempty"`
+	Action    string `json:"action"`
+	Title     string `json:"title,omitempty"`
+	Body      string `json:"body,omitempty"`
+	// Every is the rhythm in the agent's words; the control plane reads it.
+	Every string `json:"every,omitempty"`
+	// ApprovalID as in RequestCreateTask (#703).
+	ApprovalID string `json:"approval_id,omitempty"`
+}
+
+// Routine is one of them as the agent sees it.
+type Routine struct {
+	Title string `json:"title"`
+	Body  string `json:"body,omitempty"`
+	Every string `json:"every"`
+	Next  string `json:"next"`
+}
+
+type InjectRoutine struct {
+	RequestID string `json:"request_id"`
+	OK        bool   `json:"ok"`
+	Error     string `json:"error,omitempty"`
+	// Routines: the one that was set, or all of the list.
+	Routines []Routine `json:"routines,omitempty"`
 }
 
 // RequestTool/InjectTool are the meta action covey/request_tool: "I am missing

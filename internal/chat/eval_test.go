@@ -50,6 +50,7 @@ type evalTone struct {
 type evalRahmen struct {
 	// The clock of #956; the scenarios name no time, so none is told.
 	Jetzt        time.Time
+	Regelmaessig []string
 	Rolle, Seele string
 	Gegenueber   string
 	Raum         string

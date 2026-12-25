@@ -1055,6 +1055,16 @@ func (s *Server) entscheidungAnwenden(
 		return "answered", nil, nil
 	}
 
+	if entscheidung.Wiederholt != "" && strings.TrimSpace(entscheidung.Text) != "" {
+		if ok, err := s.wiederholen(ctx, conv, agentID, msg, entscheidung, email); err != nil {
+			return "", nil, err
+		} else if ok {
+			return "answered", nil, nil
+		}
+		// Not said: the run says itself what it set up.
+		entscheidung.Text = ""
+	}
+
 	t, err := s.aufgabeAusNachricht(ctx, conv, agentID, msg, entscheidung, msg.ForAgent(), email, lang, false)
 	if err != nil {
 		return "", nil, err
@@ -1097,12 +1107,34 @@ func mitZone(meta map[string]string, r *http.Request) map[string]string {
 // uhrVon is the clock of the person who wrote the message; the server's where
 // the client named no zone.
 func uhrVon(msg chat.Message) time.Time {
-	if z := msg.Meta[chat.MetaZone]; z != "" {
-		if loc, _, err := parseZone(z); err == nil {
-			return time.Now().In(loc)
-		}
+	return backlog.ClockIn(time.Now(), msg.Meta[chat.MetaZone])
+}
+
+// wiederholen sets up what a message asks for again and again (#957), and says
+// so. False where that cannot be done as decided — a rhythm nobody can read, or
+// too many already: then the message becomes a task, whose run sees the
+// person's words and sorts it out. The People department takes briefs only.
+func (s *Server) wiederholen(ctx context.Context, conv chat.Conversation, agentID uuid.UUID, msg chat.Message, e chat.Entscheidung, email string) (bool, error) {
+	if a, err := s.Registry.Get(ctx, agentID); err != nil || a.Slug == peopleSlug {
+		return false, nil
 	}
-	return time.Now()
+	body := strings.TrimSpace(e.Rumpf)
+	if said := strings.TrimSpace(msg.ForAgent()); said != "" {
+		body += "\n\nWhat was asked for, word for word: " + said
+	}
+	_, err := s.Backlog.SetRoutine(ctx, backlog.Routine{
+		OrgID: conv.OrgID, AgentID: agentID, ConversationID: &conv.ID,
+		Title: e.Titel, Body: body, Rhythm: e.Wiederholt, Zone: msg.Meta[chat.MetaZone], CreatedBy: "chat:" + email,
+	}, time.Now())
+	if err != nil {
+		s.Log.Warn("triage: nothing recurring was set up — the message becomes a task", "agent", agentID, "err", err)
+		return false, nil
+	}
+	_, _, err = s.Chat.Post(ctx, chat.Message{
+		ConversationID: conv.ID, AuthorKind: chat.MemberAgent, AuthorID: &agentID,
+		Text: e.Text, ReplyTo: &msg.ID, Meta: e.AnswerMeta(),
+	})
+	return err == nil, err
 }
 
 /*
@@ -1296,6 +1328,12 @@ func (s *Server) triagieren(ctx context.Context, conv chat.Conversation, agentID
 		Jetzt:      uhrVon(msg),
 		// Said in a call (#502): the turn gives a spoken form too.
 		Anruf: chat.SaidInCall(msg),
+	}
+	if rs, err := s.Backlog.RoutinesOf(ctx, agentID, &conv.ID); err == nil {
+		for _, r := range rs {
+			rahmen.Regelmaessig = append(rahmen.Regelmaessig, fmt.Sprintf("%s — %s, next on %s",
+				r.Title, r.Rhythm, backlog.ClockIn(r.NextAt, r.Zone).Format("Monday, 2006-01-02 15:04 (-07:00)")))
+		}
 	}
 	/* The trial of #491: the fifth choice, and the heartbeat to answer
 	   questions about it from. */

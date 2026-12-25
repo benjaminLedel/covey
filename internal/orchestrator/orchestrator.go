@@ -569,6 +569,7 @@ func (o *Orchestrator) listenOnce(ctx context.Context) error {
 func (o *Orchestrator) tick(ctx context.Context) {
 	o.resumeBudgetPaused(ctx)
 	o.fireHeartbeats(ctx)
+	o.fireRoutines(ctx)
 	rows, err := o.Pool.Query(ctx, `SELECT DISTINCT a.id FROM agents a
 		JOIN backlog_tasks t ON t.agent_id=a.id AND t.state='open'
 			AND (t.not_before IS NULL OR t.not_before <= now())
@@ -3007,6 +3008,13 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		resp := o.toolRequest(ctx, agent, taskID, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectTool, resp)
 
+	case daemon.TypeRequestRoutine:
+		req, err := daemon.DecodePayload[daemon.RequestRoutine](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectRoutine, o.routine(ctx, agent, taskID, req))
+
 	case daemon.TypeRequestPlatformAction:
 		req, err := daemon.DecodePayload[daemon.RequestPlatformAction](msg)
 		if err != nil {
@@ -3463,7 +3471,12 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	var notBefore *time.Time
 	origin := originAgentTask + ":" + agent.Slug
 	if req.At != "" {
-		at, err := backlog.Later(req.At, time.Now())
+		// "09:00" is nine for the person it is for.
+		var zone string
+		if running, err := o.Backlog.Get(ctx, taskID); err == nil {
+			zone = o.Backlog.ZoneOf(ctx, running.ConversationID)
+		}
+		at, err := backlog.Later(req.At, backlog.ClockIn(time.Now(), zone))
 		if err != nil {
 			return fail(err.Error())
 		}

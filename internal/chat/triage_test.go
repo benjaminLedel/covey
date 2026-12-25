@@ -209,6 +209,19 @@ func TestTriageFuerSpaeter(t *testing.T) {
 	}
 }
 
+// TestTriageRegelmaessig (#957): a decision may name a rhythm, and the turn
+// knows what is repeated for this conversation already.
+func TestTriageRegelmaessig(t *testing.T) {
+	m := &fangModell{antwort: `{"action":"task","title":"Send the numbers","body":"Send","every":"mon 09:00","text":"Will do."}`}
+	e, err := Triagieren(context.Background(), m, Rahmen{Rolle: "Demo", Regelmaessig: []string{"Read the list — day 09:00"}}, "", nil, nil, nil, "The numbers every Monday", nil)
+	if err != nil || e.Aktion != AktionAufgabe || e.Wiederholt != "mon 09:00" {
+		t.Fatalf("%+v, %v", e, err)
+	}
+	if !strings.Contains(m.prompt, "Read the list — day 09:00") {
+		t.Fatalf("what repeats is missing:\n%s", m.prompt)
+	}
+}
+
 type mithoerer struct{ req llm.Request }
 
 func (*mithoerer) Name() string { return "test" }

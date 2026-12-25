@@ -7,6 +7,7 @@ import { NavIcon } from "../components/navicons";
 import { atLevel, useLevel } from "../level";
 import { Backlog } from "../pages/agent/Backlog";
 import { canManage, canWork } from "../pages/agent/roles";
+import Regelmaessig from "./Regelmaessig";
 
 /* The agent's tasks, beside the conversation (#864): what runs, what is open,
  * what is done — and the field that gives it a new one. This is where the
@@ -242,6 +243,7 @@ export default function AgentAufgaben({
       {gruppe(t("team.aufgaben.laeuft"), laeuft)}
       {gruppe(t("team.aufgaben.offen"), offen)}
       {gruppe(t("team.aufgaben.spaeter"), spaeter)}
+      <Regelmaessig agentId={a.id} darf={darf} gestoppt={!!a.killed} />
       {!tasks.isLoading && laeuft.length + offen.length + spaeter.length === 0 && (
         <p className="tm-prof-hinweis">{t("team.aufgaben.nichtsOffen")}</p>
       )}

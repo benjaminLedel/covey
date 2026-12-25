@@ -569,6 +569,7 @@
       "originContinuation": "续办",
       "originAgent": "由 {{slug}} 创建",
       "originFollowUp": "跟进",
+      "originRoutine": "定期",
       "originHeartbeat": "心跳",
       "parentTask": "父任务",
       "redactedTitle": "来自对话的任务",
@@ -3190,6 +3191,15 @@
       "jetzt": "立即开始",
       "verschieben": "改期",
       "wann": "时间",
+      "regelmaessig": "定期",
+      "taktTage": "每 {{n}} 天 {{time}}",
+      "taktWochentage": "{{days}} {{time}}",
+      "taktWerktags": "工作日 {{time}}",
+      "taktMonat": "每月 {{day}} 日 {{time}}",
+      "jetztLauf": "立即运行",
+      "beenden": "结束",
+      "beendenFrage": "结束“{{title}}”？智能体将不再自行执行。",
+      "naechstesMal": "下次 {{when}}",
       "nichtsOffen": "没有待处理的任务。"
     }
   },

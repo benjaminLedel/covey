@@ -1328,6 +1328,56 @@ class AgentSystem {
   final String doc;
 }
 
+/// What an agent repeats on its own account (#957).
+class Routine {
+  Routine({
+    required this.id,
+    required this.title,
+    this.everySeconds = 0,
+    this.days = 1,
+    this.weekdays = const [],
+    this.monthDay = 0,
+    this.clock = '',
+    this.nextAt,
+    this.pending = false,
+    this.redacted = false,
+  });
+
+  factory Routine.fromJson(Map<String, dynamic> j) {
+    final parts = j['parts'] as Map<String, dynamic>? ?? const {};
+    return Routine(
+      id: j['id'] as String,
+      title: j['title'] as String? ?? '',
+      everySeconds: j['every_seconds'] as int? ?? 0,
+      days: parts['days'] as int? ?? 1,
+      weekdays: [for (final d in parts['weekdays'] as List? ?? const []) d as int],
+      monthDay: parts['month_day'] as int? ?? 0,
+      clock: parts['clock'] as String? ?? '',
+      nextAt: _time(j['next_at']),
+      pending: j['pending'] as bool? ?? false,
+      redacted: j['redacted'] as bool? ?? false,
+    );
+  }
+
+  final String id;
+  final String title;
+
+  /// A plain distance; otherwise [clock] on every [days]th day, on [weekdays]
+  /// (0 is Sunday) or on [monthDay].
+  final int everySeconds;
+  final int days;
+  final List<int> weekdays;
+  final int monthDay;
+  final String clock;
+  final DateTime? nextAt;
+
+  /// The last run is still open, so none starts beside it.
+  final bool pending;
+
+  /// From a conversation this person is not in: that it repeats, not what.
+  final bool redacted;
+}
+
 /// One entry of HEARTBEAT.md as GET /agents/{id}/heartbeats reports it.
 class Heartbeat {
   Heartbeat({required this.name, this.everySeconds, this.dailyAt, this.nextRun, this.source = ''});
