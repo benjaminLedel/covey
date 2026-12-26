@@ -1445,7 +1445,7 @@
       "unnamed": "无标签（第 {{ord}} 个）",
       "missingSecret": "没有存放名为“{{key}}”的密钥——请先在那里创建。",
       "usedOfLimit": "{{window}} 内 {{limit}} 中已用 {{used}}（估算）",
-      "usedNoLimit": "{{usd}} 美元 · {{window}} 内 {{tokens}} 个令牌 — 未设置上限",
+      "usedNoLimit": "{{usd}} · {{window}} 内 {{tokens}} 个令牌 — 未设置上限",
       "reported": "供应商报告：窗口的 {{window}}%，本周的 {{week}}%",
       "stale": "最多一小时前的数据",
       "notionalHint": "该金额是按标价折算的等价值——在订阅制工位上你并不支付它。",

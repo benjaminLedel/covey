@@ -1445,7 +1445,7 @@
       "unnamed": "sans étiquette (n° {{ord}})",
       "missingSecret": "Aucun secret nommé « {{key}} » n'est enregistré — créez-le d'abord là-bas.",
       "usedOfLimit": "{{used}} sur {{limit}} en {{window}} (estimé)",
-      "usedNoLimit": "{{usd}} $ · {{tokens}} jetons en {{window}} — aucune limite définie",
+      "usedNoLimit": "{{usd}} · {{tokens}} jetons en {{window}} — aucune limite définie",
       "reported": "d'après le fournisseur : {{window}} % de la fenêtre, {{week}} % de la semaine",
       "stale": "vieux d'une heure au plus",
       "notionalHint": "Le montant est un équivalent au prix catalogue — sur un poste d'abonnement, vous ne le payez pas.",

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import RuntimeInstances from "./RuntimeInstances";
+import i18n from "../i18n";
 import { control, mockFetch, refuse, renderWithProviders, useGerman } from "../test/render";
 
 beforeEach(() => useGerman());
@@ -108,6 +109,14 @@ describe("Seats an agent works on", () => {
     fireEvent.click(button(c, "freigeben"));
     fireEvent.click(button(c, "pausieren"));
     await waitFor(() => expect(sent.map((s) => s.body)).toEqual([{ cooldown: false }, { paused: true }]));
+  });
+
+  it.each(["de", "en"])("shows what was used with one currency sign (%s)", async (lang) => {
+    await i18n.changeLanguage(lang);
+    const used = cred({ limit: { amount: 0, unit: "", window_secs: 0 }, usage: { ord: 0, usd: 12.3, tokens: 5, runs: 1 } });
+    mockFetch({ ...base, "/api/v1/runtime-instances": [seat({ creds: [used] })] });
+    renderWithProviders(<RuntimeInstances canEdit />);
+    expect((await card()).textContent!.match(/\$/g)).toHaveLength(1);
   });
 
   it("sets a limit in the unit the credential is paid in", async () => {

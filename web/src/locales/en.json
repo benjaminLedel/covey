@@ -1445,7 +1445,7 @@
       "unnamed": "unlabelled (#{{ord}})",
       "missingSecret": "No secret named “{{key}}” is stored — create it there first.",
       "usedOfLimit": "{{used}} of {{limit}} in {{window}} (estimated)",
-      "usedNoLimit": "${{usd}} · {{tokens}} tokens in {{window}} — no limit set",
+      "usedNoLimit": "{{usd}} · {{tokens}} tokens in {{window}} — no limit set",
       "reported": "reported by the provider: {{window}}% of the window, {{week}}% of the week",
       "stale": "up to an hour old",
       "notionalHint": "The amount is a list-price equivalent — on a subscription seat you do not pay it.",

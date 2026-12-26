@@ -1445,7 +1445,7 @@
       "unnamed": "bez etykiety (nr {{ord}})",
       "missingSecret": "Nie ma zapisanego sekretu o nazwie „{{key}}” — utwórz go tam najpierw.",
       "usedOfLimit": "{{used}} z {{limit}} w {{window}} (szacunkowo)",
-      "usedNoLimit": "{{usd}} $ · {{tokens}} tokenów w {{window}} — nie ustawiono limitu",
+      "usedNoLimit": "{{usd}} · {{tokens}} tokenów w {{window}} — nie ustawiono limitu",
       "reported": "według dostawcy: {{window}} % okna, {{week}} % tygodnia",
       "stale": "sprzed maksymalnie godziny",
       "notionalHint": "Kwota to równowartość według cennika — na stanowisku subskrypcyjnym jej nie płacisz.",

@@ -1445,7 +1445,7 @@
       "unnamed": "zonder label (nr. {{ord}})",
       "missingSecret": "Er is geen geheim met de naam “{{key}}” opgeslagen — maak het daar eerst aan.",
       "usedOfLimit": "{{used}} van {{limit}} in {{window}} (geschat)",
-      "usedNoLimit": "${{usd}} · {{tokens}} tokens in {{window}} — geen limiet ingesteld",
+      "usedNoLimit": "{{usd}} · {{tokens}} tokens in {{window}} — geen limiet ingesteld",
       "reported": "volgens de aanbieder: {{window}} % van het venster, {{week}} % van de week",
       "stale": "tot een uur oud",
       "notionalHint": "Het bedrag is een equivalent tegen catalogusprijs — op een abonnementswerkplek betaalt u het niet.",

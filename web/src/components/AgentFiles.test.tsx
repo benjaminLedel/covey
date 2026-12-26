@@ -177,6 +177,18 @@ describe("An agent's files", () => {
     expect(screen.getByRole("dialog").querySelector("textarea")).toHaveValue('name,note\nada,"a, ""b"""\n');
   });
 
+  it("says when a table is shortened, and only then", async () => {
+    const table = (rows: number) => ["a,b", ...Array.from({ length: rows }, (_, i) => `${i},x`)].join("\n") + "\n";
+    const answer = (rows: number) => ({ ...base, [`${FILES}/content`]: { ...entry("t.csv"), preview: "csv", content: table(rows), binary: false, truncated: false } });
+    mockFetch(answer(201));
+    const { unmount } = show(true, "/?file=t.csv");
+    expect(await screen.findByText(/^Erste 200 Zeilen · 2 Spalten/)).toBeInTheDocument();
+    unmount();
+    mockFetch(answer(200));
+    show(true, "/?file=t.csv");
+    expect(await screen.findByText("200 Zeilen · 2 Spalten")).toBeInTheDocument();
+  });
+
   it("warns while the agent works, and says why a home cannot be read", async () => {
     mockFetch({ ...base, [FILES]: refuse(503, "runner is not connected") });
     show(true, "/", { ...agent, status: "working" });

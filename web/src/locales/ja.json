@@ -1445,7 +1445,7 @@
       "unnamed": "ラベルなし（#{{ord}}）",
       "missingSecret": "「{{key}}」という名前のシークレットは保存されていません。まずそちらで作成してください。",
       "usedOfLimit": "{{window}} で {{limit}} 中 {{used}}（概算）",
-      "usedNoLimit": "{{usd}} ドル · {{window}} で {{tokens}} トークン — 上限は未設定",
+      "usedNoLimit": "{{usd}} · {{window}} で {{tokens}} トークン — 上限は未設定",
       "reported": "提供元の申告: ウィンドウの {{window}} %、週の {{week}} %",
       "stale": "最大 1 時間前の値",
       "notionalHint": "この金額は定価に換算した目安です。サブスクリプションの席では実際には支払いません。",

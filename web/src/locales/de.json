@@ -1445,7 +1445,7 @@
       "unnamed": "ohne Bezeichnung (#{{ord}})",
       "missingSecret": "Unter Secrets ist kein Schlüssel „{{key}}“ hinterlegt — dort zuerst anlegen.",
       "usedOfLimit": "{{used}} von {{limit}} in {{window}} (geschätzt)",
-      "usedNoLimit": "${{usd}} · {{tokens}} Tokens in {{window}} — kein Limit gesetzt",
+      "usedNoLimit": "{{usd}} · {{tokens}} Tokens in {{window}} — kein Limit gesetzt",
       "reported": "vom Anbieter gemeldet: {{window}} % im Fenster, {{week}} % in der Woche",
       "stale": "Stand bis zu einer Stunde alt",
       "notionalHint": "Der Betrag ist ein Listenpreis-Äquivalent — auf einem Abo-Sitz zahlst du ihn nicht.",

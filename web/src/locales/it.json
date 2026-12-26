@@ -1445,7 +1445,7 @@
       "unnamed": "senza etichetta (n. {{ord}})",
       "missingSecret": "Non è memorizzato alcun segreto di nome «{{key}}»: crealo prima lì.",
       "usedOfLimit": "{{used}} di {{limit}} in {{window}} (stimato)",
-      "usedNoLimit": "{{usd}} $ · {{tokens}} token in {{window}} — nessun limite impostato",
+      "usedNoLimit": "{{usd}} · {{tokens}} token in {{window}} — nessun limite impostato",
       "reported": "secondo il fornitore: {{window}} % della finestra, {{week}} % della settimana",
       "stale": "vecchio fino a un'ora",
       "notionalHint": "L'importo è un equivalente a prezzo di listino — su una postazione in abbonamento non lo paghi.",
