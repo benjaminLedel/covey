@@ -36,9 +36,12 @@ class ActivityRecorder extends ChangeNotifier {
   /// A session shorter than this is a glance, not work.
   static const _minSession = Duration(seconds: 10);
 
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
+
   bool enabled = false;
   DateTime? pausedUntil;
-  bool get paused => pausedUntil != null && DateTime.now().isBefore(pausedUntil!);
+  bool get paused => pausedUntil != null && clock().isBefore(pausedUntil!);
 
   /// Sessions sent today, as the instance counts them.
   int today = 0;
@@ -96,7 +99,7 @@ class ActivityRecorder extends ChangeNotifier {
     if (paused) {
       pausedUntil = null;
     } else {
-      pausedUntil = DateTime.now().add(const Duration(hours: 1));
+      pausedUntil = clock().add(const Duration(hours: 1));
       _close();
     }
     diag('activity', paused ? 'paused for an hour' : 'resumed');
@@ -178,7 +181,7 @@ class ActivityRecorder extends ChangeNotifier {
     final window = secret ? '' : (s['window'] as String? ?? '');
     final url = secret ? '' : (s['url'] as String? ?? '');
     final key = '$app\u0000$window\u0000$url';
-    final now = DateTime.now();
+    final now = clock();
     final open = _open;
     if (open != null && open.key == key) {
       open.end = now;
@@ -231,7 +234,7 @@ class ActivityRecorder extends ChangeNotifier {
     final api = _api;
     if (api == null) return;
     try {
-      today = await api.activityCount(dayOf(DateTime.now()), timeZone);
+      today = await api.activityCount(dayOf(clock()), timeZone);
       notifyListeners();
     } on ApiException {
       // Unknown; the setting shows the last count.
@@ -244,7 +247,7 @@ class ActivityRecorder extends ChangeNotifier {
     _close();
     await flush();
     return api.activityReview(
-      dayOf(DateTime.now()),
+      dayOf(clock()),
       CoveyApi.zoneQuery(tz: timeZone),
       lang: lang,
       title: title,
@@ -254,7 +257,7 @@ class ActivityRecorder extends ChangeNotifier {
   Future<void> deleteToday() async {
     _open = null;
     _pending.clear();
-    await _api?.deleteActivity(day: dayOf(DateTime.now()), tz: timeZone);
+    await _api?.deleteActivity(day: dayOf(clock()), tz: timeZone);
     await refreshCount();
   }
 
