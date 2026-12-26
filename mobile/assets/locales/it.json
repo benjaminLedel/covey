@@ -2273,6 +2273,7 @@
   "team.aufgaben.beenden": "Termina",
   "team.aufgaben.beendenFrage": "Terminare «{{title}}»? L’agente non lo farà più da solo.",
   "team.aufgaben.erledigt": "Completati di recente",
+  "team.aufgaben.fuer": "per {{name}}",
   "team.aufgaben.jetzt": "Inizia ora",
   "team.aufgaben.jetztLauf": "Esegui ora",
   "team.aufgaben.kommt": "ritorna",

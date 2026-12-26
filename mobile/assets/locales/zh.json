@@ -2273,6 +2273,7 @@
   "team.aufgaben.beenden": "结束",
   "team.aufgaben.beendenFrage": "结束“{{title}}”？智能体将不再自行执行。",
   "team.aufgaben.erledigt": "最近完成",
+  "team.aufgaben.fuer": "委托人:{{name}}",
   "team.aufgaben.jetzt": "立即开始",
   "team.aufgaben.jetztLauf": "立即运行",
   "team.aufgaben.kommt": "再次处理",

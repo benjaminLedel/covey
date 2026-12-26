@@ -2273,6 +2273,7 @@
   "team.aufgaben.beenden": "Arrêter",
   "team.aufgaben.beendenFrage": "Arrêter « {{title}} » ? L’agent ne le fera plus de lui-même.",
   "team.aufgaben.erledigt": "Terminées récemment",
+  "team.aufgaben.fuer": "pour {{name}}",
   "team.aufgaben.jetzt": "Démarrer maintenant",
   "team.aufgaben.jetztLauf": "Exécuter maintenant",
   "team.aufgaben.kommt": "revient",

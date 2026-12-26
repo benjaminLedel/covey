@@ -22,7 +22,7 @@ function server() {
     }
     if (init?.method === "POST") sent.push({ path, body: JSON.parse((init.body as string) || "{}") });
     const body = path.includes("/backlog")
-      ? [task("now", {}), task("past", { not_before: "2026-01-02T10:00:00Z" }), task("later", { not_before: due, origin: "follow_up:mira" })]
+      ? [task("now", { requested_by: "h9", requester: "Bo Berg" }), task("past", { not_before: "2026-01-02T10:00:00Z", requested_by: me.ID, requester: "Ada" }), task("later", { not_before: due, origin: "follow_up:mira" })]
       : path.endsWith("/routines")
         ? [
             { id: "r1", title: "Zahlen schicken", body: "", parts: { weekdays: [1], clock: "09:00" }, next_at: due, pending: false },
@@ -48,6 +48,9 @@ describe("AgentAufgaben", () => {
     // What is due is open work like any other.
     const open = screen.getByRole("region", { name: "Offen" });
     expect(within(open).getAllByText(/^Task/).map((e) => e.textContent)).toEqual(["Task now", "Task past"]);
+    // Whom the work is for, unless that is the reader (#962).
+    expect(within(open).getByText(/für Bo Berg/)).toBeInTheDocument();
+    expect(within(open).queryByText(/für Ada/)).toBeNull();
     fireEvent.click(within(later).getByRole("button", { name: "Jetzt starten" }));
     await waitFor(() => expect(sent).toEqual([{ path: "/tasks/later/put-off", body: { until: null } }]));
   });

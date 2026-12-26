@@ -3189,6 +3189,7 @@
       "erledigt": "最近完了",
       "spaeter": "あとで",
       "kommt": "再開",
+      "fuer": "依頼者: {{name}}",
       "jetzt": "今すぐ開始",
       "verschieben": "変更",
       "wann": "日時",

@@ -3189,6 +3189,7 @@
       "erledigt": "最近完成",
       "spaeter": "稍后处理",
       "kommt": "再次处理",
+      "fuer": "委托人:{{name}}",
       "jetzt": "立即开始",
       "verschieben": "改期",
       "wann": "时间",

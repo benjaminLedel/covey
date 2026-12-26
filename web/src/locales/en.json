@@ -3189,6 +3189,7 @@
       "erledigt": "Recently done",
       "spaeter": "For later",
       "kommt": "comes back",
+      "fuer": "for {{name}}",
       "jetzt": "Start now",
       "verschieben": "Move",
       "wann": "When",

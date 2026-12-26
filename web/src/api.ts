@@ -194,6 +194,9 @@ export type Task = {
   archived_at?: string;
   /** Put off: not started before (#956). */
   not_before?: string;
+  /** The person who gave it, and their name (#962). */
+  requested_by?: string;
+  requester?: string;
   created_at: string;
   updated_at: string;
   // What the run of this task cost, in USD, and how many cost

@@ -172,6 +172,7 @@ The backlog is **not a transient queue** but a persistent, inspectable object in
 - where applicable a **conversation** (`conversation_id` — the conversation the task was opened from; its outcome is reported back there, see [`28-team-surface.md`](28-team-surface.md)),
 - a **history** (state transitions, timestamps),
 - where applicable a **correlation key** (when `blocked`),
+- where a person gave it, **whom it is for** (`requested_by`, #962): who wrote the message, created the task by hand or set up what repeats. Continuations, follow-ups, subtasks and tasks handed to a colleague keep it. Work from a webhook, a workflow or a heartbeat is for nobody in particular, and nobody is guessed from the origin,
 - where applicable an **originating task** (`parent_task_id` — subtask, delegation or continuation; it also carries the loop protection, see below),
 - where applicable a **stage** (a freely definable kanban column, see below),
 - where applicable **notes** (the agent's proactive interim states, see below).

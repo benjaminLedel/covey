@@ -2273,6 +2273,7 @@
   "team.aufgaben.beenden": "Terminar",
   "team.aufgaben.beendenFrage": "¿Terminar «{{title}}»? El agente dejará de hacerlo por su cuenta.",
   "team.aufgaben.erledigt": "Hechas hace poco",
+  "team.aufgaben.fuer": "para {{name}}",
   "team.aufgaben.jetzt": "Empezar ahora",
   "team.aufgaben.jetztLauf": "Ejecutar ahora",
   "team.aufgaben.kommt": "vuelve",

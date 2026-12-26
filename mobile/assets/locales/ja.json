@@ -2273,6 +2273,7 @@
   "team.aufgaben.beenden": "終了",
   "team.aufgaben.beendenFrage": "「{{title}}」を終了しますか？エージェントは自動では行わなくなります。",
   "team.aufgaben.erledigt": "最近完了",
+  "team.aufgaben.fuer": "依頼者: {{name}}",
   "team.aufgaben.jetzt": "今すぐ開始",
   "team.aufgaben.jetztLauf": "今すぐ実行",
   "team.aufgaben.kommt": "再開",

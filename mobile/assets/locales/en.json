@@ -2273,6 +2273,7 @@
   "team.aufgaben.beenden": "End",
   "team.aufgaben.beendenFrage": "End “{{title}}”? The agent will no longer do it on its own.",
   "team.aufgaben.erledigt": "Recently done",
+  "team.aufgaben.fuer": "for {{name}}",
   "team.aufgaben.jetzt": "Start now",
   "team.aufgaben.jetztLauf": "Run now",
   "team.aufgaben.kommt": "comes back",

@@ -3189,6 +3189,7 @@
       "erledigt": "Zuletzt erledigt",
       "spaeter": "Wiedervorlage",
       "kommt": "kommt wieder",
+      "fuer": "für {{name}}",
       "jetzt": "Jetzt starten",
       "verschieben": "Verschieben",
       "wann": "Wann",

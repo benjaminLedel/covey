@@ -3189,6 +3189,7 @@
       "erledigt": "Terminées récemment",
       "spaeter": "Pour plus tard",
       "kommt": "revient",
+      "fuer": "pour {{name}}",
       "jetzt": "Démarrer maintenant",
       "verschieben": "Déplacer",
       "wann": "Quand",

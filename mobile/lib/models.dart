@@ -1459,6 +1459,8 @@ class AgentTask {
     this.body = '',
     this.result = '',
     this.error = '',
+    this.requestedBy,
+    this.requester,
   });
 
   factory AgentTask.fromJson(Map<String, dynamic> j) => AgentTask(
@@ -1473,7 +1475,13 @@ class AgentTask {
     body: j['body'] as String? ?? '',
     result: j['result'] as String? ?? '',
     error: j['error'] as String? ?? '',
+    requestedBy: j['requested_by'] as String?,
+    requester: j['requester'] as String?,
   );
+
+  /// The person who gave the task, and their name (#962).
+  final String? requestedBy;
+  final String? requester;
 
   /// Put off: not started before (#956).
   final DateTime? notBefore;
