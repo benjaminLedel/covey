@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/agents"
+	"covey/internal/backlog"
 	"covey/internal/daemon"
 	"covey/internal/observability"
 )
@@ -45,6 +46,9 @@ var (
 	lingerFor = 5 * time.Minute
 	usedFor   = 10 * time.Minute
 	unseenFor = 45 * time.Second
+	// handFor: how long the page stays for a person the agent has asked to its
+	// browser (#959). Afterwards the browser can still be opened by hand.
+	handFor = 30 * time.Minute
 	// openFor is how long opening it may take, an image to fetch included.
 	openFor = 5 * time.Minute
 	// fitHeld: another window decides the size of the page once this one has
@@ -107,6 +111,8 @@ type browserStay struct {
 	open  bool      // that look found a page
 	// opening: asked for while no sandbox was up.
 	opening bool
+	// hand: until then the page is kept for a person the agent waits for.
+	hand time.Time
 }
 
 // browserFit is the window that decides the size of the page.
@@ -304,6 +310,7 @@ func (d *browserDesk) linger(agentID uuid.UUID) bool {
 	}
 	now := time.Now()
 	switch {
+	case now.Before(s.hand): // a task waits for somebody at this very page
 	case now.Before(s.until) && (s.opening || now.Sub(s.seen) < unseenFor): // opened, or used
 	case s.open && now.Sub(s.seen) < unseenFor/3:
 		if until := now.Add(lingerFor); s.until.Before(until) {
@@ -320,6 +327,9 @@ func (d *browserDesk) left(agentID uuid.UUID) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	s, now := d.stays[agentID], time.Now()
+	if s != nil && now.Before(s.hand) {
+		return false
+	}
 	return s == nil || now.After(s.until) || (!s.opening && now.Sub(s.seen) > unseenFor)
 }
 
@@ -668,4 +678,57 @@ func (o *Orchestrator) recordBrowser(h *browserHeld, what, by string) {
 	}
 	o.events.Publish(Event{Type: "recording", AgentID: h.agent.ID.String(), OrgID: h.agent.OrgID,
 		Data: map[string]any{"kind": observability.KindLifecycle}})
+}
+
+// The agent asks a person to its browser (#959): the task is parked under
+// backlog.BrowserKey, the sandbox stays with the page, and the person who says
+// that the step is done wakes the task.
+
+// awaitHand notes, once the work is done, whether a task waits for somebody at
+// the page, and so until when it is kept.
+func (o *Orchestrator) awaitHand(ctx context.Context, agentID uuid.UUID) {
+	var until time.Time
+	w, err := o.Backlog.WaitingAtBrowser(ctx, agentID)
+	switch {
+	case err == nil:
+		until = w.Since.Add(handFor)
+	case !errors.Is(err, backlog.ErrNotFound):
+		o.Log.Warn("tasks waiting at the browser not read", "agent", agentID, "err", err)
+	}
+	d := o.browsers
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if s := d.stays[agentID]; s != nil || !until.IsZero() {
+		d.stay(agentID).hand = until
+	}
+}
+
+// browserShown: this agent's browser can be watched at all. At the minimal
+// recording depth it cannot.
+func (o *Orchestrator) browserShown(ctx context.Context, agentID uuid.UUID) bool {
+	lvl, err := o.Obs.EffectiveRecordingLevel(ctx, agentID)
+	return err == nil && lvl != observability.LevelMinimal
+}
+
+// BrowserDone gives the browser back and wakes the task that waited for the
+// person. ErrNotFound: none did.
+func (o *Orchestrator) BrowserDone(ctx context.Context, agent agents.Agent, who Watcher) error {
+	w, err := o.Backlog.WaitingAtBrowser(ctx, agent.ID)
+	if err != nil {
+		return err
+	}
+	// First the browser: the agent's next look must not run into the hold.
+	if err := o.ControlBrowser(ctx, agent, who, BrowserAgent); err != nil {
+		return err
+	}
+	if _, err := o.Backlog.Answer(ctx, w.TaskID, who.Name, who.Name+" was at your browser and says the step you asked for is done. "+
+		"Look at the page before you go on. If it is not open any more, open it again."); err != nil {
+		return err
+	}
+	if err := o.Obs.Record(ctx, agent.OrgID, agent.ID, &w.TaskID, observability.KindLifecycle, map[string]any{
+		"status": "browser_done", "person": who.Name, "person_id": who.ID.String()}); err != nil {
+		o.Log.Error("browser handover not recorded", "agent", agent.ID, "err", err)
+	}
+	o.publishTask(w.TaskID, agent)
+	return nil
 }

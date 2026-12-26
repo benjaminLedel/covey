@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"covey/internal/backlog"
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 
@@ -392,8 +393,8 @@ Search and read the web with your browser, always: the people you work with watc
   a hit opens a tab you do not see: the same search with &format=rss lists the full addresses.
 - No detour past the browser: no built-in web search or fetch, no curl for a page somebody could look at.
   Downloading a file or calling an API is not reading a page and stays as it is.
-- If a page asks you to prove that you are no robot, leave it and take another source. If the browser does not start
-  or the search page is out of reach, say so in your answer instead of answering from memory.`
+- If the browser does not start or the search page is out of reach, say so in your answer instead of answering from
+  memory.` + webPagesDoc
 
 // WebDocNoSearch replaces it where the network rules keep the browser from
 // the search page: searching stays with the runtime, reading with the browser.
@@ -401,7 +402,24 @@ const WebDocNoSearch = `## Looking things up on the web
 
 Your network rules do not let the browser reach a search page. Search with your built-in web search, and open and read
 the pages with your browser: the people you work with watch it live. A page that does not load is not on the allowlist
-of your organisation; say so in your answer.`
+of your organisation; say so in your answer.` + webPagesDoc
+
+// webPagesDoc is what an agent does where a page wants something of it before
+// it goes on: a consent (#958), or a step only a person can do (#959).
+const webPagesDoc = `
+
+What a page may ask of you:
+- A cookie or consent banner: refuse, or allow only what is necessary. Where the first choice offers nothing but
+  accepting, look one level deeper ("settings", "more options"). Never accept everything just to get on: it is a
+  consent in the name of your organisation. A page that can be read only with full consent or against payment is left
+  for another source; say so in your answer.
+- Proof that you are no robot: never solve or get round such a check yourself. When you are only looking something up,
+  take another source. When the task needs this very page, ask a person to your browser. Do the same for a sign-in or
+  a code you have no access to. Never ask anybody to write a password into the chat.
+- Asking a person to your browser: leave the page open as it is and end your answer with
+  COVEY_STATUS: {"status":"blocked","correlation_key":"` + backlog.BrowserKey + `","question":"<which page, and the one step that is needed>"}
+  They are notified, do the step in your browser and hand it back, and you go on in the same session. Look at the
+  page first then. If the same step is still in the way after the second time, say so instead of asking again.`
 
 // SearchHost is the host WebDoc sends the browser to.
 const SearchHost = "www.bing.com"

@@ -2999,6 +2999,7 @@
     "readOnly": "您的角色可以查看，但不能撰写。",
     "send": "发送",
     "answer": "回复",
+    "toBrowser": "前往浏览器",
     "kind": {
       "answer": "回复",
       "note": "进展",
@@ -4414,6 +4415,8 @@
     "resume": "继续",
     "takeOver": "接管",
     "giveBack": "交还",
+    "asks": "{{name}} 需要你在浏览器中操作",
+    "done": "已完成，继续",
     "steps": "此页面上的步骤",
     "address": "地址",
     "back": "后退",

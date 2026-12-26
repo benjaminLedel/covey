@@ -63,7 +63,8 @@ class LiveBrowser {
       by = j['by'] as String? ?? '',
       mine = j['mine'] as bool? ?? false,
       mayAct = j['may_act'] as bool? ?? false,
-      opening = j['opening'] as bool? ?? false;
+      opening = j['opening'] as bool? ?? false,
+      asks = j['asks'] as String? ?? '';
 
   /// open, none, busy, asleep, unsupported, withheld or unequipped.
   final String state;
@@ -89,6 +90,9 @@ class LiveBrowser {
 
   /// Asked for while the agent slept; its sandbox is starting.
   final bool opening;
+
+  /// What the agent waits for a person at its browser for (#959).
+  final String asks;
 }
 
 /// The live browser of an agent (#887).
@@ -123,7 +127,10 @@ extension BrowserApi on CoveyApi {
   }
 
   /// Hands the browser to the agent, pauses it, or takes it over.
-  Future<void> controlBrowser(String agentId, String mode) => post('/agents/$agentId/browser/control', {'mode': mode});
+  /// With [done] the step the agent asked for is done, and its task goes on
+  /// (#959).
+  Future<void> controlBrowser(String agentId, String mode, {bool done = false}) =>
+      post('/agents/$agentId/browser/control', {'mode': mode, if (done) 'done': true});
 
   /// One act of the person on the page they have taken over.
   Future<void> browserInput(String agentId, Map<String, Object?> event) =>

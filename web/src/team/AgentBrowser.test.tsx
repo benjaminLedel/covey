@@ -162,6 +162,17 @@ describe("AgentBrowser", () => {
     expect(sent.slice(1).map((s) => s.body)).toEqual([{ mode: "taken" }, { type: "navigate", url: "https://shop.example.org/prices" }]);
   });
 
+  it("says what the agent asks for, and wakes it once that is done (#959)", async () => {
+    const { sent, now } = server({ asks: "Bitte bestätige, dass du kein Roboter bist." });
+    renderWithProviders(<AgentBrowser agent={agent} zustand="waiting" />);
+    await screen.findByText("Bitte bestätige, dass du kein Roboter bist.");
+    expect(screen.queryByRole("button", { name: "Erledigt, weiter" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Erledigt, weiter" }));
+    await waitFor(() => expect(sent.map((s) => s.body)).toEqual([{ mode: "taken" }, { mode: "agent", done: true }]));
+    delete now.asks;
+  });
+
   it("says why there is nothing to see", async () => {
     server({ state: "unsupported", page: undefined, image: undefined });
     renderWithProviders(<AgentBrowser agent={agent} zustand="sleeping" />);

@@ -2999,6 +2999,7 @@
     "readOnly": "Deine Rolle darf mitlesen, aber nicht schreiben.",
     "send": "Senden",
     "answer": "Antworten",
+    "toBrowser": "Zum Browser",
     "kind": {
       "answer": "Antwort",
       "note": "Zwischenstand",
@@ -4414,6 +4415,8 @@
     "resume": "Fortsetzen",
     "takeOver": "Übernehmen",
     "giveBack": "Zurückgeben",
+    "asks": "{{name}} braucht dich im Browser",
+    "done": "Erledigt, weiter",
     "steps": "Schritte auf dieser Seite",
     "address": "Adresse",
     "back": "Zurück",

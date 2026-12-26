@@ -2999,6 +2999,7 @@
     "readOnly": "Your role may read along, but not write.",
     "send": "Send",
     "answer": "Answer",
+    "toBrowser": "Go to the browser",
     "kind": {
       "answer": "Reply",
       "note": "State of play",
@@ -4414,6 +4415,8 @@
     "resume": "Continue",
     "takeOver": "Take over",
     "giveBack": "Hand back",
+    "asks": "{{name}} needs you in the browser",
+    "done": "Done, carry on",
     "steps": "Steps on this page",
     "address": "Address",
     "back": "Back",

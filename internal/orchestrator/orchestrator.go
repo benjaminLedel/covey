@@ -1532,6 +1532,7 @@ func (o *Orchestrator) runAgent(ctx context.Context, agentID uuid.UUID, s *sessi
 		if errors.Is(err, backlog.ErrNotFound) {
 			// Warm: NO sleep — otherwise coveyd would clear away dev servers and
 			// browsers and exit. The daemon keeps idling in its receive loop.
+			o.awaitHand(ctx, agent.ID)
 			linger = o.browsers.linger(agent.ID)
 			if !agent.WarmSandbox && !linger {
 				_ = o.sendMsg(ctx, link, daemon.TypeSleep, map[string]string{})
@@ -3038,6 +3039,9 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		question := b.Question
 		if o.fromConversation(ctx, taskID) {
 			question = replyWithQuestion(b.Reply, b.Question)
+		}
+		if b.CorrelationKey == backlog.BrowserKey && !o.browserShown(ctx, agent.ID) {
+			b.CorrelationKey = "question:" + taskID.String() // nobody could get there
 		}
 		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
 			return true, err

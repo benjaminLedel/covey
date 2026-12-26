@@ -913,6 +913,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     onAnswer: open.contains(e) && widget.me.teamSurface && !_stopped
                                         ? () => setState(() => _answering = _answering?.id == e.id ? null : e)
                                         : null,
+                                    onBrowser: e.browser && open.contains(e) && _hasPanel
+                                        ? () => _showPanel(AgentPanelTab.browser)
+                                        : null,
                                     // Beside an open question, and beside the last
                                     // thing said when that asks; in a group a
                                     // plain message would not say whom it is for.
@@ -1435,6 +1438,7 @@ class _Entry extends StatelessWidget {
     required this.avatar,
     this.onAnswer,
     this.onSuggestion,
+    this.onBrowser,
     this.onDecided,
   });
 
@@ -1453,6 +1457,10 @@ class _Entry extends StatelessWidget {
   /// Sends one of the answers the agent offered (#903); null where none can
   /// be given.
   final ValueChanged<String>? onSuggestion;
+
+  /// To the agent's browser, where the open question asks for a person there
+  /// (#959).
+  final VoidCallback? onBrowser;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1595,6 +1603,19 @@ class _Entry extends StatelessWidget {
                           ),
                       ],
                     ),
+                  ),
+                ],
+                if (onBrowser != null) ...[
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    key: const ValueKey('to-browser'),
+                    onPressed: onBrowser,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(44, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(context.t('chat.toBrowser')),
                   ),
                 ],
                 // The open question carries the way to its answer.

@@ -272,6 +272,8 @@ export type ChatEntry = {
   attachments?: ChatAttachment[];
   /** The short answers the agent offers beside its question (#903). */
   suggestions?: string[];
+  /** The question asks for a person at the agent's browser (#959). */
+  browser?: boolean;
 };
 
 /** A file a chat message carries (#586): handed over by an agent, or

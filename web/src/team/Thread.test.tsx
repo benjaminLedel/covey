@@ -81,6 +81,14 @@ describe("Thread", () => {
       expect(JSON.parse(String(call?.[1]?.body))).toEqual({ text: "Glänzend" });
     });
   });
+  it("leads from a question that asks for a person to the agent's browser (#959)", async () => {
+    mockFetch({
+      [`/api/v1/agents/${AGENT}/thread`]: { entries: [frage("Bitte bestätige das Captcha.", { browser: true })], pending: false, tasks: [], marks: {} },
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping", access: "own" },
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+    expect(await screen.findByRole("button", { name: "Zum Browser" })).toBeInTheDocument();
+  });
   it("schickt einen Vorschlag an einer Rückfrage ohne Aufgabe als Nachricht", async () => {
     mockFetch({
       [`/api/v1/agents/${AGENT}/thread`]: {

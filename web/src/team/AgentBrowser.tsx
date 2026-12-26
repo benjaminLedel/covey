@@ -29,6 +29,8 @@ export type LiveBrowser = {
   may_act: boolean;
   /** Asked for while the agent slept; its sandbox is starting. */
   opening?: boolean;
+  /** What the agent waits for a person at its browser for (#959). */
+  asks?: string;
 };
 type Input = { type: string; [k: string]: unknown };
 
@@ -112,6 +114,8 @@ export default function AgentBrowser({
     [base, refresh],
   );
   const control = (mode: LiveBrowser["mode"]) => post("control", { mode });
+  /* The step the agent asked for is done: given back, and its task goes on. */
+  const fertig = () => post("control", { mode: "agent", done: true });
   const act = useCallback((e: Input) => post("input", e), [post]);
 
   const oeffnen = useMutation({
@@ -266,10 +270,18 @@ export default function AgentBrowser({
         ? [t("liveBrowser.agentPaused", { name }), t("liveBrowser.pausedBy", { by: data.by })]
         : [data.mine ? t("liveBrowser.youHave") : t("liveBrowser.otherHas", { by: data.by }), t("liveBrowser.waits", { name })];
 
+  const bitte = data?.asks && (
+    <div className="lb-bitte" role="note">
+      <b>{t("liveBrowser.asks", { name })}</b>
+      <p>{data.asks}</p>
+    </div>
+  );
+
   if (!data || !page || !data.image) {
     const state = data?.state ?? "loading";
     return (
       <div className="lb" ref={box}>
+        {bitte}
         <div className="lb-leer" role="status">
           <Gesicht schluessel={a.slug} zustand={zustand} groesse={64} />
           {state === "unequipped" && !failed ? (
@@ -301,6 +313,7 @@ export default function AgentBrowser({
 
   return (
     <div className="lb" ref={box}>
+      {bitte}
       <div className="lb-tabs">
         <span className="lb-tab" title={page.title}>
           {page.title || page.url}
@@ -423,14 +436,19 @@ export default function AgentBrowser({
             >
               <NavIcon name={data.mode === "paused" ? "play" : "pause"} />
             </button>
-            <button className="btn" onClick={() => control("taken")}>
+            <button className={`btn${data.asks ? " primary" : ""}`} onClick={() => control("taken")}>
               {t("liveBrowser.takeOver")}
             </button>
           </>
         )}
         {mine && (
-          <button className="btn primary" onClick={() => control("agent")}>
+          <button className={`btn${data.asks ? "" : " primary"}`} onClick={() => control("agent")}>
             {t("liveBrowser.giveBack")}
+          </button>
+        )}
+        {mine && data.asks && (
+          <button className="btn primary" onClick={fertig}>
+            {t("liveBrowser.done")}
           </button>
         )}
       </div>

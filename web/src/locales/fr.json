@@ -2999,6 +2999,7 @@
     "readOnly": "Votre rôle peut lire, mais pas écrire.",
     "send": "Envoyer",
     "answer": "Répondre",
+    "toBrowser": "Ouvrir le navigateur",
     "kind": {
       "answer": "Réponse",
       "note": "État des lieux",
@@ -4414,6 +4415,8 @@
     "resume": "Reprendre",
     "takeOver": "Prendre la main",
     "giveBack": "Rendre la main",
+    "asks": "{{name}} a besoin de toi dans le navigateur",
+    "done": "C’est fait, continuer",
     "steps": "Étapes sur cette page",
     "address": "Adresse",
     "back": "Précédent",

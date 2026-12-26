@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router";
 import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, photoUrl, post, setConversationMuted, type Agent, type ChatEntry, type ChatMark, type Department, type InboxEntry, type OrgChart, type Principal, type Verlauf } from "../api";
 import { Markdown } from "../components/Markdown";
 import { useSucheOeffnen } from "../components/Suche";
-import { atLeast, canManage } from "../pages/agent/roles";
+import { atLeast, canManage, canRecord } from "../pages/agent/roles";
 import Gesicht, { federfarbe } from "../components/Gesicht";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
@@ -714,6 +714,12 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                         gesperrt={beantworten.isPending}
                         onWahl={(s) => beantworten.mutate({ taskId: e.task_id!, text: s })}
                       />
+                      {/* A step only a person can do, in the agent's browser (#959). */}
+                      {e.browser && canRecord(me.Role, agent.data?.access) && (
+                        <button className="btn primary sm" onClick={() => zeigePanel("browser")}>
+                          {t("chat.toBrowser")}
+                        </button>
+                      )}
                       {antwortAuf === e.task_id ? (
                         <>
                           <textarea

@@ -459,6 +459,7 @@ class ThreadEntry {
     this.files = const [],
     this.proposal,
     this.suggestions = const [],
+    this.browser = false,
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -485,6 +486,7 @@ class ThreadEntry {
       files: m.files,
       proposal: m.proposal,
       suggestions: m.suggestions,
+      browser: (m.meta['browser'] ?? '').isNotEmpty,
     );
   }
 
@@ -501,6 +503,7 @@ class ThreadEntry {
     files: ChatAttachment.listOf(j['attachments']),
     proposal: ProposalCard.maybe(j['proposal']),
     suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
+    browser: j['browser'] as bool? ?? false,
   );
 
   final String kind;
@@ -537,6 +540,9 @@ class ThreadEntry {
 
   /// The short answers the agent offers beside its question (#903).
   final List<String> suggestions;
+
+  /// The question asks for a person at the agent's browser (#959).
+  final bool browser;
 
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`

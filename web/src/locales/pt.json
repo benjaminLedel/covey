@@ -2999,6 +2999,7 @@
     "readOnly": "O seu papel pode ler, mas não escrever.",
     "send": "Enviar",
     "answer": "Responder",
+    "toBrowser": "Ir para o navegador",
     "kind": {
       "answer": "Resposta",
       "note": "Ponto da situação",
@@ -4414,6 +4415,8 @@
     "resume": "Continuar",
     "takeOver": "Assumir",
     "giveBack": "Devolver",
+    "asks": "{{name}} precisa de ti no navegador",
+    "done": "Feito, continuar",
     "steps": "Passos nesta página",
     "address": "Endereço",
     "back": "Recuar",

@@ -699,6 +699,33 @@ func (s *Store) transitionFrom(ctx context.Context, id uuid.UUID, from, to, note
 	return s.Get(ctx, id)
 }
 
+// BrowserKey is the correlation key of a task that waits for a person at the
+// agent's browser (#959).
+const BrowserKey = "covey:browser"
+
+// AtBrowser is a task that waits for a person at the agent's browser.
+type AtBrowser struct {
+	TaskID   uuid.UUID
+	Question string
+	Since    time.Time
+}
+
+// WaitingAtBrowser returns the agent's task that has waited longest for a
+// person at its browser, or ErrNotFound.
+func (s *Store) WaitingAtBrowser(ctx context.Context, agentID uuid.UUID) (AtBrowser, error) {
+	var w AtBrowser
+	err := s.pool.QueryRow(ctx, `SELECT t.id, trim(regexp_replace(coalesce(tr.note, ''), '^blocked:', '')), tr.created_at
+		FROM backlog_tasks t
+		JOIN LATERAL (SELECT note, created_at FROM task_transitions
+		               WHERE task_id = t.id AND to_state = 'blocked' ORDER BY id DESC LIMIT 1) tr ON true
+		WHERE t.state = 'blocked' AND t.correlation_key = $2 AND t.agent_id = $1 AND t.archived_at IS NULL
+		ORDER BY tr.created_at LIMIT 1`, agentID, BrowserKey).Scan(&w.TaskID, &w.Question, &w.Since)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return w, ErrNotFound
+	}
+	return w, err
+}
+
 // Block parks the task: correlation key + runtime session for --resume (spec/12, spec/13).
 //
 // This clears daemon_retries: the run got far enough to ask a question, so

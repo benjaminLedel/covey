@@ -4826,6 +4826,9 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .lb-leer p { margin: 0; max-width: 34ch; }
 .lb-tippen { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; border-top: 0.5px solid var(--border); }
 .lb-tippen input { flex: 1; min-width: 0; }
+.lb-bitte { flex: none; padding: 10px 14px; background: var(--fill-wait); color: var(--on-wait); font-size: 13.5px; line-height: 1.35; }
+.lb-bitte b { font-weight: 600; }
+.lb-bitte p { margin: 2px 0 0; max-height: 5.4em; overflow: auto; overflow-wrap: anywhere; }
 .lb-stand { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .lb-stand:not(.lb-tippen + .lb-stand) { border-top: 0.5px solid var(--border); }
 .lb-stand > div { flex: 1; min-width: 0; line-height: 1.3; }

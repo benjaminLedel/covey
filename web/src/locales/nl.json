@@ -2999,6 +2999,7 @@
     "readOnly": "Uw rol mag meelezen, maar niet schrijven.",
     "send": "Versturen",
     "answer": "Antwoorden",
+    "toBrowser": "Naar de browser",
     "kind": {
       "answer": "Antwoord",
       "note": "Tussenstand",
@@ -4414,6 +4415,8 @@
     "resume": "Doorgaan",
     "takeOver": "Overnemen",
     "giveBack": "Teruggeven",
+    "asks": "{{name}} heeft je nodig in de browser",
+    "done": "Klaar, ga verder",
     "steps": "Stappen op deze pagina",
     "address": "Adres",
     "back": "Terug",

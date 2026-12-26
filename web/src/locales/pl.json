@@ -2999,6 +2999,7 @@
     "readOnly": "Pańska rola może czytać, ale nie pisać.",
     "send": "Wyślij",
     "answer": "Odpowiedz",
+    "toBrowser": "Przejdź do przeglądarki",
     "kind": {
       "answer": "Odpowiedź",
       "note": "Stan prac",
@@ -4414,6 +4415,8 @@
     "resume": "Wznów",
     "takeOver": "Przejmij",
     "giveBack": "Oddaj",
+    "asks": "{{name}} potrzebuje cię w przeglądarce",
+    "done": "Gotowe, dalej",
     "steps": "Kroki na tej stronie",
     "address": "Adres",
     "back": "Wstecz",

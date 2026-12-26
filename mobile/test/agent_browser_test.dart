@@ -28,6 +28,9 @@ class _Instance {
   String mode = 'agent';
   bool mine = false, missing = false;
   int looks = 0;
+
+  /// What the agent waits for somebody at the page for (#959).
+  String asks = '';
   final sent = <Map<String, dynamic>>[];
   List<Map<String, Object>> trail = [];
   Map<String, String> asked = {};
@@ -93,6 +96,7 @@ class _Instance {
         'by': 'Kim',
         'mine': mine,
         'may_act': mayAct,
+        if (asks.isNotEmpty) 'asks': asks,
       });
     }),
   );
@@ -142,6 +146,23 @@ void main() {
     await tester.tap(find.byType(Image));
     await _settle(tester);
     expect(i.sent, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('says what the agent asks for, and wakes it once that is done (#959)', (tester) async {
+    final i = _Instance()..asks = 'Bitte bestätige, dass du kein Roboter bist.';
+    await _show(tester, i);
+    expect(find.text('Mira braucht dich im Browser'), findsOneWidget);
+    expect(find.text(i.asks), findsOneWidget);
+    expect(find.text('Erledigt, weiter'), findsNothing);
+    await tester.tap(find.text('Übernehmen'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('browser-done')));
+    await _settle(tester);
+    expect(i.sent, [
+      {'mode': 'taken'},
+      {'mode': 'agent', 'done': true},
+    ]);
     await tester.pumpWidget(const SizedBox());
   });
 

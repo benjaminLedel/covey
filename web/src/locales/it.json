@@ -2999,6 +2999,7 @@
     "readOnly": "Il suo ruolo può leggere, ma non scrivere.",
     "send": "Invia",
     "answer": "Rispondi",
+    "toBrowser": "Vai al browser",
     "kind": {
       "answer": "Risposta",
       "note": "Stato dei lavori",
@@ -4414,6 +4415,8 @@
     "resume": "Continua",
     "takeOver": "Prendi il controllo",
     "giveBack": "Restituisci",
+    "asks": "{{name}} ha bisogno di te nel browser",
+    "done": "Fatto, continua",
     "steps": "Passi su questa pagina",
     "address": "Indirizzo",
     "back": "Indietro",
