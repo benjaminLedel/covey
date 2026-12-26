@@ -4216,7 +4216,14 @@
     "standard": "Padrão",
     "standardText": "Pode expandir cada passo do trabalho.",
     "tech": "Técnica",
-    "techText": "Cada passo com o respetivo comando, mais terminal e modelo de linguagem."
+    "techText": "Cada passo com o respetivo comando, mais terminal e modelo de linguagem.",
+    "chat": "Nas conversas",
+    "chatSimple": "Só as respostas",
+    "chatSimpleText": "Sem passos na conversa.",
+    "chatStandard": "Passos para expandir",
+    "chatStandardText": "Uma linha por tarefa, que podes expandir.",
+    "chatTech": "Cada passo com o comando",
+    "chatTechText": "Tudo fica aberto na conversa."
   },
   "personal": {
     "connections": "Com que trabalham os teus agentes",

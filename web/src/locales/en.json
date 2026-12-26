@@ -4216,7 +4216,14 @@
     "standard": "Standard",
     "standardText": "You can unfold the individual steps of the work.",
     "tech": "Technical",
-    "techText": "Every step with its command, plus terminal and language model."
+    "techText": "Every step with its command, plus terminal and language model.",
+    "chat": "In conversations",
+    "chatSimple": "Only the answers",
+    "chatSimpleText": "No steps in the conversation.",
+    "chatStandard": "Steps to unfold",
+    "chatStandardText": "One line per task, which you can unfold.",
+    "chatTech": "Every step with its command",
+    "chatTechText": "Everything stands open in the conversation."
   },
   "personal": {
     "connections": "What your agents work with",

@@ -26,6 +26,7 @@ class Me {
     this.systemAdmin = false,
     this.accountId = '',
     this.level,
+    this.chatLevel,
     this.personal = false,
   }) : canChat = canChat ?? canWrite;
 
@@ -47,6 +48,7 @@ class Me {
     systemAdmin: j['PlatformRole'] == 'system_admin',
     accountId: j['AccountID'] as String? ?? '',
     level: j['Level'] as String?,
+    chatLevel: j['ChatLevel'] as String?,
     personal: j['Personal'] as bool? ?? false,
   );
 
@@ -63,6 +65,10 @@ class Me {
   /// How much of an agent's work the account wants to see (#931): empty until
   /// somebody chose, null on an instance older than that.
   final String? level;
+
+  /// What the conversations show on the technical level (#960): empty while
+  /// they follow it, null on an instance older than that.
+  final String? chatLevel;
 
   /// The organisation of the seat this key works from (#417).
   final String orgId;
@@ -104,6 +110,7 @@ class Me {
     systemAdmin: systemAdmin,
     accountId: accountId,
     level: level,
+    chatLevel: chatLevel,
     personal: personal,
   );
 }

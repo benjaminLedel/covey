@@ -4216,7 +4216,14 @@
     "standard": "Standardowy",
     "standardText": "Poszczególne kroki pracy można rozwinąć.",
     "tech": "Techniczny",
-    "techText": "Każdy krok z poleceniem, do tego terminal i model językowy."
+    "techText": "Każdy krok z poleceniem, do tego terminal i model językowy.",
+    "chat": "W rozmowach",
+    "chatSimple": "Tylko odpowiedzi",
+    "chatSimpleText": "Bez kroków w rozmowie.",
+    "chatStandard": "Kroki do rozwinięcia",
+    "chatStandardText": "Jeden wiersz na zadanie, który możesz rozwinąć.",
+    "chatTech": "Każdy krok z poleceniem",
+    "chatTechText": "Wszystko jest widoczne w rozmowie."
   },
   "personal": {
     "connections": "Z czym pracują twoi agenci",

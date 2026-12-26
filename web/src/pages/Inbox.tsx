@@ -2,7 +2,7 @@ import { useConfigClosed } from "../components/ConfigSource";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useLevel } from "../level";
+import { useChatLevel } from "../level";
 import { Link } from "react-router";
 import {
   api,
@@ -374,7 +374,7 @@ function ApprovalCard({
   nach?: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const level = useLevel();
+  const level = useChatLevel();
   const qc = useQueryClient();
   const decide = useMutation({
     mutationFn: ({ approve, text }: { approve: boolean; text?: string }) =>

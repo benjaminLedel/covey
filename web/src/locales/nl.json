@@ -4216,7 +4216,14 @@
     "standard": "Standaard",
     "standardText": "U kunt de afzonderlijke werkstappen uitklappen.",
     "tech": "Technisch",
-    "techText": "Elke stap met het commando, plus terminal en taalmodel."
+    "techText": "Elke stap met het commando, plus terminal en taalmodel.",
+    "chat": "In gesprekken",
+    "chatSimple": "Alleen de antwoorden",
+    "chatSimpleText": "Geen stappen in het gesprek.",
+    "chatStandard": "Stappen om uit te klappen",
+    "chatStandardText": "Eén regel per taak, die je kunt uitklappen.",
+    "chatTech": "Elke stap met opdracht",
+    "chatTechText": "Alles staat open in het gesprek."
   },
   "personal": {
     "connections": "Waarmee je agenten werken",

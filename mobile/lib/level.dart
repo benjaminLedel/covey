@@ -21,6 +21,9 @@ import 'prefs.dart';
 /// and in every app. The device keeps a copy in [Prefs], for the first frame
 /// and for a time without a connection. Until somebody chooses, it is
 /// [Level.standard].
+///
+/// On the technical level the conversations have a choice of their own (#960),
+/// the same three steps: the settings can be technical and the talk quiet.
 enum Level {
   simple,
   standard,
@@ -32,7 +35,7 @@ enum Level {
 }
 
 abstract final class LevelPref {
-  static const _key = 'level';
+  static const _key = 'level', _chatKey = 'level.chat';
 
   /// Set while the account does not have the device's choice yet.
   static const _unsent = 'level.unsent';
@@ -41,14 +44,26 @@ abstract final class LevelPref {
   /// does not know it.
   static CoveyApi? _api;
 
+  /// Whether that instance knows the choice for the conversations.
+  static bool _apiChat = false;
+
   /// The level in force. Screens listen and rebuild.
   static final ValueNotifier<Level> level = ValueNotifier(Level.standard);
 
-  static Level _parse(String? v) => Level.values.where((l) => l.name == v).firstOrNull ?? Level.standard;
+  /// The choice made for the conversations; null while they follow the level.
+  static final ValueNotifier<Level?> chat = ValueNotifier(null);
+
+  /// What the conversations show. [changes] tells when it may be another.
+  static Level get inChat => level.value == Level.tech ? chat.value ?? Level.tech : level.value;
+  static final Listenable changes = Listenable.merge([level, chat]);
+
+  static Level? _named(String? v) => Level.values.where((l) => l.name == v).firstOrNull;
+  static Level _parse(String? v) => _named(v) ?? Level.standard;
 
   static Future<void> load() async {
     try {
       level.value = _parse(await Prefs.instance.read(_key));
+      chat.value = _named(await Prefs.instance.read(_chatKey));
     } catch (_) {
       // Unreadable: the default.
     }
@@ -59,6 +74,7 @@ abstract final class LevelPref {
   /// it. An account without one takes the device's.
   static Future<void> sync(CoveyApi api, Me me) async {
     _api = me.level == null ? null : api;
+    _apiChat = me.chatLevel != null;
     if (_api == null) return;
     final here = await chosen();
     if (here && (me.level!.isEmpty || await _read(_unsent) == '1')) {
@@ -68,6 +84,9 @@ abstract final class LevelPref {
     if (me.level!.isEmpty) return;
     level.value = _parse(me.level);
     await Prefs.instance.write(_key, level.value.name);
+    if (!_apiChat) return;
+    chat.value = _named(me.chatLevel);
+    await Prefs.instance.write(_chatKey, chat.value?.name);
   }
 
   static Future<String?> _read(String key) async {
@@ -80,10 +99,10 @@ abstract final class LevelPref {
 
   /// Hands the choice to the account. What fails goes with the next [sync].
   static Future<void> _send() async {
-    final sent = level.value;
+    final sent = level.value, sentChat = chat.value;
     try {
-      await _api?.setLevel(sent.name);
-      if (level.value == sent) await Prefs.instance.write(_unsent, null);
+      await _api?.setLevel(sent.name, chat: _apiChat ? sentChat?.name : null);
+      if (level.value == sent && chat.value == sentChat) await Prefs.instance.write(_unsent, null);
     } catch (_) {
       // It stays marked.
     }
@@ -103,6 +122,13 @@ abstract final class LevelPref {
   static Future<void> set(Level value) async {
     level.value = value;
     await Prefs.instance.write(_key, value.name);
+    await Prefs.instance.write(_unsent, '1');
+    unawaited(_send());
+  }
+
+  static Future<void> setChat(Level value) async {
+    chat.value = value;
+    await Prefs.instance.write(_chatKey, value.name);
     await Prefs.instance.write(_unsent, '1');
     unawaited(_send());
   }

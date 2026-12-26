@@ -4216,7 +4216,14 @@
     "standard": "标准",
     "standardText": "可以展开查看每个工作步骤。",
     "tech": "技术",
-    "techText": "显示每一步的命令，以及终端和语言模型。"
+    "techText": "显示每一步的命令，以及终端和语言模型。",
+    "chat": "对话中的显示",
+    "chatSimple": "仅显示回答",
+    "chatSimpleText": "对话中不显示步骤。",
+    "chatStandard": "可展开的步骤",
+    "chatStandardText": "每项任务一行，可以展开。",
+    "chatTech": "每个步骤及其命令",
+    "chatTechText": "对话中全部展开显示。"
   },
   "personal": {
     "connections": "你的智能体使用的服务",

@@ -193,7 +193,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
     });
     CallSettings.enabled.addListener(_callSettingChanged);
     PanelPref.open.addListener(_callSettingChanged);
-    LevelPref.level.addListener(_levelChanged);
+    LevelPref.changes.addListener(_levelChanged);
     _askPlacement();
   }
 
@@ -207,7 +207,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   }
 
   void _askPlacement() {
-    if (_placementAsked || !_hasPanel || LevelPref.level.value != Level.tech) return;
+    if (_placementAsked || !_hasPanel || LevelPref.inChat != Level.tech) return;
     _placementAsked = true;
     widget.api
         .agentPlacement(widget.agentId)
@@ -221,7 +221,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   /// once per set of tasks, and again while one of them runs. Not on the
   /// simple level, which shows none, and not for a thread without work.
   Future<void> _readSteps(Thread th) async {
-    if (!_hasPanel || !LevelPref.level.value.atLeast(Level.standard)) return;
+    if (!_hasPanel || !LevelPref.inChat.atLeast(Level.standard)) return;
     final tasks = {
       for (final e in th.entries)
         if (e.taskId != null && (e.kind != 'message' || e.taskState == 'in_progress')) e.taskId!,
@@ -293,7 +293,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   void dispose() {
     CallSettings.enabled.removeListener(_callSettingChanged);
     PanelPref.open.removeListener(_callSettingChanged);
-    LevelPref.level.removeListener(_levelChanged);
+    LevelPref.changes.removeListener(_levelChanged);
     _panelTab.dispose();
     _poll?.cancel();
     _live?.cancel();
@@ -707,7 +707,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   Widget _conversation(BuildContext context, {required bool panelOpen}) {
     final c = context.colors;
     final th = _thread;
-    final level = LevelPref.level.value;
+    final level = LevelPref.inChat;
     // Newest at the bottom, where the thumb and the compose box are: the list
     // is drawn reversed.
     final entries = th?.entries.reversed.toList() ?? <ThreadEntry>[];

@@ -4216,7 +4216,14 @@
     "standard": "Estándar",
     "standardText": "Puede desplegar cada paso del trabajo.",
     "tech": "Técnica",
-    "techText": "Cada paso con su comando, además del terminal y el modelo de lenguaje."
+    "techText": "Cada paso con su comando, además del terminal y el modelo de lenguaje.",
+    "chat": "En las conversaciones",
+    "chatSimple": "Solo las respuestas",
+    "chatSimpleText": "Sin pasos en la conversación.",
+    "chatStandard": "Pasos desplegables",
+    "chatStandardText": "Una línea por tarea que puedes desplegar.",
+    "chatTech": "Cada paso con su comando",
+    "chatTechText": "Todo queda desplegado en la conversación."
   },
   "personal": {
     "connections": "Con qué trabajan tus agentes",

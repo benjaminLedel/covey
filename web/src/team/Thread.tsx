@@ -17,7 +17,7 @@ import Vorschlag from "./Vorschlag";
 import Einstiege, { einstiege } from "./Einstiege";
 import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
-import { atLevel, useLevel } from "../level";
+import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
 import Attachments, { attachmentLimit } from "./Attachments";
@@ -107,7 +107,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const [text, setText] = useState("");
   const [antwortAuf, setAntwortAuf] = useState<string | null>(null);
   const [antwort, setAntwort] = useState("");
-  const level = useLevel();
+  const level = useChatLevel();
   const sucheOeffnen = useSucheOeffnen();
   const [params, setParams] = useSearchParams();
   const [anhaenge, setAnhaenge] = useState<File[]>([]);

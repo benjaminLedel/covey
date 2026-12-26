@@ -4216,7 +4216,14 @@
     "standard": "Standard",
     "standardText": "Vous pouvez déplier chaque étape du travail.",
     "tech": "Technique",
-    "techText": "Chaque étape avec sa commande, ainsi que le terminal et le modèle de langage."
+    "techText": "Chaque étape avec sa commande, ainsi que le terminal et le modèle de langage.",
+    "chat": "Dans les conversations",
+    "chatSimple": "Seulement les réponses",
+    "chatSimpleText": "Aucune étape dans la conversation.",
+    "chatStandard": "Étapes à déplier",
+    "chatStandardText": "Une ligne par tâche, que tu peux déplier.",
+    "chatTech": "Chaque étape avec sa commande",
+    "chatTechText": "Tout est affiché dans la conversation."
   },
   "personal": {
     "connections": "Ce avec quoi tes agents travaillent",

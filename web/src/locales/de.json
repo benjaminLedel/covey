@@ -4216,7 +4216,14 @@
     "standard": "Standard",
     "standardText": "Die einzelnen Arbeitsschritte kannst du aufklappen.",
     "tech": "Technisch",
-    "techText": "Jeder Schritt mit Befehl, dazu Terminal und Sprachmodell."
+    "techText": "Jeder Schritt mit Befehl, dazu Terminal und Sprachmodell.",
+    "chat": "Im Gespräch",
+    "chatSimple": "Nur Antworten",
+    "chatSimpleText": "Keine Arbeitsschritte im Gespräch.",
+    "chatStandard": "Schritte zum Aufklappen",
+    "chatStandardText": "Eine Zeile je Aufgabe, die du aufklappen kannst.",
+    "chatTech": "Jeder Schritt mit Befehl",
+    "chatTechText": "Alles steht offen im Gespräch."
   },
   "personal": {
     "connections": "Womit deine Agenten arbeiten",

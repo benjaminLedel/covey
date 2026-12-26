@@ -4216,7 +4216,14 @@
     "standard": "標準",
     "standardText": "作業の各ステップを展開して確認できます。",
     "tech": "テクニカル",
-    "techText": "各ステップのコマンドに加え、ターミナルと言語モデルも表示します。"
+    "techText": "各ステップのコマンドに加え、ターミナルと言語モデルも表示します。",
+    "chat": "会話での表示",
+    "chatSimple": "回答のみ",
+    "chatSimpleText": "会話にステップを表示しません。",
+    "chatStandard": "折りたたんだステップ",
+    "chatStandardText": "タスクごとに1行。開いて確認できます。",
+    "chatTech": "各ステップとコマンド",
+    "chatTechText": "会話の中にすべて表示します。"
   },
   "personal": {
     "connections": "エージェントが使うサービス",

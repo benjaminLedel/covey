@@ -109,6 +109,40 @@ void main() {
     expect(sent, isEmpty);
   });
 
+  test('the conversations have a choice of their own on the technical level (#960)', () async {
+    final sent = <String>[];
+    final api = CoveyApi(
+      Uri.parse('http://instance.test'),
+      'key',
+      client: MockClient((r) async {
+        sent.add(r.body);
+        return http.Response('', 204);
+      }),
+    );
+    Me me(String level, String? chat) => Me.fromJson({'Role': 'member', 'Level': level, 'ChatLevel': ?chat});
+    Future<void> settled() => Future<void>.delayed(Duration.zero);
+    addTearDown(() => LevelPref.chat.value = null);
+
+    Prefs.instance.inMemory();
+    await LevelPref.sync(api, me('tech', ''));
+    expect(LevelPref.inChat, Level.tech);
+    await LevelPref.setChat(Level.simple);
+    await settled();
+    expect(sent.single, '{"level":"tech","chat":"simple"}');
+    expect(LevelPref.inChat, Level.simple);
+    LevelPref.level.value = Level.standard;
+    expect(LevelPref.inChat, Level.standard, reason: 'only the technical level has it');
+    await LevelPref.sync(api, me('tech', 'standard'));
+    expect(LevelPref.inChat, Level.standard);
+
+    // An instance from before it is sent the level alone.
+    sent.clear();
+    await LevelPref.sync(api, me('tech', null));
+    await LevelPref.setChat(Level.simple);
+    await settled();
+    expect(sent.single, '{"level":"tech"}');
+  });
+
   test('the level is standard until chosen, is kept on the device and tells its listeners', () async {
     Prefs.instance.inMemory();
     await LevelPref.load();

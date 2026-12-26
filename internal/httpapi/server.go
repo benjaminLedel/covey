@@ -1593,16 +1593,18 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// How much of an agent's work the person wants to see (#931): the
-	// account's, empty until somebody chose.
-	var level string
-	if err := s.Pool.QueryRow(r.Context(), `SELECT level FROM accounts WHERE id=$1`, p.AccountID).Scan(&level); err != nil &&
+	// account's, empty until somebody chose. The conversations may have a
+	// choice of their own (#960).
+	var level, chatLevel string
+	if err := s.Pool.QueryRow(r.Context(), `SELECT level, chat_level FROM accounts WHERE id=$1`, p.AccountID).Scan(&level, &chatLevel); err != nil &&
 		!errors.Is(err, pgx.ErrNoRows) {
 		mapErr(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {
 		identity.Principal
-		Level string
+		Level     string
+		ChatLevel string
 		// TeamSurface: the seat has conversations — every seat in an
 		// organisation (#944). It was a switch once; the apps in use read it.
 		TeamSurface bool
@@ -1613,7 +1615,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		// which agents it reaches directly is GET /me/reachable-agents.
 		CanChat bool
 		PhotoID *uuid.UUID `json:",omitempty"`
-	}{p, level, p.HasOrg(), slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
+	}{p, level, chatLevel, p.HasOrg(), slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
 }
 
 func parseID(r *http.Request) (uuid.UUID, error) {

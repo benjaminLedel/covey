@@ -259,6 +259,8 @@ How much of an agent's work a person sees is that person's choice, kept with the
 | Profile | the sheet | plus language model, findings and indicators, and one quiet link to the further settings | plus engine, host, token counts, the files as text, the further settings listed, and the link to the full agent page |
 | Tasks tab | title, state, date | plus the way to a task's steps | plus its origin |
 
+On the technical level the conversations have a choice of their own (#960), made beside the level and kept with it: only the answers, the steps folded, or every step with its command, which is the default. It decides the first four rows of the table, so somebody can have the technical settings and a quiet conversation. On the other two levels the conversation follows the level.
+
 The further settings are the areas of the agent page's settings — general (profile fields, name and slug, engine, model, effort, turns, voices, workplace, runner tags, services, warm sandbox, recording, budget, diagnostics, delete), schedule, trigger, behaviour (every configuration file, the assistant, templates and bundles), egress, secrets and access. Each opens inside the panel, one at a time, with the way back to the sheet; an address that names one is honoured on every level, so a finding that links to the schedule leads there. The steps are read off the agent's recording; a seat that may not read it sees no line for them.
 
 Above the composer a folded row offers a few ways to begin. Choosing one fills the field; sending stays with the person.
