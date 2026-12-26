@@ -1946,6 +1946,7 @@
       "activateHint": "Bevor ein Agent das System benutzen kann, muss es für die Organisation eingeschaltet sein.",
       "credHint": "Hier hinterlegst du, womit covey sich beim System anmeldet. Das gilt für die ganze Organisation. Einen gespeicherten Schlüssel kann danach niemand mehr ansehen, nur ersetzen.",
       "accessHint": "Wähle, welcher Agent das System benutzen darf und was er dort darf. covey trägt es in seine Zugänge ein und gibt ihm den hinterlegten Schlüssel.",
+      "accessNoScope": "Wähle mindestens ein Recht. Ohne Auswahl hätte der Agent alle.",
       "pickAgent": "Welcher Agent?",
       "writeAccess": "Zugang geben",
       "saving": "Speichert …",

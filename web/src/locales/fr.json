@@ -1946,6 +1946,7 @@
       "activateHint": "Avant qu'un agent puisse utiliser le système, celui-ci doit être activé pour l'organisation.",
       "credHint": "Indiquez ici ce avec quoi covey se connecte au système. Cela vaut pour toute l'organisation. Une clé enregistrée ne peut plus être consultée, seulement remplacée.",
       "accessHint": "Choisissez quel agent peut utiliser le système et ce qu'il peut y faire. covey l'ajoute à ses accès et lui remet la clé enregistrée.",
+      "accessNoScope": "Choisissez au moins un droit. Sans choix, l'agent les aurait tous.",
       "pickAgent": "Quel agent ?",
       "writeAccess": "Donner l'accès",
       "saving": "Enregistrement …",

@@ -1946,6 +1946,7 @@
       "activateHint": "Voordat een agent het systeem kan gebruiken, moet het voor de organisatie zijn ingeschakeld.",
       "credHint": "Leg hier vast waarmee covey zich bij het systeem aanmeldt. Dit geldt voor de hele organisatie. Een opgeslagen sleutel kan daarna niemand meer inzien, alleen vervangen.",
       "accessHint": "Kies welke agent het systeem mag gebruiken en wat hij daar mag. covey zet het bij zijn toegang en geeft hem de opgeslagen sleutel.",
+      "accessNoScope": "Kies minstens één recht. Zonder keuze zou de agent ze allemaal hebben.",
       "pickAgent": "Welke agent?",
       "writeAccess": "Toegang geven",
       "saving": "Opslaan …",

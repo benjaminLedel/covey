@@ -367,6 +367,9 @@ function AccessStep({
   onSaved: () => void;
 }) {
   const { t } = useTranslation();
+  /* A line without scopes holds the whole system (#975), so choosing none is
+     not a way to give nothing. */
+  const noScope = available.length > 0 && scopes.length === 0;
   const line = `- system: ${system}${scopes.length ? ` scope: ${scopes.join(",")}` : ""}`;
 
   const cfg = useQuery({
@@ -433,9 +436,11 @@ function AccessStep({
         </div>
       )}
 
+      {noScope && <p className="text-xs danger-text" role="alert">{t("targets.wizard.accessNoScope")}</p>}
+
       {agentId && (
         <>
-          <button className="btn sm primary" disabled={save.isPending || !cfg.data} onClick={() => save.mutate()}>
+          <button className="btn sm primary" disabled={save.isPending || !cfg.data || noScope} onClick={() => save.mutate()}>
             {save.isPending ? t("targets.wizard.saving") : t("targets.wizard.writeAccess")}
           </button>
           {save.isSuccess && (
@@ -445,10 +450,12 @@ function AccessStep({
           )}
           {save.isError && <p className="text-xs danger-text">{(save.error as Error).message}</p>}
           {/* The file stays one click away — config as code, not hidden. */}
-          <details className="tgt-diff">
-            <summary className="text-xs muted">{t("targets.wizard.showFile")}</summary>
-            <pre className="tgt-doc">{after}</pre>
-          </details>
+          {!noScope && (
+            <details className="tgt-diff">
+              <summary className="text-xs muted">{t("targets.wizard.showFile")}</summary>
+              <pre className="tgt-doc">{after}</pre>
+            </details>
+          )}
         </>
       )}
     </>

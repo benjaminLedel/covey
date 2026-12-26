@@ -1946,6 +1946,7 @@
       "activateHint": "Prima che un agente possa usare il sistema, questo deve essere attivato per l'organizzazione.",
       "credHint": "Inserisci qui ciò con cui covey accede al sistema. Vale per tutta l'organizzazione. Una chiave salvata non si può più vedere, solo sostituire.",
       "accessHint": "Scegli quale agente può usare il sistema e cosa può fare. covey lo aggiunge ai suoi accessi e gli consegna la chiave salvata.",
+      "accessNoScope": "Scegli almeno un permesso. Senza scelta l'agente li avrebbe tutti.",
       "pickAgent": "Quale agente?",
       "writeAccess": "Dai accesso",
       "saving": "Salvataggio …",

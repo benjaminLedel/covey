@@ -1946,6 +1946,7 @@
       "activateHint": "Before an agent can use the system, it has to be switched on for the organisation.",
       "credHint": "Store what covey signs in to the system with. It applies to the whole organisation. Once saved, nobody can look at a key again — only replace it.",
       "accessHint": "Choose which agent may use the system and what it may do there. covey adds it to the agent's access and hands it the stored key.",
+      "accessNoScope": "Choose at least one permission. With none chosen the agent would have all of them.",
       "pickAgent": "Which agent?",
       "writeAccess": "Give access",
       "saving": "Saving …",
