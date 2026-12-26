@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router";
 import { PEOPLE_SLUG, api, chatMessageBody, inbox, isDraft, markThreadRead, photoUrl, post, setConversationMuted, type Agent, type ChatEntry, type ChatMark, type Department, type InboxEntry, type OrgChart, type Principal, type Verlauf } from "../api";
 import { Markdown } from "../components/Markdown";
 import { useSucheOeffnen } from "../components/Suche";
-import { atLeast, canManage, canRecord } from "../pages/agent/roles";
+import { atLeast, canLogins, canManage, canRecord } from "../pages/agent/roles";
 import Gesicht, { federfarbe } from "../components/Gesicht";
 import { Avatar } from "../components/person";
 import { NavIcon } from "../components/navicons";
@@ -17,6 +17,7 @@ import Vorschlag from "./Vorschlag";
 import Einstiege, { einstiege } from "./Einstiege";
 import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
+import { AnmeldungDialog } from "./Anmeldungen";
 import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
@@ -107,6 +108,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const [text, setText] = useState("");
   const [antwortAuf, setAntwortAuf] = useState<string | null>(null);
   const [antwort, setAntwort] = useState("");
+  const [anmeldung, setAnmeldung] = useState<string | null>(null);
   const level = useChatLevel();
   const sucheOeffnen = useSucheOeffnen();
   const [params, setParams] = useSearchParams();
@@ -752,6 +754,12 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                               {t("chat.toBrowser")}
                             </button>
                           )}
+                          {/* A login the agent asks for: into a form, never into the chat (#961). */}
+                          {e.login && canLogins(me.Role, agent.data?.access) && (
+                            <button className="btn primary sm" onClick={() => setAnmeldung(e.login!)}>
+                              {t("logins.enter")}
+                            </button>
+                          )}
                           <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
                             {t("chat.answer")}
                           </button>
@@ -929,6 +937,9 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
           <p className="tm-fehler">{String(neu.error ?? beantworten.error)}</p>
         )}
       </div>
+      {anmeldung && (
+        <AnmeldungDialog agentId={agentId} name={agent.data?.display_name ?? ""} site={anmeldung} onClose={() => setAnmeldung(null)} />
+      )}
       {panel && agent.data && (
         <Suspense fallback={null}>
           <AgentPanel

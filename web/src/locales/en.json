@@ -4399,6 +4399,21 @@
     "knows": "What {{name}} knows and can do",
     "tour": "Approvals and questions stand at the top of Team. Decide there or in the conversation itself."
   },
+  "logins": {
+    "title": "Logins",
+    "empty": "None yet. If {{name}} needs one, covey asks you for it.",
+    "hint": "covey signs {{name}} in with it, only on that site. {{name}} never sees the password.",
+    "enter": "Enter login",
+    "forSite": "Login for {{site}}",
+    "new": "New login",
+    "site": "Address of the site",
+    "username": "User name or e-mail",
+    "password": "Password",
+    "codeKey": "Key for one-time codes (optional)",
+    "codeHint": "The site shows it when you set up an authenticator app.",
+    "withCode": "with one-time code",
+    "save": "Save"
+  },
   "liveBrowser": {
     "open": "Open browser",
     "opening": "Opening…",

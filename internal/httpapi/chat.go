@@ -89,6 +89,8 @@ type chatEntry struct {
 	Suggestions []string `json:"suggestions,omitempty"`
 	// Browser: the question asks for a person at the agent's browser (#959).
 	Browser bool `json:"browser,omitempty"`
+	// Login: the question asks for a login for this site (#961).
+	Login string `json:"login,omitempty"`
 }
 
 // entwurfKurz is a drafted colleague as the thread shows it: enough to
@@ -302,7 +304,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 			e.Text, e.Said = m.Report, m.Text
 		}
 	case m.Kind == chat.MessageQuestion:
-		e.Kind, e.Browser = "question", m.Meta[chat.MetaBrowser] != ""
+		e.Kind, e.Browser, e.Login = "question", m.Meta[chat.MetaBrowser] != "", m.Meta[chat.MetaLogin]
 	case m.Kind == chat.MessageConfigProposal:
 		// A client that does not know the kind shows Text, the proposal's
 		// title and rationale (#491).

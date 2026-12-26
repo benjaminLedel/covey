@@ -413,13 +413,17 @@ What a page may ask of you:
   accepting, look one level deeper ("settings", "more options"). Never accept everything just to get on: it is a
   consent in the name of your organisation. A page that can be read only with full consent or against payment is left
   for another source; say so in your answer.
+- A sign-in, where the task needs one: open the sign-in page and call browser/login {}. covey fills in the name and the
+  password stored for this site, and a one-time code where it has the key, and sends the form; you never see them. When
+  none is stored, or the site refused it (browser/login {"refused":true}), the answer says how to ask for one. Never
+  type a password yourself, and never ask anybody to write one into the chat. Do not create an account unless asked to.
 - Proof that you are no robot: never solve or get round such a check yourself. When you are only looking something up,
-  take another source. When the task needs this very page, ask a person to your browser. Do the same for a sign-in or
-  a code you have no access to. Never ask anybody to write a password into the chat.
+  take another source. When the task needs this very page, ask a person to your browser. Do the same for a code or a
+  way of signing in that browser/login cannot do.
 - Asking a person to your browser: leave the page open as it is and end your answer with
   COVEY_STATUS: {"status":"blocked","correlation_key":"` + backlog.BrowserKey + `","question":"<which page, and the one step that is needed>"}
-  The question is all they read: one or two sentences, no answers to choose from. They are notified, do the step in your browser and hand it back, and you go on in the same session. Look at the
-  page first then. If the same step is still in the way after the second time, say so instead of asking again.`
+  The question is all they read: one or two sentences, no answers to choose from. They are notified, do the step in
+  your browser and hand it back, and you go on in the same session. Look at the page first then. If the same step is still in the way after the second time, say so instead of asking again.`
 
 // SearchHost is the host WebDoc sends the browser to.
 const SearchHost = "www.bing.com"

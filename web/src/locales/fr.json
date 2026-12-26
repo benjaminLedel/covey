@@ -4399,6 +4399,21 @@
     "knows": "Ce que {{name}} sait et sait faire",
     "tour": "Les validations et questions figurent en haut de l’équipe. Décidez-y ou dans la conversation."
   },
+  "logins": {
+    "title": "Connexions",
+    "empty": "Aucune pour l’instant. Si {{name}} en a besoin, covey te la demande.",
+    "hint": "covey connecte {{name}} avec, uniquement sur ce site. {{name}} ne voit jamais le mot de passe.",
+    "enter": "Saisir l’accès",
+    "forSite": "Connexion à {{site}}",
+    "new": "Nouvelle connexion",
+    "site": "Adresse du site",
+    "username": "Nom d’utilisateur ou e-mail",
+    "password": "Mot de passe",
+    "codeKey": "Clé des codes à usage unique (facultatif)",
+    "codeHint": "Le site l’affiche quand tu configures une application d’authentification.",
+    "withCode": "avec code à usage unique",
+    "save": "Enregistrer"
+  },
   "liveBrowser": {
     "open": "Ouvrir le navigateur",
     "opening": "Ouverture…",

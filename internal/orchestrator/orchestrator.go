@@ -2945,6 +2945,13 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		resp := o.brokerSecret(ctx, agent, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectSecret, resp)
 
+	case daemon.TypeRequestLogin:
+		req, err := daemon.DecodePayload[daemon.RequestLogin](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectLogin, o.brokerLogin(ctx, agent, taskID, req))
+
 	case daemon.TypeRequestApproval:
 		req, err := daemon.DecodePayload[daemon.RequestApproval](msg)
 		if err != nil {
@@ -3047,6 +3054,17 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 				// The one step, and the way there beside it: no second wording of
 				// it, and no answer to tap instead of doing it.
 				question, b.Suggestions = b.Question, nil
+			}
+		}
+		if site, ok := strings.CutPrefix(b.CorrelationKey, secrets.LoginWait); ok {
+			// The form names the site, so it has to be one (#961).
+			if clean, err := secrets.CleanSite(site); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey, b.Suggestions = secrets.LoginWait+clean, nil
+				if strings.TrimSpace(b.Question) != "" {
+					question = b.Question
+				}
 			}
 		}
 		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
@@ -3877,6 +3895,9 @@ func (o *Orchestrator) brokerSecret(ctx context.Context, agent agents.Agent, req
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": "secret:" + req.Key, "granted": false, "reason": reason})
 		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Granted: false, Reason: reason}
+	}
+	if secrets.IsLogin(req.Key) { // only browser/login, on the site itself (#961)
+		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder"}
 	}
 	value, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, req.Key)
 	if err != nil {

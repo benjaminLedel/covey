@@ -4399,6 +4399,21 @@
     "knows": "Wat {{name}} weet en kan",
     "tour": "Goedkeuringen en vragen staan bovenaan bij Team. Beslis daar of in het gesprek zelf."
   },
+  "logins": {
+    "title": "Logins",
+    "empty": "Nog geen. Heeft {{name}} er een nodig, dan vraagt covey je erom.",
+    "hint": "covey logt {{name}} ermee in, alleen op die site. {{name}} ziet het wachtwoord nooit.",
+    "enter": "Login invoeren",
+    "forSite": "Login voor {{site}}",
+    "new": "Nieuwe login",
+    "site": "Adres van de site",
+    "username": "Gebruikersnaam of e-mail",
+    "password": "Wachtwoord",
+    "codeKey": "Sleutel voor eenmalige codes (optioneel)",
+    "codeHint": "De site toont die als je een authenticator-app instelt.",
+    "withCode": "met eenmalige code",
+    "save": "Opslaan"
+  },
   "liveBrowser": {
     "open": "Browser openen",
     "opening": "Wordt geopend…",

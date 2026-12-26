@@ -177,6 +177,9 @@ func (s *Server) frageZustellen(ctx context.Context, f chat.Question) {
 	if f.Browser {
 		meta[chat.MetaBrowser] = "1"
 	}
+	if f.Login != "" {
+		meta[chat.MetaLogin] = f.Login
+	}
 	_, neu, err := s.Chat.Post(ctx, chat.Message{
 		ID: chat.QuestionID(f.TransitionID), ConversationID: convID, AuthorKind: chat.MemberAgent, AuthorID: &f.AgentID,
 		Text: f.Text, Kind: chat.MessageQuestion, TaskID: &f.TaskID,

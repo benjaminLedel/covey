@@ -4399,6 +4399,21 @@
     "knows": "Lo que {{name}} sabe y puede hacer",
     "tour": "Las aprobaciones y preguntas están arriba en Equipo. Decide allí o en la propia conversación."
   },
+  "logins": {
+    "title": "Inicios de sesión",
+    "empty": "Ninguno todavía. Si {{name}} necesita uno, covey te lo pide.",
+    "hint": "covey inicia la sesión de {{name}} con él, solo en ese sitio. {{name}} nunca ve la contraseña.",
+    "enter": "Introducir acceso",
+    "forSite": "Acceso a {{site}}",
+    "new": "Nuevo acceso",
+    "site": "Dirección del sitio",
+    "username": "Usuario o correo",
+    "password": "Contraseña",
+    "codeKey": "Clave para códigos de un solo uso (opcional)",
+    "codeHint": "El sitio la muestra al configurar una app de autenticación.",
+    "withCode": "con código de un solo uso",
+    "save": "Guardar"
+  },
   "liveBrowser": {
     "open": "Abrir navegador",
     "opening": "Abriendo…",

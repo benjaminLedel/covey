@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/backlog"
+	"covey/internal/secrets"
 )
 
 /* What the backlog says into a conversation (#440) — and it is only this.
@@ -145,10 +146,15 @@ type Question struct {
 	Suggestions []string
 	// Browser: it asks for a person at the agent's browser (#959).
 	Browser bool
+	// Login is the site it asks a login for (#961).
+	Login string
 }
 
 // MetaBrowser marks such a question on its message.
 const MetaBrowser = "browser"
+
+// MetaLogin holds the site on a question that asks for a login.
+const MetaLogin = "login"
 
 // DueQuestions reads the questions of the window that have somewhere to go
 // and have not gone there: from a task of a conversation, or from any other
@@ -160,7 +166,8 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		       trim(regexp_replace(coalesce(tr.note, ''), '^blocked:', '')),
 		       t.conversation_id,
 		       CASE WHEN t.conversation_id IS NULL THEN h.id END,
-		       tr.created_at, t.question_suggestions, coalesce(t.correlation_key, '') = $3
+		       tr.created_at, t.question_suggestions, coalesce(t.correlation_key, '') = $3,
+		       CASE WHEN starts_with(t.correlation_key, $4) THEN substr(t.correlation_key, length($4) + 1) ELSE '' END
 		  FROM task_transitions tr
 		  JOIN backlog_tasks t ON t.id = tr.task_id
 		  JOIN organizations o ON o.id = t.org_id
@@ -175,7 +182,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		   AND NOT EXISTS (SELECT 1 FROM conversation_messages m
 		                    WHERE m.task_id = t.id AND m.kind = 'question' AND m.meta->>'transition' = tr.id::text)
 		 ORDER BY tr.created_at
-		 LIMIT $2`, window.Seconds(), limit, backlog.BrowserKey)
+		 LIMIT $2`, window.Seconds(), limit, backlog.BrowserKey, secrets.LoginWait)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +191,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 	for rows.Next() {
 		var q Question
 		if err := rows.Scan(&q.TransitionID, &q.TaskID, &q.OrgID, &q.AgentID, &q.Text,
-			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions, &q.Browser); err != nil {
+			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions, &q.Browser, &q.Login); err != nil {
 			return nil, err
 		}
 		out = append(out, q)

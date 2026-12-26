@@ -88,7 +88,7 @@ const _files = {
 };
 
 /// A fake instance for one agent. [sent] collects what was written.
-CoveyApi _api({List<(String, Object?)>? sent, String access = 'own'}) {
+CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', Object? thread, List<Object>? logins}) {
   var files = Map<String, String>.of(_files);
   var version = 3;
   final tasks = <Map<String, Object?>>[
@@ -115,7 +115,8 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own'}) {
         return _json({});
       }
       return switch (p) {
-        '/agents/a1/thread' => _json(_thread),
+        '/agents/a1/thread' => _json(thread ?? _thread),
+        '/agents/a1/logins' when logins != null => _json(logins),
         '/agents/a1' => _json({
           'id': 'a1',
           'slug': 'bea',
@@ -186,7 +187,9 @@ const _wide = Size(1000, 800);
 void main() {
   test('a paragraph flows; headings, lists and code keep their lines', () {
     expect(
-      flowed('# Role\nYou take issues that are small\nand well described.\n\n- one\n  still one\n- two\n\n```\na\nb\n```\nafter'),
+      flowed(
+        '# Role\nYou take issues that are small\nand well described.\n\n- one\n  still one\n- two\n\n```\na\nb\n```\nafter',
+      ),
       '# Role\nYou take issues that are small and well described.\n\n- one still one\n- two\n\n```\na\nb\n```\nafter',
     );
   });
@@ -401,6 +404,63 @@ void main() {
     // The field is gone, the new text stands, and the version moved on.
     expect(find.byKey(const ValueKey('brief-field')), findsNothing);
     expect(find.textContaining('Rechnungen und Mahnungen', findRichText: true), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a login the agent asks for goes into a form, not into the chat (#961)', (tester) async {
+    final sent = <(String, Object?)>[];
+    final ask = {
+      ..._thread,
+      'entries': [
+        {
+          'kind': 'question',
+          'id': 'q1',
+          'task_id': 't1',
+          'author': 'agent',
+          'text': 'Für die Bestellung.',
+          'task_state': 'blocked',
+          'login': 'shop.example.org',
+          'at': '2026-03-02T09:30:00Z',
+        },
+      ],
+    };
+    await _pumpThread(tester, _api(sent: sent, thread: ask), _phone);
+    await tester.tap(find.byKey(const ValueKey('enter-login')));
+    await _settle(tester);
+    expect(find.text('Anmeldung für shop.example.org'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-site')), findsNothing, reason: 'the site is not up for change');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('login-password'))).obscureText, isTrue);
+    await tester.enterText(find.byKey(const ValueKey('login-user')), 'ada');
+    await tester.enterText(find.byKey(const ValueKey('login-password')), 'geheim');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('login-save')));
+    await _settle(tester);
+    final (path, body) = sent.singleWhere((s) => s.$1.contains('/logins'));
+    expect(path, 'PUT /agents/a1/logins');
+    expect(body, {'site': 'shop.example.org', 'username': 'ada', 'password': 'geheim', 'code_key': ''});
+    expect(sent.where((s) => s.$1.endsWith('/messages') || s.$1.endsWith('/reply')), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the profile lists the logins and removes one, without a password anywhere (#961)', (tester) async {
+    final sent = <(String, Object?)>[];
+    final logins = [
+      {'site': 'shop.example.org', 'username': 'ada', 'code': true},
+    ];
+    await _pumpThread(tester, _api(sent: sent, logins: logins), _wide);
+    await tester.tap(find.byKey(const ValueKey('panel-toggle')));
+    await _settle(tester);
+    final line = find.byKey(const ValueKey('login:shop.example.org'));
+    await tester.ensureVisible(line);
+    await tester.pump();
+    expect(find.text('ada · mit Einmalcode'), findsOneWidget);
+    await tester.tap(find.descendant(of: line, matching: find.byType(SheetIcon)));
+    await _settle(tester);
+    bool removed((String, Object?) s) => s.$1 == 'DELETE /agents/a1/logins';
+    expect(sent.where(removed), isEmpty, reason: 'it asks first');
+    await tester.tap(find.descendant(of: line, matching: find.byType(SheetLink)));
+    await _settle(tester);
+    expect(sent.where(removed), hasLength(1));
     await tester.pumpWidget(const SizedBox());
   });
 

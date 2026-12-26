@@ -4399,6 +4399,21 @@
     "knows": "{{name}} 的知识与能力",
     "tour": "审批和提问位于团队页面顶部。您可以在那里或在对话中直接决定。"
   },
+  "logins": {
+    "title": "登录信息",
+    "empty": "暂无。{{name}} 需要时，covey 会向你询问。",
+    "hint": "covey 仅在该网站用它为 {{name}} 登录。{{name}} 永远看不到密码。",
+    "enter": "输入登录信息",
+    "forSite": "{{site}} 的登录信息",
+    "new": "新的登录信息",
+    "site": "网站地址",
+    "username": "用户名或邮箱",
+    "password": "密码",
+    "codeKey": "一次性验证码密钥（可选）",
+    "codeHint": "在网站设置身份验证器应用时会显示。",
+    "withCode": "含一次性验证码",
+    "save": "保存"
+  },
   "liveBrowser": {
     "open": "打开浏览器",
     "opening": "正在打开…",

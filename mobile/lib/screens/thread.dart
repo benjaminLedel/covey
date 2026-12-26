@@ -29,6 +29,7 @@ import '../steps.dart';
 import '../ui.dart';
 import 'agent_computer.dart';
 import 'agent_panel.dart';
+import 'login_dialog.dart';
 import 'decision_cards.dart';
 import 'openers.dart';
 import 'search.dart';
@@ -195,6 +196,23 @@ class _ThreadScreenState extends State<ThreadScreen> {
     PanelPref.open.addListener(_callSettingChanged);
     LevelPref.changes.addListener(_levelChanged);
     _askPlacement();
+  }
+
+  /// Until the agent has been read the server decides alone.
+  bool get _mayLogins {
+    final a = _agentNow;
+    return a == null || AgentAccess.canLogins(widget.me.role, a.access);
+  }
+
+  Future<void> _enterLogin(String site) async {
+    final stored = await showLoginDialog(
+      context,
+      api: widget.api,
+      agentId: widget.agentId,
+      name: widget.agentName,
+      site: site,
+    );
+    if (stored && mounted) _load();
   }
 
   /// A level that shows more reads what it shows.
@@ -916,6 +934,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     onBrowser: e.browser && open.contains(e) && _hasPanel
                                         ? () => _showPanel(AgentPanelTab.browser)
                                         : null,
+                                    onLogin: e.login.isNotEmpty && open.contains(e) && _hasPanel && _mayLogins
+                                        ? () => _enterLogin(e.login)
+                                        : null,
                                     // Beside an open question, and beside the last
                                     // thing said when that asks; in a group a
                                     // plain message would not say whom it is for.
@@ -1439,6 +1460,7 @@ class _Entry extends StatelessWidget {
     this.onAnswer,
     this.onSuggestion,
     this.onBrowser,
+    this.onLogin,
     this.onDecided,
   });
 
@@ -1461,6 +1483,9 @@ class _Entry extends StatelessWidget {
   /// To the agent's browser, where the open question asks for a person there
   /// (#959).
   final VoidCallback? onBrowser;
+
+  /// To the form for the login the open question asks for (#961).
+  final VoidCallback? onLogin;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1607,7 +1632,7 @@ class _Entry extends StatelessWidget {
                 ],
                 // The open question carries the way to its answer, and to the
                 // agent's browser where the step is there.
-                if (onBrowser != null || onAnswer != null) ...[
+                if (onBrowser != null || onLogin != null || onAnswer != null) ...[
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -1615,7 +1640,8 @@ class _Entry extends StatelessWidget {
                     children: [
                       for (final (key, label, onTap, main) in [
                         ('to-browser', context.t('chat.toBrowser'), onBrowser, true),
-                        ('answer', context.t('chat.answer'), onAnswer, onBrowser == null),
+                        ('enter-login', context.t('logins.enter'), onLogin, true),
+                        ('answer', context.t('chat.answer'), onAnswer, onBrowser == null && onLogin == null),
                       ])
                         if (onTap != null)
                           FilledButton(

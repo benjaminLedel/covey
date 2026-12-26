@@ -467,6 +467,7 @@ class ThreadEntry {
     this.proposal,
     this.suggestions = const [],
     this.browser = false,
+    this.login = '',
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -494,6 +495,7 @@ class ThreadEntry {
       proposal: m.proposal,
       suggestions: m.suggestions,
       browser: (m.meta['browser'] ?? '').isNotEmpty,
+      login: m.meta['login'] ?? '',
     );
   }
 
@@ -511,6 +513,7 @@ class ThreadEntry {
     proposal: ProposalCard.maybe(j['proposal']),
     suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
     browser: j['browser'] as bool? ?? false,
+    login: j['login'] as String? ?? '',
   );
 
   final String kind;
@@ -550,6 +553,9 @@ class ThreadEntry {
 
   /// The question asks for a person at the agent's browser (#959).
   final bool browser;
+
+  /// The site the question asks a login for (#961), empty otherwise.
+  final String login;
 
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`
@@ -1185,6 +1191,10 @@ abstract final class AgentAccess {
   /// to equip; everybody else's is the administration's.
   static bool canSecrets(String role, String access, String visibility) =>
       role == 'org_admin' || role == 'security' || (access == 'own' && visibility == 'private');
+
+  /// Store the logins it signs in with (#961).
+  static bool canLogins(String role, String access) =>
+      canManage(role, access) || role == 'org_admin' || role == 'security';
 
   static bool canKill(String role, String access) =>
       canManage(role, access) || role == 'org_admin' || role == 'security';

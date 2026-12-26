@@ -726,6 +726,18 @@ func (s *Store) WaitingAtBrowser(ctx context.Context, agentID uuid.UUID) (AtBrow
 	return w, err
 }
 
+// BlockedOn lists the agent's tasks parked under a correlation key, the
+// longest waiting first.
+func (s *Store) BlockedOn(ctx context.Context, agentID uuid.UUID, key string) ([]uuid.UUID, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id FROM backlog_tasks
+		WHERE agent_id = $1 AND state = 'blocked' AND correlation_key = $2 AND archived_at IS NULL
+		ORDER BY updated_at`, agentID, key)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
 // Block parks the task: correlation key + runtime session for --resume (spec/12, spec/13).
 //
 // This clears daemon_retries: the run got far enough to ask a question, so

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../api.dart';
+import '../api_logins.dart';
 import '../chat_text.dart';
 import '../face.dart';
 import '../format.dart';
@@ -14,6 +15,7 @@ import '../theme.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
+import 'login_dialog.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
 // A way of working is a section under a second-level heading. Fenced code is
@@ -158,6 +160,11 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   AgentDetail get _a => widget.agent;
   bool get _sees => AgentAccess.atLeast(_a.access, 'view');
   bool get _may => AgentAccess.canManage(widget.me.role, _a.access);
+  bool get _mayLogins => _logins != null && AgentAccess.canLogins(widget.me.role, _a.access);
+
+  /// The logins it signs in with (#961); null until read, and on an instance
+  /// without them.
+  List<AgentLogin>? _logins;
 
   @override
   void initState() {
@@ -211,9 +218,41 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
       }
     });
     into(api.agentSystems(_a.id), (s) => _systems = s);
+    _readLogins();
     into(api.agentHeartbeats(_a.id), (h) => _beats = h);
     into(api.guardrails(), (r) => _rules = r);
     _askPlacement();
+  }
+
+  Future<void> _readLogins() async {
+    if (!AgentAccess.canLogins(widget.me.role, _a.access)) return;
+    try {
+      final l = await widget.api.logins(_a.id);
+      if (mounted) setState(() => _logins = l);
+    } on Exception catch (_) {
+      // An instance from before them: no section.
+    }
+  }
+
+  Future<void> _enterLogin([AgentLogin? of]) async {
+    final stored = await showLoginDialog(
+      context,
+      api: widget.api,
+      agentId: _a.id,
+      name: _a.displayName,
+      site: of?.site ?? '',
+      user: of?.username ?? '',
+    );
+    if (stored) await _readLogins();
+  }
+
+  Future<void> _removeLogin(String site) async {
+    try {
+      await widget.api.deleteLogin(_a.id, site);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readLogins();
   }
 
   /// Where the agent runs is said on the technical level only, and asked
@@ -466,6 +505,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _brief(context),
             _ways(context, name),
             _access(context, level, name),
+            if (_mayLogins) _loginList(context, name),
             _regular(context, name),
             if (widget.onOpen case final open?)
               SheetCard(
@@ -907,6 +947,39 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           SheetHint(context.t('team.profil.zugaengeLeer', args: {'name': name})),
         const SizedBox(height: 6),
         SheetHint(context.t('team.profil.zugaengeHinweis', args: {'name': name})),
+      ],
+    );
+  }
+
+  Widget _loginList(BuildContext context, String name) {
+    final list = _logins ?? const <AgentLogin>[];
+    return SheetCard(
+      title: context.t('logins.title'),
+      action: SheetIcon(
+        key: const ValueKey('login-add'),
+        icon: AppIcons.add,
+        label: context.t('conversation.add'),
+        onTap: _enterLogin,
+      ),
+      children: [
+        if (list.isNotEmpty) ...[
+          SheetRows([
+            for (final l in list)
+              SheetLine(
+                key: ValueKey('login:${l.site}'),
+                title: l.site,
+                small: [l.username, if (l.code) context.t('logins.withCode')].where((s) => s.isNotEmpty).join(' · '),
+                onTap: () => _enterLogin(l),
+                trailing: _remove(context, 'login:${l.site}', () => _removeLogin(l.site)),
+              ),
+          ]),
+          const SizedBox(height: 6),
+        ],
+        SheetHint(
+          list.isEmpty
+              ? context.t('logins.empty', args: {'name': name})
+              : context.t('logins.hint', args: {'name': name}),
+        ),
       ],
     );
   }

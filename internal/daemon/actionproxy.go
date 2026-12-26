@@ -34,6 +34,8 @@ type actionProxy struct {
 	// client.secret (a real, uncached control-plane round-trip); tests set
 	// this directly to a stub instead of standing up a fake connection.
 	fetchSecret func(ctx context.Context, key, taskID string) (InjectSecret, error)
+	// fetchLogin is the same for browser/login (#961).
+	fetchLogin func(ctx context.Context, req RequestLogin) (InjectLogin, error)
 }
 
 func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []ActionTool) (*actionProxy, error) {
@@ -41,7 +43,7 @@ func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []Ac
 	if err != nil {
 		return nil, err
 	}
-	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret}
+	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret, fetchLogin: c.login}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /actions/{system}/{action}", p.handle)
 	// The same actions once more as MCP tools — one door onto the same room
@@ -150,7 +152,15 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 	if system == "browser" {
 		stepDone = p.client.browser.begin(action, params)
 	}
-	data, substituted, err := p.execute(ctx, system, action, params)
+	var (
+		data        any
+		substituted map[string]string
+	)
+	if system == "browser" && action == "login" {
+		data, substituted, err = p.signIn(ctx, params)
+	} else {
+		data, substituted, err = p.execute(ctx, system, action, params)
+	}
 	stepDone(err == nil)
 	// A value substituted for {{secret:<key>}} goes into the action, not back
 	// into the model: a command that prints it (echo, a curl that reflects

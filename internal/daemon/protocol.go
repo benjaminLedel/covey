@@ -90,6 +90,10 @@ const (
 	TypeInjectPlatformAction  = "inject_platform_action"
 	// #nosec G101 — the name of a message kind, not a secret.
 	TypeRequestSecret = "request_secret"
+	// TypeRequestLogin/TypeInjectLogin: the login of the site the agent's
+	// browser is on (#961).
+	TypeRequestLogin = "request_login"
+	TypeInjectLogin  = "inject_login"
 )
 
 // Control plane → daemon (answers to request_create_task / request_hiring).

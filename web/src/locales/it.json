@@ -4399,6 +4399,21 @@
     "knows": "Cosa sa e sa fare {{name}}",
     "tour": "Approvazioni e domande stanno in cima al team. Decidi lì o nella conversazione."
   },
+  "logins": {
+    "title": "Accessi ai siti",
+    "empty": "Ancora nessuno. Se {{name}} ne ha bisogno, covey te lo chiede.",
+    "hint": "covey fa accedere {{name}} solo su quel sito. {{name}} non vede mai la password.",
+    "enter": "Inserisci accesso",
+    "forSite": "Accesso a {{site}}",
+    "new": "Nuovo accesso",
+    "site": "Indirizzo del sito",
+    "username": "Nome utente o e-mail",
+    "password": "Password",
+    "codeKey": "Chiave per i codici monouso (facoltativa)",
+    "codeHint": "Il sito la mostra quando configuri un’app di autenticazione.",
+    "withCode": "con codice monouso",
+    "save": "Salva"
+  },
   "liveBrowser": {
     "open": "Apri browser",
     "opening": "Apertura…",

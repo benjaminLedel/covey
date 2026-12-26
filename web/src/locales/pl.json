@@ -4399,6 +4399,21 @@
     "knows": "Co {{name}} wie i potrafi",
     "tour": "Zgody i pytania są na górze zespołu. Decyduj tam lub w samej rozmowie."
   },
+  "logins": {
+    "title": "Logowania",
+    "empty": "Na razie brak. Gdy {{name}} będzie potrzebować, covey cię zapyta.",
+    "hint": "covey loguje nim {{name}}, tylko na tej stronie. {{name}} nigdy nie widzi hasła.",
+    "enter": "Podaj dane logowania",
+    "forSite": "Logowanie do {{site}}",
+    "new": "Nowe logowanie",
+    "site": "Adres strony",
+    "username": "Nazwa użytkownika lub e-mail",
+    "password": "Hasło",
+    "codeKey": "Klucz do kodów jednorazowych (opcjonalnie)",
+    "codeHint": "Strona pokazuje go przy konfiguracji aplikacji uwierzytelniającej.",
+    "withCode": "z kodem jednorazowym",
+    "save": "Zapisz"
+  },
   "liveBrowser": {
     "open": "Otwórz przeglądarkę",
     "opening": "Otwieranie…",

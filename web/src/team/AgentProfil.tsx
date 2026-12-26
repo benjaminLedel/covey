@@ -26,7 +26,8 @@ import { fmtDelta, fmtUSD } from "../format";
 import { atLevel, useLevel } from "../level";
 import type { Look } from "../look";
 import { AufRechner, useHost } from "./Rechner";
-import { atLeast, canManage, canSecrets } from "../pages/agent/roles";
+import { AnmeldungenListe } from "./Anmeldungen";
+import { atLeast, canLogins, canManage, canSecrets } from "../pages/agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "../pages/agent/Head";
 import { CostBar } from "../pages/agent/CostBar";
 import { Performance } from "../pages/agent/Performance";
@@ -211,7 +212,7 @@ export default function AgentProfil({
       ) : (
         <>
           {atLevel(level, "standard") && <LintFindings agentId={a.id} />}
-          <Blatt agent={a} darf={schreibt} zeige={zeige} />
+          <Blatt agent={a} darf={schreibt} anmeldungen={canLogins(me.Role, a.access)} zeige={zeige} />
           {atLevel(level, "standard") && <Performance agentId={a.id} />}
           {atLevel(level, "tech") && (
             <CostBar
@@ -413,10 +414,13 @@ function Sektion({ titel, aktion, children }: { titel: string; aktion?: ReactNod
 function Blatt({
   agent: a,
   darf,
+  anmeldungen,
   zeige,
 }: {
   agent: Agent;
   darf: boolean;
+  /** May store the logins the agent signs in with. */
+  anmeldungen: boolean;
   zeige: (panel: "profil" | "aufgaben" | "werkzeuge", sub?: string) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -469,6 +473,7 @@ function Blatt({
   const [wert, setWert] = useState("09:00");
   const [fort, setFort] = useState<string | null>(null);
   const [ganz, setGanz] = useState(false);
+  const [neueAnmeldung, setNeueAnmeldung] = useState(false);
   const [roh, setRoh] = useState(false);
   const oeffne = (was: typeof offen, anfang = "", name = "") => {
     speichern.reset();
@@ -714,6 +719,19 @@ function Blatt({
             )}
             <p className="tm-prof-hinweis">{t("team.profil.zugaengeHinweis", { name })}</p>
           </Sektion>
+
+          {anmeldungen && (
+            <Sektion
+              titel={t("logins.title")}
+              aktion={
+                <button className="tm-prof-link" onClick={() => setNeueAnmeldung(true)}>
+                  {t("conversation.add")}
+                </button>
+              }
+            >
+              <AnmeldungenListe agentId={a.id} name={name} neu={neueAnmeldung} onNeu={setNeueAnmeldung} entfernen={entfernen} />
+            </Sektion>
+          )}
 
           <Sektion
             titel={t("team.profil.regelmaessig")}

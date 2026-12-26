@@ -2413,6 +2413,10 @@ nav.tm-liste {
 
 .tm-antwort { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tm-antwort textarea { width: 100%; max-width: 560px; resize: vertical; }
+.lg-form { display: flex; flex-direction: column; gap: 12px; }
+.lg-form label { display: flex; flex-direction: column; gap: 4px; }
+.lg-form p { margin: 0; }
+.lg-knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .tm-antwort-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The answers an agent offers: one tap sends one (#903). */
 .tm-antwortwahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-width: 560px; }

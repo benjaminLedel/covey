@@ -276,7 +276,11 @@ export type ChatEntry = {
   suggestions?: string[];
   /** The question asks for a person at the agent's browser (#959). */
   browser?: boolean;
+  /** The question asks for a login for this site (#961). */
+  login?: string;
 };
+/** A login an agent signs in with; the password is never given back. */
+export type AgentLogin = { site: string; username: string; code: boolean; updated_at: string };
 
 /** A file a chat message carries (#586): handed over by an agent, or
  *  attached by a person — then `home_path` says where it lies in the

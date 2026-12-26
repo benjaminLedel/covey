@@ -4399,6 +4399,21 @@
     "knows": "Was {{name}} weiß und kann",
     "tour": "Freigaben und Rückfragen stehen im Team ganz oben. Du entscheidest dort oder direkt im Gespräch."
   },
+  "logins": {
+    "title": "Anmeldungen",
+    "empty": "Noch keine. Braucht {{name}} eine, fragt covey dich danach.",
+    "hint": "covey meldet {{name}} damit an, nur auf der jeweiligen Seite. {{name}} sieht das Passwort nie.",
+    "enter": "Zugang eingeben",
+    "forSite": "Anmeldung für {{site}}",
+    "new": "Neue Anmeldung",
+    "site": "Adresse der Seite",
+    "username": "Benutzername oder E-Mail",
+    "password": "Passwort",
+    "codeKey": "Schlüssel für Einmalcodes (freiwillig)",
+    "codeHint": "Den zeigt die Seite, wenn du eine Authenticator-App einrichtest.",
+    "withCode": "mit Einmalcode",
+    "save": "Speichern"
+  },
   "liveBrowser": {
     "open": "Browser öffnen",
     "opening": "Wird geöffnet …",
