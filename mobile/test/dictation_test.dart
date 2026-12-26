@@ -31,11 +31,13 @@ class _Recogniser extends SegmentedEngine {
 
   final List<String> words;
   final fed = <int>[];
-  Completer<void>? holding;
+  Completer<void>? holding, loading;
   bool released = false;
 
   @override
   String get kind => 'fake';
+  @override
+  Future<void> prepare() async => await loading?.future;
   @override
   Future<void> openSegment() async => fed.add(0);
   @override
@@ -149,6 +151,28 @@ void main() {
       expect(await e.stop(), isEmpty);
     });
 
+    test('stopped while the model is loaded into memory, no microphone opens', () async {
+      var opened = 0;
+      final e = _Recogniser(['', 'Neu.'])
+        ..loading = Completer()
+        ..source = () {
+          opened++;
+          return mic.stream;
+        };
+      final started = e.start(modelPath: '', partials: seen.add);
+      await pumpEventQueue();
+      final stopped = e.stop();
+      e.loading!.complete();
+      await started;
+      expect(await stopped, isEmpty);
+      expect((opened, e.released), (0, true));
+      // The next one is not held back by it.
+      e.words.remove('');
+      await e.start(modelPath: '', partials: seen.add);
+      await say(true, 20);
+      expect((opened, await e.stop()), (1, 'Neu.'));
+    });
+
     test('what a model makes of noise is no sentence', () {
       for (final noise in ['[Musik]', '(Applaus)', '*seufzt*', 'Untertitel der Amara.org-Community']) {
         expect(isHallucination(noise), isTrue, reason: noise);
@@ -240,8 +264,7 @@ void main() {
       await started;
       expect(engine.starts, 0);
       expect(d.running, isFalse);
-      // Stopping does nothing before the model is there; then it listens.
-    }, skip: true);
+    });
 
     test('left while the model still loads, the microphone stays closed', () async {
       slow = Completer();
@@ -252,7 +275,18 @@ void main() {
       slow!.complete();
       await started;
       expect(engine.starts, 0);
-      // The start goes on with the disposed dictation, which throws in a debug build.
-    }, skip: true);
+    });
+
+    test('stopped and started again while the model loads, it listens once', () async {
+      slow = Completer();
+      final d = Dictation(api: api(), engine: engine);
+      final first = d.start();
+      await pumpEventQueue();
+      await d.stop();
+      final second = d.start();
+      slow!.complete();
+      expect((await first, await second), (false, true));
+      expect((engine.starts, d.running, d.failure), (1, true, null));
+    });
   });
 }

@@ -472,7 +472,7 @@ class _NotePageState extends State<NotePage> {
     final ok = await _dictation.start();
     if (ok) {
       if (_note == null) _spoken = true;
-    } else {
+    } else if (_dictation.failure != null) {
       _dictatingAt = null;
       if (!mounted) return;
       messenger.showSnackBar(
@@ -1102,7 +1102,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
           onSegment: (t, at, v) => _segment(false, t, at, v),
         )..addListener(_changed);
         _others = others;
-        if (!await others.start(continuous: true) && mounted) {
+        if (!await others.start(continuous: true) && mounted && others.failure != null) {
           // Without the Mac's audio the meeting goes on with the microphone.
           ScaffoldMessenger.of(
             context,
