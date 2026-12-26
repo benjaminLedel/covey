@@ -397,7 +397,9 @@ class DictateAnywhere extends ChangeNotifier {
         text = seam(text, before: _focus['before'] as String? ?? '', after: _focus['after'] as String? ?? '');
       }
       final ok = await _channel.invokeMethod<bool>('insert', {'text': text}) ?? false;
-      diag('flow', ok ? 'inserted ${text.length} characters' : 'not inserted: no Accessibility permission');
+      // Not even the length of a password is written down.
+      final what = secure ? 'inserted into a secure field' : 'inserted ${text.length} characters';
+      diag('flow', ok ? what : 'not inserted: no Accessibility permission');
       if (!ok) {
         trusted = false;
         notifyListeners();
