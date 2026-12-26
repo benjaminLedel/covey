@@ -1465,6 +1465,7 @@
       "unitTokens": "令牌",
       "windowHours": "窗口（小时）",
       "saveLimit": "保存上限",
+      "notANumber": "无法明确识别为数字。请不要使用千位分隔符，例如 1234.50。留空即取消限制。",
       "reason": {
         "initial": "首次指派",
         "limit": "改道——自己的额度已到上限",

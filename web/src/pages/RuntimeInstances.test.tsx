@@ -122,6 +122,52 @@ describe("Seats an agent works on", () => {
     await waitFor(() => expect(sent.map((s) => s.body)).toEqual([{ limit: { amount: 2_000_000, unit: "tokens", window_secs: 86_400 } }]));
   });
 
+  it("reads a decimal comma, and never turns what is no number into no limit", async () => {
+    const { sent } = mockFetch({ ...base, [`PATCH ${CRED}`]: refuse(400, "not now") });
+    renderWithProviders(<RuntimeInstances canEdit />);
+    const c = await card();
+    fireEvent.click(button(c, "Limit"));
+    const save = () => fireEvent.click(button(c, "Limit speichern"));
+    for (const [amount, hours] of [["1.234,50", "5"], ["12", "five"]]) {
+      fireEvent.change(control("Höchstwert"), { target: { value: amount } });
+      fireEvent.change(control("Fenster (h)"), { target: { value: hours } });
+      save();
+      expect(within(c).getByRole("alert")).toHaveTextContent("Das ist keine eindeutige Zahl");
+    }
+    expect(control("Fenster (h)")).toBeInvalid();
+    expect(control("Höchstwert")).toBeValid();
+    expect(sent).toEqual([]);
+    fireEvent.change(control("Höchstwert"), { target: { value: "12,50" } });
+    fireEvent.change(control("Fenster (h)"), { target: { value: "1,5" } });
+    save();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // An empty field is how a limit is removed.
+    fireEvent.change(control("Höchstwert"), { target: { value: "" } });
+    await waitFor(() => expect(button(c, "Limit speichern")).toBeEnabled());
+    save();
+    await waitFor(() => expect(sent.map((s) => s.body)).toEqual([
+      { limit: { amount: 12.5, unit: "usd", window_secs: 5400 } },
+      { limit: { amount: 0, unit: "usd", window_secs: 5400 } },
+    ]));
+  });
+
+  it("sends the slot it shows after another kind was picked", async () => {
+    const { sent } = mockFetch({
+      ...base,
+      "/api/v1/secrets": [...base["/api/v1/secrets"], { key: "CLAUDE_CODE_OAUTH_TOKEN", values: [{ slot: 2, prefix: "tok" }] }],
+      "POST /api/v1/runtime-instances/r1/credentials": { ok: true, ord: 1 },
+    });
+    renderWithProviders(<RuntimeInstances canEdit />);
+    const c = await card();
+    await waitFor(() => expect(c).toHaveTextContent("Claude Code"));
+    fireEvent.click(button(c, "Kapazität hinzufügen"));
+    fireEvent.change(control("Wert"), { target: { value: "1" } });
+    fireEvent.change(control("Art"), { target: { value: "subscription" } });
+    expect(control("Wert")).toHaveValue("2");
+    fireEvent.click(button(c, "Hinzufügen"));
+    await waitFor(() => expect(sent.map((s) => s.body)).toEqual([{ kind: "subscription", secret_key: "CLAUDE_CODE_OAUTH_TOKEN", secret_slot: 2, label: "" }]));
+  });
+
   it("names the line of the environment that is no assignment, and the server's objection", async () => {
     const { sent } = mockFetch({
       ...base,

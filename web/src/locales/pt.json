@@ -1465,6 +1465,7 @@
       "unitTokens": "Tokens",
       "windowHours": "Janela (h)",
       "saveLimit": "Guardar o limite",
+      "notANumber": "Isto não é um número claro. Escreva-o sem separador de milhares, por exemplo 1234,50. Um campo vazio remove o limite.",
       "reason": {
         "initial": "primeira atribuição",
         "limit": "desviado — a sua própria capacidade estava no limite",

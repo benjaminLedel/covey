@@ -1465,6 +1465,7 @@
       "unitTokens": "Tokens",
       "windowHours": "Ventana (h)",
       "saveLimit": "Guardar el límite",
+      "notANumber": "No es un número claro: sin separador de miles, por ejemplo 1234,50. Un campo vacío quita el límite.",
       "reason": {
         "initial": "primera asignación",
         "limit": "desviado — su propia capacidad estaba en el límite",

@@ -1465,6 +1465,7 @@
       "unitTokens": "Tokens",
       "windowHours": "Window (h)",
       "saveLimit": "Save limit",
+      "notANumber": "This is not a clear number. Write it without a thousands separator, for example 1234.50. An empty field removes the limit.",
       "reason": {
         "initial": "first assignment",
         "limit": "dodged — its own capacity was at the limit",

@@ -1465,6 +1465,7 @@
       "unitTokens": "Token",
       "windowHours": "Finestra (h)",
       "saveLimit": "Salva il limite",
+      "notANumber": "Non è un numero chiaro: senza separatore delle migliaia, per esempio 1234,50. Un campo vuoto toglie il limite.",
       "reason": {
         "initial": "prima assegnazione",
         "limit": "deviato — la sua capacità era al limite",

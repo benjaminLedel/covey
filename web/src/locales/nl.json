@@ -1465,6 +1465,7 @@
       "unitTokens": "Tokens",
       "windowHours": "Venster (u)",
       "saveLimit": "Limiet opslaan",
+      "notANumber": "Dit is geen eenduidig getal. Schrijf het zonder scheidingsteken voor duizendtallen, bijvoorbeeld 1234,50. Een leeg veld heft de limiet op.",
       "reason": {
         "initial": "eerste toewijzing",
         "limit": "uitgeweken — de eigen capaciteit zat aan de limiet",

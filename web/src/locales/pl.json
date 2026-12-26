@@ -1465,6 +1465,7 @@
       "unitTokens": "Tokeny",
       "windowHours": "Okno (godz.)",
       "saveLimit": "Zapisz limit",
+      "notANumber": "To nie jest jednoznaczna liczba. Wpisz ją bez separatora tysięcy, na przykład 1234,50. Puste pole usuwa limit.",
       "reason": {
         "initial": "pierwsze przypisanie",
         "limit": "przekierowany — własna zdolność była na limicie",

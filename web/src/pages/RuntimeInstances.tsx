@@ -2,7 +2,7 @@ import { useConfigClosed } from "../components/ConfigSource";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { fmtCount, fmtUSD } from "../format";
+import { fmtCount, fmtUSD, readNumber } from "../format";
 import { envToText, parseEnvText } from "./runtimeEnv";
 import {
   api,
@@ -663,13 +663,16 @@ function AddCredential({
   const kinds = engine?.credentials ?? [];
   const [kind, setKind] = useState<string>(kinds[0]?.kind ?? "");
   const declared = kinds.find((k) => k.kind === kind);
-  const [slot, setSlot] = useState(0);
+  const [chosen, setChosen] = useState(0);
   const [label, setLabel] = useState("");
 
   // The key follows from the engine's declaration — it is not freely
   // choosable, else a value stands there that nothing knows how to load.
   const secret = secrets.find((s) => s.key === declared?.secret);
   const values = secret?.values ?? [];
+  // Another kind has another key with slots of its own: what was chosen for
+  // the one may not exist for the other.
+  const slot = values.some((v) => v.slot === chosen) ? chosen : (values[0]?.slot ?? 0);
 
   const add = useMutation({
     mutationFn: () =>
@@ -702,7 +705,7 @@ function AddCredential({
       </div>
       <div style={{ width: 210 }}>
         <label htmlFor={`v-${runtimeID}`}>{t("runtimes.instances.value")}</label>
-        <select id={`v-${runtimeID}`} value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
+        <select id={`v-${runtimeID}`} value={slot} onChange={(e) => setChosen(Number(e.target.value))}>
           {values.map((v) => (
             <option key={v.slot} value={v.slot}>
               {declared?.secret}
@@ -744,23 +747,36 @@ function LimitForm({
   onSave: (l: SecretLimit) => void;
 }) {
   const { t } = useTranslation();
-  const [amount, setAmount] = useState(String(limit.amount || ""));
+  const amountWas = String(limit.amount || "");
+  const hoursWas = String(limit.window_secs ? limit.window_secs / 3600 : 5);
+  const [amount, setAmount] = useState(amountWas);
   // The honest unit follows from the capacity kind: money where money is
   // spent; the window quota where it is not.
   const [unit, setUnit] = useState<SecretLimit["unit"]>(limit.unit || (metered ? "usd" : "tokens"));
-  const [hours, setHours] = useState(String(limit.window_secs ? limit.window_secs / 3600 : 5));
+  const [hours, setHours] = useState(hoursWas);
+  const [checked, setChecked] = useState(false);
+  // Nought removes the limit, so only an empty field may become one: what is
+  // no number is refused here (#965). A value nobody touched is taken as it is.
+  const read = (text: string, was: string) => (text === was ? Number(was) : text.trim() === "" ? 0 : readNumber(text));
+  const amountRead = read(amount, amountWas);
+  const hoursRead = read(hours, hoursWas);
+  const wrong = checked && (amountRead === null || hoursRead === null);
+  const errorProps = (value: number | null) =>
+    checked && value === null ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
 
   return (
     <form
       className="flex gap-2 items-end flex-wrap mt-2"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ amount: Number(amount) || 0, unit, window_secs: Math.round((Number(hours) || 0) * 3600) });
+        setChecked(true);
+        if (amountRead === null || hoursRead === null) return;
+        onSave({ amount: amountRead, unit, window_secs: Math.round(hoursRead * 3600) });
       }}
     >
       <div style={{ width: 110 }}>
         <label htmlFor={`${id}-amount`}>{t("runtimes.instances.amount")}</label>
-        <input id={`${id}-amount`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+        <input id={`${id}-amount`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" {...errorProps(amountRead)} />
       </div>
       <div style={{ width: 110 }}>
         <label htmlFor={`${id}-unit`}>{t("runtimes.instances.unit")}</label>
@@ -771,11 +787,16 @@ function LimitForm({
       </div>
       <div style={{ width: 110 }}>
         <label htmlFor={`${id}-window`}>{t("runtimes.instances.windowHours")}</label>
-        <input id={`${id}-window`} value={hours} onChange={(e) => setHours(e.target.value)} inputMode="decimal" />
+        <input id={`${id}-window`} value={hours} onChange={(e) => setHours(e.target.value)} inputMode="decimal" {...errorProps(hoursRead)} />
       </div>
       <button className="btn primary sm" disabled={pending}>
         {t("runtimes.instances.saveLimit")}
       </button>
+      {wrong && (
+        <p id={`${id}-error`} role="alert" className="danger-text w-full m-0">
+          {t("runtimes.instances.notANumber")}
+        </p>
+      )}
       <p className="muted w-full m-0" style={{ maxWidth: 620 }}>
         {t("runtimes.instances.limitHint")}
       </p>

@@ -1465,6 +1465,7 @@
       "unitTokens": "Tokens",
       "windowHours": "Fenster (h)",
       "saveLimit": "Limit speichern",
+      "notANumber": "Das ist keine eindeutige Zahl. Schreibe sie ohne Tausendertrennzeichen, etwa 1234,50. Ein leeres Feld hebt das Limit auf.",
       "reason": {
         "initial": "erste Zuordnung",
         "limit": "ausgewichen — die eigene Kapazität war im Limit",

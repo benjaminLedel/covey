@@ -1465,6 +1465,7 @@
       "unitTokens": "Jetons",
       "windowHours": "Fenêtre (h)",
       "saveLimit": "Enregistrer la limite",
+      "notANumber": "Ce n'est pas un nombre clair. Écrivez-le sans séparateur de milliers, par exemple 1234,50. Un champ vide supprime la limite.",
       "reason": {
         "initial": "premier rattachement",
         "limit": "détourné — sa propre capacité était à la limite",
