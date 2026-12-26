@@ -29,7 +29,13 @@ class Roster extends ChangeNotifier {
 
   /// The open tasks of everybody whose work this seat sees; null until read.
   List<AgentTask>? tasks;
+
+  /// Why the colleagues could not be read; the rest is a detail beside who is
+  /// there.
   Object? error;
+
+  /// Why the tasks could not be read, for the place that shows them (#973).
+  Object? tasksError;
 
   Agent? agent(String? id) => agents?.where((a) => a.id == id).firstOrNull;
 
@@ -48,24 +54,26 @@ class Roster extends ChangeNotifier {
 
   Future<void> load() async {
     final ticket = _reads.begin();
-    Future<T?> read<T>(Future<T> from) async {
+    Future<(T?, Object?)> read<T>(Future<T> from) async {
       try {
-        return await from;
+        return (await from, null);
       } catch (e) {
-        error = e;
-        return null;
+        return (null, e);
       }
     }
 
-    error = null;
-    final (a, d, t) = await (read(api.agents()), read(api.departments()), read(api.allTasks())).wait;
+    final ((a, noAgents), (d, _), (t, noTasks)) = await (
+      read(api.agents()),
+      read(api.departments()),
+      read(api.allTasks()),
+    ).wait;
     if (_gone || !_reads.isCurrent(ticket)) return;
     if (a != null) {
       agents = a.where((x) => x.isColleague).toList()
         ..sort((x, y) => x.displayName.toLowerCase().compareTo(y.displayName.toLowerCase()));
-      // The rest is a detail beside who is there.
-      error = null;
     }
+    error = noAgents;
+    tasksError = noTasks;
     departments = d ?? departments;
     tasks = t ?? tasks;
     notifyListeners();

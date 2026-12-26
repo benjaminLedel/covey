@@ -151,15 +151,16 @@ void main() {
     final on = _instance()..fail['GET /guardrails'] = (403, 'forbidden');
     await open(tester, on);
     expect(find.text('nichts; keine Regel verlangt eine Freigabe'), findsNothing);
-    // A read that failed shows the sentences for "no rules".
-  }, skip: true);
+    expect(find.text('Konnte nicht laden: forbidden'), findsOneWidget);
+  });
 
   testWidgets('a brief that could not be read is not said to be empty', (tester) async {
     final on = _instance()..fail['GET /agents/a1/config'] = (500, 'kaputt');
     await open(tester, on);
     expect(there('brief-change'), isFalse, reason: 'saving over what was never read does nothing');
-    // The brief is offered for change, and saving it then does nothing without a word.
-  }, skip: true);
+    expect(there('way-add'), isFalse);
+    expect(find.text('Konnte nicht laden: kaputt'), findsNWidgets(2), reason: 'the brief and the ways of working');
+  });
 
   testWidgets('each seat is offered what it may do', (tester) async {
     Future<Map<String, bool>> offered(String role, String access) async {

@@ -170,8 +170,7 @@ void main() {
     final on = instance()..fail['GET /tasks'] = (500, 'Die Datenbank antwortet nicht');
     await open(tester, on);
     expect(find.textContaining('Die Datenbank antwortet nicht'), findsOneWidget);
-    // The roster drops the reason once the agents are read: it loads for ever.
-  }, skip: true);
+  });
 
   place('a failed read of the finished ones is said, and forgotten once one goes through', (tester) async {
     final on = instance();
@@ -184,6 +183,5 @@ void main() {
     await tapOn(tester, find.text('Erledigt'));
     expect(find.text('Beleg ablegen'), findsOneWidget);
     expect(find.textContaining('Connection refused'), findsNothing);
-    // The error stays above the tasks that were read after it.
-  }, skip: true);
+  });
 }

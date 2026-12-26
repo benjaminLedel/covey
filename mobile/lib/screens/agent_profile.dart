@@ -129,6 +129,10 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   List<AgentSystem>? _systems;
   List<Heartbeat>? _beats;
   List<Guardrail>? _rules;
+
+  /// Why the files, the schedule or the rules could not be read (#973): their
+  /// sections then say so, and nothing about what is in them.
+  String? _configFailed, _beatsFailed, _rulesFailed;
   String? _department;
   OrgChart? _chart;
   ({String runner, bool live})? _placement;
@@ -197,30 +201,35 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// the others, and the sheet fills in as they arrive.
   void _load() {
     final api = widget.api;
-    void into<T>(Future<T> read, void Function(T) set) {
+    void into<T>(Future<T> read, void Function(T) set, [void Function(String why)? failed]) {
       read
           .then((v) {
             if (mounted) setState(() => set(v));
           })
-          .catchError((Object _) {});
+          .catchError((Object e) {
+            if (mounted && failed != null) setState(() => failed('$e'));
+          });
     }
 
     into(api.departments(), (d) => _department = d.where((x) => x.id == _a.departmentId).firstOrNull?.name);
     into(api.orgChart(), (c) => _chart = c);
     if (_a.budgetUsd <= 0 || _a.budgetSpentUsd == null) into(api.agentCost(_a.id), (v) => _cost = v);
     if (!_sees) return;
-    api.agentConfig(_a.id).then<AgentConfig?>((c) => c).catchError((Object _) => null).then((c) {
-      if (mounted) {
-        setState(() {
-          _config = c;
-          _configRead = true;
-        });
-      }
-    });
+    into(
+      api.agentConfig(_a.id),
+      (c) {
+        _config = c;
+        _configRead = true;
+      },
+      (why) {
+        _configFailed = why;
+        _configRead = true;
+      },
+    );
     into(api.agentSystems(_a.id), (s) => _systems = s);
     _readLogins();
-    into(api.agentHeartbeats(_a.id), (h) => _beats = h);
-    into(api.guardrails(), (r) => _rules = r);
+    into(api.agentHeartbeats(_a.id), (h) => _beats = h, (why) => _beatsFailed = why);
+    into(api.guardrails(), (r) => _rules = r, (why) => _rulesFailed = why);
     _askPlacement();
   }
 
@@ -731,6 +740,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           onTap: () => setState(() => _removing = key),
         );
 
+  /// In place of what could not be read.
+  Widget _unread(BuildContext context, String why) => SheetHint(context.t('mobile.fehler', args: {'error': why}));
+
   Widget _brief(BuildContext context) {
     final c = context.colors;
     final soul = _config?.file('SOUL.md') ?? '';
@@ -738,7 +750,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
     return SheetCard(
       title: context.t('team.profil.auftrag'),
-      action: _may && !editing
+      action: _may && !editing && _config != null
           ? SheetIcon(
               key: const ValueKey('brief-change'),
               icon: AppIcons.edit,
@@ -775,7 +787,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
               quiet: true,
               onTap: () => setState(() => _whole = !_whole),
             ),
-        ] else
+        ] else if (_configFailed case final why?)
+          _unread(context, why)
+        else
           SheetHint(context.t('team.profil.auftragLeer')),
       ],
     );
@@ -823,7 +837,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
     return SheetCard(
       title: context.t('team.profil.arbeitsweisen'),
-      action: _may && !editing
+      action: _may && !editing && _config != null
           ? SheetLink(
               key: const ValueKey('way-add'),
               label: context.t('conversation.add'),
@@ -884,6 +898,8 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             clamp: playbooks.length > 420,
             child: ChatText(flowed(_withoutTitle(playbooks)), color: c.textPrimary, style: small),
           )
+        else if (_configFailed case final why?)
+          _unread(context, why)
         else if (!editing)
           SheetHint(context.t('team.profil.arbeitsweisenLeer')),
         if (editing && _way == null) ...[
@@ -943,6 +959,8 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
                     : null,
               ),
           ])
+        else if (_configFailed case final why? when systems == null)
+          _unread(context, why)
         else
           SheetHint(context.t('team.profil.zugaengeLeer', args: {'name': name})),
         const SizedBox(height: 6),
@@ -1009,6 +1027,8 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           ])
         else if (lines.isNotEmpty)
           SheetRows([for (final l in lines) SheetLine(title: l)])
+        else if (_beatsFailed ?? _configFailed case final why? when beats == null && _config == null)
+          _unread(context, why)
         else
           SheetHint(context.t('team.profil.regelmaessigLeer', args: {'name': name})),
       ],
@@ -1045,6 +1065,12 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
         ],
       ),
     );
+    if (_rules == null) {
+      return SheetCard(
+        title: context.t('team.profil.darf', args: {'name': name}),
+        children: [if (_rulesFailed case final why?) _unread(context, why) else SheetHint(context.t('common.loading'))],
+      );
+    }
     return SheetCard(
       title: context.t('team.profil.darf', args: {'name': name}),
       children: [
