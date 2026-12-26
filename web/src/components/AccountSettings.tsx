@@ -9,6 +9,7 @@ import MobilePairing from "./MobilePairing";
 import ThemeSwitch from "./ThemeSwitch";
 import { LANG_LIST, istLang, ladeSprache, merkeSprache } from "../i18n";
 import { LEVELS, setChatLevel, setLevel, useChatLevel, useLevel, type Level } from "../level";
+import { Refused } from "./Refused";
 
 type Session = { created_at: string; expires_at: string; current: boolean };
 
@@ -233,6 +234,7 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
           )
         }
       >
+        <Refused of={revokeOthers} />
         <div className="ps-rows">
           {(allSessions ? sessionList : sessionList.slice(0, 4)).map((s, i) => (
             <div key={i} className="ps-row wide">

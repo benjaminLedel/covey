@@ -721,6 +721,8 @@
       "nothingLearned": "Noch nichts gelernt.",
       "change": "Ändern",
       "forget": "Vergessen",
+      "forgetTitle": "„{{name}}“ vergessen?",
+      "forgetBody": "Die Seite verschwindet aus dem Gedächtnis dieses Agenten. Das lässt sich nicht rückgängig machen.",
       "pages": "Seiten",
       "log": "Verlauf",
       "logEmpty": "Noch keine Wiki-Aktivität.",

@@ -9,6 +9,7 @@ import {
 import { AddHostForm, EgressLogTable, HostChips } from "../components/EgressBits";
 import { useConfigClosed } from "../components/ConfigSource";
 import { ConfirmDialog, Modal } from "../components/Modal";
+import { Refused } from "../components/Refused";
 
 // Egress area with subpages: overview (status + monitoring) and templates
 // (list + a detail page per template). The assignment happens per agent in
@@ -209,6 +210,7 @@ function OpenCard({ status, canEdit }: { status: EgressStatus; canEdit: boolean 
           </button>
         )}
       </div>
+      <Refused of={toggle} />
       {status.open && !status.enforced && (
         <p className="muted text-xs" style={{ margin: "8px 0 0" }}>{t("egress.openIneffective")}</p>
       )}
@@ -250,6 +252,7 @@ function DefaultsCard({ status, canEdit }: { status: EgressStatus; canEdit: bool
           </span>
         ))}
       </div>
+      <Refused of={delHost} className="text-xs mb-2" />
       {canEdit && (
         <div style={{ maxWidth: 560 }}>
           <AddHostForm onAdd={(pattern, note) => post("/egress/defaults", { pattern, note }).then(invalidate)} />
@@ -476,7 +479,7 @@ function TemplateDetail({ canEdit }: { canEdit: boolean }) {
       <div className="flex items-baseline gap-3 mb-1">
         <h2 className="text-lg font-medium">{tpl.name}</h2>
         {canEdit && (
-          <button className="btn sm danger ml-auto" onClick={() => setConfirmDelete(true)}>{t("egress.deleteTemplate")}</button>
+          <button className="btn sm danger ml-auto" onClick={() => { remove.reset(); setConfirmDelete(true); }}>{t("egress.deleteTemplate")}</button>
         )}
       </div>
       {tpl.description && <p className="muted text-xs mb-4">{tpl.description}</p>}
@@ -491,6 +494,7 @@ function TemplateDetail({ canEdit }: { canEdit: boolean }) {
             emptyText={t("egress.emptyHosts")}
           />
         </div>
+        <Refused of={delHost} className="text-xs mb-2" />
         {canEdit && (
           <AddHostForm onAdd={(pattern, note) => post(`/egress/templates/${tpl.id}/hosts`, { pattern, note }).then(invalidate)} />
         )}
@@ -526,6 +530,7 @@ function TemplateDetail({ canEdit }: { canEdit: boolean }) {
                   : t("egress.deleteWithAgentsOther", { count: tpl.agents.length }))
               : t("egress.deleteNoAgents")}
           </p>
+          <Refused of={remove} />
         </ConfirmDialog>
       )}
     </div>

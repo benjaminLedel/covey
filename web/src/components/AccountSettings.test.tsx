@@ -72,6 +72,14 @@ describe("Account settings", () => {
     expect(sent[0]).toMatchObject({ method: "DELETE", path: "/auth/sessions" });
   });
 
+  it("does not leave somebody thinking the other sessions are over", async () => {
+    const s = (id: number, current = false) => ({ id, current, created_at: "2026-01-05T10:00:00Z", expires_at: "2026-02-05T10:00:00Z" });
+    mockFetch({ "/api/v1/auth/sessions": [s(1, true), s(2)], "DELETE /api/v1/auth/sessions": refuse(500, "sessions are locked") });
+    renderWithProviders(<AccountSettings me={testPrincipal()} part="account" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Andere beenden" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("sessions are locked");
+  });
+
   it("sends only the switch that changed, and offers none the installation turned off", async () => {
     const { sent } = mockFetch({
       "/api/v1/auth/notifications": { prefs: { decision: true, task: false, cost: true, ops: true }, disabled: ["cost"] },

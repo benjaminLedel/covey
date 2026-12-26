@@ -41,6 +41,15 @@ describe("Dreams", () => {
     expect(sent.map((s) => s.path)).toEqual(["/dream-actions/x1/undo"]);
   });
 
+  it("offers to take a rename back only to somebody who may", async () => {
+    mockFetch({ "/api/v1/agents/a1/dreams": [dream({ actions: [rename] })] });
+    const { container } = renderWithProviders(<Dreams agentId="a1" canManage={false} />);
+    await screen.findByText("1 Titel umbenannt");
+    fireEvent.click(container.querySelector(".wiki-titles-h button")!);
+    expect(screen.getByText("Ticket 12")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+  });
+
   it("starts one and shows the clock of the running dream instead of the button", async () => {
     let list: unknown[] = [];
     mockFetch({

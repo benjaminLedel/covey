@@ -11,6 +11,7 @@ import {
   type AgentEgress as AgentEgressCfg,
 } from "../../api";
 import { AddHostForm, EgressLogTable, HostChips } from "../../components/EgressBits";
+import { Refused } from "../../components/Refused";
 
 function effectiveEgress(
   status: EgressStatus | undefined,
@@ -95,6 +96,7 @@ export function AgentEgress({ agentId, canEdit }: { agentId: string; canEdit: bo
               <span className="block mono text-[11px] muted" style={{ overflowWrap: "anywhere" }}>
                 {tpl.hosts.length === 0 ? t("agent.egress.none") : tpl.hosts.map((h) => h.pattern).join(", ")}
               </span>
+              <Refused of={toggleTpl} at={(v) => v.tid === tpl.id} />
             </span>
           </label>
         ))}
@@ -114,6 +116,7 @@ export function AgentEgress({ agentId, canEdit }: { agentId: string; canEdit: bo
           emptyText={t("agent.egress.none")}
         />
       </div>
+      <Refused of={delHost} className="text-xs mb-2" />
       {canEdit && (
         <div className="mb-5" style={{ maxWidth: 560 }}>
           <AddHostForm onAdd={(pattern, note) => post(`/agents/${agentId}/egress/hosts`, { pattern, note }).then(invalidate)} />

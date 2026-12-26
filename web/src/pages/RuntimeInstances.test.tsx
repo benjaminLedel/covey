@@ -119,6 +119,53 @@ describe("Seats an agent works on", () => {
     expect((await card()).textContent!.match(/\$/g)).toHaveLength(1);
   });
 
+  it("says why a seat stays as it is", async () => {
+    vi.stubGlobal("confirm", () => true);
+    mockFetch({
+      ...base,
+      "DELETE /api/v1/runtime-instances/r1": refuse(409, "Ada sits here"),
+      "POST /api/v1/agents/a2/runtime-instance": refuse(409, "Grace is working"),
+      "POST /api/v1/runtime-instances/r1/credentials": refuse(400, "key is taken"),
+      "POST /api/v1/runtime-instances": refuse(409, "name is taken"),
+    });
+    renderWithProviders(<RuntimeInstances canEdit />);
+    const c = await card();
+    fireEvent.click(screen.getByRole("button", { name: "Platz anlegen" }));
+    await screen.findByRole("option", { name: "Claude Code" });
+    fireEvent.change(control("Bezeichnung"), { target: { value: "Night seat" } });
+    fireEvent.change(control("Engine"), { target: { value: "claude-code" } });
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    expect(await screen.findByText("name is taken")).toBeInTheDocument();
+    fireEvent.click(await within(c).findByRole("button", { name: "Grace hierher umziehen" }));
+    expect(await within(c).findByText("Grace is working")).toBeInTheDocument();
+    fireEvent.click(within(c).getAllByRole("button", { name: "Löschen" })[0]);
+    expect(await within(c).findByText("Ada sits here")).toBeInTheDocument();
+    fireEvent.click(button(c, "Kapazität hinzufügen"));
+    await waitFor(() => expect(button(c, "Hinzufügen")).toBeEnabled());
+    fireEvent.click(button(c, "Hinzufügen"));
+    expect(await within(c).findByText("key is taken")).toBeInTheDocument();
+  });
+
+  it("says why a credential stays as it is, and only about the last thing asked", async () => {
+    vi.stubGlobal("confirm", () => true);
+    let why = "may not pause";
+    const parked = cred({ cooldown_until: new Date(Date.now() + 3600_000).toISOString(), cooldown_reason: "" });
+    mockFetch({ ...base, "/api/v1/runtime-instances": [seat({ creds: [parked] })], [`PATCH ${CRED}`]: () => refuse(403, why), [`DELETE ${CRED}`]: refuse(409, "last one") });
+    renderWithProviders(<RuntimeInstances canEdit />);
+    const c = await card();
+    fireEvent.click(button(c, "pausieren"));
+    await waitFor(() => expect(within(c).getByRole("alert")).toHaveTextContent("may not pause"));
+    why = "may not release";
+    fireEvent.click(button(c, "freigeben"));
+    await waitFor(() => expect(within(c).getByRole("alert")).toHaveTextContent("may not release"));
+    fireEvent.click(within(c).getAllByRole("button", { name: "Löschen" })[1]);
+    await waitFor(() => expect(within(c).getByRole("alert")).toHaveTextContent("last one"));
+    why = "too high";
+    fireEvent.click(button(c, "Limit"));
+    fireEvent.click(button(c, "Limit speichern"));
+    expect(await within(c).findByText("too high")).toBeInTheDocument();
+  });
+
   it("sets a limit in the unit the credential is paid in", async () => {
     const { sent } = mockFetch({ ...base, "/api/v1/runtime-instances": [seat({ creds: [cred({ kind: "subscription", metered: false, limit: { amount: 0, unit: "", window_secs: 0 } })] })], [`PATCH ${CRED}`]: { ok: true } });
     renderWithProviders(<RuntimeInstances canEdit />);

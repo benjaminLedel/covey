@@ -154,6 +154,30 @@ describe("The allowlist", () => {
     expect(sent.map((s) => s.path)).toEqual(["/egress/templates/t1"]);
   });
 
+  it("says beside the control why something stays as it is", async () => {
+    mockFetch({
+      ...base,
+      "PATCH /api/v1/egress/open": refuse(403, "not for you"),
+      "DELETE /api/v1/egress/defaults/d1": refuse(409, "the model needs it"),
+      "DELETE /api/v1/egress/template-hosts/h1": refuse(409, "host is held"),
+      "DELETE /api/v1/egress/templates/t1": refuse(409, "template is held"),
+    });
+    const first = show("/egress");
+    const card = (await screen.findByText("Ausgehender Verkehr dieser Organisation")).closest(".card") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button"));
+    expect(await within(card).findByRole("alert")).toHaveTextContent("not for you");
+    fireEvent.click(screen.getByRole("button", { name: /^api\.anthropic\.com/ }));
+    expect(await screen.findByText("the model needs it")).toBeInTheDocument();
+    first.unmount();
+    show("/egress/templates/t1");
+    fireEvent.click(await screen.findByRole("button", { name: /^help\.example\.org/ }));
+    expect(await screen.findByText("host is held")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Löschen" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("template is held");
+  });
+
   it("takes a template from the catalogue, and only once", async () => {
     let imported = false;
     const { sent } = mockFetch({

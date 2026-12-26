@@ -78,9 +78,22 @@ describe("An agent's memory", () => {
     });
     show(true, "/agents/a1?page=zoe");
     fireEvent.click(await screen.findByRole("button", { name: "Vergessen" }));
+    const ask = screen.getByRole("dialog", { name: "„Zoe“ vergessen?" });
+    expect(sent).toEqual([]);
+    fireEvent.click(within(ask).getByRole("button", { name: "Vergessen" }));
     await waitFor(() => expect(screen.queryByText("Zoe")).toBeNull());
     expect(sent).toEqual([{ method: "DELETE", path: "/memories/id-zoe", body: undefined }]);
     expect(screen.getByText("Öffnen zum Lesen")).toBeInTheDocument();
+  });
+
+  it("keeps the page and the question when it could not be forgotten", async () => {
+    mockFetch({ ...base, "/api/v1/agents/a1/memories": [ada, zoe], "DELETE /api/v1/memories/id-zoe": refuse(500, "memory is locked") });
+    show(true, "/agents/a1?page=zoe");
+    fireEvent.click(await screen.findByRole("button", { name: "Vergessen" }));
+    const ask = screen.getByRole("dialog");
+    fireEvent.click(within(ask).getByRole("button", { name: "Vergessen" }));
+    expect(await within(ask).findByRole("alert")).toHaveTextContent("memory is locked");
+    expect(screen.queryByText("Öffnen zum Lesen")).toBeNull();
   });
 
   it("remembers something new with its kind", async () => {

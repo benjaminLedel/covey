@@ -79,6 +79,21 @@ describe("Single sign-on settings", () => {
     expect(screen.getByText(/Melde dich zuerst selbst einmal per Single Sign-on an/)).toBeInTheDocument();
   });
 
+  it("says why the provider or a domain stays", async () => {
+    mockFetch({
+      "/api/v1/org/sso": { available: true, config, domains: [open] },
+      "DELETE /api/v1/org/sso": refuse(409, "still required"),
+      "DELETE /api/v1/org/sso/domains/example.org": refuse(500, "domain is held"),
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderWithProviders(<SSOSettings me={testPrincipal()} />);
+    const row = (await screen.findByText("example.org")).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Entfernen" }));
+    expect(await screen.findByText("domain is held")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Entfernen" })[0]);
+    expect(await screen.findByText("still required")).toBeInTheDocument();
+  });
+
   it("offers to confirm a domain without DNS only to the instance's system admin", async () => {
     const { sent } = mockFetch({
       "/api/v1/org/sso": { available: true, config, domains: [open] },

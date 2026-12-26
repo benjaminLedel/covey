@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import Requests from "./Requests";
-import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
+import { mockFetch, refuse, renderWithProviders, testPrincipal, useGerman } from "../test/render";
 
 beforeEach(() => useGerman());
 
@@ -75,6 +75,15 @@ describe("Request log", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Log leeren" }));
     expect(await screen.findByText(/^0 Einträge/)).toBeInTheDocument();
     expect(sent.map((s) => `${s.method} ${s.path}`)).toEqual(["DELETE /platform/requests"]);
+  });
+
+  it("keeps the question open when the log could not be emptied", async () => {
+    mockFetch({ "/api/v1/platform/requests": page([entry(1)]), "/api/v1/agents": agents, "DELETE /api/v1/platform/requests": refuse(500, "log is locked") });
+    renderWithProviders(<Requests me={testPrincipal("security")} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Log leeren" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Log leeren" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("log is locked");
   });
 
   it("does not offer an auditor to empty it, and says when nothing is recorded", async () => {

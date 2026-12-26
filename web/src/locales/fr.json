@@ -721,6 +721,8 @@
       "nothingLearned": "Rien d'appris pour l'instant.",
       "change": "Modifier",
       "forget": "Oublier",
+      "forgetTitle": "Oublier « {{name}} » ?",
+      "forgetBody": "La page disparaît de la mémoire de cet agent. Cette action est irréversible.",
       "pages": "Pages",
       "log": "Activité",
       "logEmpty": "Pas encore d'activité dans le wiki.",

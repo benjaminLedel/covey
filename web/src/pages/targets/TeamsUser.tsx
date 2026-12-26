@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, post, type Agent, type Principal } from "../../api";
+import { Refused } from "../../components/Refused";
 
 // Teams as a person (#712): a person lets one agent work in their own Teams.
 
@@ -52,6 +53,7 @@ export function TeamsUserPanel({ me }: { me: Principal }) {
         </p>
       )}
 
+      <Refused of={revoke} className="text-xs mb-3" />
       {(s.delegations ?? []).length > 0 && (
         <ul className="text-sm mb-3">
           {(s.delegations ?? []).map((d) => (

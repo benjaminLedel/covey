@@ -721,6 +721,8 @@
       "nothingLearned": "Ancora nulla di appreso.",
       "change": "Modifica",
       "forget": "Dimentica",
+      "forgetTitle": "Dimenticare «{{name}}»?",
+      "forgetBody": "La pagina scompare dalla memoria di questo agente. L'operazione non può essere annullata.",
       "pages": "Pagine",
       "log": "Attività",
       "logEmpty": "Ancora nessuna attività nel wiki.",

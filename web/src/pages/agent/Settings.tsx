@@ -28,6 +28,7 @@ import { AgentAccessPanel } from "../../components/AgentAccess";
 import { useConfigClosed } from "../../components/ConfigSource";
 
 import { usePersonal } from "../../personal";
+import { Refused } from "../../components/Refused";
 
 type PaneProps = {
   agent: Agent;
@@ -233,10 +234,6 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const anyError = [setName, setSlug, setRuntime, setModel, setEffort, setMaxTurns, setRecordingLevel, setBudget].find(
-    (m) => m.isError,
-  );
-
   const rtList = runtimes.data ?? [];
   // The effort levels come from the engine, not from this file: an engine
   // without the knob should not be offered one. As long as the runtime list
@@ -318,6 +315,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
           {isDoctor ? t("agent.settings.fixedIdentity") : t("agent.settings.nameHint")}
         </span>
       </div>
+      <Refused of={setName} />
       <div style={{ ...row, borderBottom: "none" }}>
         <span className="text-sm">{t("agent.settings.slug")}</span>
         <span className="flex items-center gap-2">
@@ -448,6 +446,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
         />
         <span className="muted text-xs">{t("agent.settings.maxTurnsHint")}</span>
       </div>
+      <Refused<unknown> of={[setRuntime, setModel, setEffort, setMaxTurns]} className="text-xs mb-3" />
     </div>
     {/* The voices it writes in, per occasion (#471) — beside how it thinks,
         before where it works. */}
@@ -586,6 +585,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
         </label>
         <span className="muted text-xs">{t("agent.settings.warmHint")}</span>
       </div>
+      <Refused<unknown> of={[setSandboxImage, setRunnerTags, setWarmSandbox]} className="text-xs mb-3" />
     </div>
     <div className="card mb-4" style={{ maxWidth: 760, padding: "14px 18px 4px" }}>
       <div className="text-sm font-medium mb-1">{t("agent.settings.group.oversight")}</div>
@@ -660,6 +660,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
         </div>
         <span className="muted text-xs">{t("agent.settings.budgetHint")}</span>
       </div>
+      <Refused<unknown> of={[setRecordingLevel, setRecordingRetention, setBudget]} />
       <div style={{ ...row, borderBottom: "none" }}>
         <span className="text-sm">{t("agent.settings.diagnostics")}</span>
         <a
@@ -674,7 +675,6 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
       {!operable && (
         <p className="muted text-xs mt-2">{t("agent.settings.readOnly")}</p>
       )}
-      {anyError && <p className="danger-text text-xs mt-2">{String(anyError.error)}</p>}
       {operable && (
         <div style={{ marginTop: 24, paddingTop: 14, borderTop: "0.5px solid var(--border)" }}>
           <p className="text-xs muted mb-2">{t("agent.settings.dangerZone")}</p>

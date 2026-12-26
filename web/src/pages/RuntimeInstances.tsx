@@ -17,6 +17,7 @@ import {
   type SecretLimit,
   type SecretPreview,
 } from "../api";
+import { Refused } from "../components/Refused";
 
 // The workstations: engine plus capacity, named and assignable (spec/18).
 //
@@ -118,6 +119,7 @@ export default function RuntimeInstances({ canEdit }: { canEdit: boolean }) {
             <button type="button" className="btn" onClick={() => setAdding(false)}>
               {t("secrets.pool.cancel")}
             </button>
+            <Refused of={create} className="text-xs w-full" />
           </form>
         ) : (
           <button className="btn mt-2" onClick={() => setAdding(true)}>
@@ -219,6 +221,8 @@ function RuntimeCard({
         )}
       </div>
 
+      <Refused of={remove} />
+
       {editingEndpoint && (
         <EndpointForm
           rt={rt}
@@ -306,6 +310,7 @@ function RuntimeCard({
               {t("runtimes.instances.moveHere", { name: a.display_name })}
             </button>
           ))}
+          <Refused of={moveHere} className="text-xs w-full" />
         </div>
       )}
     </div>
@@ -568,6 +573,8 @@ function CredentialRow({
         )}
       </div>
 
+      <Refused<unknown> of={[release, setPaused, remove]} />
+
       {/* Reported number first, when there is one: it comes from the provider. */}
       {reported && (
         <div className="flex items-center gap-2 mt-1">
@@ -642,6 +649,7 @@ function CredentialRow({
       )}
 
       {editing && <LimitForm id={`lim-${runtimeID}-${c.ord}`} limit={c.limit} metered={c.metered} pending={setLimit.isPending} onSave={(l) => setLimit.mutate(l)} />}
+      {editing && <Refused of={setLimit} />}
     </div>
   );
 }
@@ -729,6 +737,7 @@ function AddCredential({
           {t("runtimes.instances.missingSecret", { key: declared.secret })}
         </p>
       )}
+      <Refused of={add} className="text-xs w-full" />
     </form>
   );
 }

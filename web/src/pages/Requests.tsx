@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, type Agent, type Principal, type RequestLogEntry, type RequestLogPage } from "../api";
 import { ConfirmDialog } from "../components/Modal";
+import { Refused } from "../components/Refused";
 
 // Platform → Requests: the request log (spec/06). It shows what went over
 // the wire — the bot-connector call to Teams, the target system's response,
@@ -40,6 +41,7 @@ export default function Requests({ me }: { me: Principal }) {
     mutationFn: () => del<{ deleted: number }>("/platform/requests"),
     onSuccess: () => {
       setSelected(null);
+      setConfirmClear(false);
       qc.invalidateQueries({ queryKey: ["requests"] });
     },
   });
@@ -116,7 +118,7 @@ export default function Requests({ me }: { me: Principal }) {
               aria-label={t("requests.search")}
             />
             {canClear && (
-              <button className="btn ghost text-xs" onClick={() => setConfirmClear(true)}>
+              <button className="btn ghost text-xs" onClick={() => { clear.reset(); setConfirmClear(true); }}>
                 {t("requests.clear")}
               </button>
             )}
@@ -184,13 +186,12 @@ export default function Requests({ me }: { me: Principal }) {
         <ConfirmDialog
           title={t("requests.clearTitle")}
           confirmLabel={t("requests.clear")}
-          onConfirm={() => {
-            clear.mutate();
-            setConfirmClear(false);
-          }}
+          pending={clear.isPending}
+          onConfirm={() => clear.mutate()}
           onClose={() => setConfirmClear(false)}
         >
           {t("requests.clearBody")}
+          <Refused of={clear} />
         </ConfirmDialog>
       )}
     </div>

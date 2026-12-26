@@ -184,11 +184,11 @@ export function Dreams({ agentId, canManage }: { agentId: string; canManage: boo
                   <span className="flex items-center gap-2 shrink-0">
                     {a.undone_at ? (
                       <span className="muted text-[11px]">{t("agent.dreams.undone")}</span>
-                    ) : (
+                    ) : canManage ? (
                       <button className="btn sm" disabled={undo.isPending} onClick={() => undo.mutate(a.id)}>
                         {t("agent.dreams.undo")}
                       </button>
-                    )}
+                    ) : null}
                   </span>
                 </div>
               ))}

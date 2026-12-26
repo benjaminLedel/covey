@@ -721,6 +721,8 @@
       "nothingLearned": "Nog niets geleerd.",
       "change": "Bewerken",
       "forget": "Vergeten",
+      "forgetTitle": "\"{{name}}\" vergeten?",
+      "forgetBody": "De pagina verdwijnt uit het geheugen van deze agent. Dit kan niet ongedaan worden gemaakt.",
       "pages": "Pagina's",
       "log": "Activiteit",
       "logEmpty": "Nog geen activiteit in de wiki.",

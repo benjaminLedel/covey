@@ -389,6 +389,7 @@ function Editor({ me }: { me: Principal }) {
     const may = operate || namesMe(at.cfg.who, me);
     waiting = (
       <DecisionCard
+        key={current.id}
         recipient={String(at.cfg.who || doc.meta.owner)}
         kind={`${t("workflows.chat.kindApproval")} · ${current.case}`}
         question={renderAsk(String(at.cfg.ask ?? ""), current)}

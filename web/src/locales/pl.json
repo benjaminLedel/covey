@@ -721,6 +721,8 @@
       "nothingLearned": "Jeszcze niczego się nie nauczył.",
       "change": "Edytuj",
       "forget": "Zapomnij",
+      "forgetTitle": "Zapomnieć „{{name}}”?",
+      "forgetBody": "Strona zniknie z pamięci tego agenta. Tego nie można cofnąć.",
       "pages": "Strony",
       "log": "Aktywność",
       "logEmpty": "Jeszcze nie ma aktywności w wiki.",

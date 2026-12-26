@@ -721,6 +721,8 @@
       "nothingLearned": "Ainda não aprendeu nada.",
       "change": "Editar",
       "forget": "Esquecer",
+      "forgetTitle": "Esquecer \"{{name}}\"?",
+      "forgetBody": "A página desaparece da memória deste agente. Isto não pode ser anulado.",
       "pages": "Páginas",
       "log": "Atividade",
       "logEmpty": "Ainda não há atividade no wiki.",

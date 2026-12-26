@@ -721,6 +721,8 @@
       "nothingLearned": "还什么都没学到。",
       "change": "编辑",
       "forget": "忘记",
+      "forgetTitle": "忘记“{{name}}”？",
+      "forgetBody": "该页面将从此智能体的记忆中消失，且无法撤销。",
       "pages": "页面",
       "log": "动态",
       "logEmpty": "wiki 还没有动态。",

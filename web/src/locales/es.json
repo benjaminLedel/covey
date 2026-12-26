@@ -721,6 +721,8 @@
       "nothingLearned": "Todavía no ha aprendido nada.",
       "change": "Editar",
       "forget": "Olvidar",
+      "forgetTitle": "¿Olvidar «{{name}}»?",
+      "forgetBody": "La página desaparece de la memoria de este agente. No se puede deshacer.",
       "pages": "Páginas",
       "log": "Actividad",
       "logEmpty": "Todavía no hay actividad en el wiki.",

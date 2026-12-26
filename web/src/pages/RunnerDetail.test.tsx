@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockFetch, renderWithProviders, testPrincipal } from "../test/render";
+import i18n from "../i18n";
+import { mockFetch, refuse, renderWithProviders, testPrincipal } from "../test/render";
 import RunnerDetail from "./RunnerDetail";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -16,8 +17,8 @@ const host = (over: object) => ({
   ...over,
 });
 
-const show = (r: object) => {
-  mockFetch({ "/api/v1/runners": [r], "/api/v1/workplaces": [], "/api/v1/runners/r1": r });
+const show = (r: object, more: Record<string, unknown> = {}) => {
+  mockFetch({ "/api/v1/runners": [r], "/api/v1/workplaces": [], "/api/v1/runners/r1": r, ...more });
   renderWithProviders(
     <Routes>
       <Route path="/runners/:id" element={<RunnerDetail me={testPrincipal()} />} />
@@ -49,6 +50,14 @@ describe("a runner's version", () => {
         vi.mocked(fetch).mock.calls.some(([, o]) => o?.method === "PATCH" && String(o.body) === '{"auto_update":false}'),
       ).toBe(true),
     );
+  });
+
+  it("says why the host could not be removed", async () => {
+    await i18n.changeLanguage("de");
+    vi.stubGlobal("confirm", () => true);
+    show(host({}), { "DELETE /api/v1/runners/r1": refuse(409, "sandboxes are running") });
+    fireEvent.click(await screen.findByRole("button", { name: "Registrierung löschen" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("sandboxes are running");
   });
 
   it("leaves the one in the desktop app to the app", async () => {

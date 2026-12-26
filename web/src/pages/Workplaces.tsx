@@ -17,6 +17,7 @@ import {
 } from "../api";
 import { ConfirmDialog } from "../components/Modal";
 import { fmtBytes, fmtDelta } from "../format";
+import { Refused } from "../components/Refused";
 
 /* The workplaces — the same view that exists for target systems, for the
    other thing an organisation attaches: the image in which an agent
@@ -290,6 +291,7 @@ function Dienstimages() {
           </button>
         </div>
       ))}
+      <Refused of={entfernen} />
       {!closed && <div className="flex flex-wrap gap-2 items-center mt-3">
         <input
           className="mono"

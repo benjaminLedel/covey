@@ -63,6 +63,28 @@ describe("An agent's settings", () => {
     ]);
   });
 
+  it.each([
+    ["Host-Anforderungen", "arm64", "runner-tags"],
+    ["Verlauf aufbewahren (Tage)", "3", "recording-retention"],
+    ["Max. Turns je Lauf", "40", "max-turns"],
+  ])("says in the same card why %s stays as it is", async (label, value, path) => {
+    mockFetch({ ...base, [`PATCH /api/v1/agents/a1/${path}`]: refuse(403, "not your agent") });
+    pane(agent());
+    settle(field(label), value);
+    expect((await screen.findByRole("alert")).closest(".card")).toBe(field(label).closest(".card"));
+    expect(screen.getByRole("alert")).toHaveTextContent("not your agent");
+  });
+
+  it("says why the sandbox is not kept warm and the workplace not changed", async () => {
+    mockFetch({ ...base, "PATCH /api/v1/agents/a1/warm-sandbox": refuse(403, "may not warm"), "PATCH /api/v1/agents/a1/sandbox-image": refuse(400, "image is unknown") });
+    pane(agent());
+    await screen.findByRole("option", { name: /Shop/ });
+    fireEvent.click(document.querySelector("input[type=checkbox]")!);
+    expect(await screen.findByText("may not warm")).toBeInTheDocument();
+    fireEvent.change(field("Arbeitsplatz"), { target: { value: "shop" } });
+    expect(await screen.findByText("image is unknown")).toBeInTheDocument();
+  });
+
   it("shows a slug that is taken beside the field", async () => {
     mockFetch({ ...base, "PATCH /api/v1/agents/a1/slug": refuse(409, "slug is taken") });
     pane(agent());

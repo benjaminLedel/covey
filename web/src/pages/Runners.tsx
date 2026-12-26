@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, patch, post, type Principal } from "../api";
 import { fmtBytes } from "../format";
+import { Refused } from "../components/Refused";
 
 // The runners view (spec/16, stage 5). From the third runner on it is what
 // makes operation workable: which hosts exist, which one carries right now,
@@ -304,6 +305,9 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
                         </Link>
                       </div>
                     )}
+                    {manage && (
+                      <Refused of={setPaused} at={(v) => v.id === r.id} />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -320,6 +324,7 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
             <button className="btn" onClick={() => createToken.mutate()} disabled={createToken.isPending}>
               {t("runners.newToken")}
             </button>
+            <Refused of={createToken} />
           </div>
           {token && (
             <div className="flex flex-col gap-2" style={{ marginTop: 4 }}>
@@ -377,6 +382,7 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
                             {t("runners.revokeToken")}
                           </button>
                         )}
+                        <Refused of={revokeToken} at={(id) => id === tok.id} />
                       </td>
                     </tr>
                   );
@@ -435,6 +441,7 @@ export default function Runners({ me, embedded = false }: { me: Principal; embed
               </>
             )}
           </div>
+          <Refused of={runCleanup} />
           {cleanup && (
             /* What is named is the space actually freed, not the size of what
                is being removed: a block belongs to no single home. Anything

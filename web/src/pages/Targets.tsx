@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, patch, post, type MCPTool, type Principal, type TargetPlugin } from "../api";
@@ -12,6 +12,7 @@ import { TeamsUserPanel } from "./targets/TeamsUser";
 import { useConfigClosed } from "../components/ConfigSource";
 import { GitHubAppOutcome } from "./targets/GitHubApp";
 import { secretValueProps } from "../noAutofill";
+import { Refused } from "../components/Refused";
 
 const kindKey: Record<TargetPlugin["kind"], string> = {
   builtin: "targets.kindBuiltin",
@@ -294,9 +295,14 @@ export default function Targets({ me }: { me: Principal }) {
           onClose={() => setDetail(null)}
           onToggle={() => toggle.mutate({ name: open.name, enabled: !open.enabled })}
           togglePending={closed || toggle.isPending}
-          onDelete={() => setConfirmDel(open)}
+          onDelete={() => {
+            remove.reset();
+            setConfirmDel(open);
+          }}
           onDiscover={(token) => discover.mutate({ name: open.name, token })}
           discoverPending={discover.isPending}
+          toggleRefused={<Refused of={toggle} at={(v) => v.name === open.name} />}
+          discoverRefused={<Refused of={discover} at={(v) => v.name === open.name} />}
         />
       )}
       {confirmDel && (
@@ -308,6 +314,7 @@ export default function Targets({ me }: { me: Principal }) {
           onConfirm={() => remove.mutate(confirmDel.name)}
         >
           <p className="text-sm">{t("targets.deleteConfirm", { name: confirmDel.name })}</p>
+          <Refused of={remove} />
         </ConfirmDialog>
       )}
       {form === "manifest" && <ManifestForm onClose={() => setForm(null)} onDone={invalidate} />}
@@ -382,6 +389,8 @@ function TargetDetail({
   onDelete,
   onDiscover,
   discoverPending,
+  toggleRefused,
+  discoverRefused,
 }: {
   plugin: TargetPlugin;
   canEdit: boolean;
@@ -391,6 +400,8 @@ function TargetDetail({
   onDelete: () => void;
   onDiscover: (token?: string) => void;
   discoverPending: boolean;
+  toggleRefused: ReactNode;
+  discoverRefused: ReactNode;
 }) {
   const { t } = useTranslation();
   const [token, setToken] = useState("");
@@ -490,8 +501,10 @@ function TargetDetail({
               </button>
             </div>
           )}
+          {discoverRefused}
         </section>
       )}
+      {toggleRefused}
     </Modal>
   );
 }

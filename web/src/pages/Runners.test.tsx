@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import Runners from "./Runners";
-import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
+import { mockFetch, refuse, renderWithProviders, testPrincipal, useGerman } from "../test/render";
 
 beforeEach(() => useGerman());
 
@@ -53,6 +53,30 @@ describe("Runners", () => {
     expect(await screen.findByText("pausiert")).toBeInTheDocument();
     expect(within(await row("alpha")).getByRole("button", { name: "Fortsetzen" })).toBeInTheDocument();
     expect(sent).toEqual([{ method: "PATCH", path: "/runners/alpha", body: { paused: true } }]);
+  });
+
+  it("says why a host, a token or the store stays as it is", async () => {
+    mockFetch({
+      ...base,
+      "/api/v1/runners": [runner("alpha", { live: live() }), runner("beta", { live: live() })],
+      "/api/v1/runners/registration-tokens": [{ id: "t1", description: "", created_at: ago(1), expires_at: ago(-60) }],
+      "/api/v1/platform/home-store": { enabled: true, bytes: 1000, logical_bytes: 5000, agents: 2 },
+      "PATCH /api/v1/runners/beta": refuse(403, "may not pause"),
+      "POST /api/v1/runners/registration-tokens/t1/revoke": refuse(500, "could not revoke"),
+      "POST /api/v1/runners/registration-tokens": refuse(500, "no token now"),
+      "POST /api/v1/platform/home-store/cleanup?preview=true": refuse(409, "a cleanup is running"),
+    });
+    renderWithProviders(<Runners me={testPrincipal()} />);
+    const beta = await row("beta");
+    fireEvent.click(within(beta).getByRole("button", { name: "Pausieren" }));
+    expect(await within(beta).findByRole("alert")).toHaveTextContent("may not pause");
+    expect(within(await row("alpha")).queryByRole("alert")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Widerrufen" }));
+    expect(await screen.findByText("could not revoke")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Registrierungs-Token erzeugen" }));
+    expect(await screen.findByText("no token now")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Vorschau" }));
+    expect(await screen.findByText("a cleanup is running")).toBeInTheDocument();
   });
 
   it("gives a command that can be pasted with the new token, and takes a token back", async () => {

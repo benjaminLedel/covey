@@ -95,6 +95,25 @@ describe("Guard rails", () => {
     ]);
   });
 
+  it("says in the rule's own card why it stays, and why a test gave nothing", async () => {
+    mockFetch({
+      ...base,
+      "/api/v1/guardrails": [rule(), rule({ id: "g2", pattern: "mail:send" })],
+      "PATCH /api/v1/guardrails/g2": refuse(403, "may not pause"),
+      "DELETE /api/v1/guardrails/g2": refuse(403, "may not remove"),
+      "POST /api/v1/guardrails/test": refuse(400, "no such action"),
+    });
+    renderWithProviders(<Guardrails me={testPrincipal()} />);
+    const mail = await card("mail:send");
+    fireEvent.click(within(mail).getByRole("button", { name: "Pausieren" }));
+    expect(await within(mail).findByRole("alert")).toHaveTextContent("may not pause");
+    fireEvent.click(within(mail).getByRole("button", { name: "Entfernen" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("may not remove"));
+    fireEvent.change(control("System oder Aktion"), { target: { value: "nothing" } });
+    fireEvent.click(screen.getByRole("button", { name: "Testen" }));
+    expect(await screen.findByText("no such action")).toBeInTheDocument();
+  });
+
   it("leaves the rules readable but unchangeable for other roles and when a repository holds them", async () => {
     let managed = false;
     mockFetch({ ...base, "/api/v1/org/config-source": () => ({ ...base["/api/v1/org/config-source"], managed }) });

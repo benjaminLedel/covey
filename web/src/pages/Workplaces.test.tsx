@@ -79,6 +79,13 @@ describe("Workplaces", () => {
     await waitFor(() => expect(sent.map((s) => `${s.method} ${s.path}`)).toEqual(["POST /service-images", "POST /service-images", "DELETE /service-images/i1"]));
   });
 
+  it("says why a service image stays allowed", async () => {
+    mockFetch({ ...base, "/api/v1/service-images": [{ id: "i1", pattern: "postgres:*" }], "DELETE /api/v1/service-images/i1": refuse(409, "an agent runs it") });
+    renderWithProviders(<Workplaces me={testPrincipal()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Entfernen" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("an agent runs it");
+  });
+
   it("offers nothing to change to a role that may not", async () => {
     const { calls } = mockFetch(base);
     renderWithProviders(<Workplaces me={testPrincipal("agent_owner")} />);

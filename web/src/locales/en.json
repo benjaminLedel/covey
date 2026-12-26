@@ -721,6 +721,8 @@
       "nothingLearned": "Nothing learned yet.",
       "change": "Edit",
       "forget": "Forget",
+      "forgetTitle": "Forget \"{{name}}\"?",
+      "forgetBody": "The page disappears from this agent's memory. This cannot be undone.",
       "pages": "Pages",
       "log": "Activity",
       "logEmpty": "No wiki activity yet.",

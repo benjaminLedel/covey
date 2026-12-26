@@ -104,6 +104,14 @@ describe("A workflow", () => {
     await waitFor(() => expect(sent).toEqual([{ method: "POST", path: "/workflows/w1/runs/r2/decide", body: { option: "yes" } }]));
   });
 
+  it("says why a decision was not taken, and leaves it to be given again", async () => {
+    mockFetch({ ...base, "POST /api/v1/workflows/w1/runs/r2/decide": refuse(409, "somebody else decided") });
+    show("org_admin", "?run=r2");
+    fireEvent.click(await screen.findByRole("button", { name: "yes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("somebody else decided");
+    expect(screen.getByRole("button", { name: "yes" })).toBeEnabled();
+  });
+
   it("ends a run after the second step and shows why it could not", async () => {
     const { sent } = mockFetch({ ...base, "POST /api/v1/workflows/w1/runs/r2/cancel": refuse(409, "already over") });
     show("org_admin", "?run=r2");

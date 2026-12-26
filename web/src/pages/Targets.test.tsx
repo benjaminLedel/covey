@@ -78,6 +78,29 @@ describe("Connections", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says in the open dialog why a plugin stays as it is", async () => {
+    mockFetch({
+      ...base,
+      "PATCH /api/v1/targets/weather": refuse(403, "may not switch"),
+      "POST /api/v1/targets/weather/discover": refuse(502, "server is silent"),
+      "DELETE /api/v1/targets/helpdesk": refuse(409, "an agent uses it"),
+    });
+    renderWithProviders(<Targets me={testPrincipal()} />);
+    const weather_ = await details("Weather");
+    fireEvent.click(within(weather_).getByRole("button", { name: "Tools aktualisieren" }));
+    expect(await within(weather_).findByText("server is silent")).toBeInTheDocument();
+    fireEvent.click(within(weather_).getByRole("button", { name: "Deaktivieren" }));
+    expect(await within(weather_).findByText("may not switch")).toBeInTheDocument();
+    fireEvent.click(within(weather_).getAllByRole("button", { name: "Schließen" })[0]);
+    const helpdesk = await details("Helpdesk");
+    // What another plugin was refused does not stand here.
+    expect(within(helpdesk).queryByRole("alert")).toBeNull();
+    fireEvent.click(within(helpdesk).getByRole("button", { name: "Löschen" }));
+    const ask = screen.getByRole("dialog", { name: "Löschen" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Löschen" }));
+    expect(await within(ask).findByRole("alert")).toHaveTextContent("an agent uses it");
+  });
+
   it("asks an MCP server again with a token that is not kept", async () => {
     const { sent } = mockFetch({ ...base, "POST /api/v1/targets/weather/discover": {} });
     renderWithProviders(<Targets me={testPrincipal()} />);

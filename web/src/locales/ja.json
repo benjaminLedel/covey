@@ -721,6 +721,8 @@
       "nothingLearned": "まだ何も学んでいません。",
       "change": "編集",
       "forget": "忘れる",
+      "forgetTitle": "「{{name}}」を忘れさせますか？",
+      "forgetBody": "このページはエージェントの記憶から消えます。元に戻すことはできません。",
       "pages": "ページ",
       "log": "履歴",
       "logEmpty": "wiki の更新はまだありません。",

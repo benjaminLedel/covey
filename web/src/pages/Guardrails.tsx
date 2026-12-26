@@ -15,6 +15,7 @@ import {
 } from "../api";
 
 import { useConfigClosed } from "../components/ConfigSource";
+import { Refused } from "../components/Refused";
 
 const mayEdit = (role: string) => role === "org_admin" || role === "security";
 
@@ -114,9 +115,14 @@ export default function Guardrails({ me }: { me: Principal }) {
               >
                 {r.enabled ? t("guardrails.pause") : t("guardrails.activate")}
               </button>
-              <button className="btn sm" onClick={() => remove.mutate(r.id)}>
+              <button className="btn sm" disabled={remove.isPending} onClick={() => remove.mutate(r.id)}>
                 {t("guardrails.remove")}
               </button>
+              <Refused<string | { id: string; enabled: boolean }>
+                of={[remove, toggle]}
+                at={(v) => (typeof v === "string" ? v : v.id) === r.id}
+                className="text-xs w-full"
+              />
             </>
           )}
         </div>
@@ -339,6 +345,7 @@ function RuleTester({ agents }: { agents: Agent[] }) {
           {t("guardrails.tester.test")}
         </button>
       </form>
+      <Refused of={test} />
       {v && (
         <div className="flex items-center gap-3 mt-3 flex-wrap">
           <span className={`badge state ${decisionClass[v.decision] ?? "st-triage"}`}>
