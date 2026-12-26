@@ -14,6 +14,7 @@ import '../dictation.dart';
 import '../dictation_view.dart';
 import '../i18n.dart';
 import '../icons.dart';
+import '../live.dart';
 import '../models.dart';
 import '../rich/bar.dart';
 import '../rich/editor.dart';
@@ -112,17 +113,22 @@ class NotesScreenState extends State<NotesScreen> {
     }
   }
 
+  /// Only the newest search counts: its answer may come before that of the
+  /// one it replaced.
+  final _reads = Latest();
+
   Future<void> reload() async {
+    final ticket = _reads.begin();
     try {
       final p = await widget.api.notes(q: _query);
-      if (mounted) {
+      if (mounted && _reads.isCurrent(ticket)) {
         setState(() {
           _page = p;
           _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _reads.isCurrent(ticket)) setState(() => _error = e);
     }
   }
 
@@ -346,6 +352,13 @@ class _NotePageState extends State<NotePage> {
   ({int index, String base})? _dictatingAt;
   Timer? _debounce;
   bool _dirty = false;
+
+  /// The save under way; null while none is.
+  Future<void>? _saving;
+
+  /// Looked up while the page is there: it speaks for a save that fails
+  /// after the page was left.
+  ScaffoldMessengerState? _messenger;
   bool _spoken = false;
   bool _busy = false;
   bool _deleted = false;
@@ -359,23 +372,40 @@ class _NotePageState extends State<NotePage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _dictation.removeListener(_onDictation);
     if (widget.dictation == null) _dictation.dispose();
     // Leaving: an emptied note goes, anything unsaved is written. Neither
     // is awaited — the page is gone, the requests are not.
-    if (!_deleted) {
-      if (_title.text.trim().isEmpty && _body.trim().isEmpty) {
-        final n = _note;
-        if (n != null) widget.api.deleteNote(n.id).then((_) => widget.onChanged?.call(), onError: (_) {});
-      } else if (_dirty) {
-        _flush();
-      }
+    if (_title.text.trim().isEmpty && _body.trim().isEmpty) {
+      if (!_deleted) unawaited(_discard());
+    } else if (_dirty) {
+      unawaited(_flush());
     }
     _titleFocus.dispose();
     _title.dispose();
     super.dispose();
+  }
+
+  /// Removes a note left empty — also one whose first save is under way.
+  Future<void> _discard() async {
+    _deleted = true;
+    await _saving;
+    final n = _note;
+    if (n == null) return;
+    try {
+      await widget.api.deleteNote(n.id);
+      widget.onChanged?.call();
+    } on ApiException {
+      // It stays in the list, where it can be deleted.
+    }
   }
 
   void _redraw() {
@@ -390,58 +420,60 @@ class _NotePageState extends State<NotePage> {
     _debounce = Timer(widget.saveDelay, _flush);
   }
 
-  /// Writes what is on the page. A body is what makes a note: until there is
-  /// text, a title alone is kept on the page and not sent.
-  Future<void> _flush() async {
-    if (!_dirty) return;
-    final title = _title.text.trim();
-    final body = _body.trim();
-    if (body.isEmpty) return;
-    _dirty = false;
-    final messenger = mounted ? ScaffoldMessenger.maybeOf(context) : null;
-    try {
-      final n = _note;
-      if (n == null) {
-        var created = await widget.api.createNote(kind: _spoken ? 'voice' : 'text', title: title, body: body);
-        // An icon or a cover chosen before the first words go on now.
-        if (_icon.isNotEmpty || _cover.isNotEmpty || _hasProperties) {
-          created = await widget.api.updateNote(
-            created.id,
+  /// Writes what is on the page, one request after the other: what is typed
+  /// while one is under way goes with the next (#972).
+  Future<void> _flush() => _saving ??= _write().whenComplete(() => _saving = null);
+
+  /// A body is what makes a note: until there is text, a title alone is kept
+  /// on the page and not sent. This may still run when the page is gone; the
+  /// title's controller keeps its text.
+  Future<void> _write() async {
+    while (_dirty && !_deleted) {
+      final title = _title.text.trim();
+      final body = _body.trim();
+      if (body.isEmpty) return;
+      _dirty = false;
+      try {
+        final n = _note;
+        if (n == null) {
+          _note = await widget.api.createNote(kind: _spoken ? 'voice' : 'text', title: title, body: body);
+          // An icon or a cover chosen before the first words goes on now.
+          if (_icon.isNotEmpty || _cover.isNotEmpty || _hasProperties) _dirty = true;
+        } else if (n.title != title ||
+            n.body != body ||
+            n.icon != _icon ||
+            n.cover != _cover ||
+            n.status != _status ||
+            _dayText(n.due) != _dueText ||
+            n.tags.join('\u0000') != _tags.join('\u0000')) {
+          _note = await widget.api.updateNote(
+            n.id,
+            title: title,
+            body: body,
             icon: _icon,
             cover: _cover,
             status: _status,
             due: _dueText,
             tags: _tags,
           );
+        } else {
+          continue;
         }
-        _note = created;
-      } else if (n.title != title ||
-          n.body != body ||
-          n.icon != _icon ||
-          n.cover != _cover ||
-          n.status != _status ||
-          _dayText(n.due) != _dueText ||
-          n.tags.join('\u0000') != _tags.join('\u0000')) {
-        _note = await widget.api.updateNote(
-          n.id,
-          title: title,
-          body: body,
-          icon: _icon,
-          cover: _cover,
-          status: _status,
-          due: _dueText,
-          tags: _tags,
-        );
-      } else {
+        widget.onChanged?.call();
+        if (mounted) setState(() {});
+      } on ApiException catch (e) {
+        // Not saved: it stays dirty and is tried again with the next change.
+        _dirty = true;
+        _say(e.message);
         return;
       }
-      widget.onChanged?.call();
-      if (mounted) setState(() {});
-    } on ApiException catch (e) {
-      // Not saved: it stays dirty and is tried again with the next change.
-      _dirty = true;
-      messenger?.showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+
+  /// A word at the lower edge, also after the page is gone.
+  void _say(String text) {
+    final m = _messenger;
+    if (m != null && m.mounted) m.showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _done() {
@@ -788,7 +820,6 @@ class _NotePageState extends State<NotePage> {
   }
 
   Future<void> _delete() async {
-    final n = _note;
     final t = Strings.of(context).t;
     final ok = await showDialog<bool>(
       context: context,
@@ -804,11 +835,21 @@ class _NotePageState extends State<NotePage> {
     final nav = Navigator.of(context);
     _deleted = true;
     _debounce?.cancel();
+    await _saving;
+    final n = _note;
     if (n != null) {
-      await widget.api.deleteNote(n.id);
+      try {
+        await widget.api.deleteNote(n.id);
+      } on ApiException catch (e) {
+        // It is still there, with whatever was typed meanwhile.
+        _deleted = false;
+        _say(e.message);
+        await _flush();
+        return;
+      }
       widget.onChanged?.call();
     }
-    if (nav.canPop()) nav.pop();
+    if (mounted && nav.canPop()) nav.pop();
   }
 
   @override

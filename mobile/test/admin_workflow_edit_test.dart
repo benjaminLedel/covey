@@ -166,8 +166,7 @@ void main() {
       'Two',
     );
     await tester.pumpWidget(const SizedBox());
-    // The page is read anew after the save, over what was typed meanwhile.
-  }, skip: true);
+  });
 
   testWidgets('a stopped colleague is shown as stopped, and removed from the role', (tester) async {
     final on = _instance();

@@ -79,8 +79,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await settle(tester);
     expect(on.writes.single.$2, containsPair('body', 'Milch und Eier'));
-    // Saving looks for the messenger of a page that is gone, which throws in a debug build.
-  }, skip: true);
+  });
 
   testWidgets('a refused save is said and tried again with the next change', (tester) async {
     final on = FakeInstance({}, {'PATCH /me/notes/n1': _json('n1', 'x')})
@@ -116,7 +115,10 @@ void main() {
   });
 
   testWidgets('typing on while a new note is still being made does not make a second one', (tester) async {
-    final on = FakeInstance({}, {'POST /me/notes': _json('n2', 'Eins')});
+    final on = FakeInstance({}, {
+      'POST /me/notes': _json('n2', 'Eins'),
+      'PATCH /me/notes/n2': _json('n2', 'Eins zwei'),
+    });
     final hold = on.hold = Completer<void>();
     await open(tester, on);
     await tester.enterText(body, 'Eins');
@@ -126,9 +128,24 @@ void main() {
     on.hold = null;
     hold.complete();
     await settle(tester);
-    expect(on.writes.where((w) => w.$1 == 'POST /me/notes'), hasLength(1));
-    // Each save until the answer arrives makes a note of its own.
-  }, skip: true);
+    expect([for (final (at, _) in on.writes) at], ['POST /me/notes', 'PATCH /me/notes/n2']);
+    expect(on.writes.last.$2, containsPair('body', 'Eins zwei'));
+  });
+
+  testWidgets('a new note emptied and left while it is still being made is removed again', (tester) async {
+    final on = FakeInstance({}, {'POST /me/notes': _json('n2', 'Eins')});
+    final hold = on.hold = Completer<void>();
+    await open(tester, on);
+    await tester.enterText(body, 'Eins');
+    await tester.pump(delay * 2);
+    await tester.enterText(body, '');
+    await tester.pageBack();
+    await settle(tester);
+    on.hold = null;
+    hold.complete();
+    await settle(tester);
+    expect([for (final (at, _) in on.writes) at], ['POST /me/notes', 'DELETE /me/notes/n2']);
+  });
 
   testWidgets('deleting asks first, and closes the note', (tester) async {
     final on = FakeInstance();
@@ -146,15 +163,20 @@ void main() {
   });
 
   testWidgets('a note the server does not delete stays, and says so', (tester) async {
-    final on = FakeInstance()..fail['DELETE /me/notes/n1'] = (500, 'Die Datenbank antwortet nicht');
+    final on = FakeInstance({}, {'PATCH /me/notes/n1': _json('n1', 'Milch und Eier')})
+      ..fail['DELETE /me/notes/n1'] = (500, 'Die Datenbank antwortet nicht');
     await open(tester, on, note: _json('n1', 'Milch'));
     await tapOn(tester, find.byTooltip('Löschen'));
     await tapOn(tester, find.widgetWithText(FilledButton, 'Löschen'));
     expect(tester.takeException(), isNull);
     expect(find.text('Die Datenbank antwortet nicht'), findsOneWidget);
     expect(find.byType(NotePage), findsOneWidget);
-    // The refusal is not caught: nothing is said.
-  }, skip: true);
+    // And it is still a note that is saved.
+    await tester.enterText(body, 'Milch und Eier');
+    await tester.pump(delay * 2);
+    await settle(tester);
+    expect(on.writes.last, wrote('PATCH /me/notes/n1', containsPair('body', 'Milch und Eier')));
+  });
 
   testWidgets('leaving while the summary is being written is no failure', (tester) async {
     final on = FakeInstance({}, {'POST /me/notes/n1/summarize': _json('n1', 'Milch')});
@@ -359,8 +381,7 @@ void main() {
       await settle(tester);
       expect(find.text('Eis'), findsNothing);
       expect(find.text('Eier'), findsWidgets);
-      // Whichever answer comes last is shown.
-    }, skip: true);
+    });
   });
 }
 

@@ -101,8 +101,7 @@ void main() {
     await settle(tester);
     expect(typed(tester), 'Und noch etwas');
     await tester.pumpWidget(const SizedBox());
-    // The composer is emptied once the first message is through.
-  }, skip: true);
+  });
 
   testWidgets('left while a message is on its way, it does not come back as a draft', (tester) async {
     final on = _instance();
@@ -115,8 +114,35 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(Drafts.instance.read(Drafts.agent('a1')), isEmpty);
-    // The disposed text field is cleared first, which throws in a debug build.
-  }, skip: true);
+  });
+
+  testWidgets('typed on behind a message on its way, only the rest stays', (tester) async {
+    final on = _instance();
+    final hold = on.hold = Completer<void>();
+    await open(tester, on);
+    await tester.enterText(field, 'Bitte prüfen');
+    await tapOn(tester, send);
+    await tester.enterText(field, 'Bitte prüfen Und noch etwas');
+    hold.complete();
+    await settle(tester);
+    expect(typed(tester), 'Und noch etwas');
+    expect(Drafts.instance.read(Drafts.agent('a1')), 'Und noch etwas');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('left while a message is on its way that is then refused, it is a draft again', (tester) async {
+    final on = _instance();
+    final hold = on.hold = Completer<void>();
+    await open(tester, on);
+    await tester.enterText(field, 'Bitte prüfen');
+    await tapOn(tester, send);
+    on.fail['POST /agents/a1/messages'] = (500, 'kaputt');
+    await tester.pumpWidget(const SizedBox());
+    expect(Drafts.instance.read(Drafts.agent('a1')), isEmpty, reason: 'it is on its way');
+    hold.complete();
+    await settle(tester);
+    expect(Drafts.instance.read(Drafts.agent('a1')), 'Bitte prüfen');
+  });
 
   testWidgets('an answer nobody waited for is noted, not failed', (tester) async {
     final on = _instance();

@@ -177,8 +177,7 @@ void main() {
     on.hold = null;
     await rounds;
     expect(sent(), hasLength(1));
-    // Both rounds take the same sessions: sent twice, then a RangeError.
-  }, skip: true);
+  });
 
   test('a zone the system does not name goes as an offset', () {
     expect(CoveyApi.zoneQuery(tz: 'Europe/Berlin'), 'tz=Europe%2FBerlin');

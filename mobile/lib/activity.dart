@@ -213,13 +213,30 @@ class ActivityRecorder extends ChangeNotifier {
   }
 
   /// Sends what is finished. A failure keeps it for the next round.
-  Future<void> flush() async {
+  /// One round after the other (#972): a second one takes only what the first
+  /// left.
+  Future<void> flush() {
+    final before = _round;
+    late final Future<void> round;
+    round = (before == null ? _send() : before.then((_) => _send())).whenComplete(() {
+      if (identical(_round, round)) _round = null;
+    });
+    return _round = round;
+  }
+
+  /// The round under way; null while none is.
+  Future<void>? _round;
+
+  Future<void> _send() async {
     final api = _api;
     if (api == null || _pending.isEmpty) return;
     final batch = List.of(_pending.take(500));
     try {
       await api.addActivity(batch);
-      _pending.removeRange(0, batch.length);
+      // By what was sent, not by its place: the list may have been cleared or
+      // shortened meanwhile.
+      final sent = Set<Map<String, Object?>>.identity()..addAll(batch);
+      _pending.removeWhere(sent.contains);
       diag('activity', 'sent ${batch.length} sessions');
       await refreshCount();
     } on ApiException catch (e) {
@@ -257,6 +274,8 @@ class ActivityRecorder extends ChangeNotifier {
   Future<void> deleteToday() async {
     _open = null;
     _pending.clear();
+    // What is on its way arrives first, and goes with the rest.
+    await _round;
     await _api?.deleteActivity(day: dayOf(clock()), tz: timeZone);
     await refreshCount();
   }
@@ -264,6 +283,7 @@ class ActivityRecorder extends ChangeNotifier {
   Future<void> deleteAll() async {
     _open = null;
     _pending.clear();
+    await _round;
     await _api?.deleteActivity();
     await refreshCount();
   }
