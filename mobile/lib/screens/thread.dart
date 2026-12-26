@@ -1605,32 +1605,32 @@ class _Entry extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (onBrowser != null) ...[
+                // The open question carries the way to its answer, and to the
+                // agent's browser where the step is there.
+                if (onBrowser != null || onAnswer != null) ...[
                   const SizedBox(height: 10),
-                  FilledButton(
-                    key: const ValueKey('to-browser'),
-                    onPressed: onBrowser,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(44, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(context.t('chat.toBrowser')),
-                  ),
-                ],
-                // The open question carries the way to its answer.
-                if (onAnswer != null) ...[
-                  const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: onAnswer,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(44, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      backgroundColor: c.fillWait,
-                      foregroundColor: c.onWait,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(context.t('chat.answer')),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (key, label, onTap, main) in [
+                        ('to-browser', context.t('chat.toBrowser'), onBrowser, true),
+                        ('answer', context.t('chat.answer'), onAnswer, onBrowser == null),
+                      ])
+                        if (onTap != null)
+                          FilledButton(
+                            key: ValueKey(key),
+                            onPressed: onTap,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(44, 40),
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              backgroundColor: main ? c.fillWait : c.fill,
+                              foregroundColor: main ? c.onWait : c.textPrimary,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(label),
+                          ),
+                    ],
                   ),
                 ],
               ],

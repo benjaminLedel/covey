@@ -3040,8 +3040,14 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if o.fromConversation(ctx, taskID) {
 			question = replyWithQuestion(b.Reply, b.Question)
 		}
-		if b.CorrelationKey == backlog.BrowserKey && !o.browserShown(ctx, agent.ID) {
-			b.CorrelationKey = "question:" + taskID.String() // nobody could get there
+		if b.CorrelationKey == backlog.BrowserKey {
+			if !o.browserShown(ctx, agent.ID) {
+				b.CorrelationKey = "question:" + taskID.String() // nobody could get there
+			} else if strings.TrimSpace(b.Question) != "" {
+				// The one step, and the way there beside it: no second wording of
+				// it, and no answer to tap instead of doing it.
+				question, b.Suggestions = b.Question, nil
+			}
 		}
 		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
 			return true, err

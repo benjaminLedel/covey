@@ -410,7 +410,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
   Widget _asked(BuildContext context, String asks) {
     final c = context.colors;
     return ColoredBox(
-      color: c.fillWait,
+      color: c.bgWait,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Column(
@@ -418,14 +418,14 @@ class _AgentBrowserState extends State<AgentBrowser> {
           children: [
             Text(
               context.t('liveBrowser.asks', args: {'name': widget.agent.displayName}),
-              style: context.type.bodyMedium?.copyWith(color: c.onWait, fontWeight: FontWeight.w600),
+              style: context.type.bodyMedium?.copyWith(color: c.textWait, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 2),
             Text(
               asks,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: context.type.bodySmall?.copyWith(color: c.onWait),
+              style: context.type.bodySmall?.copyWith(color: c.textPrimary),
             ),
           ],
         ),

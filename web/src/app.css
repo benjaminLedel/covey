@@ -2413,7 +2413,7 @@ nav.tm-liste {
 
 .tm-antwort { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tm-antwort textarea { width: 100%; max-width: 560px; resize: vertical; }
-.tm-antwort-knoepfe { display: flex; gap: 8px; }
+.tm-antwort-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The answers an agent offers: one tap sends one (#903). */
 .tm-antwortwahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-width: 560px; }
 .tm-antwort .tm-antwortwahl { margin-top: 0; }
@@ -4826,8 +4826,8 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .lb-leer p { margin: 0; max-width: 34ch; }
 .lb-tippen { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; border-top: 0.5px solid var(--border); }
 .lb-tippen input { flex: 1; min-width: 0; }
-.lb-bitte { flex: none; padding: 10px 14px; background: var(--fill-wait); color: var(--on-wait); font-size: 13.5px; line-height: 1.35; }
-.lb-bitte b { font-weight: 600; }
+.lb-bitte { flex: none; padding: 10px 14px; background: var(--bg-wait); font-size: 13.5px; line-height: 1.35; }
+.lb-bitte b { font-weight: 600; color: var(--text-wait); }
 .lb-bitte p { margin: 2px 0 0; max-height: 5.4em; overflow: auto; overflow-wrap: anywhere; }
 .lb-stand { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .lb-stand:not(.lb-tippen + .lb-stand) { border-top: 0.5px solid var(--border); }

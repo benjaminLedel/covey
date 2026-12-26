@@ -418,7 +418,7 @@ What a page may ask of you:
   a code you have no access to. Never ask anybody to write a password into the chat.
 - Asking a person to your browser: leave the page open as it is and end your answer with
   COVEY_STATUS: {"status":"blocked","correlation_key":"` + backlog.BrowserKey + `","question":"<which page, and the one step that is needed>"}
-  They are notified, do the step in your browser and hand it back, and you go on in the same session. Look at the
+  The question is all they read: one or two sentences, no answers to choose from. They are notified, do the step in your browser and hand it back, and you go on in the same session. Look at the
   page first then. If the same step is still in the way after the second time, say so instead of asking again.`
 
 // SearchHost is the host WebDoc sends the browser to.

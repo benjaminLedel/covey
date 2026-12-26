@@ -714,12 +714,6 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                         gesperrt={beantworten.isPending}
                         onWahl={(s) => beantworten.mutate({ taskId: e.task_id!, text: s })}
                       />
-                      {/* A step only a person can do, in the agent's browser (#959). */}
-                      {e.browser && canRecord(me.Role, agent.data?.access) && (
-                        <button className="btn primary sm" onClick={() => zeigePanel("browser")}>
-                          {t("chat.toBrowser")}
-                        </button>
-                      )}
                       {antwortAuf === e.task_id ? (
                         <>
                           <textarea
@@ -751,9 +745,17 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                           </div>
                         </>
                       ) : (
-                        <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
-                          {t("chat.answer")}
-                        </button>
+                        <div className="tm-antwort-knoepfe">
+                          {/* A step only a person can do, in the agent's browser (#959). */}
+                          {e.browser && canRecord(me.Role, agent.data?.access) && (
+                            <button className="btn primary sm" onClick={() => zeigePanel("browser")}>
+                              {t("chat.toBrowser")}
+                            </button>
+                          )}
+                          <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
+                            {t("chat.answer")}
+                          </button>
+                        </div>
                       )}
                     </div>
                   )}
