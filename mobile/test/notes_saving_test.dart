@@ -195,8 +195,7 @@ void main() {
     hold.complete();
     await settle(tester);
     expect(tester.takeException(), isNull);
-    // The answer is set on a page that is gone.
-  }, skip: true);
+  });
 
   testWidgets('status, tags and their removal are saved with the note', (tester) async {
     final on = FakeInstance({}, {
@@ -239,8 +238,7 @@ void main() {
     expect(on.writes, isEmpty);
     await add('#Q3');
     expect(on.writes.single.$2, containsPair('tags', ['Kunde', 'Q3']));
-    // The dialog's field is disposed while the dialog still fades out.
-  }, skip: true);
+  });
 
   testWidgets('a tag taken away is taken from the note', (tester) async {
     final on = FakeInstance({}, {

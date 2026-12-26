@@ -78,40 +78,16 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
   /// The posting, to edit before it goes — the suggestion is a starting
   /// point, the person knows the rules behind the work.
   Future<void> _hire(AgentSuggestion s) async {
-    final t = context.t;
+    final t = Strings.of(context).t;
     final messenger = ScaffoldMessenger.of(context);
     final lang = Strings.of(context).language;
-    final text = TextEditingController(text: s.brief);
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.title),
-        content: SizedBox(
-          width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t('mobile.vorschlagAusschreibungHinweis'), style: context.type.bodySmall),
-              const SizedBox(height: 12),
-              TextField(controller: text, minLines: 6, maxLines: 14),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('team.abbrechen'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('mobile.vorschlagAnlegen'))),
-        ],
-      ),
-    );
-    final description = text.text.trim();
-    text.dispose();
-    if (go != true || description.isEmpty) return;
+    final description = (await showDialog<String>(context: context, builder: (_) => _Posting(s)))?.trim() ?? '';
+    if (description.isEmpty) return;
     try {
       await widget.api.hiringBrief(description, lang: lang);
-      messenger.showSnackBar(SnackBar(content: Text(t('mobile.vorschlagUnterwegs'))));
+      if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t('mobile.vorschlagUnterwegs'))));
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -267,13 +243,16 @@ class _SuggestionCard extends StatelessWidget {
                 for (final e in s.evidence) Text('· $e', style: context.type.bodySmall?.copyWith(color: c.textMuted)),
               ],
               const SizedBox(height: 8),
-              Row(
+              // Side by side where they fit, one below the other on a phone.
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (canHire)
                     FilledButton.tonal(onPressed: onHire, child: Text(context.t('mobile.vorschlagAnlegen')))
                   else
-                    Expanded(child: Text(context.t('mobile.vorschlagOhneRecht'), style: context.type.bodySmall)),
-                  const SizedBox(width: 8),
+                    Text(context.t('mobile.vorschlagOhneRecht'), style: context.type.bodySmall),
                   TextButton(onPressed: onCopy, child: Text(context.t('mobile.vorschlagKopieren'))),
                 ],
               ),
@@ -283,4 +262,49 @@ class _SuggestionCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The posting to edit; gives back its text, or null when it is not wanted.
+/// The field belongs to the dialog, which still draws it while it fades out.
+class _Posting extends StatefulWidget {
+  const _Posting(this.suggestion);
+
+  final AgentSuggestion suggestion;
+
+  @override
+  State<_Posting> createState() => _PostingState();
+}
+
+class _PostingState extends State<_Posting> {
+  late final _text = TextEditingController(text: widget.suggestion.brief);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.suggestion.title),
+    content: SizedBox(
+      width: 520,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.t('mobile.vorschlagAusschreibungHinweis'), style: context.type.bodySmall),
+          const SizedBox(height: 12),
+          TextField(controller: _text, minLines: 6, maxLines: 14),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('team.abbrechen'))),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _text.text),
+        child: Text(context.t('mobile.vorschlagAnlegen')),
+      ),
+    ],
+  );
 }

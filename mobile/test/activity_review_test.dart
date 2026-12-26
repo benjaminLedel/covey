@@ -92,7 +92,6 @@ void main() {
     });
   });
 
-  // In English: the two German buttons do not fit their card (see the last test).
   group('the suggestions', () {
     testWidgets('are computed when asked for, and a failure can be tried again', (tester) async {
       final on = FakeInstance(
@@ -101,56 +100,39 @@ void main() {
         },
         {'POST /me/activity/suggestions': _suggestions},
       )..fail['POST /me/activity/suggestions'] = (503, 'Kein Modell verbunden');
-      await show(
-        tester,
-        SuggestionsScreen(api: on.api, canHire: true),
-        size: wide,
-        language: 'en',
-      );
+      await show(tester, SuggestionsScreen(api: on.api, canHire: true));
       expect(on.writes, isEmpty, reason: 'a model turn is not started by looking');
       await tapOn(tester, find.byType(FilledButton));
       expect(find.text('Kein Modell verbunden'), findsOneWidget);
       on.fail.clear();
       await tapOn(tester, find.byType(FilledButton));
-      expect(on.writes.last.$1, contains('lang=en'));
+      expect(on.writes.last.$1, contains('lang=de'));
       expect(find.text('Rechnungen ablegen'), findsOneWidget);
       expect(find.text('Kein Modell verbunden'), findsNothing);
     });
 
     testWidgets('the job posting goes as it was edited', (tester) async {
       final on = FakeInstance({'/me/activity/suggestions': _suggestions});
-      await show(
-        tester,
-        SuggestionsScreen(api: on.api, canHire: true),
-        size: wide,
-        language: 'en',
-      );
+      await show(tester, SuggestionsScreen(api: on.api, canHire: true));
       await tapOn(tester, find.byType(FilledButton));
       expect(find.text('Du legst Rechnungen ab.'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Du legst nur Eingangsrechnungen ab.');
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
-      // Without the dialog's way out, which has a test of its own below.
-      await tester.idle();
+      await tapOn(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+      expect(find.byType(AlertDialog), findsNothing);
       expect(
         on.writes.single,
-        wrote('POST /hiring/brief?lang=en', {'description': 'Du legst nur Eingangsrechnungen ab.'}),
+        wrote('POST /hiring/brief?lang=de', {'description': 'Du legst nur Eingangsrechnungen ab.'}),
       );
     });
 
     testWidgets('a posting that is not wanted is not sent, and its dialog closes', (tester) async {
       final on = FakeInstance({'/me/activity/suggestions': _suggestions});
-      await show(
-        tester,
-        SuggestionsScreen(api: on.api, canHire: true),
-        size: wide,
-        language: 'en',
-      );
+      await show(tester, SuggestionsScreen(api: on.api, canHire: true));
       await tapOn(tester, find.byType(FilledButton));
-      await tapOn(tester, find.text('Cancel'));
+      await tapOn(tester, find.text('Abbrechen'));
       expect(on.writes, isEmpty);
       expect(find.byType(AlertDialog), findsNothing);
-      // The field's controller is disposed while the dialog still fades out.
-    }, skip: true);
+    });
 
     testWidgets('a seat that may not hire can only copy it', (tester) async {
       String? copied;
@@ -160,12 +142,7 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       final on = FakeInstance({'/me/activity/suggestions': _suggestions});
-      await show(
-        tester,
-        SuggestionsScreen(api: on.api, canHire: false),
-        size: wide,
-        language: 'en',
-      );
+      await show(tester, SuggestionsScreen(api: on.api, canHire: false));
       expect(find.byType(FilledButton), findsNothing);
       await tapOn(tester, find.descendant(of: find.byType(ListView), matching: find.byType(TextButton)));
       expect(copied, 'Du legst Rechnungen ab.');
@@ -174,9 +151,17 @@ void main() {
     testWidgets('fit a phone in German', (tester) async {
       await tester.runAsync(loadFontsForPictures);
       final on = FakeInstance({'/me/activity/suggestions': _suggestions});
-      await show(tester, SuggestionsScreen(api: on.api, canHire: true), size: const Size(402, 874));
-      expect(tester.takeException(), isNull);
-      // The row of the two buttons overflows by 48 px at 402 pt.
-    }, skip: true);
+      for (final width in [375.0, 402.0, 430.0]) {
+        for (final canHire in [true, false]) {
+          await show(
+            tester,
+            SuggestionsScreen(api: on.api, canHire: canHire),
+            size: Size(width, 874),
+          );
+          expect(tester.takeException(), isNull, reason: '$width, may hire: $canHire');
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    });
   });
 }

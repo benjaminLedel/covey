@@ -565,7 +565,7 @@ class _NotePageState extends State<NotePage> {
         ),
       ),
     );
-    if (picked != null) _setProperties(() => _status = picked);
+    if (picked != null && mounted) _setProperties(() => _status = picked);
   }
 
   Future<void> _pickDue() async {
@@ -576,32 +576,12 @@ class _NotePageState extends State<NotePage> {
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 10),
     );
-    if (picked != null) _setProperties(() => _due = picked);
+    if (picked != null && mounted) _setProperties(() => _due = picked);
   }
 
   Future<void> _addTag() async {
-    final field = TextEditingController();
-    final tag = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.t('mobile.propTags')),
-        content: TextField(
-          controller: field,
-          autofocus: true,
-          maxLength: 30,
-          decoration: InputDecoration(hintText: context.t('mobile.tagHinweis')),
-          onSubmitted: (v) => Navigator.pop(context, v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('team.abbrechen'))),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, field.text),
-            child: Text(context.t('mobile.uebernehmen')),
-          ),
-        ],
-      ),
-    );
-    field.dispose();
+    final tag = await showDialog<String>(context: context, builder: (_) => const _TagDialog());
+    if (!mounted) return;
     final t = tag?.trim().replaceFirst(RegExp(r'^#'), '') ?? '';
     if (t.isEmpty || _tags.any((x) => x.toLowerCase() == t.toLowerCase()) || _tags.length >= 10) return;
     _setProperties(() => _tags = [..._tags, t]);
@@ -803,17 +783,16 @@ class _NotePageState extends State<NotePage> {
   Future<void> _summarize() async {
     final n = _note;
     if (n == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     // What is on the page is what gets summarised.
     await _flush();
     if (!mounted) return;
     setState(() => _busy = true);
     try {
       final s = await widget.api.summarizeNote(n.id);
-      setState(() => _note = s);
+      if (mounted) setState(() => _note = s);
       widget.onChanged?.call();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      _say(e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1048,6 +1027,41 @@ class _NotePageState extends State<NotePage> {
       ),
     );
   }
+}
+
+/// Asks for a tag. The field belongs to the dialog, which still draws it
+/// while it fades out.
+class _TagDialog extends StatefulWidget {
+  const _TagDialog();
+
+  @override
+  State<_TagDialog> createState() => _TagDialogState();
+}
+
+class _TagDialogState extends State<_TagDialog> {
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.t('mobile.propTags')),
+    content: TextField(
+      controller: _field,
+      autofocus: true,
+      maxLength: 30,
+      decoration: InputDecoration(hintText: context.t('mobile.tagHinweis')),
+      onSubmitted: (v) => Navigator.pop(context, v),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('team.abbrechen'))),
+      FilledButton(onPressed: () => Navigator.pop(context, _field.text), child: Text(context.t('mobile.uebernehmen'))),
+    ],
+  );
 }
 
 /// A meeting: recognition runs until it is stopped, the transcript grows on
