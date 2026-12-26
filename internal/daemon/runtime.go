@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/benjaminLedel/covey-plugin-sdk/target"
@@ -228,12 +229,58 @@ func ParseStatusLine(output string) (covey_status, bool) {
 	}
 	var st covey_status
 	if err := json.Unmarshal([]byte(rest), &st); err != nil {
-		return covey_status{}, false
+		if err := json.Unmarshal([]byte(requoted(rest)), &st); err != nil {
+			return covey_status{}, false
+		}
 	}
 	if st.Status == "" {
 		return covey_status{}, false
 	}
 	return st, true
+}
+
+var statusKey = regexp.MustCompile(`[{,]\s*"(status|result|correlation_key|question|suggestions|memory)"\s*:\s*`)
+
+// requoted escapes the quotation marks inside the values of a status line
+// (#964). Models write „so" without thinking of the JSON around it. The keys
+// are known, so a value ends where the next key begins.
+func requoted(line string) string {
+	keys := statusKey.FindAllStringSubmatchIndex(line, -1)
+	if len(keys) == 0 {
+		return line
+	}
+	var b strings.Builder
+	for i, k := range keys {
+		b.WriteString(line[k[0]:k[1]])
+		end := strings.LastIndexByte(line, '}')
+		if i+1 < len(keys) {
+			end = keys[i+1][0]
+		}
+		if end < k[1] {
+			return line
+		}
+		v := strings.TrimSpace(line[k[1]:end])
+		if len(v) < 2 || v[0] != '"' || v[len(v)-1] != '"' {
+			b.WriteString(v)
+			continue
+		}
+		b.WriteByte('"')
+		inner := v[1 : len(v)-1]
+		for j := 0; j < len(inner); j++ {
+			switch c := inner[j]; {
+			case c == '\\' && j+1 < len(inner):
+				b.WriteString(inner[j : j+2])
+				j++
+			case c == '"':
+				b.WriteString(`\"`)
+			default:
+				b.WriteByte(c)
+			}
+		}
+		b.WriteByte('"')
+	}
+	b.WriteByte('}')
+	return b.String()
 }
 
 // replyBefore is the text of a run's final message before its last
@@ -251,7 +298,10 @@ func applyStatus(res *RunResult, output string) {
 	st, ok := ParseStatusLine(output)
 	if !ok {
 		res.Status = "done"
-		res.Result = strings.TrimSpace(output)
+		// A status line nobody can read is no text for a person either.
+		if res.Result = replyBefore(output); res.Result == "" {
+			res.Result = strings.TrimSpace(output)
+		}
 		return
 	}
 	res.Reply = replyBefore(output)

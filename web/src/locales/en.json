@@ -3195,6 +3195,7 @@
       "erledigt": "Recently done",
       "spaeter": "For later",
       "kommt": "comes back",
+      "fuer": "for {{name}}",
       "jetzt": "Start now",
       "verschieben": "Move",
       "wann": "When",
@@ -4404,6 +4405,33 @@
     "showSidebar": "Expand the sidebar",
     "knows": "What {{name}} knows and can do",
     "tour": "Approvals and questions stand at the top of Team. Decide there or in the conversation itself."
+  },
+  "details": {
+    "title": "Personal details",
+    "desc": "Agents fill them into forms for you, only for tasks you gave and only once you allow it for the site. Nobody but you sees them here.",
+    "enter": "Share details",
+    "forSite": "Details for {{site}}",
+    "hint": "{{name}} wants to fill in a form on this site for you. Once filled in, the details are on the page, where {{name}} can read them too. covey remembers for you what you add.",
+    "leftOut": "What you leave empty is not used.",
+    "once": "Use once",
+    "always": "Always on this site",
+    "allowed": "Allowed for good",
+    "allowedHint": "{{name}} on {{site}}",
+    "withdraw": "Withdraw permission",
+    "save": "Save",
+    "saved": "Saved.",
+    "field": {
+      "first_name": "First name",
+      "last_name": "Last name",
+      "company": "Company",
+      "street": "Street and number",
+      "postal_code": "Postal code",
+      "city": "City",
+      "country": "Country",
+      "phone": "Phone",
+      "email": "E-mail",
+      "birth_date": "Date of birth"
+    }
   },
   "logins": {
     "title": "Logins",

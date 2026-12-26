@@ -384,6 +384,8 @@ class _AgentTasksState extends State<AgentTasks> {
         DateFormat.MMMEd(lang).add_Hm().format(t.notBefore!)
       else if (t.updatedAt != null)
         DateFormat.MMMd(lang).format(t.updatedAt!),
+      if (t.requester != null && t.requestedBy != widget.me.id)
+        context.t('team.aufgaben.fuer', args: {'name': t.requester!}),
       // Where the work came from is a technical detail.
       if (level == Level.tech && t.origin.isNotEmpty) t.origin,
     ].join(' · ');

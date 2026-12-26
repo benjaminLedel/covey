@@ -31,6 +31,7 @@ import { NavIcon } from "../components/navicons";
 import Kopf, { Stapel } from "./Kopf";
 import Vorschlag from "./Vorschlag";
 import Attachments, { attachmentLimit } from "./Attachments";
+import { AngabenDialog } from "./Angaben";
 
 /* A conversation with members (#440): a group, or a direct conversation
  * between two people. The direct conversation with an agent keeps its own
@@ -51,6 +52,8 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const [antwortAuf, setAntwortAuf] = useState<ConversationMessage | null>(null);
+  // A question for the reader's own details (#962).
+  const [angaben, setAngaben] = useState<ConversationMessage | null>(null);
   /* Files for the next message (#586). */
   const [dateien, setDateien] = useState<File[]>([]);
   const dateiwahl = useRef<HTMLInputElement>(null);
@@ -337,6 +340,11 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
                       </div>
                     </details>
                   )}
+                  {m.kind === "question" && m.task_id && m.task_state === "blocked" && m.meta?.details && m.meta.details_for === me.ID && (
+                    <button className="btn primary sm" onClick={() => setAngaben(m)}>
+                      {t("details.enter")}
+                    </button>
+                  )}
                   {gruppe && m.author_kind === "agent" && (
                     <button className="tm-antworten" onClick={() => setAntwortAuf(m)}>
                       {t("conversation.reply")}
@@ -461,6 +469,15 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
       </div>
       {grenze && <p className="tm-fehler">{grenze}</p>}
       {senden.isError && <p className="tm-fehler">{String((senden.error as Error)?.message ?? senden.error)}</p>}
+      {angaben && (
+        <AngabenDialog
+          agentId={angaben.author_id ?? ""}
+          name={angaben.author_name ?? ""}
+          taskId={angaben.task_id!}
+          wish={angaben.meta!.details}
+          onClose={() => setAngaben(null)}
+        />
+      )}
     </div>
   );
 }

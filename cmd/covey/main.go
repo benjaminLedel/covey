@@ -32,6 +32,7 @@ import (
 	"covey/internal/chat"
 	"covey/internal/config"
 	"covey/internal/db"
+	"covey/internal/details"
 	"covey/internal/dream"
 	"covey/internal/egress"
 	"covey/internal/engines"
@@ -951,6 +952,8 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return err
 	}
 	settingsStore := settings.New(pool, box)
+	// What people keep about themselves for the agents that work for them (#962).
+	detailStore := details.New(pool, box)
 	// What the platform tells a person who is not looking at the tab (#169).
 	notifyStore := notify.New(pool).WithSettings(settingsStore)
 
@@ -1449,7 +1452,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Workspaces: workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
-		Rails: rails, Secrets: secretStore, Identity: idp, Memory: mem,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Identity: idp, Memory: mem,
 		GitHubApp: gitHubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Runtimes:   runtimeStore,
@@ -1565,7 +1568,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Audit:      auditStore,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Chat:  chat.New(pool),
-		Rails: rails, Secrets: secretStore, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
 		Org: org.NewStore(pool), Targets: targets, Templates: templateStore,
 		Marketplace: func() *marketplace.Client {
 			m := marketplace.New(cfg.MarketplaceURL)

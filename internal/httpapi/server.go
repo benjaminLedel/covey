@@ -36,6 +36,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/config"
+	"covey/internal/details"
 	"covey/internal/dream"
 	"covey/internal/egress"
 	"covey/internal/githubapp"
@@ -102,6 +103,7 @@ type Server struct {
 	Obs      *observability.Store
 	Rails    *guardrails.Store
 	Secrets  secrets.Store
+	Details  *details.Store
 	Runtimes *runtimes.Store
 	Identity identity.Provider
 	Memory   *memory.Store
@@ -366,6 +368,9 @@ func (s *Server) Handler() http.Handler {
 	// The profile photo (#377): set and removed by its person, seen by the
 	// organisation.
 	// One's own computer as a place for one's agents (#885).
+	mux.Handle("GET /api/v1/me/details", s.auth(s.handleMyDetails))
+	mux.Handle("PUT /api/v1/me/details", s.auth(s.handleSetMyDetails))
+	mux.Handle("DELETE /api/v1/me/details/consents/{id}", s.auth(s.handleWithdrawDetails))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
@@ -802,6 +807,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PATCH /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleUpdateMemory))
 	mux.Handle("DELETE /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleDeleteMemory))
 	mux.Handle("POST /api/v1/tasks/{id}/cancel", s.taskScoped(anyRole, level(access.Work), s.handleCancelTask))
+	// The person the task is for and nobody else, whatever they may do with the
+	// agent (#962): the handler asks for that.
+	mux.Handle("POST /api/v1/tasks/{id}/details", s.taskScoped(anyRole, level(access.Meta), s.handleAgreeDetails))
 	mux.Handle("POST /api/v1/tasks/{id}/put-off", s.taskScoped(anyRole, level(access.Work), s.handlePutOffTask))
 	mux.Handle("POST /api/v1/tasks/{id}/retry", s.taskScoped(anyRole, level(access.Work), s.handleRetryTask))
 	mux.Handle("POST /api/v1/tasks/{id}/archive", s.taskScoped(anyRole, level(access.Work), s.handleArchiveTask))

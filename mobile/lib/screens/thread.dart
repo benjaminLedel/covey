@@ -29,6 +29,7 @@ import '../steps.dart';
 import '../ui.dart';
 import 'agent_computer.dart';
 import 'agent_panel.dart';
+import 'details_dialog.dart';
 import 'login_dialog.dart';
 import 'decision_cards.dart';
 import 'openers.dart';
@@ -213,6 +214,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
       site: site,
     );
     if (stored && mounted) _load();
+  }
+
+  Future<void> _shareDetails(ThreadEntry e) async {
+    final shared = await showDetailsDialog(
+      context,
+      api: widget.api,
+      name: e.speaker.isEmpty ? widget.agentName : e.speaker,
+      taskId: e.taskId!,
+      wish: e.details,
+    );
+    if (shared && mounted) _load();
   }
 
   /// A level that shows more reads what it shows.
@@ -937,6 +949,13 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     onLogin: e.login.isNotEmpty && open.contains(e) && _hasPanel && _mayLogins
                                         ? () => _enterLogin(e.login)
                                         : null,
+                                    onDetails:
+                                        e.details.isNotEmpty &&
+                                            e.taskId != null &&
+                                            e.detailsFor == widget.me.id &&
+                                            open.contains(e)
+                                        ? () => _shareDetails(e)
+                                        : null,
                                     // Beside an open question, and beside the last
                                     // thing said when that asks; in a group a
                                     // plain message would not say whom it is for.
@@ -1461,6 +1480,7 @@ class _Entry extends StatelessWidget {
     this.onSuggestion,
     this.onBrowser,
     this.onLogin,
+    this.onDetails,
     this.onDecided,
   });
 
@@ -1486,6 +1506,9 @@ class _Entry extends StatelessWidget {
 
   /// To the form for the login the open question asks for (#961).
   final VoidCallback? onLogin;
+
+  /// To the form for the person's own details (#962).
+  final VoidCallback? onDetails;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1632,7 +1655,7 @@ class _Entry extends StatelessWidget {
                 ],
                 // The open question carries the way to its answer, and to the
                 // agent's browser where the step is there.
-                if (onBrowser != null || onLogin != null || onAnswer != null) ...[
+                if (onBrowser != null || onLogin != null || onDetails != null || onAnswer != null) ...[
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -1641,7 +1664,13 @@ class _Entry extends StatelessWidget {
                       for (final (key, label, onTap, main) in [
                         ('to-browser', context.t('chat.toBrowser'), onBrowser, true),
                         ('enter-login', context.t('logins.enter'), onLogin, true),
-                        ('answer', context.t('chat.answer'), onAnswer, onBrowser == null && onLogin == null),
+                        ('share-details', context.t('details.enter'), onDetails, true),
+                        (
+                          'answer',
+                          context.t('chat.answer'),
+                          onAnswer,
+                          onBrowser == null && onLogin == null && onDetails == null,
+                        ),
                       ])
                         if (onTap != null)
                           FilledButton(

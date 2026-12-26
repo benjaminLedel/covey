@@ -482,7 +482,7 @@ func (s *Server) handleCreateTask(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "title is required")
 		return
 	}
-	t, err := s.Backlog.Create(r.Context(), p.OrgID, id, in.Title, in.Body, "manual:"+p.Email, in.Priority)
+	t, err := s.Backlog.CreateBy(r.Context(), p.OrgID, id, p.ID, in.Title, in.Body, "manual:"+p.Email, in.Priority)
 	if err != nil {
 		mapErr(w, err)
 		return

@@ -98,7 +98,20 @@ Many sites have no interface but a sign-in page. For those an agent has **logins
 - **Who may.** Whoever may manage the agent, the administration and the security role store, replace and remove logins. No route gives a password back, and an exported agent names none of its logins. `browser:login` is a subject of its own for the guard rails, so signing in can be denied or put under approval.
 - **Not through a placeholder.** `{{secret:…}}` refuses the key of a login: a placeholder is written into whatever page is open, and a login must not be.
 
-What this does not protect against: the site itself receives the password, as from anybody who signs in there, and while the action runs it is in the memory of the sandbox's browser. The daemon's own memory is closed to the agent; the browser runs as the same user as the agent's shell, and whether that shell could read the browser's memory depends on the kernel of the runner (`ptrace_scope`). The session that results is the agent's: its cookies are in the sandbox for as long as the browser runs. A sign-in inside a frame of another site, through a passkey or through a code sent to a phone is a step for a person ([`06-observability-control.md`](06-observability-control.md)).
+**The agent's shell runs as the same user as the browser**, and would normally be able to read the browser's memory. In the published sandbox images it cannot: the browser's binary may be executed but not read, and the kernel closes the memory and the open files of such a process to others. The daemon closes its own. A custom image with a browser of its own needs the same (`chmod 0711` on the binary, owned by root), or a determined agent could read a password while it is being filled in.
+
+What this does not protect against: the site itself receives the password, as from anybody who signs in there. The session that results is the agent's, and what it may do there it can do until it signs out or the browser closes. A sign-in inside a frame of another site, through a passkey or through a code sent to a phone is a step for a person ([`06-observability-control.md`](06-observability-control.md)).
+
+### Personal details: filling in a form for somebody
+
+Forms want the same few things of the person an agent works for: name, company, address, phone, e-mail, date of birth. A person can keep them with their **account** (#962), sealed with the master key. They belong to the login, not to an organisation; only the person reads and changes them, and no administrator does.
+
+- **Whose.** Those of the person who gave the task ([`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md), `requested_by`) and of nobody else. The agent cannot name anybody. A task without a person, or of one who has left, gets none.
+- **Using them.** The agent opens the form and calls `browser/fill_person`. The browser plugin finds the fields a person looking at the page would see, in one form, and leaves alone what holds something already; a hidden field is neither asked for nor filled in. The daemon reads the site from the browser. Nothing is sent: the agent looks at the form first. The agent learns which fields were filled in, which are missing and which it has to see to itself.
+- **Agreeing to it.** The first time on a site the task waits under `covey:details:<site>/<fields>`, and the conversation shows the person, and only them, a form with the site, the fields and what is known. They agree **once**, for this task and its continuation and for a day at most, or **always on this site** for this agent. A field left empty is not used and not asked for again; a field that was not on the page before is. What was agreed to for good stands in the account settings and can be withdrawn there.
+- **What is recorded** is the site and the names of the fields.
+
+Unlike a password the details **stand on the page** afterwards, so an agent that reads the page reads them, and they may appear in what it reports and in the last picture of its browser. The protection is whose details are used, for which site, and that the person agreed to it.
 
 ## Pools: several values under one key
 

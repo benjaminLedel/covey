@@ -91,6 +91,11 @@ type Task struct {
 	// (#502). Its reply or result is heard as well as read, and carries a
 	// spoken form beside the written one. Inherited by its continuations.
 	SaidInCall bool `json:"said_in_call,omitempty"`
+	// RequestedBy is the person who gave the task (#962), Requester their
+	// name. Kept by everything that hangs off the task, colleagues' work
+	// included. Nil: nobody in particular, and nobody is guessed.
+	RequestedBy *uuid.UUID `json:"requested_by,omitempty"`
+	Requester   *string    `json:"requester,omitempty"`
 	// Redacted is never stored: the API sets it when it withheld the task's
 	// text from a reader who may not read the conversation it came from
 	// (spec/28, section 3). See Redact.
@@ -163,7 +168,8 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
 const taskCols = `id, org_id, agent_id, title, body, state, priority, origin,
 	correlation_key, runtime_session_id, resume_input, result, error, stage_id, parent_task_id,
-	archived_at, daemon_retries, created_at, updated_at, conversation_id, chat_answer, said_in_call, not_before`
+	archived_at, daemon_retries, created_at, updated_at, conversation_id, chat_answer, said_in_call, not_before,
+	requested_by, (SELECT COALESCE(NULLIF(h.display_name,''), h.email) FROM humans h WHERE h.id=requested_by)`
 
 // due is true of a task that is not put off (#956).
 const due = `(not_before IS NULL OR not_before <= now())`
@@ -172,7 +178,8 @@ func scanTask(row pgx.Row) (Task, error) {
 	var t Task
 	err := row.Scan(&t.ID, &t.OrgID, &t.AgentID, &t.Title, &t.Body, &t.State, &t.Priority, &t.Origin,
 		&t.CorrelationKey, &t.RuntimeSessionID, &t.ResumeInput, &t.Result, &t.Error, &t.StageID, &t.ParentTaskID,
-		&t.ArchivedAt, &t.DaemonRetries, &t.CreatedAt, &t.UpdatedAt, &t.ConversationID, &t.ChatAnswer, &t.SaidInCall, &t.NotBefore)
+		&t.ArchivedAt, &t.DaemonRetries, &t.CreatedAt, &t.UpdatedAt, &t.ConversationID, &t.ChatAnswer, &t.SaidInCall, &t.NotBefore,
+		&t.RequestedBy, &t.Requester)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, ErrNotFound
 	}
@@ -184,19 +191,24 @@ func (s *Store) Create(ctx context.Context, orgID, agentID uuid.UUID, title, bod
 	return s.CreateIn(ctx, orgID, agentID, title, body, origin, priority, nil)
 }
 
+// CreateBy is Create for a task a person gave.
+func (s *Store) CreateBy(ctx context.Context, orgID, agentID, by uuid.UUID, title, body, origin string, priority int) (Task, error) {
+	return s.create(ctx, orgID, agentID, title, body, origin, priority, nil, false, false, nil, &by)
+}
+
 // CreateIn creates a task that reports back into a conversation (#440). The
 // conversation is written with the row, not afterwards: a dispatcher that
 // picks the task up at once must already see where it answers.
 func (s *Store) CreateIn(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, priority int, conversationID *uuid.UUID) (Task, error) {
-	return s.create(ctx, orgID, agentID, title, body, origin, priority, conversationID, false, false, nil)
+	return s.create(ctx, orgID, agentID, title, body, origin, priority, conversationID, false, false, nil, nil)
 }
 
 // CreateFromMessage creates the task a message of a conversation becomes:
 // as CreateIn, or — with chatAnswer — as CreateChatAnswer, and marked as
 // said in a call when it was (#502), and put off until notBefore where the
 // person asked for something later (#956). All of it is written with the row.
-func (s *Store) CreateFromMessage(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, conversationID uuid.UUID, chatAnswer, saidInCall bool, notBefore *time.Time) (Task, error) {
-	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, chatAnswer, saidInCall, notBefore)
+func (s *Store) CreateFromMessage(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, conversationID uuid.UUID, chatAnswer, saidInCall bool, notBefore *time.Time, by *uuid.UUID) (Task, error) {
+	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, chatAnswer, saidInCall, notBefore, by)
 }
 
 // CreateChatAnswer creates the task a chat message becomes when nobody
@@ -205,19 +217,19 @@ func (s *Store) CreateFromMessage(ctx context.Context, orgID, agentID uuid.UUID,
 // report and its result is posted as that reply. Marked in the same insert —
 // a dispatcher that claims the task a moment later must already see it.
 func (s *Store) CreateChatAnswer(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, conversationID uuid.UUID) (Task, error) {
-	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, true, false, nil)
+	return s.create(ctx, orgID, agentID, title, body, origin, 0, &conversationID, true, false, nil, nil)
 }
 
-func (s *Store) create(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, priority int, conversationID *uuid.UUID, chatAnswer, saidInCall bool, notBefore *time.Time) (Task, error) {
+func (s *Store) create(ctx context.Context, orgID, agentID uuid.UUID, title, body, origin string, priority int, conversationID *uuid.UUID, chatAnswer, saidInCall bool, notBefore *time.Time, by *uuid.UUID) (Task, error) {
 	if priority == 0 {
 		priority = 5
 	}
 	// A new task lands in the agent's first stage (if one is defined).
-	row := s.pool.QueryRow(ctx, `INSERT INTO backlog_tasks (id, org_id, agent_id, title, body, origin, priority, stage_id, conversation_id, chat_answer, said_in_call, not_before)
+	row := s.pool.QueryRow(ctx, `INSERT INTO backlog_tasks (id, org_id, agent_id, title, body, origin, priority, stage_id, conversation_id, chat_answer, said_in_call, not_before, requested_by)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,
-			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $8, $9, $10, $11)
+			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $8, $9, $10, $11, $12)
 		RETURNING `+taskCols,
-		uuid.New(), orgID, agentID, title, body, origin, priority, conversationID, chatAnswer, saidInCall, notBefore)
+		uuid.New(), orgID, agentID, title, body, origin, priority, conversationID, chatAnswer, saidInCall, notBefore, by)
 	t, err := scanTask(row)
 	if err != nil {
 		return t, err
@@ -248,7 +260,8 @@ type ChildSpec struct {
 
 // CreateChild creates a task that hangs off an originating task. It inherits
 // the organization and (by default) the agent from it — a task can therefore
-// never fall out of the org of its parent task.
+// never fall out of the org of its parent task. Whom the work is for goes with
+// it, to a colleague too (#962).
 func (s *Store) CreateChild(ctx context.Context, parentID uuid.UUID, spec ChildSpec) (Task, error) {
 	parent, err := s.Get(ctx, parentID)
 	if err != nil {
@@ -276,12 +289,12 @@ func (s *Store) CreateChild(ctx context.Context, parentID uuid.UUID, spec ChildS
 	}
 	row := s.pool.QueryRow(ctx, `INSERT INTO backlog_tasks
 		(id, org_id, agent_id, title, body, origin, priority, parent_task_id,
-		 runtime_session_id, resume_input, stage_id, conversation_id, chat_answer, said_in_call, not_before)
+		 runtime_session_id, resume_input, stage_id, conversation_id, chat_answer, said_in_call, not_before, requested_by)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8, NULLIF($9,''), NULLIF($10,''),
-			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $11, $12, $13, $14)
+			(SELECT id FROM agent_stages WHERE agent_id=$3 ORDER BY position, created_at LIMIT 1), $11, $12, $13, $14, $15)
 		RETURNING `+taskCols,
 		uuid.New(), parent.OrgID, agentID, spec.Title, spec.Body, spec.Origin, spec.Priority,
-		parentID, spec.SessionID, spec.ResumeInput, conversationID, chatAnswer, saidInCall, spec.NotBefore)
+		parentID, spec.SessionID, spec.ResumeInput, conversationID, chatAnswer, saidInCall, spec.NotBefore, parent.RequestedBy)
 	t, err := scanTask(row)
 	if err != nil {
 		return t, err

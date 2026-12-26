@@ -3195,6 +3195,7 @@
       "erledigt": "Onlangs afgerond",
       "spaeter": "Voor later",
       "kommt": "komt terug",
+      "fuer": "voor {{name}}",
       "jetzt": "Nu starten",
       "verschieben": "Verplaatsen",
       "wann": "Wanneer",
@@ -4404,6 +4405,33 @@
     "showSidebar": "Zijbalk uitklappen",
     "knows": "Wat {{name}} weet en kan",
     "tour": "Goedkeuringen en vragen staan bovenaan bij Team. Beslis daar of in het gesprek zelf."
+  },
+  "details": {
+    "title": "Persoonlijke gegevens",
+    "desc": "Agents vullen ze voor je in op formulieren, alleen bij taken van jou en pas als je het voor de site toestaat. Alleen jij ziet ze hier.",
+    "enter": "Gegevens delen",
+    "forSite": "Gegevens voor {{site}}",
+    "hint": "{{name}} wil op deze site een formulier voor je invullen. Daarna staan de gegevens op de pagina en kan {{name}} ze daar ook lezen. covey onthoudt voor je wat je toevoegt.",
+    "leftOut": "Wat je leeg laat, wordt niet gebruikt.",
+    "once": "Eén keer gebruiken",
+    "always": "Altijd op deze site",
+    "allowed": "Blijvend toegestaan",
+    "allowedHint": "{{name}} op {{site}}",
+    "withdraw": "Toestemming intrekken",
+    "save": "Opslaan",
+    "saved": "Opgeslagen.",
+    "field": {
+      "first_name": "Voornaam",
+      "last_name": "Achternaam",
+      "company": "Bedrijf",
+      "street": "Straat en huisnummer",
+      "postal_code": "Postcode",
+      "city": "Plaats",
+      "country": "Land",
+      "phone": "Telefoon",
+      "email": "E-mail",
+      "birth_date": "Geboortedatum"
+    }
   },
   "logins": {
     "title": "Logins",

@@ -41,7 +41,7 @@ func (o *Orchestrator) routine(ctx context.Context, agent agents.Agent, taskID u
 		r, err := o.Backlog.SetRoutine(ctx, backlog.Routine{
 			OrgID: agent.OrgID, AgentID: agent.ID, ConversationID: task.ConversationID,
 			Title: req.Title, Body: req.Body, Rhythm: req.Every,
-			Zone: o.Backlog.ZoneOf(ctx, task.ConversationID), CreatedBy: "agent:" + agent.Slug,
+			Zone: o.Backlog.ZoneOf(ctx, task.ConversationID), CreatedBy: "agent:" + agent.Slug, RequestedBy: task.RequestedBy,
 		}, time.Now())
 		if err != nil {
 			return fail(err.Error())

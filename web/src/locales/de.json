@@ -3195,6 +3195,7 @@
       "erledigt": "Zuletzt erledigt",
       "spaeter": "Wiedervorlage",
       "kommt": "kommt wieder",
+      "fuer": "für {{name}}",
       "jetzt": "Jetzt starten",
       "verschieben": "Verschieben",
       "wann": "Wann",
@@ -4404,6 +4405,33 @@
     "showSidebar": "Seitenleiste ausklappen",
     "knows": "Was {{name}} weiß und kann",
     "tour": "Freigaben und Rückfragen stehen im Team ganz oben. Du entscheidest dort oder direkt im Gespräch."
+  },
+  "details": {
+    "title": "Persönliche Angaben",
+    "desc": "Agenten tragen sie für dich in Formulare ein, nur bei Aufgaben von dir und erst, wenn du es für die Seite erlaubst. Nur du siehst sie hier.",
+    "enter": "Angaben freigeben",
+    "forSite": "Angaben für {{site}}",
+    "hint": "{{name}} möchte ein Formular auf dieser Seite für dich ausfüllen. Nach dem Ausfüllen stehen die Angaben auf der Seite, auch {{name}} kann sie dort lesen. Was du neu einträgst, merkt sich covey für dich.",
+    "leftOut": "Was du leer lässt, wird nicht verwendet.",
+    "once": "Einmal verwenden",
+    "always": "Auf dieser Seite immer",
+    "allowed": "Dauerhaft erlaubt",
+    "allowedHint": "{{name}} auf {{site}}",
+    "withdraw": "Erlaubnis zurücknehmen",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "field": {
+      "first_name": "Vorname",
+      "last_name": "Nachname",
+      "company": "Firma",
+      "street": "Straße und Hausnummer",
+      "postal_code": "Postleitzahl",
+      "city": "Ort",
+      "country": "Land",
+      "phone": "Telefon",
+      "email": "E-Mail",
+      "birth_date": "Geburtsdatum"
+    }
   },
   "logins": {
     "title": "Anmeldungen",
