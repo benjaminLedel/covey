@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:covey_mobile/api.dart';
 import 'package:covey_mobile/call/call.dart';
-import 'package:covey_mobile/call/sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'call_fakes.dart';

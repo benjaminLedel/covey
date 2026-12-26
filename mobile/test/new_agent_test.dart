@@ -100,7 +100,6 @@ CoveyApi _api(List<(String, Object?)> sent, {bool taken = false}) => CoveyApi(
       'PATCH /agents/a1/profile' => _json({'slug': 'bea', ...jsonDecode(req.body) as Map}),
       // An instance from before looks (#888).
       'PATCH /agents/old/profile' => _json({'slug': 'bea'}),
-      'GET /agents/a1/logins' || 'GET /agents/old/logins' => _json([]),
       _ => _json({}),
     };
   }),
