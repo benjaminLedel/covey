@@ -4400,6 +4400,33 @@
     "knows": "Co {{name}} wie i potrafi",
     "tour": "Zgody i pytania są na górze zespołu. Decyduj tam lub w samej rozmowie."
   },
+  "details": {
+    "title": "Dane osobowe",
+    "desc": "Agenci wpisują je za ciebie do formularzy, tylko w twoich zadaniach i dopiero po twojej zgodzie dla danej strony. Tutaj widzisz je tylko ty.",
+    "enter": "Udostępnij dane",
+    "forSite": "Dane dla {{site}}",
+    "hint": "{{name}} chce wypełnić za ciebie formularz na tej stronie. Po wpisaniu dane są na stronie i {{name}} też może je tam odczytać. covey zapamięta dla ciebie to, co dodasz.",
+    "leftOut": "To, co zostawisz puste, nie zostanie użyte.",
+    "once": "Użyj raz",
+    "always": "Zawsze na tej stronie",
+    "allowed": "Dozwolone na stałe",
+    "allowedHint": "{{name}} na {{site}}",
+    "withdraw": "Cofnij zgodę",
+    "save": "Zapisz",
+    "saved": "Zapisano.",
+    "field": {
+      "first_name": "Imię",
+      "last_name": "Nazwisko",
+      "company": "Firma",
+      "street": "Ulica i numer",
+      "postal_code": "Kod pocztowy",
+      "city": "Miejscowość",
+      "country": "Kraj",
+      "phone": "Telefon",
+      "email": "E-mail",
+      "birth_date": "Data urodzenia"
+    }
+  },
   "logins": {
     "title": "Logowania",
     "empty": "Na razie brak. Gdy {{name}} będzie potrzebować, covey cię zapyta.",

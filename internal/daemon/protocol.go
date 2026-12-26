@@ -94,6 +94,10 @@ const (
 	// browser is on (#961).
 	TypeRequestLogin = "request_login"
 	TypeInjectLogin  = "inject_login"
+	// TypeRequestDetails/TypeInjectDetails: the details of the person the task
+	// is for, for the form that is open (#962).
+	TypeRequestDetails = "request_details"
+	TypeInjectDetails  = "inject_details"
 )
 
 // Control plane → daemon (answers to request_create_task / request_hiring).

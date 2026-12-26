@@ -111,6 +111,8 @@ The page an agent has open can be watched while the agent works on it, paused, a
 
 **A sign-in needs nobody at the browser where covey has the login** (#961). The agent calls `browser/login` on the sign-in page and covey fills it in, without the agent seeing the password; where no login is stored, the question comes with a form instead of the button to the browser. How the login is kept and bound to its site stands in [`04-identity-secrets.md`](04-identity-secrets.md).
 
+**A form that wants the person's details** (#962) is filled in by `browser/fill_person`, with the details of whoever gave the task and only after they agreed to it for the site ([`04-identity-secrets.md`](04-identity-secrets.md)).
+
 **Cookie banners are answered sparingly** (#958): refuse, or only what is necessary, never everything. This stands in the prompt and is not enforced, because covey cannot tell a consent button from any other.
 
 **One picture is kept: the last page the agent was on** (#929). It is taken after the agent's own browser actions, whether somebody watches or not, and replaced by the next, so that whoever looks once the work is done still sees where it ended, with the time beside it. It follows the recording like the live view: the same people see it, none is taken at the depth `minimal`, and it goes when the retention of the transcript runs out. The pictures a person sees while watching or acting are passed on and not kept.

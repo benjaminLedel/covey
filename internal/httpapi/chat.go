@@ -91,6 +91,10 @@ type chatEntry struct {
 	Browser bool `json:"browser,omitempty"`
 	// Login: the question asks for a login for this site (#961).
 	Login string `json:"login,omitempty"`
+	// Details: it asks for the details of this person, "site/field,field"
+	// (#962).
+	Details    string `json:"details,omitempty"`
+	DetailsFor string `json:"details_for,omitempty"`
 }
 
 // entwurfKurz is a drafted colleague as the thread shows it: enough to
@@ -305,6 +309,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 		}
 	case m.Kind == chat.MessageQuestion:
 		e.Kind, e.Browser, e.Login = "question", m.Meta[chat.MetaBrowser] != "", m.Meta[chat.MetaLogin]
+		e.Details, e.DetailsFor = m.Meta[chat.MetaDetails], m.Meta[chat.MetaDetailsFor]
 	case m.Kind == chat.MessageConfigProposal:
 		// A client that does not know the kind shows Text, the proposal's
 		// title and rationale (#491).

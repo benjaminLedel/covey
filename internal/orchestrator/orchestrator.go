@@ -30,6 +30,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/daemon"
+	"covey/internal/details"
 	"covey/internal/egress"
 	"covey/internal/engines"
 	"covey/internal/githubapp"
@@ -68,6 +69,8 @@ type Options struct {
 	Obs      *observability.Store
 	Rails    *guardrails.Store
 	Secrets  secrets.Store
+	// Details of the people tasks are for (#962); nil hands out none.
+	Details *details.Store
 	// GitHubApp mints installation tokens for organisations connected through
 	// a GitHub App (shared or their own). nil = token-only, as before.
 	GitHubApp *githubapp.Service
@@ -2952,6 +2955,13 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		}
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectLogin, o.brokerLogin(ctx, agent, taskID, req))
 
+	case daemon.TypeRequestDetails:
+		req, err := daemon.DecodePayload[daemon.RequestDetails](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectDetails, o.brokerDetails(ctx, agent, taskID, req))
+
 	case daemon.TypeRequestApproval:
 		req, err := daemon.DecodePayload[daemon.RequestApproval](msg)
 		if err != nil {
@@ -3062,6 +3072,17 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 				b.CorrelationKey = "question:" + taskID.String()
 			} else {
 				b.CorrelationKey, b.Suggestions = secrets.LoginWait+clean, nil
+				if strings.TrimSpace(b.Question) != "" {
+					question = b.Question
+				}
+			}
+		}
+		if strings.HasPrefix(b.CorrelationKey, details.Wait) {
+			// The same for the details of the person (#962).
+			if key, err := detailsKey(b.CorrelationKey); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey, b.Suggestions = key, nil
 				if strings.TrimSpace(b.Question) != "" {
 					question = b.Question
 				}

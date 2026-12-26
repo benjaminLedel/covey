@@ -102,6 +102,17 @@ Many sites have no interface but a sign-in page. For those an agent has **logins
 
 What this does not protect against: the site itself receives the password, as from anybody who signs in there. The session that results is the agent's, and what it may do there it can do until it signs out or the browser closes. A sign-in inside a frame of another site, through a passkey or through a code sent to a phone is a step for a person ([`06-observability-control.md`](06-observability-control.md)).
 
+### Personal details: filling in a form for somebody
+
+Forms want the same few things of the person an agent works for: name, company, address, phone, e-mail, date of birth. A person can keep them with their **account** (#962), sealed with the master key. They belong to the login, not to an organisation; only the person reads and changes them, and no administrator does.
+
+- **Whose.** Those of the person who gave the task ([`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md), `requested_by`) and of nobody else. The agent cannot name anybody. A task without a person, or of one who has left, gets none.
+- **Using them.** The agent opens the form and calls `browser/fill_person`. The browser plugin finds the fields a person looking at the page would see, in one form, and leaves alone what holds something already; a hidden field is neither asked for nor filled in. The daemon reads the site from the browser. Nothing is sent: the agent looks at the form first. The agent learns which fields were filled in, which are missing and which it has to see to itself.
+- **Agreeing to it.** The first time on a site the task waits under `covey:details:<site>/<fields>`, and the conversation shows the person, and only them, a form with the site, the fields and what is known. They agree **once**, for this task and its continuation and for a day at most, or **always on this site** for this agent. A field left empty is not used and not asked for again; a field that was not on the page before is. What was agreed to for good stands in the account settings and can be withdrawn there.
+- **What is recorded** is the site and the names of the fields.
+
+Unlike a password the details **stand on the page** afterwards, so an agent that reads the page reads them, and they may appear in what it reports and in the last picture of its browser. The protection is whose details are used, for which site, and that the person agreed to it.
+
 ## Pools: several values under one key
 
 A key may carry **several values**. The occasion is the runtime credential — whoever holds several Claude subscription seats wants them spread across the agents instead of pushing every agent through one token and running into its limit — but the mechanism sits under *every* key, so several bot accounts for GitLab or GitHub work the same way. The explicit assignment stays at **key level**: which value an agent then gets is decided by the choice, not by the administration, otherwise every added token would mean reworking every assignment.

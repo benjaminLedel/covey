@@ -18,6 +18,7 @@ import Einstiege, { einstiege } from "./Einstiege";
 import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
 import { AnmeldungDialog } from "./Anmeldungen";
+import { AngabenDialog } from "./Angaben";
 import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
@@ -109,6 +110,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const [antwortAuf, setAntwortAuf] = useState<string | null>(null);
   const [antwort, setAntwort] = useState("");
   const [anmeldung, setAnmeldung] = useState<string | null>(null);
+  const [angaben, setAngaben] = useState<{ task: string; wish: string } | null>(null);
   const level = useChatLevel();
   const sucheOeffnen = useSucheOeffnen();
   const [params, setParams] = useSearchParams();
@@ -760,6 +762,12 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                               {t("logins.enter")}
                             </button>
                           )}
+                          {/* The person's own details: theirs to give, nobody else's (#962). */}
+                          {e.details && e.task_id && e.details_for === me.ID && (
+                            <button className="btn primary sm" onClick={() => setAngaben({ task: e.task_id!, wish: e.details! })}>
+                              {t("details.enter")}
+                            </button>
+                          )}
                           <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
                             {t("chat.answer")}
                           </button>
@@ -937,6 +945,9 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
           <p className="tm-fehler">{String(neu.error ?? beantworten.error)}</p>
         )}
       </div>
+      {angaben && (
+        <AngabenDialog agentId={agentId} name={agent.data?.display_name ?? ""} taskId={angaben.task} wish={angaben.wish} onClose={() => setAngaben(null)} />
+      )}
       {anmeldung && (
         <AnmeldungDialog agentId={agentId} name={agent.data?.display_name ?? ""} site={anmeldung} onClose={() => setAnmeldung(null)} />
       )}

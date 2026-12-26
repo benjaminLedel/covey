@@ -36,6 +36,8 @@ type actionProxy struct {
 	fetchSecret func(ctx context.Context, key, taskID string) (InjectSecret, error)
 	// fetchLogin is the same for browser/login (#961).
 	fetchLogin func(ctx context.Context, req RequestLogin) (InjectLogin, error)
+	// fetchDetails is the same for browser/fill_person (#962).
+	fetchDetails func(ctx context.Context, req RequestDetails) (map[string]string, error)
 }
 
 func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []ActionTool) (*actionProxy, error) {
@@ -43,7 +45,7 @@ func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []Ac
 	if err != nil {
 		return nil, err
 	}
-	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret, fetchLogin: c.login}
+	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret, fetchLogin: c.login, fetchDetails: c.details}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /actions/{system}/{action}", p.handle)
 	// The same actions once more as MCP tools — one door onto the same room
@@ -156,9 +158,12 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 		data        any
 		substituted map[string]string
 	)
-	if system == "browser" && action == "login" {
+	switch system + "/" + action {
+	case "browser/login":
 		data, substituted, err = p.signIn(ctx, params)
-	} else {
+	case "browser/fill_person":
+		data, err = p.fillPerson(ctx)
+	default:
 		data, substituted, err = p.execute(ctx, system, action, params)
 	}
 	stepDone(err == nil)

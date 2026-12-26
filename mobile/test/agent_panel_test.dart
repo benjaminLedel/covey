@@ -116,6 +116,11 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', Object? thr
       }
       return switch (p) {
         '/agents/a1/thread' => _json(thread ?? _thread),
+        '/me/details' => _json({
+          'fields': ['first_name', 'street', 'email'],
+          'details': {'first_name': 'Ada', 'email': 'ada@example.org'},
+          'consents': const <Object>[],
+        }),
         '/agents/a1/logins' when logins != null => _json(logins),
         '/agents/a1' => _json({
           'id': 'a1',
@@ -439,6 +444,50 @@ void main() {
     expect(path, 'PUT /agents/a1/logins');
     expect(body, {'site': 'shop.example.org', 'username': 'ada', 'password': 'geheim', 'code_key': ''});
     expect(sent.where((s) => s.$1.endsWith('/messages') || s.$1.endsWith('/reply')), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('only the person the work is for shares their details, once or always (#962)', (tester) async {
+    final sent = <(String, Object?)>[];
+    Map<String, Object?> ask(String whom) => {
+      ..._thread,
+      'entries': [
+        {
+          'kind': 'question',
+          'id': 'q1',
+          'task_id': 't1',
+          'author': 'agent',
+          'text': 'Für die Bestellung.',
+          'task_state': 'blocked',
+          'details': 'shop.example.org/first_name,street',
+          'details_for': whom,
+          'at': '2026-03-02T09:30:00Z',
+        },
+      ],
+    };
+    await _pumpThread(tester, _api(sent: sent, thread: ask('somebody-else')), _phone);
+    expect(find.byKey(const ValueKey('answer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('share-details')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _pumpThread(tester, _api(sent: sent, thread: ask(_me.id)), _phone);
+    await tester.tap(find.byKey(const ValueKey('share-details')));
+    await _settle(tester);
+    expect(find.text('Angaben für shop.example.org'), findsOneWidget);
+    // What is known stands there; what the page did not ask for does not.
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.byKey(const ValueKey('detail-email')), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('detail-first_name')), ' ');
+    await tester.enterText(find.byKey(const ValueKey('detail-street')), 'Kranichweg 47');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('details-always')));
+    await _settle(tester);
+    final (path, body) = sent.singleWhere((s) => s.$1.contains('/details'));
+    expect(path, 'POST /tasks/t1/details');
+    expect(body, {
+      'always': true,
+      'details': {'street': 'Kranichweg 47'},
+    });
     await tester.pumpWidget(const SizedBox());
   });
 

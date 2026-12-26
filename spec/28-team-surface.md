@@ -230,6 +230,8 @@ There is no office view. The floor plan the surface once drew showed what the li
 
 A direct conversation with an agent has a panel at its right, and on a wide window the panel is open when the conversation opens. The head's panel button, the face and the name close and open it; the choice is kept in the browser, as is the panel's width, which a handle sets and a button switches between two sizes. On a narrow window the panel is closed until asked for and then takes the conversation's place. The open tab stands in the address (`?panel=`), an area opened inside a tab beside it (`sub=`).
 
+A question for personal details (#962) carries the button "share details" for the one person it is put to, in a direct conversation and in a group; everybody else sees the question alone. The details themselves are kept in the account settings, beside what was allowed for good.
+
 The profile lists the agent's logins for websites, by site and user name, to be added, replaced and removed (#961). A question for a login carries the button "enter login", which opens the same form in the conversation; an ordinary answer stays possible.
 
 The tabs are profile, tasks, browser, files, memory, tools and skills, and activity (recording and work record). The browser tab shows the page the agent has open or had open last ([`06-observability-control.md`](06-observability-control.md)). There is no terminal tab on the web; the recording's raw view is what comes nearest.

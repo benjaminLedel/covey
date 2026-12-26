@@ -21,9 +21,9 @@ type Routine struct {
 	Title          string     `json:"title"`
 	Body           string     `json:"body"`
 	// Rhythm is the written form; ParseRhythm reads it.
-	Rhythm      string     `json:"rhythm"`
-	Zone        string     `json:"zone,omitempty"`
-	CreatedBy   string     `json:"created_by"`
+	Rhythm    string `json:"rhythm"`
+	Zone      string `json:"zone,omitempty"`
+	CreatedBy string `json:"created_by"`
 	// RequestedBy is the person its runs are for (#962).
 	RequestedBy *uuid.UUID `json:"requested_by,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`

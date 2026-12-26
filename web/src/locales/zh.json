@@ -4400,6 +4400,33 @@
     "knows": "{{name}} 的知识与能力",
     "tour": "审批和提问位于团队页面顶部。您可以在那里或在对话中直接决定。"
   },
+  "details": {
+    "title": "个人信息",
+    "desc": "智能体会替你把这些信息填进表单,仅限你交办的任务,并且要你先为该网站授权。这里只有你能看到。",
+    "enter": "提供信息",
+    "forSite": "用于 {{site}} 的信息",
+    "hint": "{{name}} 想在这个网站上替你填写表单。填写后信息会显示在页面上,{{name}} 也能在那里看到。你新填的内容 covey 会替你记住。",
+    "leftOut": "留空的项目不会被使用。",
+    "once": "仅用一次",
+    "always": "在此网站始终使用",
+    "allowed": "长期允许",
+    "allowedHint": "{{name}}({{site}})",
+    "withdraw": "撤回许可",
+    "save": "保存",
+    "saved": "已保存。",
+    "field": {
+      "first_name": "名",
+      "last_name": "姓",
+      "company": "公司",
+      "street": "街道和门牌号",
+      "postal_code": "邮政编码",
+      "city": "城市",
+      "country": "国家",
+      "phone": "电话",
+      "email": "电子邮箱",
+      "birth_date": "出生日期"
+    }
+  },
   "logins": {
     "title": "登录信息",
     "empty": "暂无。{{name}} 需要时，covey 会向你询问。",
