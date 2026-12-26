@@ -43,6 +43,10 @@ export function HireDialog({
     },
   });
 
+  // Nobody takes responsibility for a list that could not be loaded: what is
+  // missing is said, and not shown as "none" (#966).
+  const known = systems.data !== undefined && org.data !== undefined;
+  const failed = known ? null : ((systems.error ?? org.error) as Error | null);
   const wanted = (systems.data ?? []).filter((s) => s.access);
   const boss = (org.data?.humans ?? []).find((h) => h.id === agent.supervisor_id);
   const dept = (org.data?.departments ?? []).find((d) => d.id === agent.department_id);
@@ -56,7 +60,7 @@ export function HireDialog({
           <button className="btn" onClick={onClose}>
             {t("dashboard.back")}
           </button>
-          <button className="btn primary" onClick={() => mut.mutate()} disabled={mut.isPending}>
+          <button className="btn primary" onClick={() => mut.mutate()} disabled={mut.isPending || !known}>
             {mut.isPending ? t("hire.hiring") : t("hire.confirm")}
           </button>
         </div>
@@ -69,8 +73,8 @@ export function HireDialog({
       <dl className="hire-summary">
         <Row label={t("hire.role")} value={agent.job_title || t("hire.noRole")} />
         <Row label={t("dashboard.selectRuntime")} value={agent.runtime} mono />
-        <Row label={t("hire.supervisor")} value={boss?.display_name ?? "—"} />
-        <Row label={t("hire.department")} value={dept?.name ?? "—"} />
+        <Row label={t("hire.supervisor")} value={org.data ? (boss?.display_name ?? "—") : "…"} />
+        <Row label={t("hire.department")} value={org.data ? (dept?.name ?? "—") : "…"} />
         <Row
           label={t("hire.budget")}
           value={agent.budget_usd > 0 ? fmtUSD(agent.budget_usd) : t("hire.noBudget")}
@@ -82,7 +86,7 @@ export function HireDialog({
           {t("hire.systems")}
         </div>
         {systems.isLoading && <p className="muted text-xs">…</p>}
-        {!systems.isLoading && wanted.length === 0 && (
+        {systems.data !== undefined && wanted.length === 0 && (
           <p className="muted text-xs">{t("hire.noSystems")}</p>
         )}
         <ul className="hire-systems">
@@ -102,6 +106,11 @@ export function HireDialog({
         </ul>
       </div>
 
+      {failed && (
+        <p className="danger-text text-xs" role="alert" style={{ marginTop: 10 }}>
+          {t("hire.loadError", { error: failed.message })}
+        </p>
+      )}
       {mut.isError && (
         <div className="danger-text text-xs" style={{ marginTop: 10 }}>
           {String((mut.error as Error)?.message ?? mut.error)}

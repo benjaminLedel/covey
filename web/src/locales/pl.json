@@ -1135,6 +1135,7 @@
     "subtitle": "Granice obowiązujące wszystkich agentów — których nie mogą obejść",
     "desc": "Reguły obowiązują poza silnikiem — u brokera i w warstwie narzędzi. Węższy zakres może regułę zaostrzyć; globalnej reguły odmowy nigdy nie da się poluzować. Wstrzymane reguły zostają zachowane, ale nie obowiązują.",
     "noneByDefault": "Nie zdefiniowano reguł — domyślnie broker i tak pozostaje zamknięty.",
+    "loadError": "Nie udało się wczytać reguł: {{error}}",
     "paused": "wstrzymana",
     "ruleType": "Rodzaj reguły",
     "pattern": "Wzorzec",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Ostatnie zadziałania",
       "desc": "Każde zadziałanie bariery jest zapisywane — tu najnowsze w organizacji.",
-      "none": "Żadna bariera jeszcze nie zadziałała."
+      "none": "Żadna bariera jeszcze nie zadziałała.",
+      "loadError": "Nie udało się wczytać ostatnich trafień: {{error}}"
     },
     "decisionLabels": {
       "allow": "dozwolone",
@@ -2440,6 +2442,7 @@
     "noBudget": "bez limitu",
     "systems": "Systemy docelowe, z których ma korzystać",
     "noSystems": "żaden — agent pracuje tylko w swojej piaskownicy",
+    "loadError": "Nie udało się wczytać dostępów ani przypisania tego agenta ({{error}}). Zatrudnienie będzie możliwe, gdy pojawią się tutaj.",
     "systemPending": "jeszcze niewłączony",
     "bannerTitle": "Ten agent jest szkicem",
     "bannerLead": "Istnieje i można go konfigurować, ale jeszcze nie pracuje: bez przydziału, bez pulsu, bez piaskownicy, bez kosztów. Przejrzyj konfigurację, a potem go zatrudnij."

@@ -1135,6 +1135,7 @@
     "subtitle": "Grenzen, die für alle Agenten gelten — und an die sie sich halten müssen",
     "desc": "Regeln greifen außerhalb der Runtime — am Broker und im Tool-Layer. Eine engere Ebene kann verschärfen, eine globale Deny-Regel nie aufgeweicht werden. Pausierte Regeln bleiben erhalten, greifen aber nicht.",
     "noneByDefault": "Keine Regeln definiert — Default ist trotzdem fail-closed am Broker.",
+    "loadError": "Die Regeln konnten nicht geladen werden: {{error}}",
     "paused": "pausiert",
     "ruleType": "Regeltyp",
     "pattern": "Muster",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Letzte Auslösungen",
       "desc": "Jeder Guard-Rail-Treffer landet im Recording — hier die jüngsten der Organisation.",
-      "none": "Noch keine Guard-Rail ausgelöst."
+      "none": "Noch keine Guard-Rail ausgelöst.",
+      "loadError": "Die letzten Treffer konnten nicht geladen werden: {{error}}"
     },
     "decisionLabels": {
       "allow": "erlaubt",
@@ -2440,6 +2442,7 @@
     "noBudget": "kein Deckel",
     "systems": "Zielsysteme, die er nutzen soll",
     "noSystems": "keine — der Agent arbeitet nur in seiner Sandbox",
+    "loadError": "Zugänge und Zuordnung dieses Agenten konnten nicht geladen werden ({{error}}). Einstellen geht erst, wenn sie hier stehen.",
     "systemPending": "noch nicht freigegeben",
     "bannerTitle": "Dieser Agent ist ein Entwurf",
     "bannerLead": "Er ist angelegt und konfigurierbar, arbeitet aber noch nicht: kein Dispatch, kein Heartbeat, keine Sandbox, keine Kosten. Sieh die Konfiguration durch und stelle ihn dann ein."

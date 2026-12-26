@@ -1135,6 +1135,7 @@
     "subtitle": "Limiti validi per tutti gli agenti — e che non possono aggirare",
     "desc": "Le regole valgono fuori dal motore: presso il broker e nello strato degli strumenti. Un ambito più stretto può stringere le regole; una regola globale di divieto non si può mai allentare. Le regole in pausa restano ma non valgono.",
     "noneByDefault": "Nessuna regola definita — per impostazione predefinita il broker resta fail-closed.",
+    "loadError": "Impossibile caricare le regole: {{error}}",
     "paused": "in pausa",
     "ruleType": "Tipo di regola",
     "pattern": "Schema",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Attivazioni recenti",
       "desc": "Ogni intervento di una regola viene registrato — qui i più recenti nell'organizzazione.",
-      "none": "Nessuna regola è ancora intervenuta."
+      "none": "Nessuna regola è ancora intervenuta.",
+      "loadError": "Impossibile caricare le ultime attivazioni: {{error}}"
     },
     "decisionLabels": {
       "allow": "consentito",
@@ -2440,6 +2442,7 @@
     "noBudget": "senza tetto",
     "systems": "Sistemi di destinazione che dovrebbe usare",
     "noSystems": "nessuno — l'agente lavora solo nella sua sandbox",
+    "loadError": "Impossibile caricare gli accessi e l'assegnazione di questo agente ({{error}}). Si può assumere solo quando compaiono qui.",
     "systemPending": "non ancora abilitato",
     "bannerTitle": "Questo agente è una bozza",
     "bannerLead": "Esiste e si può configurare, ma non lavora ancora: nessuna assegnazione, nessun battito, nessuna sandbox, nessun costo. Rileggi la configurazione, poi assumilo."

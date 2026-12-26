@@ -18,6 +18,18 @@ const base = {
 const card = async (text: string) => (await screen.findByText(text, { selector: ".card > .mono" })).closest(".card") as HTMLElement;
 
 describe("Guard rails", () => {
+  it("does not claim that there are no rules when they could not be loaded", async () => {
+    mockFetch({ ...base, "/api/v1/guardrails/events": refuse(500, "log away"), "/api/v1/guardrails": refuse(500, "database away") });
+    const { unmount } = renderWithProviders(<Guardrails me={testPrincipal()} />);
+    expect(await screen.findByText("Die Regeln konnten nicht geladen werden: database away")).toBeInTheDocument();
+    expect(await screen.findByText("Die letzten Treffer konnten nicht geladen werden: log away")).toBeInTheDocument();
+    expect(screen.queryByText(/^Keine Regeln definiert/)).toBeNull();
+    unmount();
+    mockFetch({ ...base, "/api/v1/guardrails": null });
+    renderWithProviders(<Guardrails me={testPrincipal()} />);
+    expect(await screen.findByText(/^Keine Regeln definiert/)).toBeInTheDocument();
+  });
+
   it("creates an approval rule for one agent, and shows why the server refuses one", async () => {
     const { sent } = mockFetch({ ...base, "POST /api/v1/guardrails": refuse(400, "pattern is not valid") });
     renderWithProviders(<Guardrails me={testPrincipal()} />);

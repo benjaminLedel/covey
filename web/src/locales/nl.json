@@ -1135,6 +1135,7 @@
     "subtitle": "Grenzen die voor alle agents gelden — en waar ze niet omheen kunnen",
     "desc": "Regels gelden buiten de engine — bij de broker en in de gereedschapslaag. Een nauwere reikwijdte kan regels aanscherpen; een globale weigerregel kan nooit worden losgelaten. Gepauzeerde regels blijven bewaard maar gelden niet.",
     "noneByDefault": "Geen regels vastgelegd — standaard blijft de broker fail-closed.",
+    "loadError": "De regels konden niet worden geladen: {{error}}",
     "paused": "gepauzeerd",
     "ruleType": "Soort regel",
     "pattern": "Patroon",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Recente treffers",
       "desc": "Elke keer dat een vangrail aanslaat, wordt dat vastgelegd — hier de meest recente in de organisatie.",
-      "none": "Er is nog geen vangrail aangeslagen."
+      "none": "Er is nog geen vangrail aangeslagen.",
+      "loadError": "De laatste treffers konden niet worden geladen: {{error}}"
     },
     "decisionLabels": {
       "allow": "toegestaan",
@@ -2440,6 +2442,7 @@
     "noBudget": "geen plafond",
     "systems": "Doelsystemen die hij zou moeten gebruiken",
     "noSystems": "geen — de agent werkt alleen in zijn sandbox",
+    "loadError": "De toegangen en de plaats van deze agent konden niet worden geladen ({{error}}). Aannemen kan pas als ze hier staan.",
     "systemPending": "nog niet ingeschakeld",
     "bannerTitle": "Deze agent is een ontwerp",
     "bannerLead": "Hij bestaat en kan worden ingesteld, maar werkt nog niet: geen toewijzing, geen hartslag, geen sandbox, geen kosten. Loop de configuratie na en neem hem dan aan."

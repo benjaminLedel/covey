@@ -43,5 +43,6 @@ describe("The audit trail", () => {
     renderWithProviders(<Audit />);
     expect(await screen.findByText("database is away")).toBeInTheDocument();
     expect(screen.queryByText("Noch keine Verwaltungshandlungen.")).toBeNull();
+    expect(screen.queryByText(/Eintr/)).toBeNull();
   });
 });

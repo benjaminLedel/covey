@@ -1135,6 +1135,7 @@
     "subtitle": "Limites que valem para todos os agentes — e que não conseguem contornar",
     "desc": "As regras valem fora do motor — no intermediário e na camada das ferramentas. Um âmbito mais estreito pode apertá-las; uma regra global de recusa nunca pode ser afrouxada. As regras em pausa mantêm-se mas não valem.",
     "noneByDefault": "Nenhuma regra definida — por omissão o intermediário continua em fail-closed.",
+    "loadError": "Não foi possível carregar as regras: {{error}}",
     "paused": "em pausa",
     "ruleType": "Tipo de regra",
     "pattern": "Padrão",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Acionamentos recentes",
       "desc": "Cada vez que uma barreira atua fica registado — aqui estão os mais recentes na organização.",
-      "none": "Ainda não atuou nenhuma barreira."
+      "none": "Ainda não atuou nenhuma barreira.",
+      "loadError": "Não foi possível carregar os últimos acionamentos: {{error}}"
     },
     "decisionLabels": {
       "allow": "permitido",
@@ -2440,6 +2442,7 @@
     "noBudget": "sem teto",
     "systems": "Sistemas de destino que deve usar",
     "noSystems": "nenhum — o agente trabalha apenas na sua sandbox",
+    "loadError": "Não foi possível carregar os acessos nem a atribuição deste agente ({{error}}). Só é possível contratar quando aparecerem aqui.",
     "systemPending": "ainda não ativado",
     "bannerTitle": "Este agente é um rascunho",
     "bannerLead": "Existe e pode ser configurado, mas ainda não trabalha: sem distribuição, sem batimento, sem sandbox, sem custo. Reveja a configuração e depois contrate-o."

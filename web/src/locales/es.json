@@ -1135,6 +1135,7 @@
     "subtitle": "Límites que valen para todos los agentes — y que no pueden saltarse",
     "desc": "Las reglas rigen fuera del motor: en el intermediario y en la capa de herramientas. Un alcance más estrecho puede endurecerlas; una regla global de denegación nunca se puede aflojar. Las reglas en pausa se conservan pero no rigen.",
     "noneByDefault": "No hay reglas definidas: por defecto el intermediario sigue en fail-closed.",
+    "loadError": "No se han podido cargar las reglas: {{error}}",
     "paused": "en pausa",
     "ruleType": "Tipo de regla",
     "pattern": "Patrón",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Activaciones recientes",
       "desc": "Cada vez que una barrera actúa queda registrado — aquí están las más recientes de la organización.",
-      "none": "Todavía no ha actuado ninguna barrera."
+      "none": "Todavía no ha actuado ninguna barrera.",
+      "loadError": "No se han podido cargar las últimas coincidencias: {{error}}"
     },
     "decisionLabels": {
       "allow": "permitido",
@@ -2440,6 +2442,7 @@
     "noBudget": "sin límite",
     "systems": "Sistemas de destino que debería usar",
     "noSystems": "ninguno — el agente trabaja solo en su entorno aislado",
+    "loadError": "No se han podido cargar los accesos ni la asignación de este agente ({{error}}). Solo se puede contratar cuando aparezcan aquí.",
     "systemPending": "todavía no habilitado",
     "bannerTitle": "Este agente es un borrador",
     "bannerLead": "Existe y se puede configurar, pero todavía no trabaja: sin reparto, sin latido, sin entorno aislado, sin coste. Revisa la configuración y luego contrátalo."

@@ -1135,6 +1135,7 @@
     "subtitle": "Des limites valables pour tous les agents — et qu'ils ne peuvent pas contourner",
     "desc": "Les règles s'appliquent en dehors du moteur — au courtier et dans la couche outils. Une portée plus étroite peut resserrer une règle ; une règle globale d'interdiction ne peut jamais être desserrée. Les règles en pause sont conservées mais ne s'appliquent pas.",
     "noneByDefault": "Aucune règle définie — par défaut, le courtier reste en fail-closed.",
+    "loadError": "Impossible de charger les règles : {{error}}",
     "paused": "en pause",
     "ruleType": "Type de règle",
     "pattern": "Motif",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Déclenchements récents",
       "desc": "Chaque garde-fou déclenché est consigné — voici les plus récents dans l'organisation.",
-      "none": "Aucun garde-fou ne s'est encore déclenché."
+      "none": "Aucun garde-fou ne s'est encore déclenché.",
+      "loadError": "Impossible de charger les derniers déclenchements : {{error}}"
     },
     "decisionLabels": {
       "allow": "autorisé",
@@ -2440,6 +2442,7 @@
     "noBudget": "sans plafond",
     "systems": "Systèmes cibles qu'il devrait utiliser",
     "noSystems": "aucun — l'agent ne travaille que dans son bac à sable",
+    "loadError": "Impossible de charger les accès et le rattachement de cet agent ({{error}}). L'embauche n'est possible qu'une fois ces informations affichées ici.",
     "systemPending": "pas encore activé",
     "bannerTitle": "Cet agent est un brouillon",
     "bannerLead": "Il existe et peut être configuré, mais il ne travaille pas encore : pas de distribution, pas de battement, pas de bac à sable, pas de coût. Relisez la configuration, puis embauchez-le."

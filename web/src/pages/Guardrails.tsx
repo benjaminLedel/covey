@@ -121,7 +121,11 @@ export default function Guardrails({ me }: { me: Principal }) {
           )}
         </div>
       ))}
-      {list.length === 0 && (
+      {rails.isLoading && <p className="muted">{t("common.loading")}</p>}
+      {rails.isError && (
+        <p className="danger-text text-sm">{t("guardrails.loadError", { error: (rails.error as Error).message })}</p>
+      )}
+      {rails.data !== undefined && list.length === 0 && (
         <p className="muted">{t("guardrails.noneByDefault")}</p>
       )}
 
@@ -374,7 +378,12 @@ function RecentHits({ agentNameOf, locale }: { agentNameOf: (id?: string) => str
       <p className="muted text-xs mb-3" style={{ maxWidth: 640 }}>
         {t("guardrails.recentHits.desc")}
       </p>
-      {list.length === 0 && <p className="muted text-sm">{t("guardrails.recentHits.none")}</p>}
+      {events.isError && (
+        <p className="danger-text text-sm">
+          {t("guardrails.recentHits.loadError", { error: (events.error as Error).message })}
+        </p>
+      )}
+      {events.data !== undefined && list.length === 0 && <p className="muted text-sm">{t("guardrails.recentHits.none")}</p>}
       {list.map((e) => {
         const p = (e.payload ?? {}) as Record<string, unknown>;
         const subject = (p.action ?? p.system ?? p.pattern ?? "") as string;

@@ -1135,6 +1135,7 @@
     "subtitle": "Limits that apply to every agent — and that they cannot get around",
     "desc": "Rules apply outside the runtime — at the broker and in the tool layer. A narrower scope can tighten rules; a global deny rule can never be loosened. Paused rules are preserved but don't apply.",
     "noneByDefault": "No rules defined — default is still fail-closed at the broker.",
+    "loadError": "The rules could not be loaded: {{error}}",
     "paused": "paused",
     "ruleType": "Rule type",
     "pattern": "Pattern",
@@ -1188,7 +1189,8 @@
     "recentHits": {
       "title": "Recent triggers",
       "desc": "Every guard rail hit is recorded — here are the most recent ones in the organization.",
-      "none": "No guard rail triggered yet."
+      "none": "No guard rail triggered yet.",
+      "loadError": "The recent hits could not be loaded: {{error}}"
     },
     "decisionLabels": {
       "allow": "allowed",
@@ -2440,6 +2442,7 @@
     "noBudget": "no cap",
     "systems": "Target systems it should use",
     "noSystems": "none — the agent works in its sandbox only",
+    "loadError": "This agent's accesses and its place could not be loaded ({{error}}). It can be hired once they are shown here.",
     "systemPending": "not enabled yet",
     "bannerTitle": "This agent is a draft",
     "bannerLead": "It exists and can be configured, but it does not work yet: no dispatch, no heartbeat, no sandbox, no cost. Look through the configuration, then hire it."

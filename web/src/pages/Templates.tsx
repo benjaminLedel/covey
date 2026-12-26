@@ -36,7 +36,7 @@ export default function Templates({ me }: { me: Principal }) {
       {templates.isLoading && <p className="muted text-sm">{t("templates.loading")}</p>}
       {templates.isError && <p className="danger-text text-sm">{t("templates.loadError")}</p>}
 
-      {list.length === 0 && !templates.isLoading && (
+      {templates.data !== undefined && list.length === 0 && (
         <div className="card" style={{ padding: "32px 24px", textAlign: "center" }}>
           <p className="muted text-sm" style={{ marginBottom: 8 }}>
             {t("templates.noTemplates")}

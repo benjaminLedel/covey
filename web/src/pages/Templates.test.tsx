@@ -73,5 +73,6 @@ describe("Templates", () => {
     mockFetch({ ...base, "/api/v1/templates": refuse(500, "x") });
     renderWithProviders(<Templates me={testPrincipal()} />);
     expect(await screen.findByText("Fehler beim Laden.")).toBeInTheDocument();
+    expect(screen.queryByText("Noch keine Vorlagen vorhanden.")).toBeNull();
   });
 });
