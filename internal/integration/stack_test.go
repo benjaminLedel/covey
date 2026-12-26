@@ -30,6 +30,7 @@ import (
 	"covey/internal/chat"
 	"covey/internal/daemon"
 	"covey/internal/db"
+	"covey/internal/details"
 	"covey/internal/dream"
 	"covey/internal/egress"
 	"covey/internal/githubapp"
@@ -406,7 +407,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Workspaces: s.workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
-		Rails: s.rails, Secrets: secretStore, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		GitHubApp: s.githubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Targets:        s.targets,
@@ -443,7 +444,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		/* Das Gespräch. Ohne ihn läuft der Chat-Endpunkt in ein nil, und der
 		   Test bekommt ein EOF statt einer Antwort. */
 		Chat:  chat.New(pool),
-		Rails: s.rails, Secrets: secretStore, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		Org: org.NewStore(pool), Targets: s.targets,
 		// Self-registration (FR-002): the public endpoints answer 404 without
 		// these, so a stack that lacks them would test the wrong thing.

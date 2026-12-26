@@ -468,6 +468,8 @@ class ThreadEntry {
     this.suggestions = const [],
     this.browser = false,
     this.login = '',
+    this.details = '',
+    this.detailsFor = '',
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -496,6 +498,8 @@ class ThreadEntry {
       suggestions: m.suggestions,
       browser: (m.meta['browser'] ?? '').isNotEmpty,
       login: m.meta['login'] ?? '',
+      details: m.meta['details'] ?? '',
+      detailsFor: m.meta['details_for'] ?? '',
     );
   }
 
@@ -514,6 +518,8 @@ class ThreadEntry {
     suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
     browser: j['browser'] as bool? ?? false,
     login: j['login'] as String? ?? '',
+    details: j['details'] as String? ?? '',
+    detailsFor: j['details_for'] as String? ?? '',
   );
 
   final String kind;
@@ -556,6 +562,11 @@ class ThreadEntry {
 
   /// The site the question asks a login for (#961), empty otherwise.
   final String login;
+
+  /// What a page wants to know of the person (#962), "site/field,field", and
+  /// the seat of the only one who may say so.
+  final String details;
+  final String detailsFor;
 
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`
@@ -1459,6 +1470,8 @@ class AgentTask {
     this.body = '',
     this.result = '',
     this.error = '',
+    this.requestedBy,
+    this.requester,
   });
 
   factory AgentTask.fromJson(Map<String, dynamic> j) => AgentTask(
@@ -1473,7 +1486,13 @@ class AgentTask {
     body: j['body'] as String? ?? '',
     result: j['result'] as String? ?? '',
     error: j['error'] as String? ?? '',
+    requestedBy: j['requested_by'] as String?,
+    requester: j['requester'] as String?,
   );
+
+  /// The person who gave the task, and their name (#962).
+  final String? requestedBy;
+  final String? requester;
 
   /// Put off: not started before (#956).
   final DateTime? notBefore;

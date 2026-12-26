@@ -21,9 +21,11 @@ type Routine struct {
 	Title          string     `json:"title"`
 	Body           string     `json:"body"`
 	// Rhythm is the written form; ParseRhythm reads it.
-	Rhythm      string     `json:"rhythm"`
-	Zone        string     `json:"zone,omitempty"`
-	CreatedBy   string     `json:"created_by"`
+	Rhythm    string `json:"rhythm"`
+	Zone      string `json:"zone,omitempty"`
+	CreatedBy string `json:"created_by"`
+	// RequestedBy is the person its runs are for (#962).
+	RequestedBy *uuid.UUID `json:"requested_by,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
 	NextAt      time.Time  `json:"next_at"`
 	LastFiredAt *time.Time `json:"last_fired_at,omitempty"`
@@ -47,7 +49,7 @@ var ErrRoutinePending = errors.New("the last run is still open")
 
 // The continuation of a run that hit its turn limit carries the same work on.
 const routineCols = `r.id, r.org_id, r.agent_id, r.conversation_id, r.title, r.body, r.rhythm, r.zone,
-	r.created_by, r.created_at, r.next_at, r.last_fired_at,
+	r.created_by, r.requested_by, r.created_at, r.next_at, r.last_fired_at,
 	EXISTS (SELECT 1 FROM backlog_tasks t
 		WHERE t.agent_id=r.agent_id AND t.title=r.title
 		  AND t.conversation_id IS NOT DISTINCT FROM r.conversation_id
@@ -57,7 +59,7 @@ const routineCols = `r.id, r.org_id, r.agent_id, r.conversation_id, r.title, r.b
 func scanRoutine(row pgx.Row) (Routine, error) {
 	var r Routine
 	err := row.Scan(&r.ID, &r.OrgID, &r.AgentID, &r.ConversationID, &r.Title, &r.Body, &r.Rhythm, &r.Zone,
-		&r.CreatedBy, &r.CreatedAt, &r.NextAt, &r.LastFiredAt, &r.Pending)
+		&r.CreatedBy, &r.RequestedBy, &r.CreatedAt, &r.NextAt, &r.LastFiredAt, &r.Pending)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r, ErrNotFound
 	}
@@ -92,12 +94,12 @@ func (s *Store) SetRoutine(ctx context.Context, r Routine, now time.Time) (Routi
 	}
 	var id uuid.UUID
 	if err := tx.QueryRow(ctx, `INSERT INTO agent_routines
-			(id, org_id, agent_id, conversation_id, title, body, rhythm, zone, created_by, next_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			(id, org_id, agent_id, conversation_id, title, body, rhythm, zone, created_by, next_at, requested_by)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
 		ON CONFLICT (agent_id, COALESCE(conversation_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(title))
-		DO UPDATE SET title=EXCLUDED.title, body=EXCLUDED.body, rhythm=EXCLUDED.rhythm, zone=EXCLUDED.zone, next_at=EXCLUDED.next_at
+		DO UPDATE SET title=EXCLUDED.title, body=EXCLUDED.body, rhythm=EXCLUDED.rhythm, zone=EXCLUDED.zone, next_at=EXCLUDED.next_at, requested_by=EXCLUDED.requested_by
 		RETURNING id`,
-		uuid.New(), r.OrgID, r.AgentID, r.ConversationID, r.Title, r.Body, rhythm.String(), r.Zone, r.CreatedBy, next).Scan(&id); err != nil {
+		uuid.New(), r.OrgID, r.AgentID, r.ConversationID, r.Title, r.Body, rhythm.String(), r.Zone, r.CreatedBy, next, r.RequestedBy).Scan(&id); err != nil {
 		return r, err
 	}
 	out, err := scanRoutine(tx.QueryRow(ctx, `SELECT `+routineCols+` FROM agent_routines r WHERE r.id=$1`, id))
@@ -207,7 +209,7 @@ func (s *Store) RunRoutine(ctx context.Context, r Routine, slug string) (Task, e
 		body += `Your result is said in the conversation it was asked for in. If nobody there needs to hear anything this time, make the result exactly "` + NothingNew + `" and nothing is said. `
 	}
 	body += "Once it has served its purpose, end it with covey/stop_repeating.)"
-	return s.CreateIn(ctx, r.OrgID, r.AgentID, r.Title, body, OriginRoutine+":"+slug, 0, r.ConversationID)
+	return s.create(ctx, r.OrgID, r.AgentID, r.Title, body, OriginRoutine+":"+slug, 0, r.ConversationID, false, false, nil, r.RequestedBy)
 }
 
 // TouchRoutine notes a run started by hand; the rhythm goes on as it was.

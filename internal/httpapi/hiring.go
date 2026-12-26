@@ -161,7 +161,7 @@ func (s *Server) handleHiringBrief(w http.ResponseWriter, r *http.Request) {
 	}
 	body := s.briefBody(ctx, p, langFrom(r), in.Description, in.Department, in.Supervisor, in.Runtime)
 
-	task, err := s.Backlog.Create(ctx, p.OrgID, people.ID, title, body, "wizard", 3)
+	task, err := s.Backlog.CreateBy(ctx, p.OrgID, people.ID, p.ID, title, body, "wizard", 3)
 	if err != nil {
 		mapErr(w, err)
 		return

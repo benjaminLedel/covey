@@ -3189,6 +3189,7 @@
       "erledigt": "Concluídas recentemente",
       "spaeter": "Para mais tarde",
       "kommt": "volta",
+      "fuer": "para {{name}}",
       "jetzt": "Começar agora",
       "verschieben": "Adiar",
       "wann": "Quando",
@@ -4398,6 +4399,33 @@
     "showSidebar": "Expandir a barra lateral",
     "knows": "O que {{name}} sabe e consegue fazer",
     "tour": "As aprovações e perguntas estão no topo da equipa. Decida aí ou na própria conversa."
+  },
+  "details": {
+    "title": "Dados pessoais",
+    "desc": "Os agentes preenchem-nos por ti em formulários, só em tarefas tuas e só depois de o permitires para o site. Aqui só tu os vês.",
+    "enter": "Partilhar dados",
+    "forSite": "Dados para {{site}}",
+    "hint": "{{name}} quer preencher por ti um formulário neste site. Depois os dados ficam na página e {{name}} também os pode ler lá. O covey guarda para ti o que acrescentares.",
+    "leftOut": "O que deixares vazio não é usado.",
+    "once": "Usar uma vez",
+    "always": "Sempre neste site",
+    "allowed": "Permitido de forma permanente",
+    "allowedHint": "{{name}} em {{site}}",
+    "withdraw": "Retirar a permissão",
+    "save": "Guardar",
+    "saved": "Guardado.",
+    "field": {
+      "first_name": "Nome próprio",
+      "last_name": "Apelido",
+      "company": "Empresa",
+      "street": "Rua e número",
+      "postal_code": "Código postal",
+      "city": "Localidade",
+      "country": "País",
+      "phone": "Telefone",
+      "email": "E-mail",
+      "birth_date": "Data de nascimento"
+    }
   },
   "logins": {
     "title": "Inícios de sessão",

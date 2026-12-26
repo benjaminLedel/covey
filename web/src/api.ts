@@ -194,6 +194,9 @@ export type Task = {
   archived_at?: string;
   /** Put off: not started before (#956). */
   not_before?: string;
+  /** The person who gave it, and their name (#962). */
+  requested_by?: string;
+  requester?: string;
   created_at: string;
   updated_at: string;
   // What the run of this task cost, in USD, and how many cost
@@ -278,8 +281,18 @@ export type ChatEntry = {
   browser?: boolean;
   /** The question asks for a login for this site (#961). */
   login?: string;
+  /** The question asks for details of this person: "site/field,field" (#962). */
+  details?: string;
+  details_for?: string;
 };
 /** A login an agent signs in with; the password is never given back. */
+/** A person's own details, and where agents may use them without asking (#962). */
+export type MyDetails = {
+  fields: string[];
+  details: Record<string, string>;
+  consents: { id: string; agent_id: string; agent: string; site: string; fields: string[] }[];
+};
+
 export type AgentLogin = { site: string; username: string; code: boolean; updated_at: string };
 
 /** A file a chat message carries (#586): handed over by an agent, or

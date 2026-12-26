@@ -146,6 +146,7 @@ export default function AgentAufgaben({
                 {new Date(x.updated_at).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}
               </time>
             )}
+            {x.requester && x.requested_by !== me.ID && <> · {t("team.aufgaben.fuer", { name: x.requester })}</>}
             {/* Where the work came from is a technical detail. */}
             {level === "tech" && <span className="mono"> · {x.origin}</span>}
           </small>

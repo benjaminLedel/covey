@@ -140,6 +140,9 @@ func TestErzaehlenSiehtDieGruppe(t *testing.T) {
 			t.Errorf("narration prompt lacks %q", will)
 		}
 	}
+	if !strings.Contains(m.system, "Never ask for a password") {
+		t.Error("the prompt lets the agent ask for a password in the chat (#961)")
+	}
 	if !strings.Contains(m.system, "Never talk about the machinery") {
 		t.Error("the narration must be told not to talk about tasks and runs")
 	}

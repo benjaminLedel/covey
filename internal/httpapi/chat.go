@@ -91,6 +91,10 @@ type chatEntry struct {
 	Browser bool `json:"browser,omitempty"`
 	// Login: the question asks for a login for this site (#961).
 	Login string `json:"login,omitempty"`
+	// Details: it asks for the details of this person, "site/field,field"
+	// (#962).
+	Details    string `json:"details,omitempty"`
+	DetailsFor string `json:"details_for,omitempty"`
 }
 
 // entwurfKurz is a drafted colleague as the thread shows it: enough to
@@ -305,6 +309,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 		}
 	case m.Kind == chat.MessageQuestion:
 		e.Kind, e.Browser, e.Login = "question", m.Meta[chat.MetaBrowser] != "", m.Meta[chat.MetaLogin]
+		e.Details, e.DetailsFor = m.Meta[chat.MetaDetails], m.Meta[chat.MetaDetailsFor]
 	case m.Kind == chat.MessageConfigProposal:
 		// A client that does not know the kind shows Text, the proposal's
 		// title and rationale (#491).
@@ -1128,7 +1133,7 @@ func (s *Server) wiederholen(ctx context.Context, conv chat.Conversation, agentI
 	}
 	_, err := s.Backlog.SetRoutine(ctx, backlog.Routine{
 		OrgID: conv.OrgID, AgentID: agentID, ConversationID: &conv.ID,
-		Title: e.Titel, Body: body, Rhythm: e.Wiederholt, Zone: msg.Meta[chat.MetaZone], CreatedBy: "chat:" + email,
+		Title: e.Titel, Body: body, Rhythm: e.Wiederholt, Zone: msg.Meta[chat.MetaZone], CreatedBy: "chat:" + email, RequestedBy: writer(msg),
 	}, time.Now())
 	if err != nil {
 		s.Log.Warn("triage: nothing recurring was set up — the message becomes a task", "agent", agentID, "err", err)
@@ -1139,6 +1144,14 @@ func (s *Server) wiederholen(ctx context.Context, conv chat.Conversation, agentI
 		Text: e.Text, ReplyTo: &msg.ID, Meta: e.AnswerMeta(),
 	})
 	return err == nil, err
+}
+
+// writer is the person who wrote a message, nil where an agent did.
+func writer(msg chat.Message) *uuid.UUID {
+	if msg.AuthorKind != chat.MemberHuman {
+		return nil
+	}
+	return msg.AuthorID
 }
 
 /*
@@ -1202,7 +1215,7 @@ func (s *Server) aufgabeAusNachricht(
 	/* Said in a call (#502): the reply or the result is heard as well as
 	   read. Marked with the row, so that the run of a chat answer is told
 	   at dispatch to give a spoken form too. */
-	t, err = s.Backlog.CreateFromMessage(ctx, conv.OrgID, agentID, titel, rumpf, "chat:"+email, conv.ID, antwort, chat.SaidInCall(msg), wann)
+	t, err = s.Backlog.CreateFromMessage(ctx, conv.OrgID, agentID, titel, rumpf, "chat:"+email, conv.ID, antwort, chat.SaidInCall(msg), wann, writer(msg))
 	if err != nil {
 		return backlog.Task{}, err
 	}

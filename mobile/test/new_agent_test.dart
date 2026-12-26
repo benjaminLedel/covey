@@ -86,6 +86,7 @@ CoveyApi _api(List<(String, Object?)> sent, {bool taken = false}) => CoveyApi(
                   'org secret zammad_token is missing on this instance',
                 ],
               }, 201),
+      'GET /agents/a1/logins' || 'GET /agents/old/logins' => _json(const <Object>[]),
       'GET /agents/a9/systems' => _json([
         {'name': 'zammad', 'label': 'Zammad', 'access': true, 'enabled': true},
         {'name': 'email', 'label': 'Email (IMAP/SMTP)', 'access': false, 'enabled': true, 'suggested': true},

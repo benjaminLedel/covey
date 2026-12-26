@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
+import '../api_details.dart';
 import '../i18n.dart';
 import '../screens/agent_parts.dart';
 import 'kit.dart';
+import 'members_details.dart';
 import 'members_parts.dart';
 
 /// What only the signed-in person sees on their own page. Password, API keys
@@ -19,6 +22,19 @@ class AccountCards extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _Name(admin: admin, name: str(human['display_name']), reload: reload),
+      Loaded<MyDetails>(
+        read: () async {
+          try {
+            return await admin.api.myDetails();
+          } on ApiException catch (e) {
+            if (e.status != 404) rethrow;
+            // An instance from before them (#962).
+            return (fields: const <String>[], details: const <String, String>{}, consents: const <DetailConsent>[]);
+          }
+        },
+        builder: (context, mine, again) =>
+            mine.fields.isEmpty ? const SizedBox.shrink() : DetailsCard(admin: admin, mine: mine, reload: again),
+      ),
       SheetCard(
         title: context.t('person.passwordTitle'),
         children: [BrowserStep(words: BrowserStep.password, address: admin.api.base)],

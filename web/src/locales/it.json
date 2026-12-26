@@ -3189,6 +3189,7 @@
       "erledigt": "Completati di recente",
       "spaeter": "Per dopo",
       "kommt": "ritorna",
+      "fuer": "per {{name}}",
       "jetzt": "Inizia ora",
       "verschieben": "Sposta",
       "wann": "Quando",
@@ -4398,6 +4399,33 @@
     "showSidebar": "Espandi la barra laterale",
     "knows": "Cosa sa e sa fare {{name}}",
     "tour": "Approvazioni e domande stanno in cima al team. Decidi lì o nella conversazione."
+  },
+  "details": {
+    "title": "Dati personali",
+    "desc": "Gli agenti li inseriscono per te nei moduli, solo per le tue attività e solo dopo il tuo consenso per il sito. Qui li vedi solo tu.",
+    "enter": "Condividi i dati",
+    "forSite": "Dati per {{site}}",
+    "hint": "{{name}} vuole compilare per te un modulo su questo sito. Una volta inseriti, i dati sono sulla pagina e anche {{name}} può leggerli. covey ricorda per te ciò che aggiungi.",
+    "leftOut": "Ciò che lasci vuoto non viene usato.",
+    "once": "Usa una volta",
+    "always": "Sempre su questo sito",
+    "allowed": "Consentito in modo permanente",
+    "allowedHint": "{{name}} su {{site}}",
+    "withdraw": "Revoca il permesso",
+    "save": "Salva",
+    "saved": "Salvato.",
+    "field": {
+      "first_name": "Nome",
+      "last_name": "Cognome",
+      "company": "Azienda",
+      "street": "Via e numero",
+      "postal_code": "CAP",
+      "city": "Città",
+      "country": "Paese",
+      "phone": "Telefono",
+      "email": "E-mail",
+      "birth_date": "Data di nascita"
+    }
   },
   "logins": {
     "title": "Accessi ai siti",

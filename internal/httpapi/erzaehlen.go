@@ -180,6 +180,9 @@ func (s *Server) frageZustellen(ctx context.Context, f chat.Question) {
 	if f.Login != "" {
 		meta[chat.MetaLogin] = f.Login
 	}
+	if f.Details != "" && f.For != nil {
+		meta[chat.MetaDetails], meta[chat.MetaDetailsFor] = f.Details, f.For.String()
+	}
 	_, neu, err := s.Chat.Post(ctx, chat.Message{
 		ID: chat.QuestionID(f.TransitionID), ConversationID: convID, AuthorKind: chat.MemberAgent, AuthorID: &f.AgentID,
 		Text: f.Text, Kind: chat.MessageQuestion, TaskID: &f.TaskID,

@@ -132,6 +132,8 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
           'id': 't5',
           'title': 'Beim Lieferanten nachsehen',
           'state': 'open',
+          'requested_by': 'h9',
+          'requester': 'Bo Berg',
           'not_before': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
         },
         {'id': 't4', 'title': 'Beleg ablegen', 'state': 'done', 'result': 'Liegt im Archiv.'},
@@ -510,6 +512,7 @@ void main() {
     await _pump(tester, _api(sent: sent), AgentPanelTab.tasks);
     expect(find.text('Wiedervorlage'), findsOneWidget);
     expect(find.textContaining('kommt wieder'), findsOneWidget);
+    expect(find.textContaining('für Bo Berg'), findsOneWidget, reason: 'whom the work is for (#962)');
     await _tap(tester, 'task:t5');
     await _tap(tester, 'task-move:t5');
     expect(find.byType(DatePickerDialog), findsOneWidget);

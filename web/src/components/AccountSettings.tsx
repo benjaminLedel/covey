@@ -5,6 +5,7 @@ import { api, del, patch, put, type Principal } from "../api";
 import ApiKeys from "./ApiKeys";
 import { NavIcon } from "./navicons";
 import Section from "./Section";
+import { MeineAngaben } from "../team/Angaben";
 import MobilePairing from "./MobilePairing";
 import ThemeSwitch from "./ThemeSwitch";
 import { LANG_LIST, istLang, ladeSprache, merkeSprache } from "../i18n";
@@ -197,6 +198,8 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
           )}
         </form>
       </Section>
+
+      <MeineAngaben />
 
       <Section title={t("person.passwordTitle")} desc={t("account.passwordHint")}>
         <form

@@ -186,3 +186,24 @@ func TestApplyStatusKeepsTheReply(t *testing.T) {
 		t.Fatalf("nothing above the line, no reply: %+v", res)
 	}
 }
+
+// TestStatusLineWithQuotationMarks (#964): a quotation mark a model forgot to
+// escape must not turn a question into a finished run.
+func TestStatusLineWithQuotationMarks(t *testing.T) {
+	var res RunResult
+	applyStatus(&res, "Not yet.\nCOVEY_STATUS: {\"status\":\"blocked\", \"correlation_key\":\"covey:browser\",\"question\":\"Bitte klick auf „Weiter\", dann auf \\\"OK\\\".\",\"suggestions\":[\"Ja\"]}")
+	if res.Status != "blocked" || res.CorrelationKey != "covey:browser" || res.Question != `Bitte klick auf „Weiter", dann auf "OK".` ||
+		res.Reply != "Not yet." || len(res.Suggestions) != 1 {
+		t.Errorf("read as %+v", res)
+	}
+	res = RunResult{}
+	applyStatus(&res, `COVEY_STATUS: {"status":"done","result":"Es steht „Secure Area" da."}`)
+	if res.Status != "done" || res.Result != `Es steht „Secure Area" da.` {
+		t.Errorf("read as %+v", res)
+	}
+	res = RunResult{}
+	applyStatus(&res, "All sent.\nCOVEY_STATUS: {status: done")
+	if res.Status != "done" || res.Result != "All sent." {
+		t.Errorf("an unreadable line: %+v", res)
+	}
+}
