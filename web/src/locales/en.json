@@ -347,6 +347,8 @@
     "newAgent": "+ New Agent",
     "emergencyStop": "Kill Switch",
     "emergencyStopTitle": "Stop all agents immediately",
+    "stopRefused": "The kill switch did not take effect, the agents keep running: {{error}}",
+    "releaseRefused": "The kill switch still holds, its release was refused: {{error}}",
     "fleetKilledBanner": "Fleet-wide kill switch active — no agent will be woken.",
     "releaseStop": "Release kill switch",
     "noAgents": "No agents yet — create the first one.",

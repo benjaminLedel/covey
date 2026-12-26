@@ -347,6 +347,8 @@
     "newAgent": "+ Nuovo agente",
     "emergencyStop": "Arresto d'emergenza",
     "emergencyStopTitle": "Fermare subito tutti gli agenti",
+    "stopRefused": "L'arresto d'emergenza non ha avuto effetto, gli agenti continuano a lavorare: {{error}}",
+    "releaseRefused": "L'arresto d'emergenza resta attivo, la revoca è stata rifiutata: {{error}}",
     "fleetKilledBanner": "Arresto d'emergenza attivo sull'intera flotta — nessun agente verrà svegliato.",
     "releaseStop": "Revoca l'arresto",
     "noAgents": "Ancora nessun agente — crea il primo.",

@@ -23,6 +23,7 @@ import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
 import Attachments, { attachmentLimit } from "./Attachments";
+import { Refused } from "../components/Refused";
 
 const AgentPanel = lazy(() => import("./AgentPanel"));
 const EntryCard = lazy(() => import("../pages/Inbox").then((m) => ({ default: m.EntryCard })));
@@ -501,6 +502,8 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
           ]}
         />
 
+        <Refused of={stumm} className="tm-fehler" />
+
         {agent.data && !istPeople && atLeast(agent.data.access, "view") && (
           <RechnerZeile agentId={agent.data.id} name={agent.data.display_name} />
         )}
@@ -780,11 +783,14 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                       stünde dasselbe Zeichen drei-, viermal untereinander und
                       sähe aus wie vier Reaktionen. */}
                   {neuerVorgang && e.task_id && marken[e.task_id] && (
-                    <Marken
-                      marken={marken[e.task_id]}
-                      darf={darfSchreiben}
-                      aufKlick={(emoji) => reagieren.mutate({ taskId: e.task_id!, emoji })}
-                    />
+                    <>
+                      <Marken
+                        marken={marken[e.task_id]}
+                        darf={darfSchreiben}
+                        aufKlick={(emoji) => reagieren.mutate({ taskId: e.task_id!, emoji })}
+                      />
+                      <Refused of={reagieren} at={(v) => v.taskId === e.task_id} />
+                    </>
                   )}
                   </div>
                 </article>

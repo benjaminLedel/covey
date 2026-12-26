@@ -347,6 +347,8 @@
     "newAgent": "+ Nuevo agente",
     "emergencyStop": "Parada de emergencia",
     "emergencyStopTitle": "Detener todos los agentes de inmediato",
+    "stopRefused": "La parada de emergencia no ha surtido efecto; los agentes siguen en marcha: {{error}}",
+    "releaseRefused": "La parada de emergencia sigue activa; se ha rechazado levantarla: {{error}}",
     "fleetKilledBanner": "Parada de emergencia activa para toda la flota: no se despertará a ningún agente.",
     "releaseStop": "Levantar la parada",
     "noAgents": "Aún no hay agentes: crea el primero.",

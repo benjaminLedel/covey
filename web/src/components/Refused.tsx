@@ -25,3 +25,7 @@ export function Refused<V = unknown>({
     </p>
   );
 }
+
+/** Part of the `key` of a control that shows the choice by itself: after a
+ *  refusal the control starts over from what the server holds (#969). */
+export const settled = (m: { isError: boolean; submittedAt: number }) => (m.isError ? m.submittedAt : 0);

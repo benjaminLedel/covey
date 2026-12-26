@@ -347,6 +347,8 @@
     "newAgent": "+ Neuer Agent",
     "emergencyStop": "Notaus",
     "emergencyStopTitle": "Alle Agenten sofort stoppen",
+    "stopRefused": "Der Notaus hat nicht gegriffen, die Agenten laufen weiter: {{error}}",
+    "releaseRefused": "Der Notaus gilt weiter, das Lösen wurde abgelehnt: {{error}}",
     "fleetKilledBanner": "Flottenweiter Notaus aktiv — kein Agent wird geweckt.",
     "releaseStop": "Notaus lösen",
     "noAgents": "Noch keine Agenten — leg den ersten an.",

@@ -347,6 +347,8 @@
     "newAgent": "+ Nouvel agent",
     "emergencyStop": "Arrêt d'urgence",
     "emergencyStopTitle": "Arrêter immédiatement tous les agents",
+    "stopRefused": "L'arrêt d'urgence n'a pas pris effet, les agents continuent de tourner : {{error}}",
+    "releaseRefused": "L'arrêt d'urgence reste actif, sa levée a été refusée : {{error}}",
     "fleetKilledBanner": "Arrêt d'urgence actif sur toute la flotte — aucun agent ne sera réveillé.",
     "releaseStop": "Lever l'arrêt d'urgence",
     "noAgents": "Pas encore d'agent — créez le premier.",

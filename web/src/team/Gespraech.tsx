@@ -32,6 +32,7 @@ import Kopf, { Stapel } from "./Kopf";
 import Vorschlag from "./Vorschlag";
 import Attachments, { attachmentLimit } from "./Attachments";
 import { AngabenDialog } from "./Angaben";
+import { Refused } from "../components/Refused";
 
 /* A conversation with members (#440): a group, or a direct conversation
  * between two people. The direct conversation with an agent keeps its own
@@ -272,6 +273,8 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
         ]}
         unter={gruppe && mitgliederOffen && c ? <Mitglieder conv={c} me={me} /> : null}
       />
+
+      <Refused<unknown> of={[taufen, stumm, gehen]} className="tm-fehler" />
 
       <div className="tm-verlauf" ref={verlaufRef}>
         <div className="tm-verlauf-inhalt" ref={inhaltRef}>

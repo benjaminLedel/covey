@@ -347,6 +347,8 @@
     "newAgent": "+ Novo agente",
     "emergencyStop": "Paragem de emergência",
     "emergencyStopTitle": "Parar já todos os agentes",
+    "stopRefused": "A paragem de emergência não teve efeito; os agentes continuam a trabalhar: {{error}}",
+    "releaseRefused": "A paragem de emergência continua ativa; o levantamento foi recusado: {{error}}",
     "fleetKilledBanner": "Paragem de emergência ativa para toda a frota — nenhum agente será acordado.",
     "releaseStop": "Levantar a paragem",
     "noAgents": "Ainda sem agentes — crie o primeiro.",

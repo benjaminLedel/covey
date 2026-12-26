@@ -347,6 +347,8 @@
     "newAgent": "+ 新しいエージェント",
     "emergencyStop": "非常停止",
     "emergencyStopTitle": "すべてのエージェントを直ちに停止する",
+    "stopRefused": "非常停止は実行されず、エージェントは動き続けています: {{error}}",
+    "releaseRefused": "非常停止は継続中です。解除は拒否されました: {{error}}",
     "fleetKilledBanner": "全体の非常停止が有効です。どのエージェントも起こされません。",
     "releaseStop": "非常停止を解除",
     "noAgents": "エージェントはまだいません。最初の 1 体を作ってください。",

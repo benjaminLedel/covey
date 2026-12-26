@@ -347,6 +347,8 @@
     "newAgent": "+ 新建智能体",
     "emergencyStop": "紧急停止",
     "emergencyStopTitle": "立即停止所有智能体",
+    "stopRefused": "紧急停止未生效，智能体仍在运行：{{error}}",
+    "releaseRefused": "紧急停止仍然有效，解除请求被拒绝：{{error}}",
     "fleetKilledBanner": "全体紧急停止已生效——不会唤醒任何智能体。",
     "releaseStop": "解除紧急停止",
     "noAgents": "还没有智能体——创建第一个吧。",

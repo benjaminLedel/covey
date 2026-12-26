@@ -347,6 +347,8 @@
     "newAgent": "+ Nowy agent",
     "emergencyStop": "Wyłącznik awaryjny",
     "emergencyStopTitle": "Natychmiast zatrzymać wszystkich agentów",
+    "stopRefused": "Wyłącznik awaryjny nie zadziałał, agenci nadal działają: {{error}}",
+    "releaseRefused": "Wyłącznik awaryjny nadal działa, jego zwolnienie odrzucono: {{error}}",
     "fleetKilledBanner": "Wyłącznik awaryjny działa dla całej floty — żaden agent nie zostanie obudzony.",
     "releaseStop": "Zwolnij wyłącznik",
     "noAgents": "Jeszcze żadnych agentów — utwórz pierwszego.",

@@ -28,7 +28,7 @@ import { AgentAccessPanel } from "../../components/AgentAccess";
 import { useConfigClosed } from "../../components/ConfigSource";
 
 import { usePersonal } from "../../personal";
-import { Refused } from "../../components/Refused";
+import { Refused, settled } from "../../components/Refused";
 
 type PaneProps = {
   agent: Agent;
@@ -371,7 +371,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
         <span className="text-sm">{t("agent.settings.model")}</span>
         {models.length > 0 ? (
           <select
-            key={`model:${agent.model}`}
+            key={`model:${agent.model}:${settled(setModel)}`}
             defaultValue={agent.model || ""}
             disabled={!editable || setModel.isPending}
             onChange={(e) => {
@@ -391,7 +391,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
           </select>
         ) : (
           <input
-            key={`model:${agent.model}`}
+            key={`model:${agent.model}:${settled(setModel)}`}
             defaultValue={agent.model}
             placeholder={t("agent.settings.modelPlaceholder")}
             disabled={!editable || setModel.isPending}
@@ -411,7 +411,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
         <div style={row}>
           <span className="text-sm">{t("agent.settings.effort")}</span>
           <select
-            key={`effort:${agent.effort}`}
+            key={`effort:${agent.effort}:${settled(setEffort)}`}
             defaultValue={agent.effort || ""}
             disabled={!editable || setEffort.isPending}
             onChange={(e) => {
@@ -431,7 +431,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
       <div style={{ ...row, borderBottom: "none" }}>
         <span className="text-sm">{t("agent.settings.maxTurns")}</span>
         <input
-          key={`turns:${agent.max_turns}`}
+          key={`turns:${agent.max_turns}:${settled(setMaxTurns)}`}
           type="number"
           min={0}
           defaultValue={agent.max_turns || ""}
@@ -593,7 +593,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
       <div style={row}>
         <span className="text-sm">{t("agent.settings.recordingLevel")}</span>
         <select
-          key={`reclvl:${agent.recording_level}`}
+          key={`reclvl:${agent.recording_level}:${settled(setRecordingLevel)}`}
           defaultValue={agent.recording_level || ""}
           disabled={!operable || setRecordingLevel.isPending}
           onChange={(e) => {
@@ -610,7 +610,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
       <div style={row}>
         <span className="text-sm">{t("agent.settings.recordingRetention")}</span>
         <input
-          key={`recret:${agent.recording_retention_days ?? ""}`}
+          key={`recret:${agent.recording_retention_days ?? ""}:${settled(setRecordingRetention)}`}
           type="number"
           min={0}
           placeholder={t("agent.settings.recordingInherit")}
@@ -630,7 +630,7 @@ function AgentSettingsGeneral({ agent, editable, operable }: { agent: Agent; edi
         <span className="text-sm">{t("agent.settings.budget")}</span>
         <div className="flex gap-2">
           <input
-            key={`budget:${agent.budget_usd}`}
+            key={`budget:${agent.budget_usd}:${settled(setBudget)}`}
             type="number"
             min={0}
             step="0.01"

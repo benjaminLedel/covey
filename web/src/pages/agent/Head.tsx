@@ -5,6 +5,7 @@ import { post, isDraft, type Agent } from "../../api";
 import { PhaseBadge } from "../../components/PhaseBadge";
 import { HireDialog } from "../../components/HireDialog";
 import { canKill, canManage } from "./roles";
+import { Refused } from "../../components/Refused";
 
 /* What the head of an agent says and offers. The agent page and the panel
  * beside the conversation both show it, so it is written once. */
@@ -48,7 +49,7 @@ export function AgentActions({ agent: a, role }: { agent: Agent; role: string })
   const [hiring, setHiring] = useState(false);
   const act = useMutation({
     mutationFn: (action: string) => post(`/agents/${a.id}/${action}`),
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["agent", a.id] });
       qc.invalidateQueries({ queryKey: ["agents"] });
     },
@@ -79,6 +80,7 @@ export function AgentActions({ agent: a, role }: { agent: Agent; role: string })
             {t("agent.stop")}
           </button>
         ))}
+      <Refused of={act} className="text-xs w-full" />
       {hiring && <HireDialog agent={a} onClose={() => setHiring(false)} />}
     </>
   );

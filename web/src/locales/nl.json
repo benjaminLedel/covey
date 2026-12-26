@@ -347,6 +347,8 @@
     "newAgent": "+ Nieuwe agent",
     "emergencyStop": "Noodstop",
     "emergencyStopTitle": "Alle agenten onmiddellijk stoppen",
+    "stopRefused": "De noodstop heeft niet gewerkt, de agenten werken door: {{error}}",
+    "releaseRefused": "De noodstop geldt nog, het opheffen is geweigerd: {{error}}",
     "fleetKilledBanner": "Noodstop voor de hele vloot actief — geen agent wordt gewekt.",
     "releaseStop": "Noodstop opheffen",
     "noAgents": "Nog geen agenten — maak de eerste aan.",

@@ -77,7 +77,7 @@ describe("Account settings", () => {
     mockFetch({ "/api/v1/auth/sessions": [s(1, true), s(2)], "DELETE /api/v1/auth/sessions": refuse(500, "sessions are locked") });
     renderWithProviders(<AccountSettings me={testPrincipal()} part="account" />);
     fireEvent.click(await screen.findByRole("button", { name: "Andere beenden" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("sessions are locked");
+    expect(await screen.findByText("sessions are locked")).toHaveAttribute("role", "alert");
   });
 
   it("sends only the switch that changed, and offers none the installation turned off", async () => {

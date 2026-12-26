@@ -5,6 +5,7 @@ import { del, type Principal } from "../api";
 import { useWorkspace } from "../personal";
 import { inWorkspace } from "../places";
 import { useMemberships, useSwitchOrg } from "./OrgSwitcher";
+import { Refused } from "./Refused";
 
 /* Two things somebody in a workspace has to know wherever they are: that the
  * agents wait because nothing may be spent, and that this is not one's own. */
@@ -34,6 +35,7 @@ function Notice({ me, onLeave }: { me: Principal; onLeave: () => void }) {
         <button className="btn sm" disabled={leave.isPending || !home} onClick={() => leave.mutate()}>
           {t("personal.leave")}
         </button>
+        <Refused of={leave} className="text-xs w-full" />
       </div>
     );
   }
