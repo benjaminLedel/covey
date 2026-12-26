@@ -70,7 +70,7 @@ export const refuse = (status: number, error: string) => new Refusal(status, err
 export type Sent = { method: string; path: string; body: unknown };
 
 /** The control a form names. Many forms put the label beside its field without
-    linking the two; then it is the control in the same box, or in the one around it. */
+    linking the two; then it is the control right after it, in the same box, or in the one around it. */
 export function control(label: string | RegExp, within: HTMLElement = document.body) {
   const hit = [...within.querySelectorAll("label")].find((l) => {
     const text = (l.textContent ?? "").trim();
@@ -78,7 +78,9 @@ export function control(label: string | RegExp, within: HTMLElement = document.b
   });
   if (!hit) throw new Error(`no label ${label}`);
   const inBox = (box: HTMLElement | null | undefined) => box?.querySelector("input, select, textarea");
-  const el = hit.control ?? inBox(hit.parentElement) ?? inBox(hit.parentElement?.parentElement);
+  const next = hit.nextElementSibling;
+  const after = next?.matches("input, select, textarea") ? next : null;
+  const el = hit.control ?? after ?? inBox(hit.parentElement) ?? inBox(hit.parentElement?.parentElement);
   if (!el) throw new Error(`no control beside ${label}`);
   return el as HTMLInputElement;
 }
