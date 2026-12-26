@@ -70,6 +70,11 @@ class DictateAnywhere extends ChangeNotifier {
   String cleaning = 'Cleaning up …';
   String loading = 'Loading the speech model …';
 
+  /// Makes the dictation; a test hands in one without a microphone.
+  @visibleForTesting
+  Dictation Function(CoveyApi api) dictationFor = _dictationFor;
+  static Dictation _dictationFor(CoveyApi api) => Dictation(api: api, keepModelLoaded: true);
+
   CoveyApi? _api;
   Dictation? _dictation;
   bool _registered = false;
@@ -80,7 +85,13 @@ class DictateAnywhere extends ChangeNotifier {
   DateTime? _pressedAt;
   bool _handsFree = false;
   bool _busy = false;
-  Future<bool>? _starting;
+
+  /// From the press until the microphone is open.
+  bool _starting = false;
+
+  /// Counts the presses and their ends: what a press began goes on only
+  /// while it is the last of them (#971).
+  int _press = 0;
   String? _targetApp;
   Map<String, Object?> _focus = const {};
   DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
@@ -90,8 +101,8 @@ class DictateAnywhere extends ChangeNotifier {
   Future<void> attach(CoveyApi api) async {
     if (!supported) return;
     _api = api;
-    _dictation?.dispose();
-    _dictation = Dictation(api: api, keepModelLoaded: true)..addListener(_push);
+    _drop();
+    _dictation = dictationFor(api)..addListener(_push);
     try {
       enabled = await _prefs.read(_enabledKey) == 'on';
       clean = await _prefs.read(_cleanKey) != 'off';
@@ -244,9 +255,9 @@ class DictateAnywhere extends ChangeNotifier {
         hotKey,
         keyDownHandler: (_) {
           diag('flow', 'shortcut pressed');
-          _down();
+          keyDown();
         },
-        keyUpHandler: (_) => _up(),
+        keyUpHandler: (_) => keyUp(),
       );
       _registered = true;
       diag('flow', 'shortcut registered: ${label()}');
@@ -261,20 +272,25 @@ class DictateAnywhere extends ChangeNotifier {
     _registered = false;
   }
 
-  void _down() {
+  /// The shortcut went down.
+  @visibleForTesting
+  void keyDown() {
     final d = _dictation;
     if (d == null || _busy) return;
-    if (d.running || _starting != null) {
+    if (d.running || _starting) {
       // The second tap of a hands-free dictation.
       if (_handsFree) unawaited(_finish());
       return;
     }
     _pressedAt = DateTime.now();
     _handsFree = false;
-    unawaited(_start(d));
+    _starting = true;
+    unawaited(_start(d, ++_press));
   }
 
-  void _up() {
+  /// The shortcut was let go.
+  @visibleForTesting
+  void keyUp() {
     final at = _pressedAt;
     if (at == null || _handsFree || _busy) return;
     // A tap, not a hold: hands-free until the next tap.
@@ -286,12 +302,29 @@ class DictateAnywhere extends ChangeNotifier {
     unawaited(_finish());
   }
 
-  Future<void> _start(Dictation d) async {
+  /// Where the text would go. A field that cannot be looked up counts as a
+  /// secure one: nothing says it is not.
+  Future<Map<String, Object?>> _lookUp() async {
     try {
-      _focus = (await _channel.invokeMapMethod<String, Object?>('focus')) ?? const {};
+      return (await _channel.invokeMapMethod<String, Object?>('focus')) ?? const {};
     } on Exception {
-      _focus = const {};
+      return const {'secure': true};
     }
+  }
+
+  Future<void> _start(Dictation d, int press) async {
+    try {
+      await _listen(d, press);
+    } finally {
+      if (press == _press) _starting = false;
+    }
+  }
+
+  Future<void> _listen(Dictation d, int press) async {
+    final focus = await _lookUp();
+    // Released, or detached, while the field was looked up.
+    if (press != _press) return;
+    _focus = focus;
     _targetApp = _focus['app'] as String?;
     diag(
       'flow',
@@ -301,15 +334,16 @@ class DictateAnywhere extends ChangeNotifier {
     );
     diag('flow', 'start');
     await _channel.invokeMethod<void>('show');
+    if (press != _press) return;
     _push(force: true);
-    final starting = d.start();
-    _starting = starting;
-    final ok = await starting;
-    _starting = null;
+    final ok = await d.start();
+    if (press != _press) return;
+    _starting = false;
     if (!ok) {
       diag('flow', 'dictation did not start: ${d.failure?.name} ${d.detail ?? ''}');
       await _channel.invokeMethod<void>('update', {'text': d.detail ?? d.failure?.name ?? '', 'levels': <double>[]});
       await Future<void>.delayed(const Duration(seconds: 2));
+      if (press != _press) return;
       await _channel.invokeMethod<void>('hide');
       _pressedAt = null;
     }
@@ -320,19 +354,30 @@ class DictateAnywhere extends ChangeNotifier {
     final api = _api;
     if (d == null || api == null || _busy) return;
     _busy = true;
+    final starting = _starting;
+    _starting = false;
+    _press++;
     try {
-      // A release while the model was still loading: let it start first.
-      await _starting;
+      if (starting) {
+        // Ended before the microphone was open: nothing was heard, and it
+        // stays closed. The model may go on loading, for the next time.
+        diag('flow', 'ended before it listened');
+        unawaited(d.stop());
+        return;
+      }
       var text = (await d.stop()).trim();
       if (text.isEmpty) {
         diag('flow', 'nothing recognised');
         return;
       }
-      if (clean && cleanAvailable) {
+      // What goes into a secure field, a password, does not leave this Mac:
+      // it is inserted as recognised. Asked again, since the text lands
+      // where the cursor is now.
+      final secure = _focus['secure'] == true || (await _lookUp())['secure'] == true;
+      if (clean && cleanAvailable && !secure) {
         await _channel.invokeMethod<void>('update', {'text': cleaning, 'levels': <double>[], 'busy': true});
         final watch = Stopwatch()..start();
-        final secure = _focus['secure'] == true;
-        final context = useContext && !secure
+        final context = useContext
             ? {
                 'window': _focus['window'] as String? ?? '',
                 'field': _focus['field'] as String? ?? '',
@@ -348,7 +393,9 @@ class DictateAnywhere extends ChangeNotifier {
           diag('flow', 'cleanup failed, inserting as recognised: ${e.message}');
         }
       }
-      text = seam(text, before: _focus['before'] as String? ?? '', after: _focus['after'] as String? ?? '');
+      if (!secure) {
+        text = seam(text, before: _focus['before'] as String? ?? '', after: _focus['after'] as String? ?? '');
+      }
       final ok = await _channel.invokeMethod<bool>('insert', {'text': text}) ?? false;
       diag('flow', ok ? 'inserted ${text.length} characters' : 'not inserted: no Accessibility permission');
       if (!ok) {
@@ -385,13 +432,20 @@ class DictateAnywhere extends ChangeNotifier {
     );
   }
 
+  /// Lets go of the dictation, and of a press that is still starting it.
+  void _drop() {
+    _press++;
+    _starting = false;
+    _dictation?.dispose();
+    _dictation = null;
+  }
+
   Future<void> detach() async {
     _trustPoll?.cancel();
     _lifecycle?.dispose();
     _lifecycle = null;
     await _unregister();
-    _dictation?.dispose();
-    _dictation = null;
+    _drop();
     _api = null;
   }
 }

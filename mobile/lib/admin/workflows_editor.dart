@@ -72,6 +72,9 @@ class WorkflowEditor extends ChangeNotifier {
   Json? workflow;
   WfDoc? doc;
   bool dirty = false;
+
+  /// Counts the changes, so a save knows whether more came meanwhile (#972).
+  int _edits = 0;
   int _loaded = 0;
 
   /// Counts the documents taken up, so that fields start over.
@@ -188,6 +191,7 @@ class WorkflowEditor extends ChangeNotifier {
     if (d == null) return;
     f(d);
     dirty = true;
+    _edits++;
     message = '';
     changed();
     _scheduleCheck();
@@ -238,16 +242,20 @@ class WorkflowEditor extends ChangeNotifier {
 
   /* ---- writing ---- */
 
-  /// [saved] is the line that says it went through, by its version.
+  /// [saved] is the line that says it went through, by its version. What was
+  /// changed while it was under way stays, to be saved next.
   Future<bool> save({String? text, required String Function(int version) saved}) async {
     saving = true;
     message = '';
     changed();
     final body = text ?? source;
+    final edits = _edits;
     try {
       final res = jsonMap(await api.put(_path, {'source': body}));
-      dirty = false;
-      _loaded = 0;
+      if (_edits == edits) {
+        dirty = false;
+        _loaded = 0;
+      }
       message = res['warning'] as String? ?? saved((res['version'] as num?)?.toInt() ?? version + 1);
       await load();
       return true;

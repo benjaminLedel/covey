@@ -313,7 +313,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
   }
 
-  void _keepDraft() => Drafts.instance.write(_draftKey, _text.text);
+  /// The composer's text as it went off, while it is on its way (#972).
+  String? _outgoing;
+
+  void _keepDraft() => Drafts.instance.write(_draftKey, _unsent(_text.text));
+
+  /// What of [now] is not on its way: typed behind the message being sent,
+  /// or in its place.
+  String _unsent(String now) {
+    final out = _outgoing;
+    return out == null || !now.startsWith(out) ? now : now.substring(out.length).trimLeft();
+  }
 
   void _callSettingChanged() {
     if (mounted) setState(() {});
@@ -616,6 +626,10 @@ class _ThreadScreenState extends State<ThreadScreen> {
       return;
     }
     setState(() => _sending = true);
+    if (quick == null) {
+      _outgoing = _text.text;
+      _keepDraft();
+    }
     try {
       if (q != null) {
         final r = await widget.api.reply(q.taskId!, text);
@@ -626,23 +640,39 @@ class _ThreadScreenState extends State<ThreadScreen> {
           _merge([answer]);
         }
         // Not an error, and not retried: nobody was waiting (spec/27).
-        if (!r.woken) messenger.showSnackBar(SnackBar(content: Text(t('mobile.nichtGeweckt'))));
+        if (!r.woken && messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t('mobile.nichtGeweckt'))));
       } else if (_isConversation) {
         final sent = await widget.api.postConversationMessage(widget.conversation!.id, text, files: files);
         _merge([sent]);
       } else {
         await widget.api.send(widget.agentId, text, files: files);
       }
+      if (!mounted) return;
       if (quick == null) {
-        _text.clear();
-        Drafts.instance.clear(_draftKey);
+        final rest = _unsent(_text.text);
+        _outgoing = null;
+        if (rest != _text.text) {
+          _text.value = TextEditingValue(
+            text: rest,
+            selection: TextSelection.collapsed(offset: rest.length),
+          );
+        }
       }
       setState(() {
-        _answering = null;
+        if (_answering?.id == q?.id) _answering = null;
         _files.removeWhere(files.contains);
       });
       await _load();
     } on ApiException catch (e) {
+      // Not sent: it is a draft again, before whatever was typed since.
+      final back = _outgoing;
+      _outgoing = null;
+      if (mounted) {
+        _keepDraft();
+      } else if (back != null) {
+        final since = Drafts.instance.read(_draftKey);
+        Drafts.instance.write(_draftKey, since.isEmpty ? back : '$back\n$since');
+      }
       // The instance decides what a role may do; the app says what it heard.
       // A 403 has two causes on this route, and they need different words:
       // the organisation has the team surface off, or the role may not write.
@@ -655,7 +685,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
           : _isConversation
           ? e.message
           : t('chat.readOnly');
-      messenger.showSnackBar(SnackBar(content: Text(text)));
+      if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(text)));
     } finally {
       if (mounted) setState(() => _sending = false);
     }

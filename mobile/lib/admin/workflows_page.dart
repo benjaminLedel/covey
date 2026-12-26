@@ -67,7 +67,8 @@ class _WorkflowPageState extends State<WorkflowPage> {
 
   Future<void> _save([String? text]) async {
     final ok = await _e.save(text: text, saved: _saved);
-    if (ok && mounted) setState(() => _draft = null);
+    // Typed on while it was being saved, the text stays.
+    if (ok && mounted && _draft == text) setState(() => _draft = null);
   }
 
   Future<void> _delete() async {

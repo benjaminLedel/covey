@@ -36,9 +36,12 @@ class ActivityRecorder extends ChangeNotifier {
   /// A session shorter than this is a glance, not work.
   static const _minSession = Duration(seconds: 10);
 
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
+
   bool enabled = false;
   DateTime? pausedUntil;
-  bool get paused => pausedUntil != null && DateTime.now().isBefore(pausedUntil!);
+  bool get paused => pausedUntil != null && clock().isBefore(pausedUntil!);
 
   /// Sessions sent today, as the instance counts them.
   int today = 0;
@@ -96,7 +99,7 @@ class ActivityRecorder extends ChangeNotifier {
     if (paused) {
       pausedUntil = null;
     } else {
-      pausedUntil = DateTime.now().add(const Duration(hours: 1));
+      pausedUntil = clock().add(const Duration(hours: 1));
       _close();
     }
     diag('activity', paused ? 'paused for an hour' : 'resumed');
@@ -178,7 +181,7 @@ class ActivityRecorder extends ChangeNotifier {
     final window = secret ? '' : (s['window'] as String? ?? '');
     final url = secret ? '' : (s['url'] as String? ?? '');
     final key = '$app\u0000$window\u0000$url';
-    final now = DateTime.now();
+    final now = clock();
     final open = _open;
     if (open != null && open.key == key) {
       open.end = now;
@@ -210,13 +213,30 @@ class ActivityRecorder extends ChangeNotifier {
   }
 
   /// Sends what is finished. A failure keeps it for the next round.
-  Future<void> flush() async {
+  /// One round after the other (#972): a second one takes only what the first
+  /// left.
+  Future<void> flush() {
+    final before = _round;
+    late final Future<void> round;
+    round = (before == null ? _send() : before.then((_) => _send())).whenComplete(() {
+      if (identical(_round, round)) _round = null;
+    });
+    return _round = round;
+  }
+
+  /// The round under way; null while none is.
+  Future<void>? _round;
+
+  Future<void> _send() async {
     final api = _api;
     if (api == null || _pending.isEmpty) return;
     final batch = List.of(_pending.take(500));
     try {
       await api.addActivity(batch);
-      _pending.removeRange(0, batch.length);
+      // By what was sent, not by its place: the list may have been cleared or
+      // shortened meanwhile.
+      final sent = Set<Map<String, Object?>>.identity()..addAll(batch);
+      _pending.removeWhere(sent.contains);
       diag('activity', 'sent ${batch.length} sessions');
       await refreshCount();
     } on ApiException catch (e) {
@@ -231,7 +251,7 @@ class ActivityRecorder extends ChangeNotifier {
     final api = _api;
     if (api == null) return;
     try {
-      today = await api.activityCount(dayOf(DateTime.now()), timeZone);
+      today = await api.activityCount(dayOf(clock()), timeZone);
       notifyListeners();
     } on ApiException {
       // Unknown; the setting shows the last count.
@@ -244,7 +264,7 @@ class ActivityRecorder extends ChangeNotifier {
     _close();
     await flush();
     return api.activityReview(
-      dayOf(DateTime.now()),
+      dayOf(clock()),
       CoveyApi.zoneQuery(tz: timeZone),
       lang: lang,
       title: title,
@@ -254,13 +274,16 @@ class ActivityRecorder extends ChangeNotifier {
   Future<void> deleteToday() async {
     _open = null;
     _pending.clear();
-    await _api?.deleteActivity(day: dayOf(DateTime.now()), tz: timeZone);
+    // What is on its way arrives first, and goes with the rest.
+    await _round;
+    await _api?.deleteActivity(day: dayOf(clock()), tz: timeZone);
     await refreshCount();
   }
 
   Future<void> deleteAll() async {
     _open = null;
     _pending.clear();
+    await _round;
     await _api?.deleteActivity();
     await refreshCount();
   }
