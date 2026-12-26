@@ -149,6 +149,30 @@ describe("A workflow", () => {
     expect(sent.find((s) => s.method === "PUT")!.body).toEqual({ source: "name: Other" });
   });
 
+  it("keeps a text that was begun over a change of tab, and asks when the workflow changed since", async () => {
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    mockFetch(base);
+    show();
+    await tab("Als Text");
+    const text = () => screen.getByRole("textbox") as HTMLTextAreaElement;
+    const was = text().value;
+    fireEvent.change(text(), { target: { value: "name: Mine" } });
+    await tab("Bearbeiten");
+    await tab("Als Text");
+    expect(text()).toHaveValue("name: Mine");
+    expect(ask).not.toHaveBeenCalled();
+    await tab("Bearbeiten");
+    fireEvent.click(screen.getByRole("button", { name: "Nur beobachten" }));
+    await tab("Als Text");
+    expect(ask).toHaveBeenCalledOnce();
+    expect(text()).toHaveValue("name: Mine");
+    await tab("Bearbeiten");
+    ask.mockReturnValue(true);
+    await tab("Als Text");
+    expect(text().value).toBe(was.replace("steer", "watch"));
+  });
+
   it("is read and not changed by roles that may not manage", async () => {
     mockFetch({ ...base, "/api/v1/workflows/w1": workflow({ mode: "off" }) });
     show("auditor", "?run=r2");

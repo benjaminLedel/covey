@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router";
@@ -400,8 +400,18 @@ function CreateTemplateModal({ onClose, onCreated }: { onClose: () => void; onCr
   const create = useMutation({
     mutationFn: () => post<EgressTemplate>("/egress/templates", { name: name.trim(), description: desc.trim() }),
     onSuccess: (result) => { qc.invalidateQueries({ queryKey: ["egress"] }); onCreated(result.id); },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => {
+      sending.current = false;
+      setErr(e.message);
+    },
   });
+  // Set at once: a second Enter comes before the page has been drawn again.
+  const sending = useRef(false);
+  const submit = () => {
+    if (!name.trim() || sending.current) return;
+    sending.current = true;
+    create.mutate();
+  };
 
   return (
     <Modal
@@ -410,7 +420,7 @@ function CreateTemplateModal({ onClose, onCreated }: { onClose: () => void; onCr
       footer={
         <>
           <button className="btn sm" onClick={onClose}>{t("egress.cancel")}</button>
-          <button className="btn sm primary" disabled={create.isPending || !name.trim()} onClick={() => create.mutate()}>
+          <button className="btn sm primary" disabled={create.isPending || !name.trim()} onClick={submit}>
             {t("egress.createTemplateCreate")}
           </button>
         </>
@@ -426,7 +436,7 @@ function CreateTemplateModal({ onClose, onCreated }: { onClose: () => void; onCr
           value={name}
           autoFocus
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && name.trim() && create.mutate()}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
         />
       </label>
       <label style={{ marginTop: 10 }}>
@@ -435,7 +445,7 @@ function CreateTemplateModal({ onClose, onCreated }: { onClose: () => void; onCr
           placeholder="Helpdesk-Produktion + Wissensdatenbank"
           value={desc}
           onChange={(e) => setDesc(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && name.trim() && create.mutate()}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
         />
       </label>
       {err && <p className="text-xs mt-2" style={{ color: "var(--text-danger)", margin: "8px 0 0" }}>{err}</p>}

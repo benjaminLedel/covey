@@ -4004,7 +4004,8 @@
       "two": "Elke opgeslagen wijziging is een nieuwe versie, net als bij SOUL.md.",
       "three": "Posities worden alleen bewaard voor bouwstenen die iemand met de hand heeft verplaatst.",
       "head": "Met versies, zoals de configuratie van een agent. Export en import dragen precies deze tekst.",
-      "save": "Tekst opslaan"
+      "save": "Tekst opslaan",
+      "draftBehind": "De workflow is gewijzigd sinds het bewerken van de tekst begon. De tekst weggooien en de huidige stand tonen?"
     },
     "chat": {
       "kindApproval": "Goedkeuring",

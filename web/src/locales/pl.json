@@ -4004,7 +4004,8 @@
       "two": "Każda zapisana zmiana to nowa wersja, jak w SOUL.md.",
       "three": "Pozycje są zapisane tylko dla klocków, które ktoś przesunął ręcznie.",
       "head": "Wersjonowany jak konfiguracja agenta. Eksport i import przenoszą dokładnie ten tekst.",
-      "save": "Zapisz tekst"
+      "save": "Zapisz tekst",
+      "draftBehind": "Przepływ zmienił się od rozpoczęcia edycji tekstu. Odrzucić tekst i pokazać obecny stan?"
     },
     "chat": {
       "kindApproval": "Zatwierdzenie",

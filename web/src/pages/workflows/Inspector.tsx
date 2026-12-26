@@ -76,6 +76,25 @@ function Words({ values, onChange, placeholder }: { values: string[]; onChange: 
   );
 }
 
+/* Names in one line, separated by commas. What is typed stays as it is typed:
+   put together again from the list, a comma would be gone before the next
+   name follows it (#970). */
+function Names({ values, onChange }: { values: string[]; onChange: (v: string[]) => void }) {
+  const split = (line: string) => line.split(",").map((s) => s.trim()).filter(Boolean);
+  const [typed, setTyped] = useState("");
+  const same = split(typed).join() === values.join();
+  return (
+    <input
+      className="input"
+      value={same ? typed : values.join(", ")}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        onChange(split(e.target.value));
+      }}
+    />
+  );
+}
+
 export default function Inspector(p: Props) {
   const { t } = useTranslation();
   const task = useRef<HTMLTextAreaElement>(null);
@@ -137,21 +156,7 @@ export default function Inspector(p: Props) {
       <span>{label}</span>
     </label>
   );
-  const fields = (k: string) => (
-    <input
-      className="input"
-      value={(Array.isArray(c[k]) ? (c[k] as string[]) : []).join(", ")}
-      onChange={(e) =>
-        set(
-          k,
-          e.target.value
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
-        )
-      }
-    />
-  );
+  const fields = (k: string) => <Names key={`${b.id}.${k}`} values={Array.isArray(c[k]) ? (c[k] as string[]) : []} onChange={(v) => set(k, v)} />;
 
   // The values a task can name: the case, and what earlier colleague steps report.
   const vars = ["{{case.title}}", "{{case.no}}"];

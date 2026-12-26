@@ -1,9 +1,10 @@
 import { Zeichen } from "../../components/navicons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   api,
+  patch,
   post,
   put,
   setAgentDepartment,
@@ -52,13 +53,36 @@ export function GuidedCreate({ onBack, onDone }: { onBack: () => void; onDone: (
   const targets = useQuery({ queryKey: ["targets"], queryFn: () => api<TargetPlugin[]>("/targets") });
   const org = useQuery({ queryKey: ["org-chart"], queryFn: () => api<OrgChart>("/org/chart") });
 
+  /* The agent once it exists. A step after that can fail; trying again then
+     goes on with it instead of creating a second one under the same slug
+     (#970). What was corrected in between is corrected on it. */
+  const made = useRef<{ agent: Agent; slug: string; name: string; runtime: string } | null>(null);
+  const agentFor = async () => {
+    const want = { slug: slug.trim(), name: name.trim(), runtime };
+    if (!made.current) {
+      const agent = await post<Agent>("/agents", { slug: want.slug, display_name: want.name, runtime });
+      made.current = { agent, ...want };
+      return agent;
+    }
+    const m = made.current;
+    if (m.name !== want.name) {
+      await patch(`/agents/${m.agent.id}/name`, { display_name: want.name });
+      m.name = want.name;
+    }
+    if (m.slug !== want.slug) {
+      await patch(`/agents/${m.agent.id}/slug`, { slug: want.slug });
+      m.slug = want.slug;
+    }
+    if (m.runtime !== want.runtime) {
+      await patch(`/agents/${m.agent.id}/runtime`, { runtime: want.runtime });
+      m.runtime = want.runtime;
+    }
+    return { ...m.agent, slug: m.slug, display_name: m.name, runtime: m.runtime };
+  };
+
   const create = useMutation({
     mutationFn: async () => {
-      const agent = await post<Agent>("/agents", {
-        slug: slug.trim(),
-        display_name: name.trim(),
-        runtime,
-      });
+      const agent = await agentFor();
       // The configuration in one pass: what the flow asked for then stands
       // in the same files the editor shows too — there is no
       // second, hidden place for the same statement.
@@ -69,9 +93,8 @@ export function GuidedCreate({ onBack, onDone }: { onBack: () => void; onDone: (
       if (remit.trim()) {
         files["CAPABILITIES.md"] = `# ${t("dashboard.guided.configResponsibilities")}\n\n${remit.trim()}\n`;
       }
-      const access = Object.entries(systems)
-        .filter(([, sc]) => sc.length > 0 || systems[""] !== undefined)
-        .map(([sys, sc]) => `- system: ${sys}${sc.length ? ` scope: ${sc.join(",")}` : ""}`);
+      // A system that knows no scopes stands there without one (#970).
+      const access = Object.entries(systems).map(([sys, sc]) => `- system: ${sys}${sc.length ? ` scope: ${sc.join(",")}` : ""}`);
       if (access.length > 0) {
         files["ACCESS.md"] = `${access.join("\n")}\n`;
       }
@@ -200,12 +223,13 @@ export function GuidedCreate({ onBack, onDone }: { onBack: () => void; onDone: (
                               type="checkbox"
                               checked={scopes.includes(sc)}
                               onChange={(e) =>
-                                setSystems((s) => ({
-                                  ...s,
-                                  [p.name]: e.target.checked
-                                    ? [...scopes, sc]
-                                    : scopes.filter((x) => x !== sc),
-                                }))
+                                setSystems((s) => {
+                                  const { [p.name]: had = [], ...rest } = s;
+                                  const left = e.target.checked ? [...had, sc] : had.filter((x) => x !== sc);
+                                  // Without its last scope the system is off:
+                                  // a line without scopes would allow all.
+                                  return left.length > 0 ? { ...rest, [p.name]: left } : rest;
+                                })
                               }
                             />
                             {sc}

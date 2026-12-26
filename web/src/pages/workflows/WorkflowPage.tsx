@@ -1,7 +1,7 @@
 /* One workflow (#560, #565): edit it on a canvas, watch it live, follow its
    runs, read and write it as text. The definition comes from the API and
    goes back as the text the engine parses; runs are read as they change. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -135,6 +135,8 @@ function Editor({ me }: { me: Principal }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [textDraft, setTextDraft] = useState<string | null>(null);
+  // What the text was when somebody began to change it.
+  const draftOf = useRef("");
 
   const linked = params.get("run");
   const [tab, setTab] = useState<Tab>(linked ? "run" : "edit");
@@ -172,6 +174,12 @@ function Editor({ me }: { me: Principal }) {
     return () => clearTimeout(id);
   }, [dirty, source]);
 
+  const check = (text: string) => {
+    checkWorkflow(text)
+      .then((r) => setProblems(r.problems))
+      .catch(() => undefined);
+  };
+
   const change = (f: (d: Doc) => Doc) => {
     setDoc((d) => (d ? f(d) : d));
     setDirty(true);
@@ -190,7 +198,8 @@ function Editor({ me }: { me: Principal }) {
       }
       setDirty(false);
       setLoadedVersion(0); // take up the saved version as the server parsed it
-      setTextDraft(null);
+      // Saving the canvas leaves a text somebody has begun where it is.
+      if (text !== undefined) setTextDraft(null);
       setMessage(res.warning ?? t("workflows.saved", { n: res.version }));
       await qc.invalidateQueries({ queryKey: ["workflow", ref] });
       await qc.invalidateQueries({ queryKey: ["workflows"] });
@@ -340,7 +349,14 @@ function Editor({ me }: { me: Principal }) {
   };
 
   const switchTab = (next: Tab) => {
-    if (next === "file") setTextDraft(null);
+    // A text somebody has begun is kept (#970). Where the workflow changed
+    // underneath it, saving it would take that change back: that is asked.
+    if (textDraft !== null && next !== tab) {
+      const drop = next === "file" && draftOf.current !== source && confirm(t("workflows.file.draftBehind"));
+      if (drop) setTextDraft(null);
+      // The findings belong to what is shown.
+      check(next === "file" && !drop ? textDraft : source);
+    }
     setTab(next);
     if (next !== "run") setSelected(null);
     setSelectedLink(null);
@@ -654,10 +670,9 @@ function Editor({ me }: { me: Principal }) {
                     readOnly={!manage}
                     value={textDraft ?? source}
                     onChange={(e) => {
+                      if (textDraft === null) draftOf.current = source;
                       setTextDraft(e.target.value);
-                      checkWorkflow(e.target.value)
-                        .then((r) => setProblems(r.problems))
-                        .catch(() => undefined);
+                      check(e.target.value);
                     }}
                   />
                 </div>

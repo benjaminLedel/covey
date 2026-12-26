@@ -4004,7 +4004,8 @@
       "two": "Every saved change is a new version, as with SOUL.md.",
       "three": "Positions are kept only for blocks someone moved by hand.",
       "head": "Versioned like an agent's configuration. Export and import carry exactly this text.",
-      "save": "Save text"
+      "save": "Save text",
+      "draftBehind": "The workflow has changed since you started on the text. Discard your text and show the current state?"
     },
     "chat": {
       "kindApproval": "Approval",

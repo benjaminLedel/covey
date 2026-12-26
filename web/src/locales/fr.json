@@ -4004,7 +4004,8 @@
       "two": "Chaque modification enregistrée est une nouvelle version, comme pour SOUL.md.",
       "three": "Les positions ne sont conservées que pour les blocs déplacés à la main.",
       "head": "Versionné comme la configuration d’un agent. L’export et l’import portent exactement ce texte.",
-      "save": "Enregistrer le texte"
+      "save": "Enregistrer le texte",
+      "draftBehind": "Le flux a changé depuis que vous avez commencé le texte. Abandonner votre texte et afficher l'état actuel ?"
     },
     "chat": {
       "kindApproval": "Validation",

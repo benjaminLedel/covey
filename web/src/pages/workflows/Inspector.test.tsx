@@ -45,6 +45,14 @@ describe("The settings of a step", () => {
     expect(screen.queryByRole("button", { name: /^\{\{b\./ })).toBeNull();
   });
 
+  it.each(["agent", "ai"] as const)("lets a second field be typed after a comma (%s)", (kind) => {
+    renderWithProviders(<Panel start={doc(block("a", kind, { output: ["x"] }))} selected="a" />);
+    const output = field("Was der Kollege zurückmelden muss");
+    for (const key of ", y,z") fireEvent.change(output, { target: { value: output.value + key } });
+    expect(output).toHaveValue("x, y,z");
+    expect(now.blocks.a.cfg.output).toEqual(["x", "y", "z"]);
+  });
+
   it("warns when nobody of the role can take work, and says what happens then", () => {
     const start = doc(block("b", "agent", { role: "Desk" }));
     start.meta.roles.Desk = ["bela", "draft", "gone"];

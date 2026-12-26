@@ -134,6 +134,24 @@ describe("The allowlist", () => {
     expect(sent[0].body).toEqual({ name: "Wiki", description: "" });
   });
 
+  it("creates one template however often Enter is pressed, and can try again", async () => {
+    let refused = true;
+    const { sent } = mockFetch({ ...base, "POST /api/v1/egress/templates": () => (refused ? refuse(409, "name is taken") : template()) });
+    show("/egress/templates");
+    fireEvent.click(await screen.findByRole("button", { name: "Neues Template" }));
+    const name = screen.getByPlaceholderText("Zammad-Prod");
+    fireEvent.change(name, { target: { value: "Helpdesk" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    fireEvent.keyDown(name, { key: "Enter" });
+    expect(await screen.findByText("name is taken")).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    refused = false;
+    fireEvent.keyDown(name, { key: "Enter" });
+    fireEvent.keyDown(name, { key: "Enter" });
+    await waitFor(() => expect(screen.queryByPlaceholderText("Zammad-Prod")).toBeNull());
+    expect(sent).toHaveLength(2);
+  });
+
   it("says before deleting a template which agents lose its hosts", async () => {
     let templates = [template({ agents: [{ id: "a1", slug: "ada", display_name: "Ada" }] })];
     const { sent } = mockFetch({

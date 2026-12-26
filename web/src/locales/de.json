@@ -4004,7 +4004,8 @@
       "two": "Jede gespeicherte Änderung ergibt eine neue Version.",
       "three": "Positionen werden nur für Bausteine gespeichert, die jemand verschoben hat.",
       "head": "Wird versioniert wie die Einstellungen eines Agenten. Beim Export und Import wird genau dieser Text übertragen.",
-      "save": "Text speichern"
+      "save": "Text speichern",
+      "draftBehind": "Der Ablauf wurde geändert, seit du den Text angefangen hast. Deinen Text verwerfen und den heutigen Stand zeigen?"
     },
     "chat": {
       "kindApproval": "Freigabe",

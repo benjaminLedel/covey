@@ -4004,7 +4004,8 @@
       "two": "Ogni modifica salvata è una nuova versione, come con SOUL.md.",
       "three": "Le posizioni vengono conservate solo per i blocchi che qualcuno ha spostato a mano.",
       "head": "Con versioni, come la configurazione di un agente. Esportazione e importazione trasportano esattamente questo testo.",
-      "save": "Salva testo"
+      "save": "Salva testo",
+      "draftBehind": "Il flusso è cambiato da quando è iniziata la modifica del testo. Scartare il testo e mostrare lo stato attuale?"
     },
     "chat": {
       "kindApproval": "Approvazione",

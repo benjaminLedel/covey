@@ -69,6 +69,52 @@ describe("Creating an agent step by step", () => {
     ]);
   });
 
+  it("writes down a system that knows no scopes, and takes one off with its last scope", async () => {
+    const { sent } = mockFetch({
+      ...base, "PUT /api/v1/agents/a1/config": {},
+      "/api/v1/targets": [{ name: "weather", label: "Weather", enabled: true }, { name: "jira", label: "Jira", enabled: true, scopes: ["read"] }],
+    });
+    const { onDone } = show();
+    fireEvent.change(control("Anzeigename"), { target: { value: "Runa" } });
+    fireEvent.click(screen.getByText("Darf", { selector: "li" }));
+    fireEvent.click(await screen.findByLabelText("Weather"));
+    fireEvent.click(screen.getByLabelText("Jira"));
+    fireEvent.click(screen.getByLabelText("read"));
+    // A line without a scope would allow everything: nobody asked for that.
+    expect(screen.getByLabelText("Jira")).not.toBeChecked();
+    toLast();
+    fireEvent.click(screen.getByRole("button", { name: "Agent anlegen" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(sent[1].body).toEqual({ files: { "ACCESS.md": "- system: weather\n" } });
+  });
+
+  it("goes on with the agent it has created when a later step failed", async () => {
+    let refused = true;
+    const { sent } = mockFetch({
+      ...base, "PATCH /api/v1/agents/a1/slug": {}, "PATCH /api/v1/agents/a1/name": {},
+      "PATCH /api/v1/agents/a1/department": () => (refused ? refuse(500, "try again later") : { ok: true }),
+    });
+    const { onDone } = show();
+    fireEvent.change(control("Anzeigename"), { target: { value: "Runa" } });
+    toLast();
+    await screen.findByRole("option", { name: "Accounts" });
+    fireEvent.change(control("Abteilung"), { target: { value: "d1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Agent anlegen" }));
+    expect(await screen.findByText("try again later")).toBeInTheDocument();
+    refused = false;
+    // What is corrected in between reaches the agent that exists.
+    fireEvent.click(screen.getByText("Wer", { selector: "li" }));
+    fireEvent.change(control("Anzeigename"), { target: { value: "Bela" } });
+    toLast();
+    fireEvent.click(screen.getByRole("button", { name: "Agent anlegen" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(onDone.mock.calls[0][0]).toMatchObject({ id: "a1", slug: "bela", display_name: "Bela" });
+    expect(sent.map((s) => `${s.method} ${s.path}`)).toEqual([
+      "POST /agents", "PATCH /agents/a1/department",
+      "PATCH /agents/a1/name", "PATCH /agents/a1/slug", "PATCH /agents/a1/department",
+    ]);
+  });
+
   it("needs no more than a name", async () => {
     const { sent } = mockFetch(base);
     const { onDone } = show();

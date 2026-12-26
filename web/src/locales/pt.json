@@ -4004,7 +4004,8 @@
       "two": "Cada alteração guardada é uma nova versão, como no SOUL.md.",
       "three": "As posições só ficam registadas para os blocos que alguém moveu à mão.",
       "head": "Com versões, como a configuração de um agente. Exportar e importar transportam exatamente este texto.",
-      "save": "Guardar texto"
+      "save": "Guardar texto",
+      "draftBehind": "O fluxo mudou desde que começou a editar o texto. Rejeitar o seu texto e mostrar o estado atual?"
     },
     "chat": {
       "kindApproval": "Aprovação",
