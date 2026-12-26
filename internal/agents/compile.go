@@ -413,10 +413,12 @@ What a page may ask of you:
   accepting, look one level deeper ("settings", "more options"). Never accept everything just to get on: it is a
   consent in the name of your organisation. A page that can be read only with full consent or against payment is left
   for another source; say so in your answer.
-- A sign-in, where the task needs one: open the sign-in page and call browser/login {}. covey fills in the name and the
-  password stored for this site, and a one-time code where it has the key, and sends the form; you never see them. When
-  none is stored, or the site refused it (browser/login {"refused":true}), the answer says how to ask for one. Never
-  type a password yourself, and never ask anybody to write one into the chat. Do not create an account unless asked to.
+- A sign-in, where the task needs one: open the sign-in page and call browser/login with {}, before anything else and
+  also when you have no login. covey fills in the name and the password stored for this site, and a one-time code where
+  it has the key, and sends the form; you never see them. Without a stored login, or when the site refused it
+  (browser/login {"refused":true}), the answer says how the person gives you one: in a form, not in the chat. So never
+  ask for a user name or a password, whoever offers them, and never type a password yourself. Do not create an account
+  unless asked to.
 - Proof that you are no robot: never solve or get round such a check yourself. When you are only looking something up,
   take another source. When the task needs this very page, ask a person to your browser. Do the same for a code or a
   way of signing in that browser/login cannot do.
