@@ -166,7 +166,7 @@ skills/<name>/                 library skills
 workflows/<slug>.yaml          workflows ([`29-workflows.md`](29-workflows.md)), unchanged
 ```
 
-Prose stays Markdown, so that a review reads a diff; YAML carries what is a value. `covey config validate` checks a directory without an instance, `plan` shows the difference to one, `apply` carries it out, `export` writes an instance as such a directory. The export of an instance, planned against that instance, is no change.
+Prose stays Markdown, so that a review reads a diff; YAML carries what is a value. `covey config validate` checks a directory without an instance, `plan` shows the difference to one, `apply` carries it out, `export` writes an instance as such a directory. The export of an instance, planned against that instance, is no change. With `-detailed-exitcode`, a successful `plan` exits with 2 if it lists steps to apply and 0 otherwise. A failed plan exits with 1.
 
 What holds for all of them:
 

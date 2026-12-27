@@ -138,6 +138,13 @@ Not in the directory, stays as it is:
   agent demo
 ```
 
+For a scheduled check on a trusted branch, run
+`covey config plan -detailed-exitcode ./org`. The output is unchanged.
+Exit code `0` means no planned steps, `1` means the check failed and `2`
+means there are changes to apply. Warnings and items kept on the instance
+alone do not count as steps. Use the same `-prune` setting as your apply.
+Without the flag both successful outcomes exit with `0`.
+
 A run stops at the first refusal and says how far it came. What was done stays;
 running it again continues.
 
