@@ -54,7 +54,7 @@ class _Recogniser extends SegmentedEngine {
 
 class _Engine implements SpeechEngine {
   bool allowed = true, broken = false, disposed = false;
-  int starts = 0, stops = 0;
+  int starts = 0, stops = 0, pauses = 0, resumes = 0;
   late void Function(String) partials;
 
   @override
@@ -68,6 +68,14 @@ class _Engine implements SpeechEngine {
     if (broken) throw StateError('no input device');
     starts++;
     this.partials = partials;
+  }
+
+  @override
+  Future<void> pause() async => pauses++;
+  @override
+  Future<void> resume() async {
+    if (broken) throw StateError('no input device');
+    resumes++;
   }
 
   @override
@@ -126,6 +134,26 @@ void main() {
       expect(e.fed.last, 5 * 3200);
       expect(await e.stop(), 'Eins. Zwei.');
       expect(e.fed.reduce((a, b) => a + b), 32 * 3200);
+    });
+
+    test('paused, it hears nothing; going on, the text continues (#976)', () async {
+      final e = await listen(['Eins.', 'Zwei.']);
+      await say(true, 10);
+      await e.pause();
+      expect(seen.last, 'Eins.', reason: 'what was being said is finished');
+      final before = e.fed.reduce((a, b) => a + b);
+      await say(true, 20);
+      expect(e.fed.reduce((a, b) => a + b), before);
+      await e.resume();
+      await say(true, 10);
+      expect(await e.stop(), 'Eins. Zwei.');
+    });
+
+    test('stopped while paused, it keeps what was said', () async {
+      final e = await listen(['Eins.', '']);
+      await say(true, 10);
+      await e.pause();
+      expect(await e.stop(), 'Eins.');
     });
 
     test('a pause before two seconds is part of the sentence', () async {
@@ -251,6 +279,31 @@ void main() {
       expect(d.text, isEmpty, reason: 'a new one begins empty');
       d.dispose();
       expect(engine.disposed, isTrue);
+    });
+
+    test('called off, nothing of it is left (#976)', () async {
+      final d = Dictation(api: api(), engine: engine);
+      await d.start();
+      engine.partials('Milch');
+      await d.cancel();
+      expect((d.text, d.running, engine.stops), ('', false, 1));
+    });
+
+    test('paused it still runs; a microphone that does not come back leaves it paused', () async {
+      final d = Dictation(api: api(), engine: engine);
+      await d.start();
+      engine.partials('Milch');
+      await d.pause();
+      expect((d.running, d.paused, engine.pauses), (true, true, 1));
+      engine.broken = true;
+      expect(await d.resume(), isFalse);
+      expect((d.paused, d.text), (true, 'Milch'));
+      engine.broken = false;
+      expect(await d.resume(), isTrue);
+      expect((d.paused, engine.resumes), (false, 1));
+      await d.pause();
+      await d.stop();
+      expect(d.paused, isFalse);
     });
 
     test('stopped while the model still loads, the microphone stays closed', () async {

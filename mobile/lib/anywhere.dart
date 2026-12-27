@@ -35,6 +35,9 @@ class DictateAnywhere extends ChangeNotifier {
   static bool get supported => Host.isMacOS && !Host.appStore;
 
   static const _channel = MethodChannel('covey/flow');
+
+  /// What is clicked on the capsule: `done` or `cancel`.
+  static const _capsule = MethodChannel('covey/flow/capsule');
   static const _enabledKey = 'flow.enabled';
   static const _cleanKey = 'flow.clean';
   static const _contextKey = 'flow.context';
@@ -70,6 +73,10 @@ class DictateAnywhere extends ChangeNotifier {
   String cleaning = 'Cleaning up …';
   String loading = 'Loading the speech model …';
 
+  /// What the capsule's two buttons are called.
+  String cancelLabel = 'Discard the dictation';
+  String doneLabel = 'Keep the dictation';
+
   /// Makes the dictation; a test hands in one without a microphone.
   @visibleForTesting
   Dictation Function(CoveyApi api) dictationFor = _dictationFor;
@@ -85,6 +92,9 @@ class DictateAnywhere extends ChangeNotifier {
   DateTime? _pressedAt;
   bool _handsFree = false;
   bool _busy = false;
+
+  /// Called off while the text was being finished: it is not inserted (#976).
+  bool _calledOff = false;
 
   /// From the press until the microphone is open.
   bool _starting = false;
@@ -103,6 +113,10 @@ class DictateAnywhere extends ChangeNotifier {
     _api = api;
     _drop();
     _dictation = dictationFor(api)..addListener(_push);
+    _capsule.setMethodCallHandler((call) async {
+      if (call.method == 'cancel') await cancel();
+      if (call.method == 'done') await _finish();
+    });
     try {
       enabled = await _prefs.read(_enabledKey) == 'on';
       clean = await _prefs.read(_cleanKey) != 'off';
@@ -272,6 +286,68 @@ class DictateAnywhere extends ChangeNotifier {
     _registered = false;
   }
 
+  /// Escape ends a dictation without a word (#976). It is taken from the
+  /// other apps only while one runs; with the shortcut held down it arrives
+  /// together with the shortcut's own modifiers.
+  final _escapes = <HotKey>[];
+
+  Future<void> _takeEscape(int press) async {
+    final held = hotKey.modifiers ?? const <HotKeyModifier>[];
+    // ⌥⌘⎋ is the system's: it opens the window to force an app to quit.
+    final system = held.contains(HotKeyModifier.meta) && held.contains(HotKeyModifier.alt);
+    for (final m in [const <HotKeyModifier>[], if (held.isNotEmpty && !system) held]) {
+      final key = HotKey(key: PhysicalKeyboardKey.escape, modifiers: m);
+      _escapes.add(key);
+      try {
+        await hotKeyManager.register(key, keyDownHandler: (_) => unawaited(cancel()));
+      } catch (e) {
+        diag('flow', 'escape not registered: $e');
+      }
+    }
+    // Over before the system had answered.
+    if (press != _press) await _giveEscapeBack();
+  }
+
+  Future<void> _giveEscapeBack() async {
+    final keys = List.of(_escapes);
+    _escapes.clear();
+    for (final k in keys) {
+      try {
+        await hotKeyManager.unregister(k);
+      } catch (e) {
+        diag('flow', 'escape not given back: $e');
+      }
+    }
+  }
+
+  /// Ends the dictation and inserts nothing, wherever it stands: loading,
+  /// listening, or being cleaned up.
+  Future<void> cancel() async {
+    final d = _dictation;
+    if (d == null) return;
+    if (_busy) {
+      if (_calledOff) return;
+      _calledOff = true;
+      diag('flow', 'called off');
+      await _channel.invokeMethod<void>('hide');
+      return;
+    }
+    if (!d.running && !_starting) return;
+    _busy = true;
+    _starting = false;
+    _press++;
+    diag('flow', 'called off');
+    try {
+      unawaited(_giveEscapeBack());
+      await _channel.invokeMethod<void>('hide');
+      await d.cancel();
+    } finally {
+      _busy = false;
+      _pressedAt = null;
+      _handsFree = false;
+    }
+  }
+
   /// The shortcut went down.
   @visibleForTesting
   void keyDown() {
@@ -333,8 +409,9 @@ class DictateAnywhere extends ChangeNotifier {
           : 'target: $_targetApp · ${_focus['field'] ?? '?'} · ${(_focus['before'] as String?)?.length ?? 0} characters before',
     );
     diag('flow', 'start');
-    await _channel.invokeMethod<void>('show');
+    await _channel.invokeMethod<void>('show', {'cancel': cancelLabel, 'done': doneLabel});
     if (press != _press) return;
+    unawaited(_takeEscape(press));
     _push(force: true);
     final ok = await d.start();
     if (press != _press) return;
@@ -345,6 +422,7 @@ class DictateAnywhere extends ChangeNotifier {
       await Future<void>.delayed(const Duration(seconds: 2));
       if (press != _press) return;
       await _channel.invokeMethod<void>('hide');
+      await _giveEscapeBack();
       _pressedAt = null;
     }
   }
@@ -353,7 +431,10 @@ class DictateAnywhere extends ChangeNotifier {
     final d = _dictation;
     final api = _api;
     if (d == null || api == null || _busy) return;
+    // The capsule's button, once nothing is running any more.
+    if (!d.running && !_starting) return;
     _busy = true;
+    _calledOff = false;
     final starting = _starting;
     _starting = false;
     _press++;
@@ -396,6 +477,7 @@ class DictateAnywhere extends ChangeNotifier {
       if (!secure) {
         text = seam(text, before: _focus['before'] as String? ?? '', after: _focus['after'] as String? ?? '');
       }
+      if (_calledOff) return;
       final ok = await _channel.invokeMethod<bool>('insert', {'text': text}) ?? false;
       // Not even the length of a password is written down.
       final what = secure ? 'inserted into a secure field' : 'inserted ${text.length} characters';
@@ -405,7 +487,8 @@ class DictateAnywhere extends ChangeNotifier {
         notifyListeners();
       }
     } finally {
-      await _channel.invokeMethod<void>('hide');
+      if (!_calledOff) await _channel.invokeMethod<void>('hide');
+      await _giveEscapeBack();
       _busy = false;
       _pressedAt = null;
       _handsFree = false;
@@ -437,6 +520,7 @@ class DictateAnywhere extends ChangeNotifier {
   /// Lets go of the dictation, and of a press that is still starting it.
   void _drop() {
     _press++;
+    unawaited(_giveEscapeBack());
     _starting = false;
     _dictation?.dispose();
     _dictation = null;

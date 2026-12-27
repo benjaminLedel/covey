@@ -300,7 +300,7 @@ void main() {
       // The message at the lower edge covers the button for a while.
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
-      await tapOn(tester, find.text('Beenden und speichern'));
+      await tapOn(tester, find.text('Speichern'));
       expect(on.writes.last.$2, containsPair('body', 'Launch im Oktober.'));
       expect(find.byType(MeetingScreen), findsNothing);
     });

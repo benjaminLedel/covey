@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'dictation.dart';
 import 'i18n.dart';
+import 'icons.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -67,15 +68,75 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter old) => true;
 }
 
+/// One control of a recording: a round button with its word below, so nobody
+/// has to guess what a sign does. The [primary] one is larger and filled.
+class RecordingButton extends StatelessWidget {
+  const RecordingButton({super.key, required this.icon, required this.label, this.onPressed, this.primary = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final off = onPressed == null;
+    final side = primary ? 64.0 : 52.0;
+    return Semantics(
+      button: true,
+      enabled: !off,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+          child: Opacity(
+            opacity: off ? 0.4 : 1,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 64,
+                  child: Center(
+                    child: Container(
+                      width: side,
+                      height: side,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: primary ? c.textPrimary : c.surface1),
+                      child: Icon(icon, size: primary ? 28 : 22, color: primary ? c.surface2 : c.textPrimary),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.labelMedium?.copyWith(color: primary ? c.textPrimary : c.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// What dictation hears, while it hears it (#348): the words as the model
 /// refines them, or the model's download while it is fetched, and under
 /// them the running waveform. It floats over the page the words are going
 /// into, so the page does not jump while the model is still correcting itself.
+/// It can be called off at any time, while the model loads too (#976).
 class DictationPreview extends StatelessWidget {
-  const DictationPreview({super.key, required this.dictation, this.onStop, this.maxLines = 3});
+  const DictationPreview({super.key, required this.dictation, this.onStop, this.onCancel, this.maxLines = 3});
 
   final Dictation dictation;
   final VoidCallback? onStop;
+
+  /// Ends it without keeping a word.
+  final VoidCallback? onCancel;
   final int maxLines;
 
   @override
@@ -99,44 +160,52 @@ class DictationPreview extends StatelessWidget {
           style = context.type.bodyLarge;
         }
         return Glass(
-          radius: 22,
+          radius: 24,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 6, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            padding: const EdgeInsets.all(10),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(line, maxLines: maxLines, overflow: TextOverflow.fade, style: style),
-                      ),
+                if (onCancel != null)
+                  IconButton(
+                    onPressed: onCancel,
+                    tooltip: context.t('mobile.diktatVerwerfen'),
+                    style: IconButton.styleFrom(backgroundColor: c.surface1, fixedSize: const Size.square(44)),
+                    icon: Icon(AppIcons.close.of(context), size: 20, color: c.textPrimary),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(line, maxLines: maxLines, overflow: TextOverflow.fade, style: style),
+                        ),
+                        const SizedBox(height: 8),
+                        d.preparing
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(2),
+                                child: LinearProgressIndicator(
+                                  value: d.progress,
+                                  minHeight: 3,
+                                  color: c.textAccent,
+                                  backgroundColor: c.hairline,
+                                ),
+                              )
+                            : Waveform(levels: d.levels, height: 24, active: d.running),
+                      ],
                     ),
-                    if (onStop != null)
-                      IconButton(
-                        onPressed: onStop,
-                        tooltip: context.t('mobile.anhalten'),
-                        icon: Icon(Icons.stop_circle_rounded, color: c.textAccent, size: 30),
-                      ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: d.preparing
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(
-                            value: d.progress,
-                            minHeight: 3,
-                            color: c.textAccent,
-                            backgroundColor: c.hairline,
-                          ),
-                        )
-                      : Waveform(levels: d.levels, height: 28, active: d.running),
-                ),
+                if (onStop != null)
+                  IconButton(
+                    onPressed: onStop,
+                    tooltip: context.t('mobile.diktatUebernehmen'),
+                    style: IconButton.styleFrom(backgroundColor: c.textPrimary, fixedSize: const Size.square(44)),
+                    icon: Icon(AppIcons.done.of(context), size: 22, color: c.surface2),
+                  ),
               ],
             ),
           ),

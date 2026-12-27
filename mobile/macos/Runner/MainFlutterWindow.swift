@@ -405,6 +405,8 @@ final class FlowBridge {
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "covey/flow", binaryMessenger: messenger)
+    let capsule = FlutterMethodChannel(name: "covey/flow/capsule", binaryMessenger: messenger)
+    panel.onAction = { capsule.invokeMethod($0, arguments: nil) }
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result)
     }
@@ -503,7 +505,7 @@ final class FlowBridge {
       status.update(args)
       result(nil)
     case "show":
-      panel.show()
+      panel.show(cancel: args["cancel"] as? String ?? "", done: args["done"] as? String ?? "")
       result(nil)
     case "update":
       panel.update(
@@ -609,10 +611,70 @@ final class FlowBridge {
   }
 }
 
+/// A round button on the capsule. It takes the click although its panel is
+/// never the key window, and shows that the pointer is over it.
+final class CapsuleButton: NSView {
+  var onClick: (() -> Void)?
+  var isEnabled = true { didSet { refresh() } }
+  private let filled: Bool
+  private let image = NSImageView()
+  private var over = false { didSet { refresh() } }
+
+  init(symbol: String, filled: Bool) {
+    self.filled = filled
+    super.init(frame: .zero)
+    wantsLayer = true
+    image.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: 12, weight: .bold))
+    image.contentTintColor = filled ? .black : .white
+    image.autoresizingMask = [.width, .height]
+    addSubview(image)
+    setAccessibilityElement(true)
+    setAccessibilityRole(.button)
+    refresh()
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+  private func refresh() {
+    let white: CGFloat = filled ? (over ? 1 : 0.9) : (over ? 0.32 : 0.16)
+    layer?.backgroundColor = NSColor.white.withAlphaComponent(white).cgColor
+    alphaValue = isEnabled ? 1 : 0.35
+  }
+
+  override func layout() {
+    super.layout()
+    image.frame = bounds
+    layer?.cornerRadius = bounds.height / 2
+  }
+
+  override func updateTrackingAreas() {
+    super.updateTrackingAreas()
+    trackingAreas.forEach(removeTrackingArea)
+    addTrackingArea(
+      NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+  }
+
+  override func mouseEntered(with event: NSEvent) { over = true }
+  override func mouseExited(with event: NSEvent) { over = false }
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+  override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
+  override func mouseDown(with event: NSEvent) {}
+  override func mouseUp(with event: NSEvent) {
+    if isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
+  }
+  override func accessibilityPerformPress() -> Bool {
+    guard isEnabled else { return false }
+    onClick?()
+    return true
+  }
+}
+
 /// A small capsule at the bottom of the screen (#355, #358): the voice as a
 /// living waveform, and the words once there are some. It floats above every
-/// app and every Space, takes no clicks and never becomes key — the text is
-/// for the app that has the focus. It starts as the waveform alone and
+/// app and every Space and never becomes key — the text is for the app that
+/// has the focus, and a click on one of its two buttons (#976: drop it, put it
+/// in) leaves the focus there too. It starts as the waveform alone and
 /// widens when words arrive; it rises in and sinks out.
 final class FlowPanel {
   private let panel: NSPanel
@@ -624,16 +686,24 @@ final class FlowPanel {
   private let wave = WaveView()
   private let label = NSTextField(wrappingLabelWithString: "")
   private let icon = NSImageView()
+  private let cancel = CapsuleButton(symbol: "xmark", filled: false)
+  private let done = CapsuleButton(symbol: "checkmark", filled: true)
 
-  private static let height: CGFloat = 44
-  private static let compactWidth: CGFloat = 166
-  private static let maxWidth: CGFloat = 560
+  /// A click on a button: `cancel` or `done`.
+  var onAction: ((String) -> Void)?
+
+  private static let height: CGFloat = 48
+  /// A button at either end, and the wave with its icon between them.
+  private static let button: CGFloat = 30
+  private static let edge: CGFloat = 9
+  private static let compactWidth: CGFloat = 2 * pad + lead + waveWidth
+  private static let maxWidth: CGFloat = 620
   private static let waveWidth: CGFloat = 92
   /// The target app's icon, left of the wave: where the text goes.
   private static let iconSide: CGFloat = 24
   private static let iconGap: CGFloat = 10
   private static var lead: CGFloat { iconSide + iconGap }
-  private static let pad: CGFloat = 20
+  private static let pad: CGFloat = edge + button + 14
   private static let gap: CGFloat = 12
   private static let maxLines = 5
   private static let font = NSFont.systemFont(ofSize: 14, weight: .medium)
@@ -649,11 +719,12 @@ final class FlowPanel {
     panel.isFloatingPanel = true
     panel.level = .statusBar
     panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-    panel.ignoresMouseEvents = true
     panel.hasShadow = true
     panel.backgroundColor = .clear
     panel.isOpaque = false
     panel.hidesOnDeactivate = false
+    cancel.onClick = { [weak self] in self?.onAction?("cancel") }
+    done.onClick = { [weak self] in self?.onAction?("done") }
 
     // Dark in light and dark mode alike, as the system's own HUDs are: the
     // capsule is an instrument, not a window.
@@ -690,6 +761,8 @@ final class FlowPanel {
       content.addSubview(icon)
       content.addSubview(wave)
       content.addSubview(label)
+      content.addSubview(cancel)
+      content.addSubview(done)
       g.contentView = content
       panel.contentView = g
       liquid = g
@@ -697,6 +770,8 @@ final class FlowPanel {
       glass.addSubview(icon)
       glass.addSubview(wave)
       glass.addSubview(label)
+      glass.addSubview(cancel)
+      glass.addSubview(done)
       panel.contentView = glass
     }
   }
@@ -759,6 +834,9 @@ final class FlowPanel {
         x: Self.pad + Self.lead + Self.waveWidth + Self.gap, y: (rect.height - size.height) / 2,
         width: size.width, height: size.height)
     }
+    let y = (Self.height - Self.button) / 2
+    cancel.frame = NSRect(x: Self.edge, y: y, width: Self.button, height: Self.button)
+    done.frame = NSRect(x: rect.width - Self.edge - Self.button, y: y, width: Self.button, height: Self.button)
     let radius = min(Self.height / 2, rect.height / 2)
     if radius != maskRadius {
       maskRadius = radius
@@ -787,7 +865,13 @@ final class FlowPanel {
     return image
   }
 
-  func show() {
+  func show(cancel cancelLabel: String, done doneLabel: String) {
+    for (button, name) in [(cancel, cancelLabel), (done, doneLabel)] {
+      button.toolTip = name
+      button.setAccessibilityLabel(name)
+    }
+    done.isEnabled = true
+    panel.ignoresMouseEvents = false
     icon.image = NSWorkspace.shared.frontmostApplication?.icon
     text = ""
     label.stringValue = ""
@@ -813,6 +897,9 @@ final class FlowPanel {
 
   func update(text newText: String, level: Double, busy: Bool) {
     wave.busy = busy
+    // Loading, or being cleaned up: there is nothing to put in yet, or it is
+    // on its way. Dropping it stays possible.
+    done.isEnabled = !busy
     wave.push(level)
     guard newText != text else { return }
     let wasEmpty = text.isEmpty
@@ -846,6 +933,7 @@ final class FlowPanel {
   }
 
   func hide() {
+    panel.ignoresMouseEvents = true
     bottom -= 12
     let rect = NSRect(x: panel.frame.minX, y: bottom, width: panel.frame.width, height: panel.frame.height)
     NSAnimationContext.runAnimationGroup({ ctx in

@@ -492,8 +492,15 @@ class SheetCode extends StatelessWidget {
   }
 }
 
-/// Asks before something that cannot be taken back. True only on a yes.
-Future<bool> confirmDanger(BuildContext context, {required String title, String? text, required String yes}) async {
+/// Asks before something that cannot be taken back. True only on a yes. [no]
+/// says what happens otherwise, where "cancel" could be read as the yes.
+Future<bool> confirmDanger(
+  BuildContext context, {
+  required String title,
+  String? text,
+  required String yes,
+  String? no,
+}) async {
   final danger = context.colors.textDanger;
   final ok = await showDialog<bool>(
     context: context,
@@ -501,7 +508,7 @@ Future<bool> confirmDanger(BuildContext context, {required String title, String?
       title: Text(title),
       content: text == null ? null : Text(text),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('modal.cancel'))),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(no ?? context.t('modal.cancel'))),
         TextButton(
           key: const ValueKey('confirm-yes'),
           style: TextButton.styleFrom(foregroundColor: danger),

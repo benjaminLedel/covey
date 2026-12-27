@@ -32,6 +32,8 @@ The app opens on Team. A wide window holds the places in a sidebar with the conv
 
 **The "+"** stands beside the mark on every page, in the web as in the apps (#940), and names what can be started: a conversation, an agent for whoever may create one, a note; the apps add the recordings.
 
+**A recording can always be called off** (#976). A meeting is paused, ended and saved, or discarded, from one group of controls at the bottom; paused means that the microphone is closed, not only ignored. Discarding it and going back ask first once something was heard, and the recording goes on until the answer. Loading the speech model can be left, and a start that failed is tried again on the same page. Dictation into a note can be dropped, and the note then reads as before. On the Mac the capsule that shows a dictation into another program has a button to drop it and one to put it in; Escape drops it too and is taken from the other programs only while a dictation runs. What is dropped is neither inserted nor, from then on, sent anywhere.
+
 Two reads carry the lists over all agents: `GET /tasks` (open; `?state=finished` for the newest finished ones) and `GET /wiki/pages` (`?q=` searches title and content). Both ask the access to each agent as the agent's own routes do: an agent whose work the seat does not see is left out, and a task that came from somebody else's conversation comes without its words.
 
 ## What the app is
