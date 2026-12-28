@@ -41,6 +41,14 @@ x-covey-base: &covey-base
     COVEY_ADMIN_EMAIL: ${COVEY_ADMIN_EMAIL:-admin@covey.local}
     COVEY_ADMIN_PASSWORD: ${COVEY_ADMIN_PASSWORD:?in .env setzen}
     COVEY_SANDBOX_PROVIDER: docker
+    # What one sandbox may take (#990). Control plane, database and sandboxes
+    # share this machine: without a limit, a few agents building at once use up
+    # its memory and covey stops answering. A run that needs more than this
+    # loses its largest process, the others go on. Set but empty = no limit.
+    # Applies to sandboxes started from then on.
+    COVEY_SANDBOX_MEMORY: ${COVEY_SANDBOX_MEMORY-8g}
+    COVEY_SANDBOX_CPUS: ${COVEY_SANDBOX_CPUS:-}
+    COVEY_SANDBOX_CPU_SHARES: ${COVEY_SANDBOX_CPU_SHARES:-}
     # Egress (#445): the allowlist is enforced by default — a sandbox reaches
     # only the hosts on its agent's list (api.anthropic.com is on every
     # organisation's base list). COVEY_EGRESS_ENFORCE=false in the .env keeps
