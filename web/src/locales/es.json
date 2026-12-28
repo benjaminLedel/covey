@@ -4448,6 +4448,42 @@
       "birth_date": "Fecha de nacimiento"
     }
   },
+  "wallet": {
+    "all": "Mostrar todo",
+    "title": "Monedero",
+    "empty": "{{name}} todavía no puede comprar nada. Con un monedero decides cuánto y dónde.",
+    "emptyOther": "{{name}} todavía no puede comprar nada. La administración configura el monedero.",
+    "used": "{{used}} de {{limit}} este mes",
+    "upTo": "como máximo {{amount}} por compra",
+    "asks": "pregunta antes de cada compra",
+    "asksNot": "compra sin preguntar",
+    "anywhere": "en cualquier tienda",
+    "currency": "Moneda",
+    "perPurchase": "Máximo por compra",
+    "perMonth": "Máximo al mes",
+    "merchants": "Tiendas, una dirección por línea",
+    "merchantsHint": "Vacío significa en cualquier sitio, pero siempre preguntando antes.",
+    "ask": "Preguntar antes de cada compra",
+    "hint": "Los límites los hace cumplir covey, no {{name}}. Cada tarjeta sirve para una sola compra y {{name}} nunca la ve.",
+    "trial": "Modo de prueba: son tarjetas de prueba y no pagan nada.",
+    "statement": "Compras",
+    "invalid": "Escribe los importes así: 50 o 49,90",
+    "purchase": "Compra",
+    "at": "{{amount}} en {{site}}",
+    "shop": "Tienda",
+    "amount": "Importe",
+    "purpose": "Para qué, según {{name}}",
+    "cardHint": "Tu sí vale para esta única compra y como máximo por este importe.",
+    "set": "Configurar monedero",
+    "status": {
+      "asked": "esperando aprobación",
+      "approved": "aprobada, aún sin comprar",
+      "refused": "rechazada",
+      "open": "resultado incierto",
+      "sent": "enviada a la tienda",
+      "failed": "no comprada"
+    }
+  },
   "logins": {
     "signedIn": "Sesión iniciada en",
     "signedInHint": "{{name}} mantiene ahí la sesión también entre dos tareas. Si quitas un sitio, se cierra la sesión de {{name}}.",

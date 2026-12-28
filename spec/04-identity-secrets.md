@@ -114,6 +114,18 @@ A browser starts empty with every sandbox. So that an agent does not sign in ane
 
 This is a long-lived credential inside the sandbox, which the platform otherwise avoids. It is there because a site knows no other proof, and only in the browser that produced it. A site that keeps its session in the page's storage instead of a cookie asks again; so does one that ended it, and then `browser/login` signs in once more.
 
+### Wallet: buying something without seeing the card
+
+An agent can be given a **wallet** (#983): a currency, a limit per purchase and per calendar month, the merchants it may buy from, and whether a person is asked each time. Without one it buys nothing. It never holds a card. covey has a card made for **one purchase and its amount**, fills it into the checkout page and presses the button; the agent sees neither number nor code, and neither the answer, the recording nor the database contains them (the last four digits stand in the statement). While a card is on the page, whoever watches the browser sees the picture from before.
+
+- **Using it.** On the payment page the agent calls `browser/pay` with amount, currency, purpose and the button. The daemon reads the site from the browser. The control plane checks the tool, the guard rails (`browser:pay` is a subject like any other) and the wallet, and the stricter of them holds. Fields in the frames of a payment service are filled as well; where one asks for the postal code of the bill, the agent names it (`postal_code`). The button is pressed once it stands still and nothing covers it, and a form that takes only part of the card is not sent.
+- **Asking.** A new wallet asks before every purchase. It can only stop asking for merchants that are named; a subdomain of one counts, and the same purchase a second time in the same task within a day is asked about all the same. The approval ([`06-…`](06-observability-control.md)) names shop, amount and purpose. A yes covers that one purchase, a no holds for the task it was said in.
+- **Counting.** The amount is taken off the month before the card is made, in one transaction, so two purchases at once cannot both use the last of it. When nothing was sent, the card is closed first and the amount given back after. When it is unclear whether something was sent, it stays counted. Cards are closed after seven days.
+- **Who may.** Only the administration sets, changes or removes a wallet; in a personal workspace that is its owner. Whoever is responsible for the agent, security, controlling and the auditor see the statement.
+- **Who makes the cards.** `wallet.Provider` is a port like the secret store. `COVEY_CARD_PROVIDER` chooses it; empty, the default, means that nothing can be bought. `trial` hands out test cards that pay for nothing, so that rules and approvals can be tried. No provider with real cards exists yet.
+
+What it does not do: the amount is the one the agent names, not one read off the page, so what bounds a wrong one is the limit on the card. A confirmation by the bank (3-D Secure) needs a person at the browser. Subscriptions fail after the first payment, since the card is closed. Refunds and disputes are the organisation's. While the card is being filled in, a script on the page can read it, as at any checkout; the card is good for that amount only.
+
 ### Personal details: filling in a form for somebody
 
 Forms want the same few things of the person an agent works for: name, company, address, phone, e-mail, date of birth. A person can keep them with their **account** (#962), sealed with the master key. They belong to the login, not to an organisation; only the person reads and changes them, and no administrator does.

@@ -4448,6 +4448,42 @@
       "birth_date": "Date of birth"
     }
   },
+  "wallet": {
+    "all": "Show all",
+    "title": "Wallet",
+    "empty": "{{name}} cannot buy anything yet. A wallet says how much and where.",
+    "emptyOther": "{{name}} cannot buy anything yet. An administrator sets up a wallet.",
+    "used": "{{used}} of {{limit}} this month",
+    "upTo": "at most {{amount}} per purchase",
+    "asks": "asks before every purchase",
+    "asksNot": "buys without asking",
+    "anywhere": "in any shop",
+    "currency": "Currency",
+    "perPurchase": "At most per purchase",
+    "perMonth": "At most per month",
+    "merchants": "Shops, one address per line",
+    "merchantsHint": "Empty means anywhere, but always with a question first.",
+    "ask": "Ask before every purchase",
+    "hint": "covey enforces the limits, not {{name}}. Each card is good for a single purchase, and {{name}} never sees it.",
+    "trial": "Trial: these are test cards and pay for nothing.",
+    "statement": "Purchases",
+    "invalid": "Enter amounts like this: 50 or 49.90",
+    "purchase": "Purchase",
+    "at": "{{amount}} at {{site}}",
+    "shop": "Shop",
+    "amount": "Amount",
+    "purpose": "What for, according to {{name}}",
+    "cardHint": "Your yes covers this one purchase, up to this amount.",
+    "set": "Set up a wallet",
+    "status": {
+      "asked": "waiting for approval",
+      "approved": "approved, not bought yet",
+      "refused": "refused",
+      "open": "outcome unclear",
+      "sent": "sent to the shop",
+      "failed": "not bought"
+    }
+  },
   "logins": {
     "signedIn": "Signed in on",
     "signedInHint": "{{name}} stays signed in there between two tasks as well. Remove a site and {{name}} is signed out of it.",

@@ -30,6 +30,7 @@ var responseTypes = []string{
 	TypeInjectLogin,
 	TypeInjectDetails,
 	TypeInjectSessions,
+	TypeInjectCard,
 	TypeInjectTool,
 	TypeInjectRoutine,
 	TypeInjectPlatformAction,

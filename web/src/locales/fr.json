@@ -4448,6 +4448,42 @@
       "birth_date": "Date de naissance"
     }
   },
+  "wallet": {
+    "all": "Tout afficher",
+    "title": "Portefeuille",
+    "empty": "{{name}} ne peut encore rien acheter. Un portefeuille fixe combien et où.",
+    "emptyOther": "{{name}} ne peut encore rien acheter. L'administration configure le portefeuille.",
+    "used": "{{used}} sur {{limit}} ce mois-ci",
+    "upTo": "au plus {{amount}} par achat",
+    "asks": "demande avant chaque achat",
+    "asksNot": "achète sans demander",
+    "anywhere": "dans toutes les boutiques",
+    "currency": "Devise",
+    "perPurchase": "Maximum par achat",
+    "perMonth": "Maximum par mois",
+    "merchants": "Boutiques, une adresse par ligne",
+    "merchantsHint": "Vide signifie partout, mais toujours après une demande.",
+    "ask": "Demander avant chaque achat",
+    "hint": "C'est covey qui fait respecter les limites, pas {{name}}. Chaque carte vaut pour un seul achat et {{name}} ne la voit jamais.",
+    "trial": "Mode test : ces cartes de test ne paient rien.",
+    "statement": "Achats",
+    "invalid": "Saisissez les montants ainsi : 50 ou 49,90",
+    "purchase": "Achat",
+    "at": "{{amount}} chez {{site}}",
+    "shop": "Boutique",
+    "amount": "Montant",
+    "purpose": "Pour quoi, selon {{name}}",
+    "cardHint": "Votre accord vaut pour cet achat uniquement, jusqu'à ce montant.",
+    "set": "Configurer un portefeuille",
+    "status": {
+      "asked": "en attente d'approbation",
+      "approved": "approuvé, pas encore acheté",
+      "refused": "refusé",
+      "open": "issue incertaine",
+      "sent": "envoyé à la boutique",
+      "failed": "non acheté"
+    }
+  },
   "logins": {
     "signedIn": "Connecté à",
     "signedInHint": "{{name}} y reste connecté aussi entre deux tâches. Retirez un site pour y déconnecter {{name}}.",

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../api.dart';
 import '../api_logins.dart';
+import '../api_wallet.dart';
 import '../chat_text.dart';
 import '../face.dart';
 import '../format.dart';
@@ -16,6 +17,7 @@ import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
 import 'login_dialog.dart';
+import 'wallet_dialog.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
 // A way of working is a section under a second-level heading. Fenced code is
@@ -173,6 +175,10 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// Where it is signed in (#980).
   List<AgentSession> _sessions = const [];
 
+  /// What it may spend (#983); null until read, and on an instance without it.
+  AgentWallet? _wallet;
+  bool _allPurchases = false;
+
   @override
   void initState() {
     super.initState();
@@ -231,6 +237,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     );
     into(api.agentSystems(_a.id), (s) => _systems = s);
     _readLogins();
+    into(api.wallet(_a.id), (w) => _wallet = w);
     into(api.agentHeartbeats(_a.id), (h) => _beats = h, (why) => _beatsFailed = why);
     into(api.guardrails(), (r) => _rules = r, (why) => _rulesFailed = why);
     _askPlacement();
@@ -271,6 +278,35 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
     }
     await _readLogins();
+  }
+
+  Future<void> _readWallet() async {
+    try {
+      final w = await widget.api.wallet(_a.id);
+      if (mounted) setState(() => _wallet = w);
+    } on Exception catch (_) {
+      // What was read before stays.
+    }
+  }
+
+  Future<void> _enterWallet() async {
+    final stored = await showWalletDialog(
+      context,
+      api: widget.api,
+      agentId: _a.id,
+      name: _a.displayName,
+      wallet: _wallet?.wallet,
+    );
+    if (stored) await _readWallet();
+  }
+
+  Future<void> _removeWallet() async {
+    try {
+      await widget.api.deleteWallet(_a.id);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readWallet();
   }
 
   Future<void> _signOut(String site) async {
@@ -533,6 +569,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _ways(context, name),
             _access(context, level, name),
             if (_mayLogins) _loginList(context, name),
+            if (_wallet case final w? when w.shown) _walletCard(context, name, w),
             _regular(context, name),
             if (widget.onOpen case final open?)
               SheetCard(
@@ -1041,6 +1078,69 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           ]),
           const SizedBox(height: 6),
           SheetHint(context.t('logins.signedInHint', args: {'name': name})),
+        ],
+      ],
+    );
+  }
+
+  Widget _walletCard(BuildContext context, String name, AgentWallet of) {
+    final language = Strings.of(context).language;
+    final w = of.wallet;
+    final shown = _allPurchases ? of.purchases : of.purchases.take(5);
+    return SheetCard(
+      title: context.t('wallet.title'),
+      action: of.mayChange && of.provider.isNotEmpty && w == null
+          ? SheetIcon(
+              key: const ValueKey('wallet-add'),
+              icon: AppIcons.add,
+              label: context.t('wallet.set'),
+              onTap: _enterWallet,
+            )
+          : null,
+      children: [
+        if (w == null)
+          SheetHint(context.t(of.mayChange ? 'wallet.empty' : 'wallet.emptyOther', args: {'name': name}))
+        else
+          SheetRows([
+            SheetLine(
+              key: const ValueKey('wallet'),
+              title: context.t(
+                'wallet.used',
+                args: {'used': money(of.used, w.currency, language), 'limit': money(w.perMonth, w.currency, language)},
+              ),
+              small: [
+                context.t('wallet.upTo', args: {'amount': money(w.perPurchase, w.currency, language)}),
+                context.t(w.ask ? 'wallet.asks' : 'wallet.asksNot'),
+                w.merchants.isEmpty ? context.t('wallet.anywhere') : w.merchants.join(', '),
+              ].join(' · '),
+              onTap: of.mayChange ? _enterWallet : null,
+              trailing: of.mayChange ? _remove(context, 'wallet', _removeWallet) : null,
+            ),
+          ]),
+        if (of.trial && w != null) ...[const SizedBox(height: 6), SheetHint(context.t('wallet.trial'))],
+        if (of.purchases.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(
+            context.t('wallet.statement'),
+            style: context.type.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: context.colors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          SheetRows([
+            for (final p in shown)
+              SheetLine(
+                key: ValueKey('purchase:${p.id}'),
+                title: p.purpose,
+                small: [
+                  p.site,
+                  if (p.at != null) DateFormat.yMMMd(language).format(p.at!),
+                  context.t('wallet.status.${p.status}'),
+                  if (p.last4.isNotEmpty) '…${p.last4}',
+                ].join(' · '),
+                trailing: Text(money(p.amount, p.currency, language), style: context.type.bodyMedium),
+              ),
+          ]),
+          if (shown.length < of.purchases.length)
+            SheetLink(label: context.t('wallet.all'), onTap: () => setState(() => _allPurchases = true)),
         ],
       ],
     );

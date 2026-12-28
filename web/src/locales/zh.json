@@ -4448,6 +4448,42 @@
       "birth_date": "出生日期"
     }
   },
+  "wallet": {
+    "all": "全部显示",
+    "title": "钱包",
+    "empty": "{{name}} 还不能购买任何东西。通过钱包可以设定金额和商店。",
+    "emptyOther": "{{name}} 还不能购买任何东西。钱包由管理员设置。",
+    "used": "本月 {{limit}} 中已用 {{used}}",
+    "upTo": "每次购买最多 {{amount}}",
+    "asks": "每次购买前询问",
+    "asksNot": "无需询问即可购买",
+    "anywhere": "任何商店",
+    "currency": "货币",
+    "perPurchase": "每次购买上限",
+    "perMonth": "每月上限",
+    "merchants": "商店，每行一个网址",
+    "merchantsHint": "留空表示任何商店，但每次都会先询问。",
+    "ask": "每次购买前询问",
+    "hint": "限额由 covey 执行，而不是 {{name}}。每张卡只能用于一次购买，{{name}} 永远看不到卡片。",
+    "trial": "试用模式：这些是测试卡，不会真正付款。",
+    "statement": "购买记录",
+    "invalid": "请这样输入金额：50 或 49.90",
+    "purchase": "购买",
+    "at": "在 {{site}} 消费 {{amount}}",
+    "shop": "商店",
+    "amount": "金额",
+    "purpose": "用途（{{name}} 的说明）",
+    "cardHint": "你的同意仅适用于这一次购买，且不超过此金额。",
+    "set": "设置钱包",
+    "status": {
+      "asked": "等待批准",
+      "approved": "已批准，尚未购买",
+      "refused": "已拒绝",
+      "open": "结果不明",
+      "sent": "已发送给商店",
+      "failed": "未购买"
+    }
+  },
   "logins": {
     "signedIn": "已登录的网站",
     "signedInHint": "{{name}} 在两次任务之间也会保持登录。移除某个网站后，{{name}} 会在那里退出登录。",

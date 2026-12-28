@@ -59,6 +59,7 @@ import (
 	"covey/internal/templates"
 	"covey/internal/voice"
 	"covey/internal/waitlist"
+	"covey/internal/wallet"
 	"covey/internal/workflow"
 	"covey/internal/workflowhost"
 	"covey/internal/workplaces"
@@ -167,6 +168,7 @@ func (s *inprocSandbox) Stop(ctx context.Context) error {
 }
 
 type stack struct {
+	wallets  *wallet.Store
 	t        *testing.T
 	pool     *pgxpool.Pool
 	registry *agents.Registry
@@ -236,6 +238,8 @@ const webhookSecret = "test-webhook-secret"
 // stackOpts lets a test replace the pieces of the data plane. Empty = the
 // normal stack: in-process daemon, mock runtime.
 type stackOpts struct {
+	// cards issues what agents pay with; nil: nothing is bought.
+	cards wallet.Provider
 	// provider replaces the sandbox provider. Used by the runner tests, which
 	// want the real pool in front of a fake docker instead of the shortcut.
 	provider func(homeBase string, log *slog.Logger) orchestrator.SandboxProvider
@@ -387,6 +391,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.settings = settings.New(pool, box)
 	s.githubApp = &githubapp.Service{Pool: pool, Box: box, Client: githubapp.NewClient()}
 	s.dreams = dream.NewStore(pool, s.mem, log)
+	s.wallets = wallet.New(pool, opts.cards)
 	s.homeBase = t.TempDir()
 
 	var provider orchestrator.SandboxProvider = &inprocProvider{homeBase: s.homeBase, log: log}
@@ -407,7 +412,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Workspaces: s.workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Wallets: s.wallets, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		GitHubApp: s.githubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Targets:        s.targets,
@@ -444,7 +449,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		/* Das Gespräch. Ohne ihn läuft der Chat-Endpunkt in ein nil, und der
 		   Test bekommt ein EOF statt einer Antwort. */
 		Chat:  chat.New(pool),
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Wallets: s.wallets, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		Org: org.NewStore(pool), Targets: s.targets,
 		// Self-registration (FR-002): the public endpoints answer 404 without
 		// these, so a stack that lacks them would test the wrong thing.

@@ -103,6 +103,21 @@ const seiten = (items: InboxEntry[]) => {
 describe("Posteingang", () => {
   beforeEach(() => useGerman());
 
+  it("shows a purchase with amount, shop and purpose, and offers no text to edit (#983)", async () => {
+    const e = eintragFreigabe();
+    e.title = "browser:pay";
+    e.approval = {
+      ...e.approval!,
+      action: "browser:pay",
+      params: { site: "shop.example.org", amount: "23.90", currency: "EUR", purpose: "wort ".repeat(30).trim() },
+    };
+    mockFetch(seiten([e]));
+    renderWithProviders(<Inbox me={testPrincipal()} />);
+    expect((await screen.findAllByText(/23,90\s€ bei shop\.example\.org/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText("browser:pay")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
   it("stellt oben, was zu entscheiden ist — die Freigabe zuerst", async () => {
     // The order comes from the server (sort=urgent); the test records that
     // the page does not sort it again.

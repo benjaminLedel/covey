@@ -287,6 +287,7 @@ var routedInjectTypes = map[string]bool{
 	TypeInjectLogin:          true,
 	TypeInjectDetails:        true,
 	TypeInjectSessions:       true,
+	TypeInjectCard:           true,
 }
 
 // deliverIfResponse hands an answer to one of our own requests to its waiting

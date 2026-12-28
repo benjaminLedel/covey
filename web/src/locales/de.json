@@ -4448,6 +4448,42 @@
       "birth_date": "Geburtsdatum"
     }
   },
+  "wallet": {
+    "all": "Alle zeigen",
+    "title": "Wallet",
+    "empty": "{{name}} kann noch nichts kaufen. Mit einer Wallet legst du fest, wie viel und wo.",
+    "emptyOther": "{{name}} kann noch nichts kaufen. Eine Wallet richtet die Verwaltung ein.",
+    "used": "{{used}} von {{limit}} in diesem Monat",
+    "upTo": "höchstens {{amount}} pro Kauf",
+    "asks": "fragt vor jedem Kauf",
+    "asksNot": "kauft ohne Rückfrage",
+    "anywhere": "in jedem Shop",
+    "currency": "Währung",
+    "perPurchase": "Höchstens pro Kauf",
+    "perMonth": "Höchstens pro Monat",
+    "merchants": "Shops, eine Adresse pro Zeile",
+    "merchantsHint": "Leer heißt: überall, aber immer mit Rückfrage.",
+    "ask": "Vor jedem Kauf fragen",
+    "hint": "covey setzt die Grenzen durch, nicht {{name}}. Jede Karte gilt für einen einzigen Kauf, und {{name}} sieht sie nie.",
+    "trial": "Testbetrieb: Es sind Testkarten, bezahlt wird damit nichts.",
+    "statement": "Käufe",
+    "invalid": "Gib die Beträge so ein: 50 oder 49,90",
+    "purchase": "Einkauf",
+    "at": "{{amount}} bei {{site}}",
+    "shop": "Shop",
+    "amount": "Betrag",
+    "purpose": "Wofür, laut {{name}}",
+    "cardHint": "Dein Ja gilt für diesen einen Kauf und höchstens für diesen Betrag.",
+    "set": "Wallet einrichten",
+    "status": {
+      "asked": "wartet auf Freigabe",
+      "approved": "freigegeben, noch nicht gekauft",
+      "refused": "abgelehnt",
+      "open": "Ausgang unklar",
+      "sent": "an den Shop geschickt",
+      "failed": "nicht gekauft"
+    }
+  },
   "logins": {
     "signedIn": "Angemeldet bei",
     "signedInHint": "{{name}} bleibt dort auch zwischen zwei Aufgaben angemeldet. Nimmst du eine Seite heraus, wird {{name}} dort abgemeldet.",

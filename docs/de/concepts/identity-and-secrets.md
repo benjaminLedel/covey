@@ -75,6 +75,12 @@ Drei Grenzen:
 - **Die Ausgabe wird nicht maskiert.** Was der Befehl ausgibt, geht an das Modell zurück. Ein Werkzeug, das seinen Zugang wiederholt, etwa eine Fehlermeldung mit der URL, trägt den Wert in den Kontext des Modells.
 - **Der Prozess kann ihn lesen.** Die Install-Skripte des Repositorys laufen in derselben Umgebung und können den Token lesen. Einen Token nehmen, der nur Pakete lesen darf.
 
+## Eine Wallet, aber keine Karte
+
+Ein Agent kann etwas kaufen, sobald ihm die Verwaltung im Profil eine **Wallet** gibt: eine Grenze pro Kauf und pro Monat und die Shops, in denen er kaufen darf. Er fragt vor jedem Kauf, außer es sind Shops eingetragen und das Fragen ist abgeschaltet. covey lässt für diesen einen Kauf eine Karte ausstellen, füllt sie aus und drückt den Knopf; der Agent sieht sie nie. Jeder Kauf steht im Profil.
+
+Wer die Karten ausstellt, legt der Betreiber mit `COVEY_CARD_PROVIDER` fest. Ab Werk niemand, dann gibt es keine Wallet. `trial` gibt Testkarten aus, die nichts bezahlen, um Regeln und Freigaben auszuprobieren. Echte Karten sind noch nicht angebunden.
+
 ## Kapazität statt Passwort-Zettel
 
 Mehrere Zugänge zur selben Engine — drei Abo-Sitze und ein API-Schlüssel — sind keine Sicherheitsfrage, sondern eine kaufmäntische. covey bildet sie als [Arbeitsplatz mit Merit Order](../introduction/core-concepts.md) ab: bezahltes Kontingent zuerst, Verbrauchsabrechnung als Spitzenlast.

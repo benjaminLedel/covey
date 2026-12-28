@@ -4448,6 +4448,42 @@
       "birth_date": "Data di nascita"
     }
   },
+  "wallet": {
+    "all": "Mostra tutto",
+    "title": "Portafoglio",
+    "empty": "{{name}} non può ancora comprare nulla. Con un portafoglio decidi quanto e dove.",
+    "emptyOther": "{{name}} non può ancora comprare nulla. Il portafoglio lo configura l'amministrazione.",
+    "used": "{{used}} di {{limit}} questo mese",
+    "upTo": "al massimo {{amount}} per acquisto",
+    "asks": "chiede prima di ogni acquisto",
+    "asksNot": "compra senza chiedere",
+    "anywhere": "in qualsiasi negozio",
+    "currency": "Valuta",
+    "perPurchase": "Massimo per acquisto",
+    "perMonth": "Massimo al mese",
+    "merchants": "Negozi, un indirizzo per riga",
+    "merchantsHint": "Vuoto significa ovunque, ma sempre chiedendo prima.",
+    "ask": "Chiedere prima di ogni acquisto",
+    "hint": "I limiti li fa rispettare covey, non {{name}}. Ogni carta vale per un solo acquisto e {{name}} non la vede mai.",
+    "trial": "Modalità di prova: sono carte di prova e non pagano nulla.",
+    "statement": "Acquisti",
+    "invalid": "Inserisci gli importi così: 50 o 49,90",
+    "purchase": "Acquisto",
+    "at": "{{amount}} su {{site}}",
+    "shop": "Negozio",
+    "amount": "Importo",
+    "purpose": "Per cosa, secondo {{name}}",
+    "cardHint": "Il tuo sì vale solo per questo acquisto e fino a questo importo.",
+    "set": "Configura un portafoglio",
+    "status": {
+      "asked": "in attesa di approvazione",
+      "approved": "approvato, non ancora acquistato",
+      "refused": "rifiutato",
+      "open": "esito incerto",
+      "sent": "inviato al negozio",
+      "failed": "non acquistato"
+    }
+  },
   "logins": {
     "signedIn": "Accesso attivo su",
     "signedInHint": "{{name}} resta connesso anche tra un'attività e l'altra. Se togli un sito, {{name}} viene disconnesso.",

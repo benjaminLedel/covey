@@ -19,6 +19,7 @@ import {
 import { Markdown } from "../components/Markdown";
 import { FileDiff } from "../components/FileDiff";
 import { canManage } from "./agent/roles";
+import { KaufAnsicht, kaufBetrag, kaufVon } from "../team/Wallet";
 
 /* The inbox: everything that waits for the decision of a human.
 
@@ -203,7 +204,7 @@ function EntryRow({ entry, me }: { entry: InboxEntry; me: Principal }) {
   return (
     <button className="inbox-row" onClick={() => setOpen(true)}>
       <span className={`badge state st-${entry.status}`}>{t(`inbox.status.${entry.status}`, entry.status)}</span>
-      <span className="flex-1 min-w-0 truncate text-sm">{entry.title}</span>
+      <span className="flex-1 min-w-0 truncate text-sm"><EintragTitel entry={entry} /></span>
       <span className="muted text-xs mono">{entry.agent_slug}</span>
       <span className="muted text-xs">{new Date(entry.created_at).toLocaleDateString(locale)}</span>
     </button>
@@ -326,6 +327,13 @@ function Folded({ children }: { children: React.ReactNode }) {
 }
 
 // CardHead is the shared header line of both kinds: where from, about whom, when.
+/** A purchase is named by amount and shop, anything else as the server says. */
+export function EintragTitel({ entry }: { entry: InboxEntry }) {
+  const { t, i18n } = useTranslation();
+  const kauf = kaufVon(entry.approval);
+  return <>{kauf ? t("wallet.at", { amount: kaufBetrag(kauf, i18n.language), site: kauf.site }) : entry.title}</>;
+}
+
 function CardHead({
   entry,
   kindLabel,
@@ -342,7 +350,7 @@ function CardHead({
   return (
     <div className="flex items-baseline gap-2 mb-1 flex-wrap">
       <span className={`badge ${kindClass}`}>{kindLabel}</span>
-      <strong className="text-sm">{entry.title}</strong>
+      <strong className="text-sm"><EintragTitel entry={entry} /></strong>
       <Link to={`/agents/${entry.agent_id}`} className="muted text-xs">
         {entry.agent_name}
       </Link>
@@ -387,11 +395,14 @@ function ApprovalCard({
   // The agent's own prose inside the parameters. Only a single passage can be
   // corrected in place — with two, it would not be clear which one the reviewer
   // rewrote, and a pair that names the wrong half teaches the wrong thing.
-  const original = loneProse(approval.params);
+  const kauf = kaufVon(approval);
+  const original = kauf ? "" : loneProse(approval.params);
   const [text, setText] = useState<string | null>(null);
   const changed = text !== null && text.trim() !== "" && text.trim() !== original.trim();
 
-  const inhalt = original && entry.pending && darf ? (
+  const inhalt = kauf ? (
+    <KaufAnsicht kauf={kauf} name={entry.agent_name} />
+  ) : original && entry.pending && darf ? (
     <>
       {/* Correcting instead of only refusing. A reviewer who disliked one
           sentence had to send the agent back to guess — and the pair that
@@ -413,12 +424,12 @@ function ApprovalCard({
 
   return (
     <div className="card mb-2">
-      <CardHead entry={entry} kindLabel={t("inbox.type.approval")} kindClass="kind-approval" onCollapse={onCollapse} />
+      <CardHead entry={entry} kindLabel={t(kauf ? "wallet.purchase" : "inbox.type.approval")} kindClass="kind-approval" onCollapse={onCollapse} />
       <div className="muted text-xs mb-2">{t("inbox.agentWaiting")}</div>
       {/* What exactly is asked for, as the platform names it: the action and
           its parameters on one line — for whoever reads at that level. */}
       {imGespraech && level === "tech" && <div className="tm-karte-tech mono">{techZeile(approval)}</div>}
-      {imGespraech ? (
+      {imGespraech && !kauf ? (
         <details className="tm-entwurf-text-auf">
           <summary>{original ? t("approvals.showDraft") : t("approvals.showDetails")}</summary>
           {inhalt}

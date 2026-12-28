@@ -103,6 +103,11 @@ const (
 	TypeRequestSessions = "request_sessions"
 	TypeInjectSessions  = "inject_sessions"
 	TypeKeepSessions    = "keep_sessions"
+	// TypeRequestPurchase/TypeInjectCard: a card for the purchase at the
+	// checkout the browser is on. TypePurchaseDone: how it went (#983).
+	TypeRequestPurchase = "request_purchase"
+	TypeInjectCard      = "inject_card"
+	TypePurchaseDone    = "purchase_done"
 )
 
 // Control plane → daemon (answers to request_create_task / request_hiring).

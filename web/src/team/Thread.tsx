@@ -18,6 +18,7 @@ import Einstiege, { einstiege } from "./Einstiege";
 import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
 import { AnmeldungDialog } from "./Anmeldungen";
+import { EintragTitel } from "../pages/Inbox";
 import { AngabenDialog } from "./Angaben";
 import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
@@ -1058,7 +1059,7 @@ function Entschieden({ entry }: { entry: InboxEntry }) {
   return (
     <div className={`tm-entschieden st-${entry.status}`}>
       <span className="tm-entschieden-art">{t(`inbox.type.${entry.type}`)}</span>
-      <span className="tm-entschieden-titel">{entry.title}</span>
+      <span className="tm-entschieden-titel"><EintragTitel entry={entry} /></span>
       <span className="tm-entschieden-wie">{t(`inbox.status.${entry.status}`, entry.status)}</span>
       <time dateTime={entry.decided_at}>{uhr(entry.decided_at!, i18n.language)}</time>
     </div>

@@ -75,6 +75,12 @@ Three limits:
 - **The output is not masked.** What the command prints goes back to the model. A tool that echoes its credential, such as an error message that repeats the URL, puts the value into the model's context.
 - **The process can read it.** The install scripts of the repository run in the same environment and can read the token. Use a token that can only read packages.
 
+## A wallet, and no card
+
+An agent can buy something once an administrator gives it a **wallet** in its profile: a limit per purchase and per month, and the shops it may use. It asks before every purchase, unless shops are named and asking is turned off. covey has a card made for that one purchase, fills it in and presses the button; the agent never sees it. Every purchase stands in the profile.
+
+The operator chooses who makes the cards with `COVEY_CARD_PROVIDER`. By default nobody does and there is no wallet. `trial` hands out test cards that pay for nothing, to try rules and approvals. Real cards are not connected yet.
+
 ## Capacity instead of a list of passwords
 
 Several credentials for the same engine — three subscription seats and an API key — are not a security question but a commercial one. covey models them as a [workplace with a merit order](../introduction/core-concepts.md): capacity already paid for first, metered billing as peak load.

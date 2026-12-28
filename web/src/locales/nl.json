@@ -4448,6 +4448,42 @@
       "birth_date": "Geboortedatum"
     }
   },
+  "wallet": {
+    "all": "Alles tonen",
+    "title": "Wallet",
+    "empty": "{{name}} kan nog niets kopen. Met een wallet bepaal je hoeveel en waar.",
+    "emptyOther": "{{name}} kan nog niets kopen. Een beheerder stelt de wallet in.",
+    "used": "{{used}} van {{limit}} deze maand",
+    "upTo": "hoogstens {{amount}} per aankoop",
+    "asks": "vraagt voor elke aankoop",
+    "asksNot": "koopt zonder te vragen",
+    "anywhere": "in elke winkel",
+    "currency": "Valuta",
+    "perPurchase": "Hoogstens per aankoop",
+    "perMonth": "Hoogstens per maand",
+    "merchants": "Winkels, één adres per regel",
+    "merchantsHint": "Leeg betekent overal, maar altijd eerst vragen.",
+    "ask": "Voor elke aankoop vragen",
+    "hint": "covey bewaakt de grenzen, niet {{name}}. Elke kaart geldt voor één aankoop en {{name}} ziet de kaart nooit.",
+    "trial": "Proefmodus: dit zijn testkaarten, er wordt niets mee betaald.",
+    "statement": "Aankopen",
+    "invalid": "Voer bedragen zo in: 50 of 49,90",
+    "purchase": "Aankoop",
+    "at": "{{amount}} bij {{site}}",
+    "shop": "Winkel",
+    "amount": "Bedrag",
+    "purpose": "Waarvoor, volgens {{name}}",
+    "cardHint": "Je ja geldt voor deze ene aankoop en hoogstens voor dit bedrag.",
+    "set": "Wallet instellen",
+    "status": {
+      "asked": "wacht op goedkeuring",
+      "approved": "goedgekeurd, nog niet gekocht",
+      "refused": "afgewezen",
+      "open": "uitkomst onduidelijk",
+      "sent": "naar de winkel verstuurd",
+      "failed": "niet gekocht"
+    }
+  },
   "logins": {
     "signedIn": "Ingelogd bij",
     "signedInHint": "{{name}} blijft daar ook tussen twee taken ingelogd. Haal je een site weg, dan wordt {{name}} daar uitgelogd.",

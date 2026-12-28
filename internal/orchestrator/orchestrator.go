@@ -49,6 +49,7 @@ import (
 	"covey/internal/skills"
 	targetstore "covey/internal/target/store"
 	"covey/internal/voice"
+	"covey/internal/wallet"
 	"covey/internal/workplaces"
 	"covey/internal/workspace"
 	"github.com/benjaminLedel/covey-plugin-sdk/target"
@@ -71,6 +72,8 @@ type Options struct {
 	Secrets  secrets.Store
 	// Details of the people tasks are for (#962); nil hands out none.
 	Details *details.Store
+	// Wallets hold what agents may spend (#983); nil: nothing is bought.
+	Wallets *wallet.Store
 	// GitHubApp mints installation tokens for organisations connected through
 	// a GitHub App (shared or their own). nil = token-only, as before.
 	GitHubApp *githubapp.Service
@@ -2964,6 +2967,19 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 			return false, nil
 		}
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectDetails, o.brokerDetails(ctx, agent, taskID, req))
+
+	case daemon.TypeRequestPurchase:
+		req, err := daemon.DecodePayload[daemon.RequestPurchase](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectCard, o.brokerPurchase(ctx, agent, taskID, req))
+
+	case daemon.TypePurchaseDone:
+		if d, err := daemon.DecodePayload[daemon.PurchaseDone](msg); err == nil {
+			o.purchaseDone(ctx, agent, d)
+		}
+		return false, nil
 
 	case daemon.TypeRequestApproval:
 		req, err := daemon.DecodePayload[daemon.RequestApproval](msg)

@@ -4448,6 +4448,42 @@
       "birth_date": "Data de nascimento"
     }
   },
+  "wallet": {
+    "all": "Mostrar tudo",
+    "title": "Carteira",
+    "empty": "{{name}} ainda não pode comprar nada. Com uma carteira defines quanto e onde.",
+    "emptyOther": "{{name}} ainda não pode comprar nada. A carteira é configurada pela administração.",
+    "used": "{{used}} de {{limit}} este mês",
+    "upTo": "no máximo {{amount}} por compra",
+    "asks": "pergunta antes de cada compra",
+    "asksNot": "compra sem perguntar",
+    "anywhere": "em qualquer loja",
+    "currency": "Moeda",
+    "perPurchase": "Máximo por compra",
+    "perMonth": "Máximo por mês",
+    "merchants": "Lojas, um endereço por linha",
+    "merchantsHint": "Vazio significa em todo o lado, mas sempre com pergunta.",
+    "ask": "Perguntar antes de cada compra",
+    "hint": "É o covey que faz cumprir os limites, não {{name}}. Cada cartão serve para uma única compra e {{name}} nunca o vê.",
+    "trial": "Modo de teste: são cartões de teste e não pagam nada.",
+    "statement": "Compras",
+    "invalid": "Escreve os valores assim: 50 ou 49,90",
+    "purchase": "Compra",
+    "at": "{{amount}} em {{site}}",
+    "shop": "Loja",
+    "amount": "Valor",
+    "purpose": "Para quê, segundo {{name}}",
+    "cardHint": "O teu sim vale só para esta compra e no máximo para este valor.",
+    "set": "Configurar carteira",
+    "status": {
+      "asked": "à espera de aprovação",
+      "approved": "aprovada, ainda não comprada",
+      "refused": "recusada",
+      "open": "resultado incerto",
+      "sent": "enviada à loja",
+      "failed": "não comprada"
+    }
+  },
   "logins": {
     "signedIn": "Sessão iniciada em",
     "signedInHint": "{{name}} mantém aí a sessão também entre duas tarefas. Se retirares um site, a sessão de {{name}} termina.",

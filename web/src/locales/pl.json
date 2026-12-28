@@ -4448,6 +4448,42 @@
       "birth_date": "Data urodzenia"
     }
   },
+  "wallet": {
+    "all": "Pokaż wszystko",
+    "title": "Portfel",
+    "empty": "{{name}} nie może jeszcze nic kupić. Portfel określa, ile i gdzie.",
+    "emptyOther": "{{name}} nie może jeszcze nic kupić. Portfel konfiguruje administracja.",
+    "used": "{{used}} z {{limit}} w tym miesiącu",
+    "upTo": "najwyżej {{amount}} na zakup",
+    "asks": "pyta przed każdym zakupem",
+    "asksNot": "kupuje bez pytania",
+    "anywhere": "w dowolnym sklepie",
+    "currency": "Waluta",
+    "perPurchase": "Najwyżej na zakup",
+    "perMonth": "Najwyżej na miesiąc",
+    "merchants": "Sklepy, jeden adres w wierszu",
+    "merchantsHint": "Puste oznacza wszędzie, ale zawsze z pytaniem.",
+    "ask": "Pytaj przed każdym zakupem",
+    "hint": "Limitów pilnuje covey, a nie {{name}}. Każda karta służy do jednego zakupu, a {{name}} nigdy jej nie widzi.",
+    "trial": "Tryb próbny: to karty testowe, które za nic nie płacą.",
+    "statement": "Zakupy",
+    "invalid": "Wpisz kwoty w ten sposób: 50 lub 49,90",
+    "purchase": "Zakup",
+    "at": "{{amount}} w {{site}}",
+    "shop": "Sklep",
+    "amount": "Kwota",
+    "purpose": "Na co, według {{name}}",
+    "cardHint": "Twoja zgoda dotyczy tylko tego zakupu i najwyżej tej kwoty.",
+    "set": "Skonfiguruj portfel",
+    "status": {
+      "asked": "czeka na zatwierdzenie",
+      "approved": "zatwierdzono, jeszcze nie kupiono",
+      "refused": "odrzucono",
+      "open": "wynik niejasny",
+      "sent": "wysłano do sklepu",
+      "failed": "nie kupiono"
+    }
+  },
   "logins": {
     "signedIn": "Aktywne logowania",
     "signedInHint": "{{name}} pozostaje tam w sesji także między zadaniami. Usunięcie strony kończy tę sesję.",

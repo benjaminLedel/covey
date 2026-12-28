@@ -563,6 +563,27 @@ export type RecordingEvent = {
 // origin, which is why an <img> carries the session cookie along.
 export const recordingBlobURL = (id: string) => `/api/v1/recordings/blobs/${id}`;
 
+/** What an agent may spend and what it spent (#983). Amounts in cents. */
+export type AgentWallet = {
+  /** Who issues the cards; empty: nothing can be bought on this server. */
+  provider: string;
+  trial?: boolean;
+  may_change: boolean;
+  wallet: { currency: string; per_purchase: number; per_month: number; ask: boolean; merchants: string[] } | null;
+  used: number;
+  purchases: {
+    id: string;
+    site: string;
+    amount: number;
+    currency: string;
+    purpose: string;
+    status: string;
+    last4?: string;
+    decided_by?: string;
+    at: string;
+  }[];
+};
+
 export type Approval = {
   id: string;
   agent_id: string;

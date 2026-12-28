@@ -253,4 +253,88 @@ void main() {
     expect(on.writes, isEmpty);
     expect(there('login-password'), isFalse);
   });
+
+  testWidgets('a wallet: amounts are needed, without shops it always asks, a refusal keeps the form (#983)', (
+    tester,
+  ) async {
+    final on = _instance()..fail['PUT /agents/a1/wallet'] = (400, 'Kein Shop');
+    on.reads['/agents/a1/wallet'] = {'provider': 'trial', 'trial': true, 'may_change': true, 'wallet': null};
+    await open(tester, on);
+    await tapOn(tester, key('wallet-add'));
+    bool ready() => tester.widget<TextButton>(key('wallet-save')).onPressed != null;
+    Switch ask() => tester.widget<Switch>(find.descendant(of: key('wallet-ask'), matching: find.byType(Switch)));
+    expect(ask().value, isTrue);
+    expect(ask().onChanged, isNull);
+    await tester.enterText(key('wallet-purchase'), 'viel');
+    await tester.enterText(key('wallet-month'), '200');
+    await tester.pump();
+    expect(ready(), isFalse);
+    expect(find.textContaining('49,90'), findsOneWidget);
+    await tester.enterText(key('wallet-purchase'), '49,90');
+    await tester.enterText(key('wallet-shops'), 'shop.example.org\n\n example.com ');
+    await tester.pump();
+    await tapOn(tester, key('wallet-ask'));
+    await tapOn(tester, key('wallet-save'));
+    expect(find.text('Kein Shop'), findsOneWidget);
+    on.fail.clear();
+    on.reads['/agents/a1/wallet'] = {
+      'provider': 'trial',
+      'trial': true,
+      'may_change': true,
+      'used': 1250,
+      'wallet': {
+        'currency': 'EUR',
+        'per_purchase': 4990,
+        'per_month': 20000,
+        'ask': false,
+        'merchants': ['shop.example.org'],
+      },
+      'purchases': [
+        for (final (i, st) in ['sent', 'open', 'asked', 'approved', 'refused', 'failed'].indexed)
+          {
+            'id': '$i',
+            'site': 'shop.example.org',
+            'amount': 1250,
+            'currency': 'EUR',
+            'purpose': 'Papier $i',
+            'status': st,
+            'last4': '5556',
+            'at': '2026-12-20T10:00:00Z',
+          },
+      ],
+    };
+    await tapOn(tester, key('wallet-save'));
+    expect(on.writes.last.$2, {
+      'currency': 'EUR',
+      'per_purchase': 4990,
+      'per_month': 20000,
+      'ask': false,
+      'merchants': ['shop.example.org', 'example.com'],
+    });
+    expect(find.textContaining(RegExp(r'12,50\s€ von 200,00\s€')), findsOneWidget);
+    expect(find.textContaining('kauft ohne Rückfrage'), findsOneWidget);
+    expect(there('purchase:5'), isFalse);
+    await tapOn(tester, find.text('Alle zeigen'));
+    expect(there('purchase:5'), isTrue);
+    await tapOn(tester, find.descendant(of: key('wallet'), matching: find.byType(SheetIcon)));
+    expect(on.writes.last.$1, startsWith('PUT'), reason: 'it asks first');
+    await tapOn(tester, find.descendant(of: key('wallet'), matching: find.byType(SheetLink)));
+    expect(on.writes.last.$1, 'DELETE /agents/a1/wallet');
+  });
+
+  testWidgets('a wallet somebody else keeps is only shown, and none where nothing can be bought', (tester) async {
+    final on = _instance();
+    on.reads['/agents/a1/wallet'] = {
+      'provider': 'trial',
+      'wallet': {'currency': 'CHF', 'per_purchase': 100, 'per_month': 200, 'ask': true, 'merchants': <String>[]},
+    };
+    await open(tester, on);
+    expect(find.textContaining('fragt vor jedem Kauf'), findsOneWidget);
+    expect(find.descendant(of: key('wallet'), matching: find.byType(SheetIcon)), findsNothing);
+    final none = _instance();
+    none.reads['/agents/a1/wallet'] = {'provider': '', 'may_change': true, 'wallet': null, 'purchases': <Object>[]};
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, none);
+    expect(find.text('Wallet'), findsNothing);
+  });
 }
