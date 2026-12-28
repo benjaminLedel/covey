@@ -111,10 +111,12 @@ Einzelheiten: [`spec/25-sevencode-adapter.md`](../../../spec/25-sevencode-adapte
 
 ## Seven AI
 
-`educa-ai` fährt dasselbe Claude-Code-Binary gegen den Anthropic-kompatiblen Endpunkt von Seven AI Core (`https://api.educaai.de`; `COVEY_EDUCA_BASE_URL` in der Umgebung der Sandbox zeigt auf eine eigene Instanz). Weil der Harness Claude Code ist, funktionieren Resume und Skills wie dort.
+`educa-ai` fährt dasselbe Claude-Code-Binary gegen den Anthropic-kompatiblen Endpunkt von Seven AI Core (`https://api.educaai.de`). Weil der Harness Claude Code ist, funktionieren Resume und Skills wie dort.
+
+Eine eigene Instanz stellst du am Platz ein: Öffne unter **Plätze → Engines** auf seiner Karte **Endpunkt** und trag die Adresse und die Modell-IDs ein, die dort laufen; die erste ist der Standard. Das Token des Platzes geht nur an diese Adresse, und ihr Host muss unter **Internetzugriff** erlaubt sein. Die Variable `COVEY_EDUCA_BASE_URL` lässt sich unter **Umgebung** nicht eintragen; setzt sie der Betreiber in der Umgebung der Sandbox, gilt sie für Plätze ohne eigenen Endpunkt.
 
 - **Zugang:** ein Bearer-Token der Instanz, hinterlegt nach dem, was der Vertrag ist — `educa_api_token` (Abrechnung nach Tokens) oder `educa_seat_token` (ein Pauschal-Platz). Beide kommen als `ANTHROPIC_AUTH_TOKEN` in den Lauf.
-- **Modelle:** eine feste Liste der IDs, die über den Harness eine echte mehrschrittige Aufgabe gelöst haben — `gemma-4-26B-A4B-it` (die Vorgabe), `gpt-oss-120b`, `gemma-4-E4B-it`. Andere IDs, die die Instanz listet, werden schon bei der Eingabe abgelehnt.
+- **Modelle:** eine feste Liste der IDs, die über den Harness eine echte mehrschrittige Aufgabe gelöst haben — `gemma-4-26B-A4B-it` (die Vorgabe), `gpt-oss-120b`, `gemma-4-E4B-it`. Andere IDs, die die Instanz listet, werden schon bei der Eingabe abgelehnt. Ein Platz mit eigenem Endpunkt nimmt stattdessen die dort eingetragenen IDs.
 - **Denkaufwand:** `low` bis `xhigh`; Claude Codes `max` wird nicht angeboten.
 - **Egress:** den Endpunkt (`api.educaai.de` oder den eigenen Host) in der Egress-Allowlist des Agenten erlauben, sonst erreicht die Sandbox kein Modell.
 

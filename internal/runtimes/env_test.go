@@ -20,6 +20,7 @@ func TestValidateEnvRefuses(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
+		"the engine's address":   {map[string]string{"COVEY_EDUCA_BASE_URL": "https://llm.example.org"}, "under Endpoint"},
 		"platform namespace":     {map[string]string{"COVEY_DAEMON_TOKEN": "x"}, "COVEY_ namespace"},
 		"namespace, lower case":  {map[string]string{"covey_ws_url": "x"}, "COVEY_ namespace"},
 		"egress proxy":           {map[string]string{"HTTPS_PROXY": "http://elsewhere.example.org"}, "egress proxy"},

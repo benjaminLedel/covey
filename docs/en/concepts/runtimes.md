@@ -111,10 +111,12 @@ Details: [`spec/25-sevencode-adapter.md`](../../../spec/25-sevencode-adapter.md)
 
 ## Seven AI
 
-`educa-ai` drives the same Claude Code binary against Seven AI Core's Anthropic-compatible endpoint (`https://api.educaai.de`; `COVEY_EDUCA_BASE_URL` in the sandbox environment points at an instance of your own). Because the harness is Claude Code, resume and skills work as they do there.
+`educa-ai` drives the same Claude Code binary against Seven AI Core's Anthropic-compatible endpoint (`https://api.educaai.de`). Because the harness is Claude Code, resume and skills work as they do there.
+
+An instance of your own is set on the seat: under **Workplaces → Engines**, open **Endpoint** on its card and enter the address and the model ids served there; the first is the default. The seat's token goes to that address only, and its host has to be allowed under **Internet access**. The variable `COVEY_EDUCA_BASE_URL` cannot be entered under **Environment**; set in the sandbox's environment by whoever runs the installation, it is the fallback for seats without an endpoint.
 
 - **Credentials:** one bearer token from the instance, stored by what the contract is — `educa_api_token` (billed per token) or `educa_seat_token` (a flat-rate seat). Both reach the run as `ANTHROPIC_AUTH_TOKEN`.
-- **Models:** a fixed list of the ids that solved a real multi-step task through the harness — `gemma-4-26B-A4B-it` (the default), `gpt-oss-120b`, `gemma-4-E4B-it`. Other ids the instance lists are refused where they are entered.
+- **Models:** a fixed list of the ids that solved a real multi-step task through the harness — `gemma-4-26B-A4B-it` (the default), `gpt-oss-120b`, `gemma-4-E4B-it`. Other ids the instance lists are refused where they are entered. A seat with an endpoint of its own takes the ids named there instead.
 - **Effort:** `low` to `xhigh`; Claude Code's `max` is not offered.
 - **Egress:** allow the endpoint (`api.educaai.de`, or your own host) in the agent's egress allowlist, or the sandbox reaches no model.
 
