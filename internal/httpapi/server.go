@@ -45,6 +45,7 @@ import (
 	"covey/internal/identity"
 	"covey/internal/llm"
 	"covey/internal/mail"
+	"covey/internal/mailbox"
 	"covey/internal/marketplace"
 	"covey/internal/mediastore"
 	"covey/internal/memory"
@@ -100,18 +101,20 @@ type Server struct {
 	Push *push.Provider
 	// Speech is the models the app recognises speech with (#348,
 	// #351, speech.go). Nil: speech is off on this instance.
-	Speech   *speech.Set
-	Obs      *observability.Store
-	Rails    *guardrails.Store
-	Secrets  secrets.Store
-	Details  *details.Store
-	Wallets  *wallet.Store
-	Runtimes *runtimes.Store
-	Identity identity.Provider
-	Memory   *memory.Store
-	Dreams   *dream.Store
-	Org      *org.Store
-	Targets  *targetstore.Store
+	Speech  *speech.Set
+	Obs     *observability.Store
+	Rails   *guardrails.Store
+	Secrets secrets.Store
+	Details *details.Store
+	Wallets *wallet.Store
+	// Mailboxes are the agents' mail addresses (#984).
+	Mailboxes *mailbox.Store
+	Runtimes  *runtimes.Store
+	Identity  identity.Provider
+	Memory    *memory.Store
+	Dreams    *dream.Store
+	Org       *org.Store
+	Targets   *targetstore.Store
 	// Marketplace is the plugin catalogue the store offers installs from
 	// (spec/22). nil / empty URL = no catalogue configured.
 	Marketplace *marketplace.Client
@@ -713,6 +716,11 @@ func (s *Server) Handler() http.Handler {
 	// security — it lets covey create and revoke accounts in foreign systems.
 	mux.Handle("GET /api/v1/org/access-provisioning", s.rbac(anyRole, s.handleGetAccessProvisioning))
 	mux.Handle("PATCH /api/v1/org/access-provisioning", s.rbac(securityRoles, s.handleSetAccessProvisioning))
+	mailAdmins := []string{identity.RoleOrgAdmin}
+	getMail, putMail, delMail := s.mailServerHandlers(false)
+	mux.Handle("GET /api/v1/org/mail-server", s.rbac(mailAdmins, getMail))
+	mux.Handle("PUT /api/v1/org/mail-server", s.rbac(mailAdmins, putMail))
+	mux.Handle("DELETE /api/v1/org/mail-server", s.rbac(mailAdmins, delMail))
 	mux.Handle("GET /api/v1/org/recording-level", s.rbac(anyRole, s.handleGetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-level", s.rbac(securityRoles, s.handleSetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-retention", s.rbac(securityRoles, s.handleSetOrgRecordingRetention))
@@ -897,6 +905,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletRule(), s.handleGetWallet))
 	mux.Handle("PUT /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletChangeRule(), s.handlePutWallet))
 	mux.Handle("DELETE /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletChangeRule(), s.handleDeleteWallet))
+	mux.Handle("GET /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, accessRule{need: access.Meta}, s.handleGetMailbox))
+	mux.Handle("POST /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handleGiveMailbox))
+	mux.Handle("PUT /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handlePutMailbox))
+	mux.Handle("PATCH /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handlePatchMailbox))
+	mux.Handle("DELETE /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handleDeleteMailbox))
+	mux.Handle("POST /api/v1/agents/{id}/mailbox/find", s.agentAccess(anyRole, walletChangeRule(), s.handleFindMailServer))
 	mux.Handle("GET /api/v1/agents/{id}/secrets", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handleListAgentSecrets))
 	mux.Handle("PUT /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePutAgentSecret))
 	mux.Handle("PATCH /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePatchAgentSecret))
@@ -1025,6 +1039,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/platform/settings", s.platformAdmin(s.handleListSettings))
 	mux.Handle("PUT /api/v1/platform/settings/{key}", s.platformAdmin(s.handleSetSetting))
 	mux.Handle("POST /api/v1/platform/mail/test", s.platformAdmin(s.handleTestMail))
+	getMailP, putMailP, delMailP := s.mailServerHandlers(true)
+	mux.Handle("GET /api/v1/platform/mail-server", s.platformAdmin(getMailP))
+	mux.Handle("PUT /api/v1/platform/mail-server", s.platformAdmin(putMailP))
+	mux.Handle("DELETE /api/v1/platform/mail-server", s.platformAdmin(delMailP))
 	mux.Handle("GET /api/v1/platform/push", s.platformAdmin(s.handleGetPlatformPush))
 	mux.Handle("PATCH /api/v1/platform/push", s.platformAdmin(s.handleSetPlatformPush))
 	mux.Handle("PUT /api/v1/platform/push/credentials", s.platformAdmin(s.handleSetPushCredentials))

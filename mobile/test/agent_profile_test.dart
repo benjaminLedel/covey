@@ -1,3 +1,4 @@
+import 'package:covey_mobile/api_mailbox.dart';
 import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/models.dart';
@@ -336,5 +337,76 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await open(tester, none);
     expect(find.text('Wallet'), findsNothing);
+  });
+
+  testWidgets('an address of its own: created in one step, whose mail counts, taken away again (#984)', (tester) async {
+    final on = _instance()..fail['POST /agents/a1/mailbox'] = (409, 'Schon vergeben');
+    on.reads['/agents/a1/mailbox'] = {'domain': 'agents.example', 'may_change': true, 'mailbox': null};
+    await open(tester, on);
+    await tapOn(tester, key('mailbox-add'));
+    expect(tester.widget<TextField>(key('mail-name')).controller!.text, 'bea');
+    expect(find.text('@agents.example'), findsOneWidget);
+    await tapOn(tester, key('mail-save'));
+    expect(find.text('Schon vergeben'), findsOneWidget);
+    on.fail.clear();
+    await tester.enterText(key('mail-name'), 'bea.buero');
+    on.reads['/agents/a1/mailbox'] = {
+      'domain': 'agents.example',
+      'may_change': true,
+      'mailbox': {'address': 'bea.buero@agents.example', 'automatic': true, 'wake': 'known', 'error': 'login refused'},
+    };
+    await tapOn(tester, key('mail-save'));
+    expect(on.writes.last, wrote('POST /agents/a1/mailbox', {'name': 'bea.buero'}));
+    expect(find.text('bea.buero@agents.example'), findsOneWidget);
+    expect(find.textContaining('nicht erreichbar: login refused'), findsOneWidget);
+    await tapOn(tester, key('mailbox-wake-known'));
+    await tapOn(tester, find.text('Alle').last);
+    expect(on.writes.last, wrote('PATCH /agents/a1/mailbox', {'wake': 'all'}));
+    await tapOn(tester, find.descendant(of: key('mailbox'), matching: find.byType(SheetIcon)));
+    expect(on.writes.last.$1, startsWith('PATCH'), reason: 'it asks first');
+    await tapOn(tester, find.descendant(of: key('mailbox'), matching: find.byType(SheetLink)));
+    expect(on.writes.last.$1, 'DELETE /agents/a1/mailbox');
+  });
+
+  testWidgets('a mailbox somebody has: its servers are found, or typed, and Microsoft is explained', (tester) async {
+    final on = _instance();
+    on.reads['/agents/a1/mailbox'] = {'domain': '', 'may_change': true, 'mailbox': null};
+    on.answers['POST /agents/a1/mailbox/find'] = {'microsoft': true};
+    await open(tester, on);
+    await tapOn(tester, key('mailbox-add'));
+    expect(there('mail-kind'), isFalse, reason: 'nothing to choose from');
+    await tester.enterText(key('mail-address'), 'bea@example.org');
+    await tester.pump();
+    await tapOn(tester, key('mail-find'));
+    expect(find.textContaining('Microsoft 365'), findsOneWidget);
+    expect(there('mail-password'), isFalse);
+    on.answers['POST /agents/a1/mailbox/find'] = {
+      'imap': {'host': 'imap.example.net', 'port': 993, 'security': 'tls'},
+    };
+    await tester.enterText(key('mail-address'), 'bea@example.net');
+    await tester.pump();
+    await tapOn(tester, key('mail-find'));
+    expect(find.textContaining('Trag die Server bitte selbst ein'), findsOneWidget);
+    await tester.enterText(key('mail-password'), 'geheim');
+    await tester.pump();
+    expect(tester.widget<TextButton>(key('mail-save')).onPressed, isNull, reason: 'one server is missing');
+    await tester.enterText(key('mail-smtp-host'), 'smtp.example.net');
+    await tapOn(tester, key('mail-checked'));
+    await tapOn(tester, key('mail-save'));
+    expect(
+      on.writes.last,
+      wrote('PUT /agents/a1/mailbox', {
+        'address': 'bea@example.net',
+        'user': '',
+        'password': 'geheim',
+        'imap': {'host': 'imap.example.net', 'port': 993, 'security': 'tls'},
+        'smtp': {'host': 'smtp.example.net', 'port': 587, 'security': 'starttls'},
+        'checked': true,
+      }),
+    );
+  });
+
+  test('the part before the @ out of a name', () {
+    expect(['Mira Jäger', 'Größe 7', ' Bo-Smith ', '美咲'].map(mailName), ['mira.jaeger', 'groesse.7', 'bo.smith', '']);
   });
 }

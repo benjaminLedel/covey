@@ -39,6 +39,7 @@ import (
 	"covey/internal/httpapi"
 	identbuiltin "covey/internal/identity/builtin"
 	"covey/internal/mail"
+	"covey/internal/mailbox"
 	"covey/internal/memory"
 	"covey/internal/netguard"
 	"covey/internal/notify"
@@ -168,20 +169,21 @@ func (s *inprocSandbox) Stop(ctx context.Context) error {
 }
 
 type stack struct {
-	wallets  *wallet.Store
-	t        *testing.T
-	pool     *pgxpool.Pool
-	registry *agents.Registry
-	backlog  *backlog.Store
-	obs      *observability.Store
-	rails    *guardrails.Store
-	secrets  *secbuiltin.Store
-	runtimes *runtimes.Store
-	mem      *memory.Store
-	targets  *targetstore.Store
-	egress   *egress.Store
-	runners  *runnerstore.Store
-	skills   *skills.Store
+	wallets   *wallet.Store
+	mailboxes *mailbox.Store
+	t         *testing.T
+	pool      *pgxpool.Pool
+	registry  *agents.Registry
+	backlog   *backlog.Store
+	obs       *observability.Store
+	rails     *guardrails.Store
+	secrets   *secbuiltin.Store
+	runtimes  *runtimes.Store
+	mem       *memory.Store
+	targets   *targetstore.Store
+	egress    *egress.Store
+	runners   *runnerstore.Store
+	skills    *skills.Store
 	// workflows runs the stack's workflows as serve does (#563).
 	workflows *workflowhost.Host
 	voices    *voice.Store
@@ -392,6 +394,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.githubApp = &githubapp.Service{Pool: pool, Box: box, Client: githubapp.NewClient()}
 	s.dreams = dream.NewStore(pool, s.mem, log)
 	s.wallets = wallet.New(pool, opts.cards)
+	s.mailboxes = mailbox.New(pool)
 	s.homeBase = t.TempDir()
 
 	var provider orchestrator.SandboxProvider = &inprocProvider{homeBase: s.homeBase, log: log}
@@ -412,7 +415,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Workspaces: s.workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Wallets: s.wallets, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Wallets: s.wallets, Mailboxes: s.mailboxes, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		GitHubApp: s.githubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Targets:        s.targets,
@@ -425,6 +428,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Provider:       provider,
 		DaemonTokenTTL: 5 * time.Minute,
 		TickInterval:   300 * time.Millisecond,
+		MailEvery:      300 * time.Millisecond,
 		ReadyTimeout:   readyTimeout,
 		StaleAfter:     opts.staleAfter,
 		Log:            log,
@@ -449,7 +453,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		/* Das Gespräch. Ohne ihn läuft der Chat-Endpunkt in ein nil, und der
 		   Test bekommt ein EOF statt einer Antwort. */
 		Chat:  chat.New(pool),
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Wallets: s.wallets, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Wallets: s.wallets, Mailboxes: s.mailboxes, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		Org: org.NewStore(pool), Targets: s.targets,
 		// Self-registration (FR-002): the public endpoints answer 404 without
 		// these, so a stack that lacks them would test the wrong thing.

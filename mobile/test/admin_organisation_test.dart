@@ -227,4 +227,42 @@ void main() {
       }
     });
   }
+
+  testWidgets('the mail server the addresses are created on (#984)', (tester) async {
+    final i = _instance(failing: {'DELETE /org/mail-server': 'still in use'});
+    i.reads['/org/mail-server'] = {
+      'server': {'kind': 'mailcow', 'domain': 'agents.example', 'api': 'https://mail.example.org'},
+    };
+    await show(tester, OrganisationPage(i.admin()), size: const Size(800, 9000));
+    expect(find.text('Connected for agents.example'), findsOneWidget);
+    Finder at(String k) => find.byKey(ValueKey('mail-server-$k'));
+    bool ready() => tester.widget<TextButton>(at('save')).onPressed != null;
+
+    await tap(tester, at('remove'));
+    expect(i.writes, isEmpty, reason: 'it asks first');
+    await tap(tester, at('remove'));
+    expect(find.text('still in use'), findsOneWidget);
+
+    // The stored key stays unless a new one is typed.
+    await tap(tester, at('edit'));
+    await type(tester, at('domain'), 'team.example');
+    await tap(tester, at('save'));
+    expect(i.bodyOf('PUT /org/mail-server'), {
+      'kind': 'mailcow',
+      'domain': 'team.example',
+      'api': 'https://mail.example.org',
+      'key': '',
+      'host': '',
+    });
+
+    // Another kind of server needs its own.
+    await tap(tester, at('edit'));
+    await choose(tester, find.text('mailcow').last, 'Microsoft 365');
+    for (final (k, v) in [('key', 't:a:s'), ('app', 't:b:s'), ('licence', 'x')]) {
+      await type(tester, at(k), v);
+      expect(ready(), isFalse);
+    }
+    await type(tester, at('country'), 'DE');
+    expect(ready(), isTrue);
+  });
 }

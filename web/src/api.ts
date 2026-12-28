@@ -563,6 +563,31 @@ export type RecordingEvent = {
 // origin, which is why an <img> carries the session cookie along.
 export const recordingBlobURL = (id: string) => `/api/v1/recordings/blobs/${id}`;
 
+/** One side of a mail server (#984). */
+export type MailEndpoint = { host: string; port: number; security: "tls" | "starttls" };
+
+/** Where an address is served, as far as its domain says. */
+export type MailFound = { imap?: MailEndpoint; smtp?: MailEndpoint; user?: string; microsoft?: boolean };
+
+/** The mail address of an agent. domain: where covey can create one itself. */
+export type AgentMailbox = {
+  domain: string;
+  may_change: boolean;
+  mailbox: { address: string; system: string; automatic: boolean; wake: "known" | "all" | "off"; seen_at?: string; error?: string } | null;
+};
+
+/** The server addresses are created on. key and app are only ever sent. */
+export type MailServer = {
+  kind: "mailcow" | "microsoft";
+  domain: string;
+  key?: string;
+  api?: string;
+  host?: string;
+  app?: string;
+  licence?: string;
+  country?: string;
+};
+
 /** What an agent may spend and what it spent (#983). Amounts in cents. */
 export type AgentWallet = {
   /** Who issues the cards; empty: nothing can be bought on this server. */

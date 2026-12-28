@@ -9,6 +9,7 @@ import { ProfileFieldsSettings } from "./Organizations";
 import { OrgVoiceDefaults } from "./voices/Slots";
 import { OrgAccessSettings } from "../components/AgentAccess";
 import { ConfigSourceSettings } from "../components/ConfigSource";
+import MailServer from "./MailServer";
 import Users from "./Users";
 import SSOSettings from "../components/SSOSettings";
 import { fmtUSD } from "../format";
@@ -97,6 +98,7 @@ function Profile({ me }: { me: Principal }) {
       <ReachSettings me={me} />
       <PushSettings />
       <AccessProvisioningSettings />
+      {me?.Role === "org_admin" && <MailServer />}
       <OrgAccessSettings isAdmin={me?.Role === "org_admin"} />
       </div>
       <h2 className="settings-group">{t("administration.groupVoice")}</h2>

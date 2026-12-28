@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/agents"
+	"covey/internal/mailbox"
 	"covey/internal/notify"
 	"covey/internal/secrets"
 )
@@ -106,6 +107,12 @@ func (o *Orchestrator) provisionerFor(ctx context.Context, orgID uuid.UUID, syst
 	if !ok {
 		return provisioner{}, false, nil
 	}
+	if srv, err := o.MailServer(ctx, orgID); err == nil && srv.System() == system {
+		// The mail server connected in the settings (#984) carries all of it.
+		p := provisioner{system: system, label: o.systemLabel(ctx, orgID, system), plugin: plugin}
+		p.admin, p.params = srv.Admin()
+		return p, true, nil
+	}
 	token, err := o.Secrets.Get(ctx, orgID, system+provisionerSuffix+"token")
 	if errors.Is(err, secrets.ErrNotFound) || (err == nil && token == "") {
 		return provisioner{}, false, nil
@@ -120,7 +127,8 @@ func (o *Orchestrator) provisionerFor(ctx context.Context, orgID uuid.UUID, syst
 	}
 	p.admin = target.Credential{Token: token, BaseURL: orgValue(system + "_url"), CA: orgValue(system + "_ca")}
 	d, known := o.Targets.Describe(ctx, orgID, system)
-	if p.admin.BaseURL == "" && !(known && d.BaseURLOptional) {
+	// m365_url names a mailbox, and that is what is being created here.
+	if p.admin.BaseURL == "" && !(known && d.BaseURLOptional) && system != "m365" {
 		return p, true, &ProvisionError{System: system, Label: p.label, Precondition: true,
 			Reason: "the organisation secret " + system + "_url is missing"}
 	}
@@ -167,34 +175,66 @@ func (o *Orchestrator) ProvisionAccess(ctx context.Context, agent agents.Agent) 
 		if err != nil {
 			return done, o.provisionFailed(ctx, agent, p, err)
 		}
-		spec := target.ProvisionSpec{
-			Org: o.orgName(ctx, agent.OrgID), AgentSlug: agent.Slug, AgentName: agent.DisplayName,
-			Scopes: acc.Scopes, Params: p.params, ExpiresAt: time.Now().Add(provisionLifetime),
-		}
-		cred, info, err := o.provision(ctx, agent, p, spec)
+		address, err := o.reserveMailbox(ctx, agent, p)
 		if err != nil {
 			return done, o.provisionFailed(ctx, agent, p, err)
 		}
-		lt := secrets.Lifetime{ExpiresAt: info.ExpiresAt, CredentialID: info.ID, Rotatable: info.Rotatable}
-		if err := o.Secrets.PutProvisioned(ctx, agent.OrgID, agent.ID, key, cred.Token, lt); err != nil {
-			// Not stored, so nobody would ever revoke it: take it back now.
-			_ = o.revoke(ctx, agent, p, spec, info.ID) // logged there
+		if err := o.provisionOne(ctx, agent, p, acc.Scopes); err != nil {
+			if address != "" {
+				_ = o.Mailboxes.Release(ctx, address, agent.ID)
+			}
 			if errors.Is(err, secrets.ErrExists) {
 				continue // a concurrent hire got there first
 			}
-			return done, o.provisionFailed(ctx, agent, p, fmt.Errorf("the new credential could not be stored: %w", err))
+			return done, err
 		}
-		o.shareEndpoint(ctx, agent, acc.System)
-		st := secrets.Stored{Ref: secrets.Ref{OrgID: agent.OrgID, AgentID: &agent.ID, Key: key}}
-		payload := map[string]any{"system": acc.System, "provisioned": true, "credential_id": info.ID}
-		if info.ExpiresAt != nil {
-			payload["expires_at"] = info.ExpiresAt
+		if address != "" {
+			m := mailbox.Mailbox{AgentID: agent.ID, OrgID: agent.OrgID, Address: address, System: acc.System, Automatic: true}
+			if err := o.Mailboxes.Put(ctx, m, nil); err != nil {
+				return done, o.provisionFailed(ctx, agent, p, err)
+			}
 		}
-		o.recordCredential(ctx, st, payload)
-		o.Log.Info("access provisioned", "agent", agent.Slug, "system", acc.System, "credential_id", info.ID, "expires_at", info.ExpiresAt)
 		done = append(done, acc.System)
 	}
 	return done, nil
+}
+
+// provisionOne creates one credential and stores it as the agent's own.
+func (o *Orchestrator) provisionOne(ctx context.Context, agent agents.Agent, p provisioner, scopes []string) error {
+	key := p.system + tokenSuffix
+	spec := target.ProvisionSpec{
+		Org: o.orgName(ctx, agent.OrgID), AgentSlug: agent.Slug, AgentName: agent.DisplayName,
+		Scopes: scopes, Params: p.params, ExpiresAt: time.Now().Add(provisionLifetime),
+	}
+	cred, info, err := o.provision(ctx, agent, p, spec)
+	if err != nil {
+		return o.provisionFailed(ctx, agent, p, err)
+	}
+	lt := secrets.Lifetime{ExpiresAt: info.ExpiresAt, CredentialID: info.ID, Rotatable: info.Rotatable}
+	if err = o.Secrets.PutProvisioned(ctx, agent.OrgID, agent.ID, key, cred.Token, lt); err == nil &&
+		cred.BaseURL != "" && cred.BaseURL != p.admin.BaseURL {
+		// The new account has an endpoint of its own, a mailbox for one.
+		if err = o.Secrets.PutAgent(ctx, agent.OrgID, agent.ID, p.system+"_url", cred.BaseURL); err != nil {
+			_ = o.Secrets.DeleteAgent(ctx, agent.OrgID, agent.ID, key)
+		}
+	}
+	if err != nil {
+		// Not stored, so nobody would ever revoke it: take it back now.
+		_ = o.revoke(ctx, agent, p, spec, info.ID) // logged there
+		if errors.Is(err, secrets.ErrExists) {
+			return err
+		}
+		return o.provisionFailed(ctx, agent, p, fmt.Errorf("the new credential could not be stored: %w", err))
+	}
+	o.shareEndpoint(ctx, agent, p.system)
+	st := secrets.Stored{Ref: secrets.Ref{OrgID: agent.OrgID, AgentID: &agent.ID, Key: key}}
+	payload := map[string]any{"system": p.system, "provisioned": true, "credential_id": info.ID}
+	if info.ExpiresAt != nil {
+		payload["expires_at"] = info.ExpiresAt
+	}
+	o.recordCredential(ctx, st, payload)
+	o.Log.Info("access provisioned", "agent", agent.Slug, "system", p.system, "credential_id", info.ID, "expires_at", info.ExpiresAt)
+	return nil
 }
 
 // provision calls the plugin under the outbound guard and a timeout.
@@ -270,8 +310,10 @@ func (o *Orchestrator) DeprovisionAccess(ctx context.Context, agent agents.Agent
 			o.warnDeprovision(ctx, agent, system, reason)
 			continue
 		}
-		if err := o.Secrets.DeleteAgent(ctx, agent.OrgID, agent.ID, st.Key); err != nil {
-			o.Log.Warn("access deprovisioning: secret not removed", "agent", agent.Slug, "key", st.Key, "err", err)
+		for _, key := range []string{st.Key, system + "_url"} {
+			if err := o.Secrets.DeleteAgent(ctx, agent.OrgID, agent.ID, key); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+				o.Log.Warn("access deprovisioning: secret not removed", "agent", agent.Slug, "key", key, "err", err)
+			}
 		}
 		o.Log.Info("access deprovisioned", "agent", agent.Slug, "system", system, "credential_id", st.CredentialID)
 	}

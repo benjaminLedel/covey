@@ -42,6 +42,9 @@ var repositoryOwned = patterns(
 	"POST /api/v1/agents/{id}/runtime-instance",
 	"PUT /api/v1/agents/{id}/tools/{system}",
 	"PUT /api/v1/agents/{id}/voice", // writes TONE.md
+	"POST /api/v1/agents/{id}/mailbox", // these three write ACCESS.md
+	"PUT /api/v1/agents/{id}/mailbox",
+	"DELETE /api/v1/agents/{id}/mailbox",
 	"POST /api/v1/agents/{id}/stages",
 	"POST /api/v1/agents/{id}/stages/reorder",
 	"PATCH /api/v1/stages/{id}",

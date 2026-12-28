@@ -986,6 +986,31 @@ func ParseAccess(content string) []SystemAccess {
 	return out
 }
 
+// WithAccess adds a system to an ACCESS.md that does not name it yet.
+func WithAccess(content, system string) string {
+	for _, a := range ParseAccess(content) {
+		if a.System == system {
+			return content
+		}
+	}
+	if content = strings.TrimRight(content, "\n"); content != "" {
+		content += "\n"
+	}
+	return content + "- system: " + system + "\n"
+}
+
+// WithoutAccess removes the lines of a system.
+func WithoutAccess(content, system string) string {
+	var keep []string
+	for _, line := range strings.Split(content, "\n") {
+		if a := ParseAccess(line); len(a) == 1 && a[0].System == system {
+			continue
+		}
+		keep = append(keep, line)
+	}
+	return strings.Join(keep, "\n")
+}
+
 // BrowserSystem is the one system every agent has without a line of its own
 // (#949). What an agent looks up on the web, it looks up where somebody can
 // watch.

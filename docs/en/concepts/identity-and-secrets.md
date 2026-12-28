@@ -81,6 +81,12 @@ An agent can buy something once an administrator gives it a **wallet** in its pr
 
 The operator chooses who makes the cards with `COVEY_CARD_PROVIDER`. By default nobody does and there is no wallet. `trial` hands out test cards that pay for nothing, to try rules and approvals. Real cards are not connected yet.
 
+## A mail address of its own
+
+An agent's profile has a section **E-mail**. Once an administrator has connected a server under **Administration → Mail server** (mailcow or Microsoft 365), covey creates the address itself and you only choose the name before the @. Otherwise you enter an existing mailbox with address and password; covey finds the servers for IMAP and SMTP and tries them.
+
+covey looks for new mail itself. By default only mail from members and answers to the agent's own mail become a task. Who the sender is, the mail server's check decides, not the "From" line. When you remove the address, covey switches off a mailbox it created and never gives the address out again. More under [Email](../integrations/email.md).
+
 ## Capacity instead of a list of passwords
 
 Several credentials for the same engine — three subscription seats and an API key — are not a security question but a commercial one. covey models them as a [workplace with a merit order](../introduction/core-concepts.md): capacity already paid for first, metered billing as peak load.

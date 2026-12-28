@@ -751,6 +751,24 @@ func (s *Store) BlockedOn(ctx context.Context, agentID uuid.UUID, key string) ([
 	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
+// Waiting is a parked task and what it waits for.
+type Waiting struct {
+	ID  uuid.UUID
+	Key string
+}
+
+// BlockedOnPrefix lists the agent's tasks parked under a key that begins with
+// prefix, the longest waiting first.
+func (s *Store) BlockedOnPrefix(ctx context.Context, agentID uuid.UUID, prefix string) ([]Waiting, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id, correlation_key FROM backlog_tasks
+		WHERE agent_id = $1 AND state = 'blocked' AND starts_with(correlation_key, $2) AND archived_at IS NULL
+		ORDER BY updated_at`, agentID, prefix)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Waiting])
+}
+
 // Block parks the task: correlation key + runtime session for --resume (spec/12, spec/13).
 //
 // This clears daemon_retries: the run got far enough to ask a question, so

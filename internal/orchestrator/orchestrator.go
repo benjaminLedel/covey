@@ -37,6 +37,7 @@ import (
 	"covey/internal/guardrails"
 	"covey/internal/homestore"
 	"covey/internal/identity"
+	"covey/internal/mailbox"
 	"covey/internal/memory"
 	"covey/internal/notify"
 	"covey/internal/observability"
@@ -74,6 +75,10 @@ type Options struct {
 	Details *details.Store
 	// Wallets hold what agents may spend (#983); nil: nothing is bought.
 	Wallets *wallet.Store
+	// Mailboxes are the agents' mail addresses (#984); nil: none has one.
+	Mailboxes *mailbox.Store
+	// MailEvery paces the look into them. 0 → the defaults in mailbox.go.
+	MailEvery time.Duration
 	// GitHubApp mints installation tokens for organisations connected through
 	// a GitHub App (shared or their own). nil = token-only, as before.
 	GitHubApp *githubapp.Service
@@ -529,6 +534,7 @@ func (o *Orchestrator) Run(ctx context.Context) error {
 	o.nebenlaeufig(func() { o.boardJanitorLoop(ctx) })
 	o.nebenlaeufig(func() { o.homeJanitorLoop(ctx) })
 	o.nebenlaeufig(func() { o.credentialLoop(ctx) })
+	o.nebenlaeufig(func() { o.mailLoop(ctx) })
 	ticker := time.NewTicker(o.TickInterval)
 	defer ticker.Stop()
 	o.tick(ctx)
@@ -2765,6 +2771,9 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 			compiled += "\n\n" + tone
 		}
 	}
+	if section := o.mailSection(ctx, agent); section != "" {
+		compiled += "\n\n" + section
+	}
 	if audience != "" {
 		compiled += "\n\n" + audience
 	}
@@ -3110,6 +3119,14 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 				}
 			}
 		}
+		if strings.HasPrefix(b.CorrelationKey, mailbox.Wait) {
+			// Waiting for mail (#984) takes a mailbox and somebody to wait for.
+			if key, err := o.mailKey(ctx, agent, b.CorrelationKey); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey = key
+			}
+		}
 		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
 			return true, err
 		}
@@ -3117,6 +3134,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 			map[string]string{"status": "blocked", "correlation_key": b.CorrelationKey, "question": question})
 		o.publishTask(taskID, agent)
 		o.wakeDecided(ctx, agent.OrgID, b.CorrelationKey)
+		o.mailWasFaster(ctx, agent, taskID, b.CorrelationKey)
 		return true, nil
 
 	case daemon.TypeTaskDone:
@@ -3939,6 +3957,9 @@ func (o *Orchestrator) brokerSecret(ctx context.Context, agent agents.Agent, req
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": "secret:" + req.Key, "granted": false, "reason": reason})
 		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Granted: false, Reason: reason}
+	}
+	if req.Key == mailbox.ServerSecret { // the key that creates accounts (#984)
+		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "the mail server's key stays in the control plane"}
 	}
 	if secrets.IsSignIn(req.Key) { // only browser/login, on the site itself (#961)
 		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder, and a session is the browser's"}

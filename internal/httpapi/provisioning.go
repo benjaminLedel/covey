@@ -48,6 +48,9 @@ func (s *Server) handleGetAccessProvisioning(w http.ResponseWriter, r *http.Requ
 		}
 		plugins, _ := s.Targets.List(ctx, orgID)
 		for _, p := range plugins {
+			if p.Name == "email" || p.Name == "m365" {
+				continue // the mail server beside it carries what they need (#984)
+			}
 			sys, err := s.Targets.Definition(ctx, orgID, p.Name)
 			if err != nil {
 				continue

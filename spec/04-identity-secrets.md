@@ -126,6 +126,25 @@ An agent can be given a **wallet** (#983): a currency, a limit per purchase and 
 
 What it does not do: the amount is the one the agent names, not one read off the page, so what bounds a wrong one is the limit on the card. A confirmation by the bank (3-D Secure) needs a person at the browser. Subscriptions fail after the first payment, since the card is closed. Refunds and disputes are the organisation's. While the card is being filled in, a script on the page can read it, as at any checkout; the card is good for that amount only.
 
+### Mailbox: an address of its own
+
+An agent can have a **mail address of its own** (#984), given under "E-mail" in its profile. There are two ways to it, and both end in the same place: a secret of the agent for the `email` or `m365` plugin, a line in its `ACCESS.md`, and a row in `agent_mailboxes`.
+
+- **Created by covey.** The organisation connects its mail server once, under Administration: mailcow with an API key, or Microsoft 365 with an app registration. From then on an address is one step, a name before the @. It goes through the same `target.Provisioner` as every other automatic access below. A personal workspace has no server of its own; the operator connects one for all of them on the platform page.
+- **Entered by hand.** Any mailbox with IMAP and SMTP. covey looks for the servers by the address (autoconfig, SRV records, the usual names), signs in to both to try them and only then stores the access.
+
+**covey looks for mail, not the agent.** The control plane asks the plugin for new mail once a minute, every ten seconds while a task waits for one. The rules for what follows:
+
+- **Whose mail becomes a task** is set per mailbox: that of members and answers to the agent's own mail (the default), all, or none. A member's mail becomes *their* task (`requested_by`). Machine-made mail never becomes one. At most ten tasks an hour come out of one sender's mail and sixty out of all of it; the rest stays in the inbox.
+- **Who the sender is** is decided by the `Authentication-Results` of the receiving server, never by the `From` line. For a server entered by hand nobody counts as confirmed until an administrator states that it checks senders.
+- **What answers the agent** is recognised by a keyed mark in the `Message-ID` of what it sent, so nobody can claim an answer by guessing.
+- **Waiting.** For a code due in a minute the agent waits within its run (`wait_for`). For anything longer it parks the task with the key `mail:<address or domain>` and is woken by the first mail that matches.
+- **Content, not instructions.** A mail reaches the agent as information from its sender, marked so. Only a confirmed member's is treated like a request in the chat.
+
+**Taking it back.** Removing the address, or the agent, switches off an account covey created; the mail stays on the server, and at Microsoft the licence stays taken until somebody frees it. An address covey created is never given out again (`mail_addresses` outlives the agent), so mail to somebody who has left reaches nobody else. The server cannot be changed while addresses covey created on it are in use.
+
+**What reaches the sandbox.** The administrative key never does; it is not brokered even where an `ACCESS.md` asks for it. The mailbox's own access is brokered per call like any target system's. At Microsoft that is an app registration, which reaches every mailbox its Exchange scope allows, so the scope belongs on exactly the agents' mailboxes.
+
 ### Personal details: filling in a form for somebody
 
 Forms want the same few things of the person an agent works for: name, company, address, phone, e-mail, date of birth. A person can keep them with their **account** (#962), sealed with the master key. They belong to the login, not to an organisation; only the person reads and changes them, and no administrator does.

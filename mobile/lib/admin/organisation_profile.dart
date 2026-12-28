@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../screens/agent_parts.dart';
 import '../theme.dart';
 import 'kit.dart';
+import 'mail_server.dart';
 import 'members_parts.dart';
 import 'organisation_voice.dart';
 import 'secrets.dart';
@@ -23,6 +24,7 @@ typedef Profile = ({
   Map<String, dynamic>? reach,
   Map<String, dynamic>? push,
   Map<String, dynamic>? provisioning,
+  Map<String, dynamic>? mail,
   Map<String, dynamic>? access,
   Map<String, dynamic>? recording,
 });
@@ -47,6 +49,7 @@ class OrganisationProfile extends StatelessWidget {
       map('/org/access-provisioning'),
       map('/org/access'),
       map('/org/recording-level'),
+      map('/org/mail-server'),
     ]);
     return (
       org: object(await api.get('/org')),
@@ -58,6 +61,7 @@ class OrganisationProfile extends StatelessWidget {
       provisioning: answers[4],
       access: answers[5],
       recording: answers[6],
+      mail: answers[7],
     );
   }
 
@@ -106,6 +110,7 @@ class OrganisationProfile extends StatelessWidget {
               reload: reload,
             ),
           if (p.provisioning != null) _Provisioning(admin: admin, data: p.provisioning!, reload: reload),
+          if (p.mail != null) MailServerCard(admin, server: p.mail!, reload: reload),
           if (p.access != null)
             _Access(key: ValueKey(jsonEncode(p.access)), admin: admin, access: p.access!, reload: reload),
           _Group(context.t('administration.groupVoice')),

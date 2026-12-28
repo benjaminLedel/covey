@@ -2417,6 +2417,15 @@ nav.tm-liste {
 .lg-form label { display: flex; flex-direction: column; gap: 4px; }
 .lg-form p { margin: 0; }
 .lg-form label.wa-fragen { flex-direction: row; align-items: center; gap: 8px; }
+.pf-server { display: grid; grid-template-columns: 1fr 72px 112px; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pf-server input, .pf-server select { width: 100%; min-width: 0; }
+.pf-wahl { align-self: flex-start; }
+.pf-adresse { display: flex; align-items: center; gap: 6px; }
+.pf-adresse input { flex: 1; min-width: 0; }
+.pf-adresse span { color: var(--text-muted); overflow-wrap: anywhere; }
+.tm-sekt-zeile.pf-wecken { flex-direction: column; align-items: stretch; gap: 4px; }
+.pf-mail { overflow-wrap: anywhere; user-select: text; }
+.tm-sekt-zeile small.pf-fehler { color: var(--text-danger); }
 .wa-stand { appearance: none; display: block; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
 .wa-stand::-webkit-progress-bar { background: transparent; }
 .wa-stand::-webkit-progress-value { background: currentColor; border-radius: 2px; }

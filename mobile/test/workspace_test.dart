@@ -155,6 +155,7 @@ void main() {
         {'key': 'personal.limit_usd', 'value': '0', 'default': '0'},
         {'key': 'personal.anthropic_api_key', 'value': '', 'default': '', 'secret': true, 'set': false},
       ],
+      '/platform/mail-server': {'server': null},
       '/platform/workspaces': [
         {
           'org_id': 'w1',
@@ -171,6 +172,7 @@ void main() {
     expect(find.textContaining('personal.'), findsNothing, reason: 'they have a page of their own');
     await tap(tester, find.byKey(const ValueKey('platform:workspaces')));
     expect(find.textContaining('bo@example.org'), findsOneWidget);
+    expect(find.text('No server connected yet.'), findsOneWidget);
 
     Finder amount(String name) =>
         find.descendant(of: find.byKey(ValueKey('amount:$name')), matching: find.byType(TextField));

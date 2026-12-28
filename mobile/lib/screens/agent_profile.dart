@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../api.dart';
 import '../api_logins.dart';
+import '../api_mailbox.dart';
 import '../api_wallet.dart';
 import '../chat_text.dart';
 import '../face.dart';
@@ -17,6 +18,7 @@ import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
 import 'login_dialog.dart';
+import 'mailbox_dialog.dart';
 import 'wallet_dialog.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
@@ -179,6 +181,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   AgentWallet? _wallet;
   bool _allPurchases = false;
 
+  /// Its mail address (#984); null until read, and on an instance without it.
+  AgentMailbox? _mailbox;
+
   @override
   void initState() {
     super.initState();
@@ -238,6 +243,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     into(api.agentSystems(_a.id), (s) => _systems = s);
     _readLogins();
     into(api.wallet(_a.id), (w) => _wallet = w);
+    into(api.mailbox(_a.id), (m) => _mailbox = m);
     into(api.agentHeartbeats(_a.id), (h) => _beats = h, (why) => _beatsFailed = why);
     into(api.guardrails(), (r) => _rules = r, (why) => _rulesFailed = why);
     _askPlacement();
@@ -278,6 +284,35 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
     }
     await _readLogins();
+  }
+
+  Future<void> _readMailbox() async {
+    try {
+      final m = await widget.api.mailbox(_a.id);
+      if (mounted) setState(() => _mailbox = m);
+    } on Exception catch (_) {
+      // What was read before stays.
+    }
+  }
+
+  Future<void> _giveMailbox() async {
+    final given = await showMailboxDialog(
+      context,
+      api: widget.api,
+      agentId: _a.id,
+      name: _a.displayName,
+      domain: _mailbox?.domain ?? '',
+    );
+    if (given) await _readMailbox();
+  }
+
+  Future<void> _changeMailbox(Future<void> Function() change) async {
+    try {
+      await change();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readMailbox();
   }
 
   Future<void> _readWallet() async {
@@ -569,6 +604,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _ways(context, name),
             _access(context, level, name),
             if (_mayLogins) _loginList(context, name),
+            if (_mailbox case final m?) _mailCard(context, name, m),
             if (_wallet case final w? when w.shown) _walletCard(context, name, w),
             _regular(context, name),
             if (widget.onOpen case final open?)
@@ -1078,6 +1114,59 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           ]),
           const SizedBox(height: 6),
           SheetHint(context.t('logins.signedInHint', args: {'name': name})),
+        ],
+      ],
+    );
+  }
+
+  Widget _mailCard(BuildContext context, String name, AgentMailbox of) {
+    final language = Strings.of(context).language;
+    final m = of.mailbox;
+    final seen = m?.seenAt;
+    return SheetCard(
+      title: context.t('mailbox.title'),
+      action: of.mayChange && m == null
+          ? SheetIcon(
+              key: const ValueKey('mailbox-add'),
+              icon: AppIcons.add,
+              label: context.t('mailbox.set'),
+              onTap: _giveMailbox,
+            )
+          : null,
+      children: [
+        if (m == null)
+          SheetHint(context.t(of.mayChange ? 'mailbox.empty' : 'mailbox.emptyOther', args: {'name': name}))
+        else ...[
+          SheetRows([
+            SheetLine(
+              key: const ValueKey('mailbox'),
+              title: m.address,
+              small: m.error.isNotEmpty
+                  ? context.t('mailbox.failed', args: {'reason': m.error})
+                  : seen == null
+                  ? null
+                  : context.t('mailbox.seen', args: {'time': DateFormat.yMd(language).add_Hm().format(seen)}),
+              trailing: of.mayChange
+                  ? _remove(context, 'mailbox', () => _changeMailbox(() => widget.api.deleteMailbox(_a.id)))
+                  : null,
+            ),
+          ]),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            key: ValueKey('mailbox-wake-${m.wake}'),
+            initialValue: m.wake,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: context.t('mailbox.wake')),
+            items: [
+              DropdownMenuItem(value: 'known', child: Text(context.t('mailbox.wakeKnown'))),
+              DropdownMenuItem(value: 'all', child: Text(context.t('mailbox.wakeAll'))),
+              DropdownMenuItem(value: 'off', child: Text(context.t('mailbox.wakeOff'))),
+            ],
+            onChanged: of.mayChange
+                ? (v) => v == null ? null : _changeMailbox(() => widget.api.wakeByMail(_a.id, v))
+                : null,
+          ),
+          if (m.automatic && of.mayChange) ...[const SizedBox(height: 8), SheetHint(context.t('mailbox.offHint'))],
         ],
       ],
     );

@@ -42,6 +42,7 @@ import (
 	identbuiltin "covey/internal/identity/builtin"
 	"covey/internal/llm"
 	"covey/internal/mail"
+	"covey/internal/mailbox"
 	"covey/internal/marketplace"
 	"covey/internal/memory"
 	"covey/internal/netguard"
@@ -964,6 +965,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		log.Warn("card provider: trial — agents get test cards that pay nowhere")
 	}
 	wallets := wallet.New(pool, cards)
+	mailboxes := mailbox.New(pool)
 	// What the platform tells a person who is not looking at the tab (#169).
 	notifyStore := notify.New(pool).WithSettings(settingsStore)
 
@@ -1462,7 +1464,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Workspaces: workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
-		Rails: rails, Secrets: secretStore, Details: detailStore, Wallets: wallets, Identity: idp, Memory: mem,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Wallets: wallets, Mailboxes: mailboxes, Identity: idp, Memory: mem,
 		GitHubApp: gitHubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Runtimes:   runtimeStore,
@@ -1578,7 +1580,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Audit:      auditStore,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Chat:  chat.New(pool),
-		Rails: rails, Secrets: secretStore, Details: detailStore, Wallets: wallets, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Wallets: wallets, Mailboxes: mailboxes, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
 		Org: org.NewStore(pool), Targets: targets, Templates: templateStore,
 		Marketplace: func() *marketplace.Client {
 			m := marketplace.New(cfg.MarketplaceURL)

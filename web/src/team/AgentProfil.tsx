@@ -27,6 +27,7 @@ import { atLevel, useLevel } from "../level";
 import type { Look } from "../look";
 import { AufRechner, useHost } from "./Rechner";
 import { AnmeldungenListe } from "./Anmeldungen";
+import { PostfachInhalt, usePostfach } from "./Postfach";
 import { WalletInhalt, useWallet } from "./Wallet";
 import { atLeast, canLogins, canManage, canSecrets } from "../pages/agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "../pages/agent/Head";
@@ -477,6 +478,8 @@ function Blatt({
   const [neueAnmeldung, setNeueAnmeldung] = useState(false);
   const [walletOffen, setWalletOffen] = useState(false);
   const geld = useWallet(a.id).data;
+  const [postOffen, setPostOffen] = useState(false);
+  const post = usePostfach(a.id).data;
   const [roh, setRoh] = useState(false);
   const oeffne = (was: typeof offen, anfang = "", name = "") => {
     speichern.reset();
@@ -733,6 +736,21 @@ function Blatt({
               }
             >
               <AnmeldungenListe agentId={a.id} name={name} neu={neueAnmeldung} onNeu={setNeueAnmeldung} entfernen={entfernen} />
+            </Sektion>
+          )}
+
+          {post && (
+            <Sektion
+              titel={t("mailbox.title")}
+              aktion={
+                post.may_change && !post.mailbox ? (
+                  <button className="tm-prof-link" onClick={() => setPostOffen(true)}>
+                    {t("mailbox.set")}
+                  </button>
+                ) : null
+              }
+            >
+              <PostfachInhalt agentId={a.id} name={name} daten={post} offen={postOffen} onOffen={setPostOffen} entfernen={entfernen} />
             </Sektion>
           )}
 

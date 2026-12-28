@@ -7,6 +7,7 @@ import { Modal } from "../../components/Modal";
 import Section from "../../components/Section";
 import { fmtUSD } from "../../format";
 import PlatformHeader from "./Header";
+import MailServer from "../MailServer";
 import ModelAccess from "./ModelAccess";
 
 /** The personal workspaces of this installation (#948): whether there are any,
@@ -63,6 +64,7 @@ export default function Workspaces({ me }: { me: Principal }) {
               onSave={(v) => save.mutate({ key: LIMIT, value: String(v ?? 0) })}
             />
           </Section>
+          <MailServer platform />
           <Section title={t("personal.adminList")} desc={t("personal.adminListText")}>
             {(list.data ?? []).length === 0 && <p className="muted text-sm">{t("personal.adminNone")}</p>}
             {(list.data ?? []).map((w) => (
