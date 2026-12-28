@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Eliminar conta",
+    "deleteText": "A tua conta, o teu espaço pessoal e tudo o que contém são eliminados: agentes, conversas, ficheiros e contas ligadas. Não é possível anular.",
+    "deletePassword": "A tua palavra-passe",
+    "deleteGo": "Eliminar a conta definitivamente",
     "title": "Conta",
     "displayName": "Nome apresentado",
     "save": "Guardar",

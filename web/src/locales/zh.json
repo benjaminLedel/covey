@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "删除账户",
+    "deleteText": "您的账户、个人工作区及其中的所有内容都将被删除：智能体、对话、文件和已连接的账户。此操作无法撤销。",
+    "deletePassword": "您的密码",
+    "deleteGo": "永久删除账户",
     "title": "账户",
     "displayName": "显示名称",
     "save": "保存",

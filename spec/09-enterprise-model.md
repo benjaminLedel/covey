@@ -84,7 +84,7 @@ Every account also has a **personal workspace** (#948): an organisation with one
 
 **The operator does not see into it.** The platform's page shows the consumption, the number of agents and the limit. Looking in is for an emergency: a `system_admin` gives a reason, gets one hour of read access, the entry stays, and the person is told at once and finds it on the workspace's page. An organisation's administrator has no way in at all — with one limit that has to be named: whoever may reset a member's password can sign in with it, and that login opens the workspace too. An organisation that wants to rule this out signs its people in through its identity provider.
 
-A workspace is deleted with its account.
+A workspace is deleted with its account. The person does that themselves, in their account settings and with their password (#1001); what covey holds for them elsewhere, mailboxes it created and connected accounts, is taken back first. Whoever has a seat in an organisation is removed there by its administrator before.
 
 ## Two identity layers
 

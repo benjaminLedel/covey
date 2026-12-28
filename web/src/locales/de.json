@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Konto löschen",
+    "deleteText": "Dein Konto, dein persönlicher Workspace und alles darin werden gelöscht: Agenten, Gespräche, Dateien und verbundene Konten. Das lässt sich nicht rückgängig machen.",
+    "deletePassword": "Dein Passwort",
+    "deleteGo": "Konto endgültig löschen",
     "title": "Konto",
     "displayName": "Anzeigename",
     "save": "Speichern",

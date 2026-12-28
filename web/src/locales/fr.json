@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Supprimer le compte",
+    "deleteText": "Votre compte, votre espace personnel et tout ce qu'il contient sont supprimés : agents, conversations, fichiers et comptes connectés. Cette action est irréversible.",
+    "deletePassword": "Votre mot de passe",
+    "deleteGo": "Supprimer définitivement le compte",
     "title": "Compte",
     "displayName": "Nom affiché",
     "save": "Enregistrer",

@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Account verwijderen",
+    "deleteText": "Je account, je persoonlijke werkruimte en alles daarin worden verwijderd: agents, gesprekken, bestanden en gekoppelde accounts. Dit kan niet ongedaan worden gemaakt.",
+    "deletePassword": "Je wachtwoord",
+    "deleteGo": "Account definitief verwijderen",
     "title": "Account",
     "displayName": "Weergavenaam",
     "save": "Opslaan",

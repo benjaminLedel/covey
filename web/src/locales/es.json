@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Eliminar cuenta",
+    "deleteText": "Se eliminan tu cuenta, tu espacio personal y todo lo que contiene: agentes, conversaciones, archivos y cuentas conectadas. No se puede deshacer.",
+    "deletePassword": "Tu contraseña",
+    "deleteGo": "Eliminar la cuenta definitivamente",
     "title": "Cuenta",
     "displayName": "Nombre visible",
     "save": "Guardar",

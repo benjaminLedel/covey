@@ -405,6 +405,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
+	mux.Handle("POST /api/v1/me/account/delete", s.auth(s.handleDeleteOwnAccount))
 	mux.Handle("POST /api/v1/me/workspace/upgrade", s.auth(s.handleRequestUpgrade))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
@@ -1264,7 +1265,7 @@ func mapErr(w http.ResponseWriter, err error) {
 		errors.Is(err, org.ErrAlreadyMember), errors.Is(err, org.ErrSharedLogin),
 		errors.Is(err, org.ErrUnconfirmedLogin),
 		errors.Is(err, accounts.ErrLastSystemAdmin), errors.Is(err, org.ErrManagerCycle),
-		errors.Is(err, org.ErrLastSystemAdmin), errors.Is(err, agents.ErrWorkspaceFull):
+		errors.Is(err, org.ErrLastSystemAdmin), errors.Is(err, org.ErrStillMember), errors.Is(err, agents.ErrWorkspaceFull):
 		writeErr(w, http.StatusConflict, err.Error())
 	default:
 		writeErr(w, http.StatusInternalServerError, err.Error())

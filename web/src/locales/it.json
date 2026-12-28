@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Elimina account",
+    "deleteText": "Il tuo account, il tuo spazio personale e tutto ciò che contiene vengono eliminati: agenti, conversazioni, file e account collegati. L'operazione non si può annullare.",
+    "deletePassword": "La tua password",
+    "deleteGo": "Elimina definitivamente l'account",
     "title": "Account",
     "displayName": "Nome visualizzato",
     "save": "Salva",

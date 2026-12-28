@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Usuń konto",
+    "deleteText": "Twoje konto, przestrzeń osobista i wszystko, co zawiera, zostaną usunięte: agenci, rozmowy, pliki i połączone konta. Tego nie można cofnąć.",
+    "deletePassword": "Twoje hasło",
+    "deleteGo": "Usuń konto na zawsze",
     "title": "Konto",
     "displayName": "Nazwa wyświetlana",
     "save": "Zapisz",
