@@ -42,6 +42,29 @@ describe("personal workspace", () => {
     expect(await screen.findByText(/noch keinen Modellzugang/)).toBeInTheDocument();
   });
 
+  it("offers an upgrade only where somebody reads the request (#1000)", async () => {
+    mockFetch({ "/api/v1/me/workspace": space, "/api/v1/agents": [] });
+    const closed = renderWithProviders(<Workspace />);
+    expect(await screen.findByText(/verbraucht/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Anfrage senden" })).not.toBeInTheDocument();
+    closed.unmount();
+
+    let asked = false;
+    const { calls } = mockFetch({
+      "/api/v1/me/workspace": () => ({ ...space, upgrade: true, ...(asked && { upgrade_at: "2026-12-28T10:00:00Z" }) }),
+      "/api/v1/agents": [],
+      "POST /api/v1/me/workspace/upgrade": () => {
+        asked = true;
+        return { ok: true };
+      },
+    });
+    renderWithProviders(<Workspace />);
+    await userEvent.type(await screen.findByLabelText(/Was brauchst du/), "Fünf Agenten");
+    await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
+    expect(await screen.findByText(/28\. Dezember unterwegs/)).toBeInTheDocument();
+    expect(calls).toContain("POST /api/v1/me/workspace/upgrade");
+  });
+
   it("has none of an organisation's settings", () => {
     const to = areaGroups(me, "tech").flatMap((g) => g.areas.map((a) => a.to));
     expect(to).toEqual(["/workspace", "/targets", "/secrets"]);

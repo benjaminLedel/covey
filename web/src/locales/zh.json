@@ -21,11 +21,11 @@
       },
       "done": {
         "title": "就快好了",
-        "text": "我们已向 {{email}} 发送确认信。信中的链接会激活账户；之后你可以加入一个组织，或者自己创建一个。"
+        "text": "我们已向{{email}}发送确认邮件。打开其中的链接后，即可登录并开始使用。"
       },
       "created": {
         "title": "账户已创建",
-        "text": "{{email}} 已注册，现在可以登录。下一步是加入一个组织或创建自己的组织。"
+        "text": "{{email}}已注册。您现在可以登录并开始使用。"
       }
     },
     "verify": {
@@ -2965,6 +2965,13 @@
     "hint": "covey 是开源软件（AGPL-3.0）。一颗星能帮别人找到它。"
   },
   "mails": {
+    "upgrade": {
+      "subject": "{{site}}：{{email}}请求升级",
+      "intro": "{{email}}希望获得超出个人工作区的额度。",
+      "note": "留言：",
+      "next": "请通过邮件回复，并在管理页面设置预算和智能体数量。",
+      "action": "打开工作区"
+    },
     "verify": {
       "subject": "{{site}}：确认您的邮箱地址",
       "body": "{{name}} 您好，\n\n有人用这个地址在 {{site}} 创建了账户。\n\n请打开下面的链接确认：\n\n{{link}}\n\n链接 24 小时内有效。如果这不是您本人，请忽略此邮件——未经确认，该账户无法使用。",
@@ -4248,6 +4255,16 @@
     "chatTechText": "对话中全部展开显示。"
   },
   "personal": {
+    "upgrade": "升级",
+    "upgradeText": "需要更多预算或更多智能体？告诉我们您的需求，我们会通过邮件回复。",
+    "upgradeNote": "您需要什么？（可选）",
+    "upgradeSend": "发送请求",
+    "upgradeAsked": "您的请求已于{{date}}发出，我们会通过邮件回复。",
+    "adminContact": "升级请求",
+    "adminContactText": "增加预算或智能体的请求会发送到此邮箱地址。留空则不提供升级。",
+    "adminAgents": "智能体",
+    "adminOwnAgents": "{{name}}的智能体数量",
+    "adminAsked": "于{{date}}请求增加",
     "connections": "你的智能体使用的服务",
     "title": "个人工作区",
     "someones": "他人的工作区",

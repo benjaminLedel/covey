@@ -1146,6 +1146,9 @@ export type Workspace = {
   spent_usd: number;
   renews_at: string;
   max_agents: number;
+  /** Whether one can ask for more here (#1000), and since when a request is open. */
+  upgrade?: boolean;
+  upgrade_at?: string;
   inspections: Inspection[];
 };
 
@@ -1158,6 +1161,9 @@ export type ListedWorkspace = {
   agents: number;
   spent_usd: number;
   limit_usd: number | null;
+  max_agents?: number | null;
+  upgrade_at?: string;
+  upgrade_note?: string;
   open_until?: string;
 };
 

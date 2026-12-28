@@ -405,6 +405,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
+	mux.Handle("POST /api/v1/me/workspace/upgrade", s.auth(s.handleRequestUpgrade))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
 	mux.Handle("DELETE /api/v1/me/computers/{id}", s.auth(s.handleRemoveComputer))

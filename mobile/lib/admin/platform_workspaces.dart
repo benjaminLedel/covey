@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../format.dart';
 import '../i18n.dart';
@@ -16,7 +17,7 @@ class Workspaces extends StatelessWidget {
 
   final Admin admin;
 
-  static const on = 'personal.workspaces', limit = 'personal.limit_usd';
+  static const on = 'personal.workspaces', limit = 'personal.limit_usd', contact = 'personal.upgrade_contact';
 
   @override
   Widget build(
@@ -70,6 +71,21 @@ class Workspaces extends StatelessWidget {
                 ),
               ],
             ),
+            SheetCard(
+              title: context.t('personal.adminContact'),
+              children: [
+                SheetHint(context.t('personal.adminContactText')),
+                _Amount(
+                  key: ValueKey('contact:${str(setting(contact)['value'])}'),
+                  name: 'contact',
+                  label: context.t('personal.adminContact'),
+                  value: str(setting(contact)['value']),
+                  number: false,
+                  save: (v) => save(contact, v),
+                  reload: reload,
+                ),
+              ],
+            ),
             if (mail != null) MailServerCard(admin, server: mail, reload: reload, platform: true),
             SheetCard(
               title: context.t('personal.adminList'),
@@ -82,16 +98,44 @@ class Workspaces extends StatelessWidget {
                       title: str(w['display_name']).isEmpty ? str(w['email']) : str(w['display_name']),
                       small:
                           '${str(w['email'])} · ${context.t('personal.adminUse', args: {'spent': fmtUsd((w['spent_usd'] as num? ?? 0).toDouble(), lang), 'count': w['agents'] as int? ?? 0})}',
-                      below: _Amount(
-                        key: ValueKey('limit:${str(w['org_id'])}:${w['limit_usd']}'),
-                        name: str(w['org_id']),
-                        label: context.t('personal.perMonth'),
-                        value: w['limit_usd'] == null ? '' : _plain(w['limit_usd'] as num),
-                        hint: standard,
-                        save: (v) => admin.api.patch('/platform/workspaces/${str(w['org_id'])}', {
-                          'limit_usd': v.isEmpty ? null : num.parse(v),
-                        }),
-                        reload: reload,
+                      below: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (DateTime.tryParse(str(w['upgrade_at'])) case final asked?)
+                            SheetHint(
+                              [
+                                context.t(
+                                  'personal.adminAsked',
+                                  args: {'date': DateFormat.yMMMd(lang).format(asked.toLocal())},
+                                ),
+                                if (str(w['upgrade_note']).isNotEmpty) str(w['upgrade_note']),
+                              ].join(': '),
+                            ),
+                          _Amount(
+                            key: ValueKey('limit:${str(w['org_id'])}:${w['limit_usd']}'),
+                            name: str(w['org_id']),
+                            label: context.t('personal.perMonth'),
+                            value: w['limit_usd'] == null ? '' : _plain(w['limit_usd'] as num),
+                            hint: standard,
+                            save: (v) => admin.api.patch('/platform/workspaces/${str(w['org_id'])}', {
+                              'limit_usd': v.isEmpty ? null : num.parse(v),
+                            }),
+                            reload: reload,
+                          ),
+                          _Amount(
+                            key: ValueKey('agents:${str(w['org_id'])}:${w['max_agents']}'),
+                            name: 'agents:${str(w['org_id'])}',
+                            label: context.t('personal.adminAgents'),
+                            value: w['max_agents'] == null ? '' : '${w['max_agents']}',
+                            // What applies without a number of one's own.
+                            hint: '3',
+                            whole: true,
+                            save: (v) => admin.api.patch('/platform/workspaces/${str(w['org_id'])}', {
+                              'max_agents': v.isEmpty ? null : int.parse(v),
+                            }),
+                            reload: reload,
+                          ),
+                        ],
                       ),
                     ),
                 ]),
@@ -145,7 +189,8 @@ class _OfferState extends State<_Offer> with Acting {
   );
 }
 
-/// An amount in dollars a month. Empty is the default where there is one.
+/// An amount in dollars a month, a [whole] number, or with [number] off a
+/// line of text. Empty is the default where there is one.
 class _Amount extends StatefulWidget {
   const _Amount({
     super.key,
@@ -155,7 +200,12 @@ class _Amount extends StatefulWidget {
     required this.save,
     required this.reload,
     this.hint = '',
+    this.number = true,
+    this.whole = false,
   });
+
+  final bool number;
+  final bool whole;
 
   final String name;
   final String label;
@@ -178,12 +228,15 @@ class _AmountState extends State<_Amount> with Acting {
   }
 
   /// With a comma too, as many keyboards offer it.
-  String get _typed => _text.text.trim().replaceAll(',', '.');
+  String get _typed => widget.number ? _text.text.trim().replaceAll(',', '.') : _text.text.trim();
 
   @override
   Widget build(BuildContext context) {
     final changed = _typed != widget.value;
-    final valid = _typed.isEmpty || (double.tryParse(_typed) ?? -1) >= 0;
+    final valid =
+        !widget.number ||
+        _typed.isEmpty ||
+        ((widget.whole ? int.tryParse(_typed) : double.tryParse(_typed)) ?? -1) >= 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -191,7 +244,7 @@ class _AmountState extends State<_Amount> with Acting {
           key: ValueKey('amount:${widget.name}'),
           label: widget.label,
           controller: _text,
-          number: true,
+          number: widget.number,
           hint: widget.hint,
           onChanged: (_) => setState(() {}),
         ),

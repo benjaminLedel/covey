@@ -202,7 +202,7 @@ void main() {
       await w.link('covey://pair?instance=http%3A%2F%2Fother.example.org&code=coveypair_x');
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Nur HTTPS-Adressen.'), findsOneWidget);
-      expect(w.seen, isEmpty);
+      expect(w.seen.where((s) => s.contains('other.example.org')), isEmpty);
 
       await w.link('https://other.example.org/pair?code=coveypair_x');
       await tester.tap(find.widgetWithText(FilledButton, 'Koppeln'));

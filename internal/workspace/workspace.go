@@ -325,8 +325,13 @@ type Listed struct {
 	Agents      int       `json:"agents"`
 	SpentUSD    float64   `json:"spent_usd"`
 	// LimitUSD is the person's own limit; nil: the default applies.
-	LimitUSD  *float64  `json:"limit_usd"`
+	LimitUSD *float64 `json:"limit_usd"`
+	// MaxAgents is the person's own number of agents; nil: the usual one.
+	MaxAgents *int      `json:"max_agents"`
 	CreatedAt time.Time `json:"created_at"`
+	// What the person asked for and has no answer to yet (#1000).
+	UpgradeAt   *time.Time `json:"upgrade_at,omitempty"`
+	UpgradeNote string     `json:"upgrade_note,omitempty"`
 	// OpenUntil: somebody is looking into it until then.
 	OpenUntil *time.Time `json:"open_until,omitempty"`
 }
@@ -335,7 +340,7 @@ func (s *Store) List(ctx context.Context) ([]Listed, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT o.id, a.id, a.email, a.display_name,
 			(SELECT count(*) FROM agents g WHERE g.org_id=o.id),
 			(SELECT COALESCE(SUM(u.usd),0)::float8 FROM workspace_model_usage u WHERE u.org_id=o.id AND u.created_at >= $1),
-			o.personal_limit_usd::float8, o.created_at,
+			o.personal_limit_usd::float8, o.personal_max_agents, o.created_at, o.personal_upgrade_at, o.personal_upgrade_note,
 			(SELECT max(h.expires_at) FROM humans h WHERE h.org_id=o.id AND h.expires_at > now())
 		FROM organizations o JOIN accounts a ON a.id=o.personal_account_id ORDER BY a.email`,
 		guardrails.PeriodStart(guardrails.BudgetMonth, time.Now()))
@@ -347,7 +352,7 @@ func (s *Store) List(ctx context.Context) ([]Listed, error) {
 	for rows.Next() {
 		var l Listed
 		if err := rows.Scan(&l.OrgID, &l.AccountID, &l.Email, &l.DisplayName, &l.Agents, &l.SpentUSD,
-			&l.LimitUSD, &l.CreatedAt, &l.OpenUntil); err != nil {
+			&l.LimitUSD, &l.MaxAgents, &l.CreatedAt, &l.UpgradeAt, &l.UpgradeNote, &l.OpenUntil); err != nil {
 			return nil, err
 		}
 		out = append(out, l)
@@ -356,8 +361,9 @@ func (s *Store) List(ctx context.Context) ([]Listed, error) {
 }
 
 // SetLimit gives one workspace its own limit; nil returns it to the default.
+// Either limit answers a request for more.
 func (s *Store) SetLimit(ctx context.Context, orgID uuid.UUID, usd *float64) error {
-	tag, err := s.Pool.Exec(ctx, `UPDATE organizations SET personal_limit_usd=$2
+	tag, err := s.Pool.Exec(ctx, `UPDATE organizations SET personal_limit_usd=$2, personal_upgrade_at=NULL, personal_upgrade_note=''
 		WHERE id=$1 AND personal_account_id IS NOT NULL`, orgID, usd)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound

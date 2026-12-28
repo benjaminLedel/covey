@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -43,6 +44,9 @@ const (
 	// PersonalMailServer is the server the agents of the workspaces get their
 	// mail addresses on (#984), key included, as one sealed document.
 	PersonalMailServer = "personal.mail_server"
+	// PersonalUpgradeContact is who a person's request for more is mailed to
+	// (#1000). Empty: this installation offers no upgrade.
+	PersonalUpgradeContact = "personal.upgrade_contact"
 )
 
 // The values of PersonalAccess.
@@ -61,6 +65,7 @@ func init() {
 	Defaults[PersonalAPIKey] = ""
 	Secrets[PersonalAPIKey] = true
 	Defaults[PersonalAccess] = AccessAnthropic
+	Defaults[PersonalUpgradeContact] = ""
 	Defaults[PersonalEndpointURL] = ""
 	Defaults[PersonalEndpointModel] = ""
 	// Empty is "nobody has said", and then the service is not used: a limit in
@@ -98,6 +103,13 @@ func validatePersonal(key, value string) error {
 		case AccessAnthropic, AccessSubscription, AccessEndpoint:
 		default:
 			return fmt.Errorf("%w: %s must be one of anthropic|subscription|endpoint", ErrInvalid, key)
+		}
+	case PersonalUpgradeContact:
+		if value == "" {
+			return nil
+		}
+		if a, err := mail.ParseAddress(value); err != nil || a.Address != value {
+			return fmt.Errorf("%w: %s must be an e-mail address such as ada@example.org", ErrInvalid, key)
 		}
 	case PersonalEndpointURL:
 		if value == "" {

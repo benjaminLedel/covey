@@ -21,11 +21,11 @@
       },
       "done": {
         "title": "Presque terminé",
-        "text": "Nous avons envoyé une confirmation à {{email}}. Le lien qu'elle contient active le compte ; ensuite vous rejoignez une organisation ou fondez la vôtre."
+        "text": "Nous avons envoyé une confirmation à {{email}}. Ouvrez le lien qu'elle contient, puis connectez-vous pour commencer."
       },
       "created": {
         "title": "Compte créé",
-        "text": "{{email}} est enregistré — vous pouvez vous connecter. Rejoindre une organisation ou fonder la vôtre est l'étape suivante."
+        "text": "{{email}} est inscrit. Vous pouvez maintenant vous connecter et commencer."
       }
     },
     "verify": {
@@ -2965,6 +2965,13 @@
     "hint": "covey est un logiciel libre (AGPL-3.0). Une étoile aide les autres à le trouver."
   },
   "mails": {
+    "upgrade": {
+      "subject": "{{site}} : {{email}} demande une extension",
+      "intro": "{{email}} souhaite plus que ce qu'offre son espace personnel.",
+      "note": "Son message :",
+      "next": "Répondez par e-mail et réglez le budget et le nombre d'agents dans l'administration.",
+      "action": "Ouvrir les espaces"
+    },
     "verify": {
       "subject": "{{site}} : confirmez votre adresse",
       "body": "Bonjour {{name}},\n\nun compte a été créé pour cette adresse sur {{site}}.\n\nConfirmez-la en ouvrant ce lien :\n\n{{link}}\n\nLe lien est valable 24 heures. Si ce n'était pas vous, ignorez ce message — sans la confirmation, le compte reste inutilisable.",
@@ -4248,6 +4255,16 @@
     "chatTechText": "Tout est affiché dans la conversation."
   },
   "personal": {
+    "upgrade": "Demander plus",
+    "upgradeText": "Plus de budget ou plus d'agents ? Dites-nous ce qu'il vous faut. Nous vous répondons par e-mail.",
+    "upgradeNote": "De quoi avez-vous besoin ? (facultatif)",
+    "upgradeSend": "Envoyer la demande",
+    "upgradeAsked": "Votre demande est partie le {{date}}. Nous vous répondons par e-mail.",
+    "adminContact": "Demandes d'extension",
+    "adminContactText": "Les demandes de budget ou d'agents supplémentaires arrivent à cette adresse e-mail. Si elle est vide, aucune extension n'est proposée.",
+    "adminAgents": "Agents",
+    "adminOwnAgents": "Nombre d'agents pour {{name}}",
+    "adminAsked": "A demandé plus le {{date}}",
     "connections": "Ce avec quoi tes agents travaillent",
     "title": "Espace personnel",
     "someones": "Espace d'une autre personne",

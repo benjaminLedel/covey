@@ -21,11 +21,11 @@
       },
       "done": {
         "title": "Ci siamo quasi",
-        "text": "Abbiamo inviato una conferma a {{email}}. Il link attiva l'account; dopo entri in un'organizzazione o ne fondi una tua."
+        "text": "Abbiamo inviato una conferma a {{email}}. Apri il link che contiene, poi puoi accedere e iniziare."
       },
       "created": {
         "title": "Account creato",
-        "text": "{{email}} è registrato: puoi accedere. Entrare in un'organizzazione o fondarne una propria è il passo successivo."
+        "text": "{{email}} è registrato. Ora puoi accedere e iniziare."
       }
     },
     "verify": {
@@ -2965,6 +2965,13 @@
     "hint": "covey è software libero (AGPL-3.0). Una stella aiuta gli altri a trovarlo."
   },
   "mails": {
+    "upgrade": {
+      "subject": "{{site}}: {{email}} chiede un ampliamento",
+      "intro": "{{email}} vorrebbe più di quanto offre il suo spazio personale.",
+      "note": "Il suo messaggio:",
+      "next": "Rispondi via e-mail e imposta il budget e il numero di agenti nell'amministrazione.",
+      "action": "Apri gli spazi"
+    },
     "verify": {
       "subject": "{{site}}: conferma il tuo indirizzo",
       "body": "Ciao {{name}},\n\nper questo indirizzo è stato creato un account su {{site}}.\n\nConfermalo aprendo questo link:\n\n{{link}}\n\nIl link è valido per 24 ore. Se non sei stato tu, ignora questa e-mail: senza la conferma l'account resta inutilizzabile.",
@@ -4248,6 +4255,16 @@
     "chatTechText": "Tutto è visibile nella conversazione."
   },
   "personal": {
+    "upgrade": "Chiedi di più",
+    "upgradeText": "Più budget o più agenti? Scrivici di cosa hai bisogno. Ti rispondiamo via e-mail.",
+    "upgradeNote": "Di cosa hai bisogno? (facoltativo)",
+    "upgradeSend": "Invia richiesta",
+    "upgradeAsked": "La tua richiesta è in viaggio dal {{date}}. Ti rispondiamo via e-mail.",
+    "adminContact": "Richieste di ampliamento",
+    "adminContactText": "Le richieste di più budget o agenti arrivano a questo indirizzo e-mail. Se è vuoto, non viene offerto alcun ampliamento.",
+    "adminAgents": "Agenti",
+    "adminOwnAgents": "Numero di agenti per {{name}}",
+    "adminAsked": "Ha chiesto di più il {{date}}",
     "connections": "Con cosa lavorano i tuoi agenti",
     "title": "Spazio personale",
     "someones": "Spazio di un'altra persona",

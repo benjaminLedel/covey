@@ -7,11 +7,12 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
-	"covey/internal/agents"
 	"covey/internal/identity"
 	"covey/internal/notify"
 	"covey/internal/settings"
@@ -126,6 +127,11 @@ func (s *Server) handleMyWorkspace(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
+	room, asked, err := s.Workspaces.Room(r.Context(), p.OrgID)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
 	owner, err := s.Workspaces.Owner(r.Context(), p.OrgID)
 	if err != nil {
 		mapErr(w, err)
@@ -133,11 +139,14 @@ func (s *Server) handleMyWorkspace(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, struct {
 		workspace.Allowance
-		Owner       string                 `json:"owner"`
-		Open        bool                   `json:"open"`
-		MaxAgents   int                    `json:"max_agents"`
+		Owner     string `json:"owner"`
+		Open      bool   `json:"open"`
+		MaxAgents int    `json:"max_agents"`
+		// Upgrade: the person can ask for more here (#1000).
+		Upgrade     bool                   `json:"upgrade"`
+		UpgradeAt   *time.Time             `json:"upgrade_at,omitempty"`
 		Inspections []workspace.Inspection `json:"inspections"`
-	}{al, owner, al.Open(), agents.MaxPersonalAgents, looks})
+	}{al, owner, al.Open(), room, p.Personal && s.upgradeContact(r.Context()) != "", asked, looks})
 }
 
 // --- the operator's side ---
@@ -155,7 +164,8 @@ func (s *Server) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, list)
 }
 
-// handleSetWorkspaceLimit — PATCH {"limit_usd": 20}; null is the default again.
+// handleSetWorkspaceLimit — PATCH {"limit_usd": 20, "max_agents": 5}: either or
+// both; null is the default again.
 func (s *Server) handleSetWorkspaceLimit(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil || s.Workspaces == nil {
@@ -163,14 +173,16 @@ func (s *Server) handleSetWorkspaceLimit(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var in struct {
-		Limit json.RawMessage `json:"limit_usd"`
+		Limit  json.RawMessage `json:"limit_usd"`
+		Agents json.RawMessage `json:"max_agents"`
 	}
-	if err := readJSON(r, &in); err != nil || len(in.Limit) == 0 {
-		writeErr(w, http.StatusBadRequest, "limit_usd is required: an amount, or null for the default")
+	if err := readJSON(r, &in); err != nil || len(in.Limit)+len(in.Agents) == 0 {
+		writeErr(w, http.StatusBadRequest, "limit_usd or max_agents is required: a number, or null for the default")
 		return
 	}
+	// Both are read before either is stored.
 	var limit *float64
-	if string(in.Limit) != "null" {
+	if len(in.Limit) > 0 && string(in.Limit) != "null" {
 		v, err := settings.ParseLimit(string(in.Limit))
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, fmt.Sprintf("limit_usd has to be between 0 and %d", settings.MaxPersonalLimit))
@@ -178,11 +190,28 @@ func (s *Server) handleSetWorkspaceLimit(w http.ResponseWriter, r *http.Request)
 		}
 		limit = &v
 	}
-	if err := s.Workspaces.SetLimit(r.Context(), id, limit); err != nil {
-		mapErr(w, err)
-		return
+	var room *int
+	if len(in.Agents) > 0 && string(in.Agents) != "null" {
+		v, err := strconv.Atoi(string(in.Agents))
+		if err != nil || v < 0 || v > workspace.MostAgents {
+			writeErr(w, http.StatusBadRequest, fmt.Sprintf("max_agents has to be a whole number between 0 and %d", workspace.MostAgents))
+			return
+		}
+		room = &v
 	}
-	s.Log.Info("workspace limit set", "workspace", id, "limit", string(in.Limit), "by", principalFrom(r).AccountID)
+	if len(in.Limit) > 0 {
+		if err := s.Workspaces.SetLimit(r.Context(), id, limit); err != nil {
+			mapErr(w, err)
+			return
+		}
+	}
+	if len(in.Agents) > 0 {
+		if err := s.Workspaces.SetMaxAgents(r.Context(), id, room); err != nil {
+			mapErr(w, err)
+			return
+		}
+	}
+	s.Log.Info("workspace limit set", "workspace", id, "limit", string(in.Limit), "agents", string(in.Agents), "by", principalFrom(r).AccountID)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

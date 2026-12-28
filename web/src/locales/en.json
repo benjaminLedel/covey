@@ -21,11 +21,11 @@
       },
       "done": {
         "title": "Almost there",
-        "text": "We sent a confirmation to {{email}}. The link in it activates the account — after that you join an organisation or start your own."
+        "text": "We sent a confirmation to {{email}}. Open the link in it, then you can sign in and get started."
       },
       "created": {
         "title": "Account created",
-        "text": "{{email}} is registered — you can sign in now. Joining an organisation or founding your own follows as the next step."
+        "text": "{{email}} is registered. You can sign in now and get started."
       }
     },
     "verify": {
@@ -2965,6 +2965,13 @@
     "hint": "covey is open source (AGPL-3.0). A star helps others find it."
   },
   "mails": {
+    "upgrade": {
+      "subject": "{{site}}: {{email}} asks for an upgrade",
+      "intro": "{{email}} would like more than their personal workspace has.",
+      "note": "They wrote:",
+      "next": "Answer them by e-mail and set the budget and the number of agents in the administration.",
+      "action": "Open the workspaces"
+    },
     "verify": {
       "subject": "{{site}}: confirm your address",
       "body": "Hello {{name}},\n\nan account was created for this address at {{site}}.\n\nConfirm it by opening this link:\n\n{{link}}\n\nThe link is valid for 24 hours. If this was not you, ignore this mail — without the confirmation the account stays unusable.",
@@ -4248,6 +4255,16 @@
     "chatTechText": "Everything stands open in the conversation."
   },
   "personal": {
+    "upgrade": "Upgrade",
+    "upgradeText": "More budget or more agents? Tell us what you need. We get back to you by e-mail.",
+    "upgradeNote": "What do you need? (optional)",
+    "upgradeSend": "Send request",
+    "upgradeAsked": "Your request has been on its way since {{date}}. We get back to you by e-mail.",
+    "adminContact": "Upgrade requests",
+    "adminContactText": "Requests for more budget or agents go to this e-mail address. Leave it empty to offer no upgrade.",
+    "adminAgents": "Agents",
+    "adminOwnAgents": "Number of agents for {{name}}",
+    "adminAsked": "Asked for more on {{date}}",
     "connections": "What your agents work with",
     "title": "Personal workspace",
     "someones": "Someone else's workspace",

@@ -17,6 +17,8 @@ class Workspace {
       spentUsd = (j['spent_usd'] as num? ?? 0).toDouble(),
       renewsAt = DateTime.tryParse(j['renews_at'] as String? ?? ''),
       maxAgents = j['max_agents'] as int? ?? 0,
+      upgrade = j['upgrade'] as bool? ?? false,
+      upgradeAt = DateTime.tryParse(j['upgrade_at'] as String? ?? '')?.toLocal(),
       looks = [
         for (final l in (j['inspections'] as List? ?? const []).cast<Map<String, dynamic>>())
           (
@@ -33,6 +35,10 @@ class Workspace {
   final double spentUsd;
   final DateTime? renewsAt;
   final int maxAgents;
+
+  /// Whether one can ask for more here (#1000), and since when a request is open.
+  final bool upgrade;
+  final DateTime? upgradeAt;
   final List<({String reason, String by, DateTime? at})> looks;
 
   /// The day the amount starts again, in the reader's words.

@@ -87,6 +87,8 @@ class _WorkspacePageState extends State<WorkspacePage> {
                   ),
                 ],
               ),
+              if (space.upgrade)
+                UpgradeCard(widget.admin, askedAt: space.upgradeAt, reload: () async => setState(() => _generation++)),
               SheetCard(
                 title: context.t('personal.looks'),
                 children: [
@@ -112,5 +114,63 @@ class _WorkspacePageState extends State<WorkspacePage> {
         },
       ),
     ],
+  );
+}
+
+/// Asks the operator for more than the workspace has (#1000).
+class UpgradeCard extends StatefulWidget {
+  const UpgradeCard(this.admin, {super.key, required this.askedAt, required this.reload});
+
+  final Admin admin;
+  final DateTime? askedAt;
+  final Future<void> Function() reload;
+
+  @override
+  State<UpgradeCard> createState() => _UpgradeCardState();
+}
+
+class _UpgradeCardState extends State<UpgradeCard> with Acting {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SheetCard(
+    title: context.t('personal.upgrade'),
+    children: widget.askedAt != null
+        ? [
+            SheetHint(
+              context.t(
+                'personal.upgradeAsked',
+                args: {'date': DateFormat.MMMMd(Strings.of(context).language).format(widget.askedAt!)},
+              ),
+            ),
+          ]
+        : [
+            SheetHint(context.t('personal.upgradeText')),
+            const SizedBox(height: 10),
+            AdminInput(
+              key: const ValueKey('upgrade-note'),
+              label: context.t('personal.upgradeNote'),
+              controller: _note,
+              lines: 3,
+            ),
+            MainButton(
+              label: context.t('personal.upgradeSend'),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final sent = await act(
+                        () => widget.admin.api.post('/me/workspace/upgrade', {'note': _note.text.trim()}),
+                      );
+                      if (sent) await widget.reload();
+                    },
+            ),
+            failureLine,
+          ],
   );
 }
