@@ -4259,6 +4259,10 @@
     "chatTechText": "Tout est affiché dans la conversation."
   },
   "personal": {
+    "allUsedUp": "Le montant prévu pour tous les espaces gratuits est épuisé ce mois-ci. Tes agents reprennent le {{date}}.",
+    "adminTotal": "Limite pour tous ensemble",
+    "adminTotalText": "Ce que tous les espaces sans limite propre peuvent consommer ensemble. Une fois ce montant atteint, leurs agents attendent le mois suivant. Laisse le champ vide pour ne pas fixer cette limite.",
+    "adminTotalSpent": "{{spent}} consommés ce mois-ci.",
     "upgrade": "Demander plus",
     "upgradeText": "Plus de budget ou plus d'agents ? Dites-nous ce qu'il vous faut. Nous vous répondons par e-mail.",
     "upgradeNote": "De quoi avez-vous besoin ? (facultatif)",

@@ -4259,6 +4259,10 @@
     "chatTechText": "Everything stands open in the conversation."
   },
   "personal": {
+    "allUsedUp": "The amount for all free workspaces is used up this month. Your agents continue on {{date}}.",
+    "adminTotal": "Limit for everybody together",
+    "adminTotalText": "What all workspaces without a limit of their own may use together. Once it is reached, their agents wait until the next month. Leave it empty for no such limit.",
+    "adminTotalSpent": "{{spent}} used this month.",
     "upgrade": "Upgrade",
     "upgradeText": "More budget or more agents? Tell us what you need. We get back to you by e-mail.",
     "upgradeNote": "What do you need? (optional)",

@@ -4259,6 +4259,10 @@
     "chatTechText": "Wszystko jest widoczne w rozmowie."
   },
   "personal": {
+    "allUsedUp": "Kwota dla wszystkich bezpłatnych przestrzeni jest w tym miesiącu wykorzystana. Twoi agenci ruszą dalej {{date}}.",
+    "adminTotal": "Limit dla wszystkich razem",
+    "adminTotalText": "Tyle mogą zużyć razem wszystkie przestrzenie bez własnego limitu. Po jego osiągnięciu ich agenci czekają do następnego miesiąca. Puste pole oznacza brak takiego limitu.",
+    "adminTotalSpent": "Zużyto w tym miesiącu: {{spent}}.",
     "upgrade": "Rozszerz",
     "upgradeText": "Większy budżet albo więcej agentów? Napisz, czego potrzebujesz. Odpowiemy e-mailem.",
     "upgradeNote": "Czego potrzebujesz? (opcjonalnie)",

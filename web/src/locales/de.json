@@ -4259,6 +4259,10 @@
     "chatTechText": "Alles steht offen im Gespräch."
   },
   "personal": {
+    "allUsedUp": "Der Betrag für alle kostenlosen Workspaces ist diesen Monat aufgebraucht. Am {{date}} machen deine Agenten weiter.",
+    "adminTotal": "Limit für alle zusammen",
+    "adminTotalText": "So viel dürfen alle Workspaces ohne eigenes Limit zusammen verbrauchen. Ist es erreicht, warten ihre Agenten bis zum nächsten Monat. Bleibt das Feld leer, gibt es kein solches Limit.",
+    "adminTotalSpent": "{{spent}} in diesem Monat verbraucht.",
     "upgrade": "Upgrade",
     "upgradeText": "Mehr Budget oder mehr Agenten? Schreib uns, was du brauchst. Wir melden uns per E-Mail.",
     "upgradeNote": "Was brauchst du? (optional)",

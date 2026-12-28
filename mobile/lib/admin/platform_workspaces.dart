@@ -17,22 +17,27 @@ class Workspaces extends StatelessWidget {
 
   final Admin admin;
 
-  static const on = 'personal.workspaces', limit = 'personal.limit_usd', contact = 'personal.upgrade_contact';
+  static const on = 'personal.workspaces',
+      limit = 'personal.limit_usd',
+      total = 'personal.total_limit_usd',
+      contact = 'personal.upgrade_contact';
 
   @override
   Widget build(
     BuildContext context,
-  ) => Loaded<(List<Map<String, dynamic>>, List<Map<String, dynamic>>, Map<String, dynamic>?)>(
+  ) => Loaded<(List<Map<String, dynamic>>, List<Map<String, dynamic>>, Map<String, dynamic>?, num?)>(
     read: () async {
       final mail = await optional(() => admin.api.get(MailServerCard.path(true)));
+      final all = await optional(() => admin.api.get('/platform/workspaces/total'));
       return (
         rows(await admin.api.get('/platform/settings')),
         rows(await admin.api.get('/platform/workspaces')),
         mail is Map ? object(mail) : null,
+        all is Map ? all['spent_usd'] as num? : null,
       );
     },
     builder: (context, data, reload) {
-      final (settings, people, mail) = data;
+      final (settings, people, mail, spent) = data;
       Map<String, dynamic> setting(String key) => settings.where((s) => s['key'] == key).firstOrNull ?? const {};
       Future<void> save(String key, String value) => admin.api.put('/platform/settings/$key', {'value': value});
       final offered = str(setting(on)['value']) != 'off';
@@ -69,6 +74,22 @@ class Workspaces extends StatelessWidget {
                   save: (v) => save(limit, v.isEmpty ? '0' : v),
                   reload: reload,
                 ),
+              ],
+            ),
+            SheetCard(
+              title: context.t('personal.adminTotal'),
+              children: [
+                SheetHint(context.t('personal.adminTotalText')),
+                _Amount(
+                  key: ValueKey('total:${str(setting(total)['value'])}'),
+                  name: 'total',
+                  label: context.t('personal.perMonth'),
+                  value: str(setting(total)['value']),
+                  save: (v) => save(total, v),
+                  reload: reload,
+                ),
+                if (spent != null)
+                  SheetHint(context.t('personal.adminTotalSpent', args: {'spent': fmtUsd(spent.toDouble(), lang)})),
               ],
             ),
             SheetCard(

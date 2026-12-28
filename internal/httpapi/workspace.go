@@ -164,6 +164,21 @@ func (s *Server) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, list)
 }
 
+// handleWorkspaceTotal — GET /platform/workspaces/total: what the workspaces on
+// the standard limit used together this month, and may use (#1002).
+func (s *Server) handleWorkspaceTotal(w http.ResponseWriter, r *http.Request) {
+	if s.Workspaces == nil {
+		writeErr(w, http.StatusNotFound, "not found")
+		return
+	}
+	t, err := s.Workspaces.Total(r.Context())
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, t)
+}
+
 // handleSetWorkspaceLimit — PATCH {"limit_usd": 20, "max_agents": 5}: either or
 // both; null is the default again.
 func (s *Server) handleSetWorkspaceLimit(w http.ResponseWriter, r *http.Request) {

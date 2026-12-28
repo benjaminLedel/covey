@@ -1142,6 +1142,8 @@ export type Workspace = {
   enabled: boolean;
   connected: boolean;
   open: boolean;
+  /** What all workspaces on the standard limit share is used up this month (#1002). */
+  full?: boolean;
   limit_usd: number;
   spent_usd: number;
   renews_at: string;

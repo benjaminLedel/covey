@@ -4259,6 +4259,10 @@
     "chatTechText": "Todo queda desplegado en la conversación."
   },
   "personal": {
+    "allUsedUp": "El importe para todos los espacios gratuitos se ha agotado este mes. Tus agentes continúan el {{date}}.",
+    "adminTotal": "Límite para todos juntos",
+    "adminTotalText": "Lo que pueden gastar en conjunto todos los espacios sin límite propio. Al alcanzarlo, sus agentes esperan hasta el mes siguiente. Déjalo vacío si no quieres este límite.",
+    "adminTotalSpent": "{{spent}} gastados este mes.",
     "upgrade": "Ampliar",
     "upgradeText": "¿Más presupuesto o más agentes? Dinos qué necesitas. Te respondemos por correo.",
     "upgradeNote": "¿Qué necesitas? (opcional)",

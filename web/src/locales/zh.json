@@ -4259,6 +4259,10 @@
     "chatTechText": "对话中全部展开显示。"
   },
   "personal": {
+    "allUsedUp": "本月所有免费工作区的总额度已用完，您的智能体将于{{date}}继续工作。",
+    "adminTotal": "所有人合计限额",
+    "adminTotalText": "所有没有单独限额的工作区合计可使用的金额。达到后，其智能体将等到下个月。留空表示不设此限额。",
+    "adminTotalSpent": "本月已使用 {{spent}}。",
     "upgrade": "升级",
     "upgradeText": "需要更多预算或更多智能体？告诉我们您的需求，我们会通过邮件回复。",
     "upgradeNote": "您需要什么？（可选）",

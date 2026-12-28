@@ -45,7 +45,7 @@ function Notice({ me, onLeave }: { me: Principal; onLeave: () => void }) {
     <div className="ws-notice" role="status">
       <span>
         {used
-          ? t("personal.usedUp", {
+          ? t(space.full ? "personal.allUsedUp" : "personal.usedUp", {
               date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
             })
           : t(space.connected ? "personal.notOpen" : "personal.notConnected")}

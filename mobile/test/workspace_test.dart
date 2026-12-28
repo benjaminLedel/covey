@@ -166,6 +166,7 @@ void main() {
           'limit_usd': 10,
         },
       ],
+      '/platform/workspaces/total': {'limit_usd': null, 'spent_usd': 12},
     });
     await show(tester, PlatformPage(i.admin(system: true)));
     await tap(tester, find.byKey(const ValueKey('platform:settings')));
@@ -178,6 +179,10 @@ void main() {
         find.descendant(of: find.byKey(ValueKey('amount:$name')), matching: find.byType(TextField));
     await type(tester, amount('all'), '15');
     await tap(tester, button('Save'));
+    expect(find.textContaining('used this month.'), findsOneWidget);
+    await type(tester, amount('total'), '1000');
+    await tap(tester, button('Save'));
+    expect(i.bodyOf('PUT /platform/settings/personal.total_limit_usd'), {'value': '1000'});
     await type(tester, amount('w1'), '');
     await tap(tester, button('Save'));
     expect(i.bodyOf('PUT /platform/settings/personal.limit_usd'), {'value': '15'});

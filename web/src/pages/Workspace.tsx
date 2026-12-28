@@ -34,6 +34,13 @@ export default function Workspace() {
                 date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
               })}
             </p>
+            {space.full && (
+              <p className="text-sm" role="status">
+                {t("personal.allUsedUp", {
+                  date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
+                })}
+              </p>
+            )}
           </>
         ) : (
           <p className="text-sm">{t(space.connected ? "personal.notOpen" : "personal.notConnected")}</p>

@@ -254,12 +254,15 @@ type Allowance struct {
 	Connected bool    `json:"connected"`
 	LimitUSD  float64 `json:"limit_usd"`
 	SpentUSD  float64 `json:"spent_usd"`
+	// Full: the workspace is on the standard limit, and what all of those may
+	// use together this month is used up (#1002).
+	Full bool `json:"full"`
 	// RenewsAt is the start of the next month.
 	RenewsAt time.Time `json:"renews_at"`
 }
 
 // Open: a model call may be made.
-func (a Allowance) Open() bool { return a.Enabled && a.Connected && a.SpentUSD < a.LimitUSD }
+func (a Allowance) Open() bool { return a.Enabled && a.Connected && !a.Full && a.SpentUSD < a.LimitUSD }
 
 // Allowance reads what applies to one workspace. ErrNotFound for any other
 // organisation.
@@ -289,7 +292,11 @@ func (s *Store) Allowance(ctx context.Context, orgID uuid.UUID) (Allowance, erro
 	if err != nil {
 		return a, err
 	}
-	a.LimitUSD, err = settings.ParseLimit(v)
+	if a.LimitUSD, err = settings.ParseLimit(v); err != nil {
+		return a, err
+	}
+	total, err := s.Total(ctx)
+	a.Full = total.Reached()
 	return a, err
 }
 
@@ -312,7 +319,7 @@ func (s *Store) Book(ctx context.Context, orgID, agentID uuid.UUID, u Usage) err
 			(org_id, agent_id, model, input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens, usd)
 		VALUES ($1,(SELECT id FROM agents WHERE id=$2),$3,$4,$5,$6,$7,$8)`,
 		orgID, agent, u.Model, u.Input, u.Output, u.CacheRead, u.CacheCreation, u.USD)
-	return err
+	return errors.Join(err, s.bookTotal(ctx, orgID, u.USD))
 }
 
 // Listed is a workspace as the operator sees it: whose, how much it used and

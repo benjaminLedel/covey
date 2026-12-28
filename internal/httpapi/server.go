@@ -1074,6 +1074,7 @@ func (s *Server) Handler() http.Handler {
 	// move that cannot be taken back.
 	mux.Handle("DELETE /api/v1/platform/accounts/{id}", s.platformAdmin(s.sessionOnly(s.handleDeleteAccount)))
 	mux.Handle("GET /api/v1/platform/workspaces", s.platformAdmin(s.handleListWorkspaces))
+	mux.Handle("GET /api/v1/platform/workspaces/total", s.platformAdmin(s.handleWorkspaceTotal))
 	mux.Handle("PATCH /api/v1/platform/workspaces/{id}", s.platformAdmin(s.handleSetWorkspaceLimit))
 	mux.Handle("POST /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.sessionOnly(s.handleInspectWorkspace)))
 	mux.Handle("DELETE /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.handleLeaveWorkspace))

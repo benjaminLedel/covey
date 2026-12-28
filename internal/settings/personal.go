@@ -19,6 +19,9 @@ const (
 	// unless the person has a limit of their own. "0" until somebody decides:
 	// an upgrade must not start spending.
 	PersonalLimit = "personal.limit_usd"
+	// PersonalTotal is what all workspaces on PersonalLimit may use together in
+	// a month (#1002). Empty: only the limit of each applies.
+	PersonalTotal = "personal.total_limit_usd"
 	// PersonalAPIKey is the model access all workspaces share. Sealed, and it
 	// never leaves the control plane: the sandboxes go through the gateway
 	// (internal/workspace).
@@ -62,6 +65,7 @@ const MaxPersonalLimit = 100000
 func init() {
 	Defaults[PersonalWorkspaces] = On
 	Defaults[PersonalLimit] = "0"
+	Defaults[PersonalTotal] = ""
 	Defaults[PersonalAPIKey] = ""
 	Secrets[PersonalAPIKey] = true
 	Defaults[PersonalAccess] = AccessAnthropic
@@ -84,7 +88,10 @@ func validatePersonal(key, value string) error {
 		if value != On && value != Off {
 			return fmt.Errorf("%w: %s must be on or off", ErrInvalid, key)
 		}
-	case PersonalLimit:
+	case PersonalLimit, PersonalTotal:
+		if key == PersonalTotal && value == "" {
+			return nil
+		}
 		if _, err := ParseLimit(value); err != nil {
 			return fmt.Errorf("%w: %s must be an amount in US dollars between 0 and %d", ErrInvalid, key, MaxPersonalLimit)
 		}

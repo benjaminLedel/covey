@@ -16,6 +16,7 @@ import ModelAccess from "./ModelAccess";
 
 const ON = "personal.workspaces";
 const LIMIT = "personal.limit_usd";
+const TOTAL = "personal.total_limit_usd";
 const CONTACT = "personal.upgrade_contact";
 /* What applies without a number of one's own (agents.MaxPersonalAgents). */
 const AGENTS = "3";
@@ -27,6 +28,10 @@ export default function Workspaces({ me }: { me: Principal }) {
   const list = useQuery({
     queryKey: ["platform", "workspaces"],
     queryFn: () => api<ListedWorkspace[]>("/platform/workspaces"),
+  });
+  const total = useQuery({
+    queryKey: ["platform", "workspaces", "total"],
+    queryFn: () => api<{ limit_usd: number | null; spent_usd: number }>("/platform/workspaces/total"),
   });
   const setting = (key: string) => settings.data?.find((s) => s.key === key);
   const [looking, setLooking] = useState<ListedWorkspace | null>(null);
@@ -67,6 +72,17 @@ export default function Workspaces({ me }: { me: Principal }) {
               value={Number(standard)}
               onSave={(v) => save.mutate({ key: LIMIT, value: String(v ?? 0) })}
             />
+          </Section>
+          <Section title={t("personal.adminTotal")} desc={t("personal.adminTotalText")}>
+            <Amount
+              label={t("personal.adminTotal")}
+              value={setting(TOTAL)?.value ? Number(setting(TOTAL)?.value) : null}
+              standard=""
+              onSave={(v) => save.mutate({ key: TOTAL, value: v === null ? "" : String(v) })}
+            />
+            {total.data && (
+              <p className="muted text-xs">{t("personal.adminTotalSpent", { spent: fmtUSD(total.data.spent_usd) })}</p>
+            )}
           </Section>
           <Section title={t("personal.adminContact")} desc={t("personal.adminContactText")}>
             <input

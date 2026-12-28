@@ -12,6 +12,7 @@ import 'theme.dart';
 class Workspace {
   Workspace.fromJson(Map<String, dynamic> j)
     : open = j['open'] as bool? ?? false,
+      full = j['full'] as bool? ?? false,
       connected = j['connected'] as bool? ?? false,
       limitUsd = (j['limit_usd'] as num? ?? 0).toDouble(),
       spentUsd = (j['spent_usd'] as num? ?? 0).toDouble(),
@@ -30,6 +31,9 @@ class Workspace {
 
   /// Whether its agents may work right now.
   final bool open;
+
+  /// What all workspaces on the standard limit share is used up (#1002).
+  final bool full;
   final bool connected;
   final double limitUsd;
   final double spentUsd;
@@ -49,7 +53,9 @@ class Workspace {
   String waits(BuildContext context) => open
       ? ''
       : connected && limitUsd > 0
-      ? context.t('personal.usedUp', args: {'date': renews(context)})
+      ? full
+            ? context.t('personal.allUsedUp', args: {'date': renews(context)})
+            : context.t('personal.usedUp', args: {'date': renews(context)})
       : connected
       ? context.t('personal.notOpen')
       : context.t('personal.notConnected');

@@ -106,6 +106,31 @@ describe("personal workspace", () => {
     expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
   });
 
+  it("says that the amount for all is used up, and lets the operator set it (#1002)", async () => {
+    mockFetch({ "/api/v1/me/workspace": { ...space, open: false, full: true }, "/api/v1/auth/memberships": [], "/api/v1/agents": [] });
+    const own = renderWithProviders(<Workspace />);
+    expect(await screen.findByText(/für alle kostenlosen Workspaces ist diesen Monat aufgebraucht/)).toBeInTheDocument();
+    own.unmount();
+
+    const { sent } = mockFetch({
+      "/api/v1/platform/settings": [
+        { key: "personal.workspaces", value: "on", default: "on" },
+        { key: "personal.limit_usd", value: "50", default: "0" },
+        { key: "personal.total_limit_usd", value: "", default: "" },
+      ],
+      "/api/v1/platform/workspaces": [],
+      "/api/v1/platform/workspaces/total": { limit_usd: null, spent_usd: 12 },
+      "PUT /api/v1/platform/settings/personal.total_limit_usd": {},
+    });
+    renderWithProviders(<Platform me={testPrincipal("org_admin", "system_admin")} />, { route: "/workspaces" });
+    expect(await screen.findByText(/12.*in diesem Monat verbraucht/)).toBeInTheDocument();
+    const total = screen.getByLabelText("Limit für alle zusammen");
+    await userEvent.type(total, "1000{Enter}");
+    await waitFor(() =>
+      expect(sent).toEqual([{ method: "PUT", path: "/platform/settings/personal.total_limit_usd", body: { value: "1000" } }]),
+    );
+  });
+
   it("asks the operator for a reason before opening one", async () => {
     const { calls } = mockFetch({
       "/api/v1/platform/settings": [
