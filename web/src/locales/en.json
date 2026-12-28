@@ -4585,6 +4585,28 @@
     "save": "Save",
     "saved": "Saved."
   },
+  "messenger": {
+    "title": "Messengers",
+    "desc": "Write to your agents on the go. They answer where you wrote to them.",
+    "connect": "Connect",
+    "start": "Open {{messenger}} and press Start there. The link is valid for ten minutes and only for you.",
+    "inBrowser": "You connect in the browser, so that a lost device alone is not enough. The app opens your profile for it.",
+    "open": "Open {{messenger}}",
+    "off": "You cannot reach an agent there at the moment. Your organisation or the operator has switched it off.",
+    "everything": "Also send what I did not ask for there, once I have left it unread for a minute",
+    "stored": "What you write there is stored by {{messenger}}. Passwords and personal details are only ever entered in covey.",
+    "end": "Disconnect",
+    "orgDesc": "Whether people here may write to the agents from a messenger. The messages then leave covey and are stored by the provider.",
+    "allow": "Allow {{messenger}}",
+    "approvals": "Give approvals there too",
+    "approvalsHint": "Only approvals that can be shown there in full. Purchases are always approved in covey.",
+    "setupTitle": "Telegram",
+    "setupHint": "Create a bot with @BotFather in Telegram and enter its token here. covey fetches the messages itself, so it needs no public address for this.",
+    "token": "Bot token",
+    "bot": "Connected as @{{name}}",
+    "trouble": "Telegram does not answer as expected: {{reason}}",
+    "remove": "Remove"
+  },
   "notices": {
     "title": "Speaks up unasked",
     "off": "{{name}} checks what is new for you and only speaks up when something needs your attention.",

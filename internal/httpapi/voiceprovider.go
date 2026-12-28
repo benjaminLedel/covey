@@ -626,9 +626,19 @@ func (s *Server) handleTranscribe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusTooManyRequests, "too many recognitions in a minute")
 		return
 	}
+	text, err := s.transcribe(r.Context(), p.OrgID, e, "turn.wav", audio, lang, r.URL.Query().Get("agent"))
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"text": text})
+}
+
+// transcribe hands one recording to the organisation's voice provider.
+func (s *Server) transcribe(ctx context.Context, orgID uuid.UUID, e voiceProvider, name string, audio []byte, lang, agent string) (string, error) {
 	var form bytes.Buffer
 	mw := multipart.NewWriter(&form)
-	fw, _ := mw.CreateFormFile("file", "turn.wav")
+	fw, _ := mw.CreateFormFile("file", name)
 	_, _ = fw.Write(audio)
 	_ = mw.WriteField("model", e.transcribeModel())
 	_ = mw.WriteField("response_format", "json")
@@ -641,37 +651,33 @@ func (s *Server) handleTranscribe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	_ = mw.Close()
-	ctx, cancel := context.WithTimeout(r.Context(), transcribeTimeout)
+	ctx, cancel := context.WithTimeout(ctx, transcribeTimeout)
 	defer cancel()
 	req, err := e.request(ctx, http.MethodPost, "/v1/audio/transcriptions", &form)
 	if err != nil {
-		writeErr(w, http.StatusBadGateway, "the voice provider's address is not usable")
-		return
+		return "", errors.New("the voice provider's address is not usable")
 	}
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	started := time.Now()
 	resp, err := voiceProviderClient.Do(req)
 	if err != nil {
-		writeErr(w, http.StatusBadGateway, "the voice provider did not answer")
-		return
+		return "", errors.New("the voice provider did not answer")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
-		writeErr(w, http.StatusBadGateway, fmt.Sprintf("the voice provider answered HTTP %d", resp.StatusCode))
-		return
+		return "", fmt.Errorf("the voice provider answered HTTP %d", resp.StatusCode)
 	}
 	var out struct {
 		Text string `json:"text"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil {
-		writeErr(w, http.StatusBadGateway, "the voice provider's answer is not readable")
-		return
+		return "", errors.New("the voice provider's answer is not readable")
 	}
 	text := strings.TrimSpace(out.Text)
-	s.recordSpeech(r.Context(), p.OrgID, r.URL.Query().Get("agent"), "speech_transcribed",
+	s.recordSpeech(ctx, orgID, agent, "speech_transcribed",
 		map[string]any{"bytes": len(audio), "chars": utf8.RuneCountInString(text), "ms": time.Since(started).Milliseconds(), "model": e.transcribeModel()})
-	writeJSON(w, http.StatusOK, map[string]string{"text": text})
+	return text, nil
 }
 
 // recordSpeech notes one request to the voice provider: in the recording of

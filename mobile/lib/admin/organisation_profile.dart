@@ -9,6 +9,7 @@ import '../screens/agent_parts.dart';
 import '../theme.dart';
 import 'kit.dart';
 import 'mail_server.dart';
+import 'members_messengers.dart';
 import 'members_parts.dart';
 import 'organisation_voice.dart';
 import 'secrets.dart';
@@ -113,6 +114,7 @@ class OrganisationProfile extends StatelessWidget {
           if (p.mail != null) MailServerCard(admin, server: p.mail!, reload: reload),
           if (p.access != null)
             _Access(key: ValueKey(jsonEncode(p.access)), admin: admin, access: p.access!, reload: reload),
+          OrgMessengersCard(admin: admin),
           _Group(context.t('administration.groupVoice')),
           OrganisationVoice(admin),
           if (LevelPref.level.value.atLeast(Level.tech)) ...[

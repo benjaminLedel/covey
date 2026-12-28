@@ -4585,6 +4585,28 @@
     "save": "Enregistrer",
     "saved": "Enregistré."
   },
+  "messenger": {
+    "title": "Messageries",
+    "desc": "Écrivez à vos agents où que vous soyez. Ils répondent là où vous leur avez écrit.",
+    "connect": "Connecter",
+    "start": "Ouvrez {{messenger}} et appuyez sur « Démarrer ». Le lien est valable dix minutes et seulement pour vous.",
+    "inBrowser": "La connexion se fait dans le navigateur, pour qu'un appareil perdu ne suffise pas à lui seul. L'application y ouvre votre profil.",
+    "open": "Ouvrir {{messenger}}",
+    "off": "Aucun agent n'est joignable là-bas pour le moment. Votre organisation ou l'exploitant l'a désactivé.",
+    "everything": "Envoyer aussi ce que je n'ai pas demandé là-bas, si je ne l'ai pas lu au bout d'une minute",
+    "stored": "Ce que vous y écrivez est conservé par {{messenger}}. Les mots de passe et les données personnelles se saisissent uniquement dans covey.",
+    "end": "Déconnecter",
+    "orgDesc": "Si les personnes d'ici peuvent écrire aux agents depuis une messagerie. Les messages quittent alors covey et sont conservés par le fournisseur.",
+    "allow": "Autoriser {{messenger}}",
+    "approvals": "Y donner aussi des autorisations",
+    "approvalsHint": "Seulement celles qui peuvent y être affichées en entier. Les achats s'approuvent toujours dans covey.",
+    "setupTitle": "Telegram",
+    "setupHint": "Créez un bot avec @BotFather dans Telegram et saisissez son jeton ici. covey récupère lui-même les messages et n'a pas besoin d'adresse publique pour cela.",
+    "token": "Jeton du bot",
+    "bot": "Connecté en tant que @{{name}}",
+    "trouble": "Telegram ne répond pas comme prévu : {{reason}}",
+    "remove": "Retirer"
+  },
   "notices": {
     "title": "Se manifeste de lui-même",
     "off": "{{name}} regarde ce qu'il y a de nouveau pour vous et ne vous écrit que si quelque chose demande votre attention.",

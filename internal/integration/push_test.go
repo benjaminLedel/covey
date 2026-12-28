@@ -186,3 +186,52 @@ func TestAToldResultIsWhatThePhoneSays(t *testing.T) {
 		t.Fatalf("the notification carries the sentence: %+v", got)
 	}
 }
+
+// TestAMessengerInsteadOfThePhone (#987): who last wrote from a messenger that
+// is linked and allowed gets the answer there and no push beside it.
+func TestAMessengerInsteadOfThePhone(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	agent := s.newSupportAgent("push-messenger")
+	admin := teamLogin(t, s)
+	store := chat.New(s.pool)
+	conv := direkt(t, s, s.adminID, agent.ID)
+	sender := &fakeSender{gone: map[string]bool{}}
+	n := &push.Notifier{Pool: s.pool, Sender: sender, Lag: time.Millisecond}
+	admin.expect(http.MethodPost, "/api/v1/me/push/devices", map[string]any{
+		"token": "tok-a", "platform": "ios", "environment": "development", "lang": "en",
+	}, http.StatusNoContent)
+	pushed := func(via string) int {
+		t.Helper()
+		if _, _, err := store.Post(ctx, chat.Message{ConversationID: conv, AuthorKind: chat.MemberHuman, AuthorID: &s.adminID, Text: "And?",
+			Meta: map[string]string{chat.ViaMeta: via}}); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := store.Post(ctx, chat.Message{ConversationID: conv, AuthorKind: chat.MemberAgent, AuthorID: &agent.ID, Text: "Done."}); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(20 * time.Millisecond)
+		if _, err := n.Round(ctx); err != nil {
+			t.Fatal(err)
+		}
+		return len(sender.take())
+	}
+	if got := pushed("telegram"); got != 1 {
+		t.Fatalf("written from a messenger that is no longer linked: %d pushes", got)
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO messenger_links (channel, account_id, chat_id) SELECT 'telegram', account_id, '7' FROM humans WHERE id=$1`, s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	if got := pushed("telegram"); got != 1 {
+		t.Fatalf("the organisation does not allow it: %d pushes", got)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE organizations SET messengers='{telegram}' WHERE id=$1`, s.orgID); err != nil {
+		t.Fatal(err)
+	}
+	if got := pushed("telegram"); got != 0 {
+		t.Fatalf("answered there, and %d pushes", got)
+	}
+	if got := pushed("app"); got != 1 {
+		t.Fatalf("written from the app: %d pushes", got)
+	}
+}

@@ -53,6 +53,7 @@ sections:
       - jira
       - kubernetes
       - m365
+      - messengers
       - nextcloud
       - personal-accounts
       - sharepoint

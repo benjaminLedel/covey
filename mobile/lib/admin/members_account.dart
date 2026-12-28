@@ -6,6 +6,7 @@ import '../i18n.dart';
 import '../screens/agent_parts.dart';
 import 'kit.dart';
 import 'members_connections.dart';
+import 'members_messengers.dart';
 import 'members_details.dart';
 import 'members_parts.dart';
 
@@ -24,6 +25,7 @@ class AccountCards extends StatelessWidget {
     children: [
       _Name(admin: admin, name: str(human['display_name']), reload: reload),
       ConnectionsCard(admin: admin),
+      MessengersCard(admin: admin),
       Loaded<MyDetails>(
         read: () async {
           try {

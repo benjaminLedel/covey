@@ -4585,6 +4585,28 @@
     "save": "Zapisz",
     "saved": "Zapisano."
   },
+  "messenger": {
+    "title": "Komunikatory",
+    "desc": "Pisz do swoich agentów, gdziekolwiek jesteś. Odpowiadają tam, gdzie do nich napiszesz.",
+    "connect": "Połącz",
+    "start": "Otwórz {{messenger}} i naciśnij tam „Start”. Link jest ważny dziesięć minut i tylko dla ciebie.",
+    "inBrowser": "Łączysz w przeglądarce, żeby samo zgubione urządzenie nie wystarczyło. Aplikacja otwiera w tym celu twój profil.",
+    "open": "Otwórz {{messenger}}",
+    "off": "W tej chwili nie ma tam dostępnego agenta. Twoja organizacja lub operator to wyłączyli.",
+    "everything": "Wysyłaj też to, o co tam nie pytałem(-am), jeśli przez minutę pozostaje nieprzeczytane",
+    "stored": "To, co tam piszesz, jest przechowywane przez {{messenger}}. Hasła i dane osobowe podajesz tylko w covey.",
+    "end": "Rozłącz",
+    "orgDesc": "Czy osoby stąd mogą pisać do agentów z komunikatora. Wiadomości opuszczają wtedy covey i są przechowywane u dostawcy.",
+    "allow": "Zezwól na {{messenger}}",
+    "approvals": "Tam także udzielaj zgód",
+    "approvalsHint": "Tylko zgody, które można tam pokazać w całości. Zakupy zatwierdzasz zawsze w covey.",
+    "setupTitle": "Telegram",
+    "setupHint": "Utwórz bota u @BotFather w Telegramie i wpisz tutaj jego token. covey sam pobiera wiadomości i nie potrzebuje do tego publicznego adresu.",
+    "token": "Token bota",
+    "bot": "Połączono jako @{{name}}",
+    "trouble": "Telegram nie odpowiada zgodnie z oczekiwaniami: {{reason}}",
+    "remove": "Usuń"
+  },
   "notices": {
     "title": "Odzywa się bez pytania",
     "off": "{{name}} sprawdza, co nowego u ciebie, i odzywa się tylko wtedy, gdy coś wymaga twojej uwagi.",

@@ -2426,6 +2426,7 @@ nav.tm-liste {
 .kt-agenten { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0 0 12px; border: 0; min-width: 0; }
 .kt-agenten legend { padding: 0 0 6px; }
 .kt-agenten label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.kt-agenten input { accent-color: var(--text-primary); }
 .kt-anbieter { margin-top: 16px; }
 .hw-wahl { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .hw-wahl legend { padding: 0 0 8px; font-weight: 600; }

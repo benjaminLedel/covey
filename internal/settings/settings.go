@@ -303,6 +303,9 @@ func validate(key, value string) error {
 	if strings.HasPrefix(key, "connect.") {
 		return validateConnect(key, value)
 	}
+	if strings.HasPrefix(key, "messenger.") {
+		return validateMessenger(key, value)
+	}
 	if strings.HasPrefix(key, "personal.") {
 		return validatePersonal(key, value)
 	}

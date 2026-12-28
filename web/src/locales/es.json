@@ -4585,6 +4585,28 @@
     "save": "Guardar",
     "saved": "Guardado."
   },
+  "messenger": {
+    "title": "Mensajería",
+    "desc": "Escribe a tus agentes desde donde estés. Responden donde les escribiste.",
+    "connect": "Conectar",
+    "start": "Abre {{messenger}} y pulsa «Iniciar». El enlace vale diez minutos y solo para ti.",
+    "inBrowser": "La conexión se hace en el navegador, para que un dispositivo perdido no baste por sí solo. La app abre tu perfil para ello.",
+    "open": "Abrir {{messenger}}",
+    "off": "Ahora mismo no puedes contactar con ningún agente ahí. Tu organización o el operador lo ha desactivado.",
+    "everything": "Enviar también lo que no pregunté ahí si lleva un minuto sin leer",
+    "stored": "Lo que escribes ahí queda guardado en {{messenger}}. Las contraseñas y los datos personales solo se introducen en covey.",
+    "end": "Desconectar",
+    "orgDesc": "Si las personas de aquí pueden escribir a los agentes desde una app de mensajería. Los mensajes salen entonces de covey y quedan guardados en el proveedor.",
+    "allow": "Permitir {{messenger}}",
+    "approvals": "Dar también aprobaciones ahí",
+    "approvalsHint": "Solo las aprobaciones que se pueden mostrar completas ahí. Las compras se aprueban siempre en covey.",
+    "setupTitle": "Telegram",
+    "setupHint": "Crea un bot con @BotFather en Telegram e introduce aquí su token. covey recoge los mensajes por su cuenta y no necesita una dirección pública para ello.",
+    "token": "Token del bot",
+    "bot": "Conectado como @{{name}}",
+    "trouble": "Telegram no responde como se esperaba: {{reason}}",
+    "remove": "Quitar"
+  },
   "notices": {
     "title": "Avisa por su cuenta",
     "off": "{{name}} mira qué hay de nuevo para ti y solo te avisa cuando algo necesita tu atención.",

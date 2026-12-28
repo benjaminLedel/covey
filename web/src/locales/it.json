@@ -4585,6 +4585,28 @@
     "save": "Salva",
     "saved": "Salvato."
   },
+  "messenger": {
+    "title": "Messaggistica",
+    "desc": "Scrivi ai tuoi agenti ovunque ti trovi. Rispondono dove hai scritto loro.",
+    "connect": "Collega",
+    "start": "Apri {{messenger}} e premi «Avvia». Il link vale dieci minuti e solo per te.",
+    "inBrowser": "Il collegamento avviene nel browser, così un dispositivo smarrito da solo non basta. L'app apre per questo il tuo profilo.",
+    "open": "Apri {{messenger}}",
+    "off": "Al momento lì non puoi raggiungere nessun agente. La tua organizzazione o il gestore l'ha disattivato.",
+    "everything": "Invia anche ciò che non ho chiesto lì, se non l'ho letto dopo un minuto",
+    "stored": "Ciò che scrivi lì viene conservato da {{messenger}}. Password e dati personali si inseriscono solo in covey.",
+    "end": "Scollega",
+    "orgDesc": "Se le persone qui possono scrivere agli agenti da un'app di messaggistica. I messaggi escono allora da covey e vengono conservati dal fornitore.",
+    "allow": "Consenti {{messenger}}",
+    "approvals": "Dare anche lì le approvazioni",
+    "approvalsHint": "Solo le approvazioni che lì si possono mostrare per intero. Gli acquisti si approvano sempre in covey.",
+    "setupTitle": "Telegram",
+    "setupHint": "Crea un bot con @BotFather in Telegram e inserisci qui il suo token. covey ritira i messaggi da sé e non ha bisogno di un indirizzo pubblico.",
+    "token": "Token del bot",
+    "bot": "Collegato come @{{name}}",
+    "trouble": "Telegram non risponde come previsto: {{reason}}",
+    "remove": "Rimuovi"
+  },
   "notices": {
     "title": "Si fa vivo da solo",
     "off": "{{name}} controlla che cosa c'è di nuovo per te e si fa sentire solo quando qualcosa richiede la tua attenzione.",

@@ -4585,6 +4585,28 @@
     "save": "Opslaan",
     "saved": "Opgeslagen."
   },
+  "messenger": {
+    "title": "Messengers",
+    "desc": "Schrijf je agents waar je ook bent. Ze antwoorden waar je ze schreef.",
+    "connect": "Verbinden",
+    "start": "Open {{messenger}} en tik daar op Start. De link is tien minuten geldig en alleen voor jou.",
+    "inBrowser": "Verbinden doe je in de browser, zodat een verloren apparaat alleen niet genoeg is. De app opent daarvoor je profiel.",
+    "open": "{{messenger}} openen",
+    "off": "Je kunt daar op dit moment geen agent bereiken. Je organisatie of de beheerder heeft het uitgezet.",
+    "everything": "Ook sturen wat ik daar niet heb gevraagd, als ik het een minuut niet heb gelezen",
+    "stored": "Wat je daar schrijft, wordt bij {{messenger}} opgeslagen. Wachtwoorden en persoonlijke gegevens vul je alleen in covey in.",
+    "end": "Verbinding verbreken",
+    "orgDesc": "Of mensen hier de agents vanuit een messenger mogen schrijven. De berichten verlaten covey dan en worden bij de aanbieder opgeslagen.",
+    "allow": "{{messenger}} toestaan",
+    "approvals": "Daar ook goedkeuringen geven",
+    "approvalsHint": "Alleen goedkeuringen die daar volledig te tonen zijn. Aankopen keur je altijd in covey goed.",
+    "setupTitle": "Telegram",
+    "setupHint": "Maak in Telegram een bot aan bij @BotFather en vul hier het token in. covey haalt de berichten zelf op en heeft daarvoor geen openbaar adres nodig.",
+    "token": "Token van de bot",
+    "bot": "Verbonden als @{{name}}",
+    "trouble": "Telegram antwoordt niet zoals verwacht: {{reason}}",
+    "remove": "Verwijderen"
+  },
   "notices": {
     "title": "Meldt zich vanzelf",
     "off": "{{name}} kijkt wat er nieuw is voor jou en meldt zich alleen als iets je aandacht nodig heeft.",

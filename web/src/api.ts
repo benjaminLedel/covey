@@ -329,6 +329,9 @@ export type Connection = {
 };
 export type MyConnections = { offered: string[]; capabilities: string[]; connections: Connection[]; callback?: string };
 
+/** A messenger one can write to the agents from (#987). */
+export type MyMessenger = { channel: string; available: boolean; link?: { name: string; everything: boolean; linked_at: string } };
+
 /** Where an agent is signed in (#980); by is the person who did it for it. */
 export type AgentSession = { site: string; since: string; by?: string };
 

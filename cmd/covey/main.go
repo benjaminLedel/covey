@@ -46,6 +46,7 @@ import (
 	"covey/internal/mailbox"
 	"covey/internal/marketplace"
 	"covey/internal/memory"
+	"covey/internal/messenger"
 	"covey/internal/netguard"
 	"covey/internal/notice"
 	"covey/internal/notify"
@@ -1579,6 +1580,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		pushEnv.Credentials = string(raw)
 	}
 	pushes := &push.Provider{Settings: settingsStore, Env: pushEnv, Log: log}
+	messengers := messenger.New(pool, settingsStore.TelegramToken, log)
 	srv := &httpapi.Server{
 		BaseCtx:    ctx,
 		Workspaces: workspaces,
@@ -1608,6 +1610,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		WebhookSecrets:   cfg.WebhookSecrets,
 		UnsignedWebhooks: cfg.UnsignedWebhooks,
 		TeamsApp:         teamsApp,
+		Messengers:       messengers,
 		TeamsUser:        teamsUser,
 		GitHubApp:        gitHubApp,
 		// Single sign-on per organisation (#723): configured by each
@@ -1701,6 +1704,9 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	// Push notifications (#379): through FCM with the app's account, or
 	// through the relay that holds one. The notifier asks each round.
 	go (&push.Notifier{Pool: pool, Source: pushes, Log: log}).Run(ctx)
+	// Telegram (#987): what people write there, and what agents answer.
+	messengers.Host = srv.MessengerHost()
+	go messengers.Run(ctx)
 	// Was ein Neustart mitten in einer Triage unterbrochen hat: Eine
 	// angenommene Chat-Nachricht ohne Entscheidung bekommt sie jetzt nach.
 	// Einmal beim Hochfahren, nicht in einer Schleife — der gewöhnliche Weg

@@ -50,6 +50,7 @@ import (
 	"covey/internal/marketplace"
 	"covey/internal/mediastore"
 	"covey/internal/memory"
+	"covey/internal/messenger"
 	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
@@ -234,6 +235,9 @@ type Server struct {
 	UnsignedWebhooks map[string]bool
 	// TeamsApp is the installation's own Teams app (#710); nil = none.
 	TeamsApp *teamsapp.Service
+	// Messengers takes people's messages from Telegram and the like (#987);
+	// nil = none.
+	Messengers *messenger.Service
 	// TeamsUser is "Teams as a person" (#712); nil = not offered.
 	TeamsUser *teamsuser.Service
 	// GitHubApp connects organisations to GitHub through a GitHub App (the
@@ -386,6 +390,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/me/connections/finish", s.auth(s.handleFinishConnection))
 	mux.Handle("POST /api/v1/me/connections/{provider}", s.auth(s.handleStartConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}", s.auth(s.handleDisconnect))
+	mux.Handle("GET /api/v1/me/messengers", s.auth(s.handleMyMessengers))
+	mux.Handle("POST /api/v1/me/messengers/{channel}", s.auth(s.sessionOnly(s.handleLinkMessenger)))
+	mux.Handle("PATCH /api/v1/me/messengers/{channel}", s.auth(s.handleSetMessenger))
+	mux.Handle("DELETE /api/v1/me/messengers/{channel}", s.auth(s.handleSetMessenger))
 	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
@@ -489,6 +497,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/agents/{id}/break-glass", s.agentAccess(breakGlassRoles, rolesOnly(breakGlassRoles, false), s.handleBreakGlass))
 	mux.Handle("GET /api/v1/org/access", s.rbac(anyRole, s.handleGetOrgAccess))
 	mux.Handle("PUT /api/v1/org/access", s.rbac([]string{identity.RoleOrgAdmin}, s.handlePutOrgAccess))
+	mux.Handle("GET /api/v1/org/messengers", s.rbac(anyRole, s.handleGetOrgMessengers))
+	mux.Handle("PUT /api/v1/org/messengers", s.rbac(securityRoles, s.handleSetOrgMessengers))
 	mux.Handle("GET /api/v1/org/access/preview", s.rbac([]string{identity.RoleOrgAdmin}, s.handleOrgAccessPreview))
 	mux.Handle("GET /api/v1/agents/{id}", s.agentAccess(anyRole, level(access.Meta), s.handleGetAgent))
 	mux.Handle("DELETE /api/v1/agents/{id}", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.roster(orchestrator.RosterDeleted, s.handleDeleteAgent)))
@@ -1054,6 +1064,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.handleLeaveWorkspace))
 	mux.Handle("GET /api/v1/platform/settings", s.platformAdmin(s.handleListSettings))
 	mux.Handle("PUT /api/v1/platform/settings/{key}", s.platformAdmin(s.handleSetSetting))
+	mux.Handle("GET /api/v1/platform/messengers", s.platformAdmin(s.handlePlatformMessengers))
 	mux.Handle("POST /api/v1/platform/mail/test", s.platformAdmin(s.handleTestMail))
 	getMailP, putMailP, delMailP := s.mailServerHandlers(true)
 	mux.Handle("GET /api/v1/platform/mail-server", s.platformAdmin(getMailP))
