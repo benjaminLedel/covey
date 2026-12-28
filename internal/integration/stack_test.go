@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -50,6 +51,7 @@ import (
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/org"
+	"covey/internal/orgrepo"
 	"covey/internal/push"
 	reqlogstore "covey/internal/reqlog/store"
 	"covey/internal/runner"
@@ -266,6 +268,8 @@ type stackOpts struct {
 	// servicesGrace shortens the wait before services are reported as still
 	// coming up.
 	servicesGrace time.Duration
+	// repoHTTP reaches the test's own git host.
+	repoHTTP *http.Client
 	// platform builds the control-plane target systems (#710) once the
 	// stores exist, before the orchestrator does.
 	platform func(*stack) map[string]orchestrator.PlatformSystem
@@ -472,6 +476,8 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.backlog.OnComplete = s.workflows.TaskEnded
 
 	srv := &httpapi.Server{
+		Repos:      &orgrepo.Store{Pool: pool, Box: box},
+		RepoFetch:  orgrepo.Fetcher{HTTP: opts.repoHTTP},
 		Workspaces: s.workspaces,
 		GitHubApp:  s.githubApp,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,

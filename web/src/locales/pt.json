@@ -4773,6 +4773,7 @@
     "lookBack": "Retrospetiva"
   },
   "configSource": {
+    "descConnection": "Agentes, departamentos, egress, guard rails, skills e workflows estão bloqueados aqui. Mudam quando aplicas o repositório ligado. Contratar, parar, tarefas e valores de segredos continuam contigo.",
     "notice": "A configuração desta organização vem de um repositório e é alterada lá:",
     "title": "Configuração a partir de um repositório",
     "since": "desde {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Abrir para editar aqui",
     "openConfirm": "Depois, qualquer pessoa com a função adequada pode voltar a alterar a configuração aqui. A próxima aplicação a partir do repositório volta a bloqueá-la e substitui o que for diferente.",
     "proposal": "A configuração vem de um repositório. Transporte a alteração para lá e rejeite-a aqui."
+  },
+  "orgRepo": {
+    "title": "Repositório ligado",
+    "desc": "O covey lê agentes, departamentos e regras de um repositório Git. Vês o que mudaria e aplicas com um clique.",
+    "applied": "Aplicado: {{commit}} em {{date}} por {{name}}",
+    "never": "Ainda nada foi aplicado.",
+    "failed": "A última execução falhou em {{date}}:",
+    "reading": "A ler…",
+    "look": "Ver alterações",
+    "change": "Alterar ligação",
+    "connect": "Ligar",
+    "disconnect": "Desligar",
+    "disconnectHint": "A configuração pode então voltar a ser editada aqui. O que foi aplicado mantém-se.",
+    "url": "Endereço do repositório",
+    "branch": "Branch",
+    "subdir": "Diretório (vazio = todo o repositório)",
+    "token": "Token de acesso",
+    "provider": "Fornecedor",
+    "byAddress": "Pelo endereço",
+    "tokenHint": "Basta um token que só possa ler este repositório. Um repositório público não precisa de nenhum. É guardado cifrado e nunca mais é mostrado.",
+    "planTitle": "Alterações do repositório",
+    "warnings": "Avisos",
+    "kept": "Fica como está, não consta no repositório",
+    "nothing": "Nada a fazer: a organização corresponde ao repositório.",
+    "apply_one": "Aplicar {{count}} alteração",
+    "apply_other": "Aplicar {{count}} alterações",
+    "applying": "A aplicar…",
+    "done_one": "{{count}} alteração aplicada.",
+    "done_other": "{{count}} alterações aplicadas.",
+    "applyHint": "A partir daí esta configuração é alterada no repositório e fica bloqueada aqui. Os novos agentes chegam como rascunhos.",
+    "lookAgain": "Ver de novo",
+    "op": {
+      "add": "Novo",
+      "change": "Alterar",
+      "remove": "Remover"
+    }
   }
 }

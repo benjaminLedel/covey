@@ -4773,6 +4773,7 @@
     "lookBack": "Riepilogo"
   },
   "configSource": {
+    "descConnection": "Agenti, reparti, egress, guard rail, skill e workflow sono bloccati qui. Cambiano quando applichi il repository collegato. Assunzioni, arresti, attività e valori dei segreti restano a te.",
     "notice": "La configurazione di questa organizzazione proviene da un repository e si modifica lì:",
     "title": "Configurazione da un repository",
     "since": "dal {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Apri per modificare qui",
     "openConfirm": "In seguito chiunque abbia il ruolo adatto potrà di nuovo modificare la configurazione qui. La prossima applicazione dal repository la blocca di nuovo e sovrascrive ciò che ne differisce.",
     "proposal": "La configurazione proviene da un repository. Riportate la modifica lì e rifiutatela qui."
+  },
+  "orgRepo": {
+    "title": "Repository collegato",
+    "desc": "covey legge agenti, reparti e regole da un repository Git. Vedi che cosa cambierebbe e lo applichi con un clic.",
+    "applied": "Applicato: {{commit}} il {{date}} da {{name}}",
+    "never": "Ancora niente applicato.",
+    "failed": "L'ultima esecuzione non è riuscita il {{date}}:",
+    "reading": "Lettura…",
+    "look": "Vedi le modifiche",
+    "change": "Cambia collegamento",
+    "connect": "Collega",
+    "disconnect": "Scollega",
+    "disconnectHint": "La configurazione si potrà di nuovo modificare qui. Ciò che è stato applicato resta.",
+    "url": "Indirizzo del repository",
+    "branch": "Branch",
+    "subdir": "Cartella (vuoto = tutto il repository)",
+    "token": "Token di accesso",
+    "provider": "Fornitore",
+    "byAddress": "In base all'indirizzo",
+    "tokenHint": "Basta un token che possa solo leggere questo repository. Un repository pubblico non ne ha bisogno. Viene salvato cifrato e non viene più mostrato.",
+    "planTitle": "Modifiche dal repository",
+    "warnings": "Avvisi",
+    "kept": "Resta com'è, non è nel repository",
+    "nothing": "Niente da fare: l'organizzazione corrisponde al repository.",
+    "apply_one": "Applica {{count}} modifica",
+    "apply_other": "Applica {{count}} modifiche",
+    "applying": "Applicazione…",
+    "done_one": "{{count}} modifica applicata.",
+    "done_other": "{{count}} modifiche applicate.",
+    "applyHint": "Da quel momento questa configurazione si modifica nel repository ed è bloccata qui. I nuovi agenti arrivano come bozze.",
+    "lookAgain": "Guarda di nuovo",
+    "op": {
+      "add": "Nuovo",
+      "change": "Modifica",
+      "remove": "Rimuovi"
+    }
   }
 }

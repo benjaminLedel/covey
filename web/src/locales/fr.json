@@ -4773,6 +4773,7 @@
     "lookBack": "Rétrospective"
   },
   "configSource": {
+    "descConnection": "Les agents, services, egress, garde-fous, skills et workflows sont verrouillés ici. Ils changent lorsque vous appliquez le dépôt connecté. L'embauche, l'arrêt, les tâches et les valeurs des secrets restent entre vos mains.",
     "notice": "La configuration de cette organisation provient d'un dépôt et se modifie là-bas :",
     "title": "Configuration depuis un dépôt",
     "since": "depuis le {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Ouvrir pour modifier ici",
     "openConfirm": "Toute personne ayant le rôle requis pourra ensuite modifier à nouveau la configuration ici. La prochaine application depuis le dépôt la verrouille à nouveau et écrase ce qui en diffère.",
     "proposal": "La configuration provient d'un dépôt. Reportez la modification là-bas et refusez-la ici."
+  },
+  "orgRepo": {
+    "title": "Dépôt connecté",
+    "desc": "covey lit les agents, les services et les règles dans un dépôt Git. Vous voyez ce qui changerait et l'appliquez en un clic.",
+    "applied": "Appliqué : {{commit}} le {{date}} par {{name}}",
+    "never": "Rien n'a encore été appliqué.",
+    "failed": "La dernière exécution a échoué le {{date}} :",
+    "reading": "Lecture…",
+    "look": "Voir les changements",
+    "change": "Modifier la connexion",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "disconnectHint": "La configuration pourra de nouveau être modifiée ici. Ce qui a été appliqué reste.",
+    "url": "Adresse du dépôt",
+    "branch": "Branche",
+    "subdir": "Répertoire (vide = tout le dépôt)",
+    "token": "Jeton d'accès",
+    "provider": "Fournisseur",
+    "byAddress": "D'après l'adresse",
+    "tokenHint": "Un jeton qui peut seulement lire ce dépôt suffit. Un dépôt public n'en a pas besoin. Il est stocké chiffré et n'est plus jamais affiché.",
+    "planTitle": "Changements du dépôt",
+    "warnings": "Avertissements",
+    "kept": "Reste tel quel, absent du dépôt",
+    "nothing": "Rien à faire : l'organisation correspond au dépôt.",
+    "apply_one": "Appliquer {{count}} changement",
+    "apply_other": "Appliquer {{count}} changements",
+    "applying": "Application…",
+    "done_one": "{{count}} changement appliqué.",
+    "done_other": "{{count}} changements appliqués.",
+    "applyHint": "Dès lors, cette configuration se modifie dans le dépôt et est verrouillée ici. Les nouveaux agents arrivent en brouillon.",
+    "lookAgain": "Revoir",
+    "op": {
+      "add": "Nouveau",
+      "change": "Modifier",
+      "remove": "Supprimer"
+    }
   }
 }

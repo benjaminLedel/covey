@@ -4773,6 +4773,7 @@
     "lookBack": "Terugblik"
   },
   "configSource": {
+    "descConnection": "Agents, afdelingen, egress, guard rails, skills en workflows zijn hier vergrendeld. Ze veranderen wanneer je de verbonden repository toepast. Aannemen, stoppen, taken en de waarden van secrets blijven bij jou.",
     "notice": "De configuratie van deze organisatie komt uit een repository en wordt daar gewijzigd:",
     "title": "Configuratie uit een repository",
     "since": "sinds {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Hier openen voor bewerking",
     "openConfirm": "Daarna kan iedereen met de juiste rol de configuratie hier weer wijzigen. De volgende keer dat de repository wordt toegepast, wordt ze weer vergrendeld en wordt overschreven wat ervan afwijkt.",
     "proposal": "De configuratie komt uit een repository. Neem de wijziging daar over en wijs haar hier af."
+  },
+  "orgRepo": {
+    "title": "Verbonden repository",
+    "desc": "covey leest agents, afdelingen en regels uit een Git-repository. Je ziet wat er zou veranderen en past het met één klik toe.",
+    "applied": "Toegepast: {{commit}} op {{date}} door {{name}}",
+    "never": "Nog niets toegepast.",
+    "failed": "De laatste keer mislukte op {{date}}:",
+    "reading": "Lezen…",
+    "look": "Wijzigingen bekijken",
+    "change": "Verbinding wijzigen",
+    "connect": "Verbinden",
+    "disconnect": "Verbinding verbreken",
+    "disconnectHint": "De configuratie kan dan hier weer worden bewerkt. Wat is toegepast, blijft.",
+    "url": "Adres van de repository",
+    "branch": "Branch",
+    "subdir": "Map (leeg = de hele repository)",
+    "token": "Toegangstoken",
+    "provider": "Aanbieder",
+    "byAddress": "Op basis van het adres",
+    "tokenHint": "Een token dat alleen deze repository mag lezen is genoeg. Een openbare repository heeft er geen nodig. Het wordt versleuteld opgeslagen en nooit meer getoond.",
+    "planTitle": "Wijzigingen uit de repository",
+    "warnings": "Waarschuwingen",
+    "kept": "Blijft zoals het is, staat niet in de repository",
+    "nothing": "Niets te doen: de organisatie komt overeen met de repository.",
+    "apply_one": "{{count}} wijziging toepassen",
+    "apply_other": "{{count}} wijzigingen toepassen",
+    "applying": "Toepassen…",
+    "done_one": "{{count}} wijziging toegepast.",
+    "done_other": "{{count}} wijzigingen toegepast.",
+    "applyHint": "Vanaf dan wordt deze configuratie in de repository gewijzigd en is ze hier vergrendeld. Nieuwe agents komen als concept.",
+    "lookAgain": "Opnieuw bekijken",
+    "op": {
+      "add": "Nieuw",
+      "change": "Wijzigen",
+      "remove": "Verwijderen"
+    }
   }
 }

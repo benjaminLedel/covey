@@ -244,7 +244,7 @@ func (o *Orchestrator) hiring(ctx context.Context, agent agents.Agent, taskID uu
 		if err != nil {
 			return fail("it cannot be checked where the configuration comes from — nothing was changed")
 		}
-		if src.ClosedTo(uuid.Nil) {
+		if src.ClosedTo(uuid.Nil, false) {
 			return fail("%s. Write down what you would have changed as the result of this task, so that a person can put it into the repository", src.Reason())
 		}
 	}

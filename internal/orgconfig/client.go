@@ -38,6 +38,12 @@ func NewClient(base, token string) (*Client, error) {
 	}, nil
 }
 
+// NewClientOver asks through rt instead of over the network: the instance that
+// applies a directory to itself. rt knows who is asking.
+func NewClientOver(rt http.RoundTripper) *Client {
+	return &Client{base: "http://covey", http: &http.Client{Transport: rt}}
+}
+
 // APIError is an answer other than 2xx, with the reason the server gave.
 type APIError struct {
 	Method, Path string
@@ -69,7 +75,9 @@ func (c *Client) call(ctx context.Context, method, path string, in, out any) err
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.token)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
 	if in != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

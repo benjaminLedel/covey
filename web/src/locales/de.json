@@ -4773,6 +4773,7 @@
     "lookBack": "Rückblick"
   },
   "configSource": {
+    "descConnection": "Agenten, Abteilungen, Egress, Guard-Rails, Skills und Workflows sind hier gesperrt. Geändert werden sie, wenn du das verbundene Repository anwendest. Einstellen, Stoppen, Aufgaben und die Werte von Secrets bleiben bei dir.",
     "notice": "Die Konfiguration dieser Organisation kommt aus einem Repository und wird dort geändert:",
     "title": "Konfiguration aus einem Repository",
     "since": "seit {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Hier zum Bearbeiten öffnen",
     "openConfirm": "Danach kann jede Person mit der passenden Rolle die Konfiguration wieder hier ändern. Das nächste Anwenden aus dem Repository sperrt sie wieder und überschreibt, was davon abweicht.",
     "proposal": "Die Konfiguration kommt aus einem Repository. Übernimm die Änderung dort und lehne sie hier ab."
+  },
+  "orgRepo": {
+    "title": "Verbundenes Repository",
+    "desc": "covey liest Agenten, Abteilungen und Regeln aus einem Git-Repository. Du siehst, was sich ändern würde, und wendest es mit einem Klick an.",
+    "applied": "Angewendet: {{commit}} am {{date}} von {{name}}",
+    "never": "Noch nichts angewendet.",
+    "failed": "Der letzte Lauf ist am {{date}} fehlgeschlagen:",
+    "reading": "Wird gelesen…",
+    "look": "Änderungen ansehen",
+    "change": "Verbindung ändern",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "disconnectHint": "Die Konfiguration lässt sich dann wieder hier bearbeiten. Was angewendet wurde, bleibt.",
+    "url": "Adresse des Repositorys",
+    "branch": "Branch",
+    "subdir": "Verzeichnis (leer = das ganze Repository)",
+    "token": "Zugangstoken",
+    "provider": "Anbieter",
+    "byAddress": "Nach der Adresse",
+    "tokenHint": "Ein Token, das nur dieses Repository lesen darf, reicht. Ein öffentliches Repository braucht keins. Es wird verschlüsselt gespeichert und nie wieder angezeigt.",
+    "planTitle": "Änderungen aus dem Repository",
+    "warnings": "Hinweise",
+    "kept": "Bleibt, wie es ist, steht nicht im Repository",
+    "nothing": "Nichts zu tun: Die Organisation entspricht dem Repository.",
+    "apply_one": "{{count}} Änderung anwenden",
+    "apply_other": "{{count}} Änderungen anwenden",
+    "applying": "Wird angewendet…",
+    "done_one": "{{count}} Änderung angewendet.",
+    "done_other": "{{count}} Änderungen angewendet.",
+    "applyHint": "Ab dann wird diese Konfiguration im Repository geändert und ist hier gesperrt. Neue Agenten kommen als Entwurf.",
+    "lookAgain": "Neu ansehen",
+    "op": {
+      "add": "Neu",
+      "change": "Ändern",
+      "remove": "Entfernen"
+    }
   }
 }

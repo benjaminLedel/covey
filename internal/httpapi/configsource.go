@@ -41,7 +41,7 @@ var repositoryOwned = patterns(
 	"PATCH /api/v1/agents/{id}/department",
 	"POST /api/v1/agents/{id}/runtime-instance",
 	"PUT /api/v1/agents/{id}/tools/{system}",
-	"PUT /api/v1/agents/{id}/voice", // writes TONE.md
+	"PUT /api/v1/agents/{id}/voice",    // writes TONE.md
 	"POST /api/v1/agents/{id}/mailbox", // these three write ACCESS.md
 	"PUT /api/v1/agents/{id}/mailbox",
 	"DELETE /api/v1/agents/{id}/mailbox",
@@ -110,7 +110,7 @@ func (s *Server) configOpen(w http.ResponseWriter, r *http.Request) bool {
 		writeErr(w, http.StatusInternalServerError, "it cannot be checked where the configuration comes from")
 		return false
 	}
-	if src.ClosedTo(p.KeyID) {
+	if src.ClosedTo(p.KeyID, p.FromRepository) {
 		writeErr(w, http.StatusLocked, src.Reason())
 		return false
 	}
@@ -125,6 +125,8 @@ type configSourceView struct {
 	Mine bool `json:"mine"`
 	// KeyGone: the key was deleted, so nothing can be applied any more.
 	KeyGone bool `json:"key_gone"`
+	// Connection: covey applies the repository itself (#982).
+	Connection bool `json:"connection"`
 }
 
 func (s *Server) handleGetConfigSource(w http.ResponseWriter, r *http.Request) {
@@ -140,7 +142,8 @@ func (s *Server) handleGetConfigSource(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, configSourceView{
 		Managed: true, Repository: src.Repository, Since: &src.Since,
-		Mine: !src.ClosedTo(p.KeyID), KeyGone: src.KeyID == uuid.Nil,
+		Mine: !src.ClosedTo(p.KeyID, p.FromRepository), KeyGone: src.KeyID == uuid.Nil && !src.Connection,
+		Connection: src.Connection,
 	})
 }
 

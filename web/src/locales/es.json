@@ -4773,6 +4773,7 @@
     "lookBack": "Repaso"
   },
   "configSource": {
+    "descConnection": "Los agentes, departamentos, egress, guard rails, skills y workflows están bloqueados aquí. Cambian al aplicar el repositorio conectado. Contratar, detener, las tareas y los valores de los secretos siguen en tus manos.",
     "notice": "La configuración de esta organización procede de un repositorio y se cambia allí:",
     "title": "Configuración desde un repositorio",
     "since": "desde el {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Abrir para editar aquí",
     "openConfirm": "Después, cualquier persona con el rol adecuado podrá volver a cambiar la configuración aquí. La próxima aplicación desde el repositorio la bloquea de nuevo y sobrescribe lo que difiera.",
     "proposal": "La configuración procede de un repositorio. Traslade el cambio allí y rechácelo aquí."
+  },
+  "orgRepo": {
+    "title": "Repositorio conectado",
+    "desc": "covey lee agentes, departamentos y reglas de un repositorio Git. Ves qué cambiaría y lo aplicas con un clic.",
+    "applied": "Aplicado: {{commit}} el {{date}} por {{name}}",
+    "never": "Todavía no se ha aplicado nada.",
+    "failed": "La última ejecución falló el {{date}}:",
+    "reading": "Leyendo…",
+    "look": "Ver cambios",
+    "change": "Cambiar conexión",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "disconnectHint": "La configuración se podrá volver a editar aquí. Lo aplicado se mantiene.",
+    "url": "Dirección del repositorio",
+    "branch": "Rama",
+    "subdir": "Directorio (vacío = todo el repositorio)",
+    "token": "Token de acceso",
+    "provider": "Proveedor",
+    "byAddress": "Según la dirección",
+    "tokenHint": "Basta un token que solo pueda leer este repositorio. Un repositorio público no lo necesita. Se guarda cifrado y no se vuelve a mostrar.",
+    "planTitle": "Cambios del repositorio",
+    "warnings": "Avisos",
+    "kept": "Se queda como está, no figura en el repositorio",
+    "nothing": "Nada que hacer: la organización coincide con el repositorio.",
+    "apply_one": "Aplicar {{count}} cambio",
+    "apply_other": "Aplicar {{count}} cambios",
+    "applying": "Aplicando…",
+    "done_one": "{{count}} cambio aplicado.",
+    "done_other": "{{count}} cambios aplicados.",
+    "applyHint": "A partir de entonces esta configuración se cambia en el repositorio y queda bloqueada aquí. Los agentes nuevos llegan como borradores.",
+    "lookAgain": "Volver a ver",
+    "op": {
+      "add": "Nuevo",
+      "change": "Cambiar",
+      "remove": "Quitar"
+    }
   }
 }

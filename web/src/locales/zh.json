@@ -4773,6 +4773,7 @@
     "lookBack": "回顾"
   },
   "configSource": {
+    "descConnection": "智能体、部门、egress、护栏、技能和工作流在此处已锁定,应用已连接的仓库时才会更改。录用、停止、任务和机密的值仍由你处理。",
     "notice": "此组织的配置来自代码仓库,请在那里修改:",
     "title": "来自代码仓库的配置",
     "since": "自 {{date}} 起",
@@ -4782,5 +4783,41 @@
     "open": "在此处开放编辑",
     "openConfirm": "之后,拥有相应角色的人员可以再次在此处更改配置。下次从仓库应用时会重新锁定,并覆盖与仓库不同的内容。",
     "proposal": "配置来自代码仓库。请将更改转到那里,并在此处拒绝。"
+  },
+  "orgRepo": {
+    "title": "已连接的仓库",
+    "desc": "covey 从 Git 仓库读取智能体、部门和规则。你可以先查看会有哪些更改,再一键应用。",
+    "applied": "已应用:{{commit}},{{date}},{{name}}",
+    "never": "尚未应用任何内容。",
+    "failed": "上次运行于 {{date}} 失败:",
+    "reading": "正在读取…",
+    "look": "查看更改",
+    "change": "更改连接",
+    "connect": "连接",
+    "disconnect": "断开连接",
+    "disconnectHint": "之后可以再次在此处编辑配置。已应用的内容会保留。",
+    "url": "仓库地址",
+    "branch": "分支",
+    "subdir": "目录(留空 = 整个仓库)",
+    "token": "访问令牌",
+    "provider": "提供商",
+    "byAddress": "根据地址判断",
+    "tokenHint": "只能读取此仓库的令牌就足够了。公开仓库不需要令牌。令牌会加密保存,不会再次显示。",
+    "planTitle": "来自仓库的更改",
+    "warnings": "提示",
+    "kept": "仓库中没有,保持不变",
+    "nothing": "无需操作:组织与仓库一致。",
+    "apply_one": "应用 {{count}} 项更改",
+    "apply_other": "应用 {{count}} 项更改",
+    "applying": "正在应用…",
+    "done_one": "已应用 {{count}} 项更改。",
+    "done_other": "已应用 {{count}} 项更改。",
+    "applyHint": "此后该配置在仓库中更改,在此处锁定。新的智能体会以草稿形式加入。",
+    "lookAgain": "重新查看",
+    "op": {
+      "add": "新增",
+      "change": "更改",
+      "remove": "移除"
+    }
   }
 }

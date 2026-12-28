@@ -4773,6 +4773,7 @@
     "lookBack": "Look back"
   },
   "configSource": {
+    "descConnection": "Agents, departments, egress, guard rails, skills and workflows are closed here. Applying the connected repository changes them. Hiring, stopping, tasks and secret values stay with you.",
     "notice": "The configuration of this organization comes from a repository and is changed there:",
     "title": "Configuration from a repository",
     "since": "since {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Open for editing here",
     "openConfirm": "Everybody with the role for it can then change the configuration here again. The next apply from the repository closes it again and overwrites what differs from it.",
     "proposal": "The configuration comes from a repository. Carry the change over there and reject it here."
+  },
+  "orgRepo": {
+    "title": "Connected repository",
+    "desc": "covey reads agents, departments and rules from a Git repository. You see what would change and apply it with one click.",
+    "applied": "Applied: {{commit}} on {{date}} by {{name}}",
+    "never": "Nothing applied yet.",
+    "failed": "The last run failed on {{date}}:",
+    "reading": "Reading…",
+    "look": "Look at changes",
+    "change": "Change connection",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "disconnectHint": "The configuration can then be edited here again. What was applied stays.",
+    "url": "Address of the repository",
+    "branch": "Branch",
+    "subdir": "Directory (empty = the whole repository)",
+    "token": "Access token",
+    "provider": "Provider",
+    "byAddress": "By the address",
+    "tokenHint": "A token that may only read this repository is enough. A public repository needs none. It is stored encrypted and never shown again.",
+    "planTitle": "Changes from the repository",
+    "warnings": "Warnings",
+    "kept": "Stays as it is, not in the repository",
+    "nothing": "Nothing to do: the organization matches the repository.",
+    "apply_one": "Apply {{count}} change",
+    "apply_other": "Apply {{count}} changes",
+    "applying": "Applying…",
+    "done_one": "{{count}} change applied.",
+    "done_other": "{{count}} changes applied.",
+    "applyHint": "From then on this configuration is changed in the repository and closed here. New agents arrive as drafts.",
+    "lookAgain": "Look again",
+    "op": {
+      "add": "New",
+      "change": "Change",
+      "remove": "Remove"
+    }
   }
 }

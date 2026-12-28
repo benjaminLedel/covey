@@ -4773,6 +4773,7 @@
     "lookBack": "Podsumowanie"
   },
   "configSource": {
+    "descConnection": "Agenci, działy, egress, guard rails, skille i workflow są tutaj zablokowane. Zmieniają się, gdy zastosujesz połączone repozytorium. Zatrudnianie, zatrzymywanie, zadania i wartości sekretów pozostają w Twoich rękach.",
     "notice": "Konfiguracja tej organizacji pochodzi z repozytorium i tam się ją zmienia:",
     "title": "Konfiguracja z repozytorium",
     "since": "od {{date}}",
@@ -4782,5 +4783,41 @@
     "open": "Otwórz do edycji tutaj",
     "openConfirm": "Potem każda osoba z odpowiednią rolą może znów zmieniać konfigurację tutaj. Następne zastosowanie z repozytorium ponownie ją zablokuje i nadpisze to, co się od niego różni.",
     "proposal": "Konfiguracja pochodzi z repozytorium. Przenieś zmianę tam i odrzuć ją tutaj."
+  },
+  "orgRepo": {
+    "title": "Połączone repozytorium",
+    "desc": "covey czyta agentów, działy i reguły z repozytorium Git. Widzisz, co by się zmieniło, i stosujesz to jednym kliknięciem.",
+    "applied": "Zastosowano: {{commit}}, {{date}}, {{name}}",
+    "never": "Nic jeszcze nie zastosowano.",
+    "failed": "Ostatnie uruchomienie nie powiodło się {{date}}:",
+    "reading": "Odczytywanie…",
+    "look": "Zobacz zmiany",
+    "change": "Zmień połączenie",
+    "connect": "Połącz",
+    "disconnect": "Rozłącz",
+    "disconnectHint": "Konfigurację będzie można znów edytować tutaj. To, co zastosowano, zostaje.",
+    "url": "Adres repozytorium",
+    "branch": "Gałąź",
+    "subdir": "Katalog (puste = całe repozytorium)",
+    "token": "Token dostępu",
+    "provider": "Dostawca",
+    "byAddress": "Według adresu",
+    "tokenHint": "Wystarczy token, który może tylko czytać to repozytorium. Publiczne repozytorium go nie potrzebuje. Jest zapisywany w postaci zaszyfrowanej i nigdy więcej nie jest pokazywany.",
+    "planTitle": "Zmiany z repozytorium",
+    "warnings": "Ostrzeżenia",
+    "kept": "Zostaje bez zmian, nie ma tego w repozytorium",
+    "nothing": "Nic do zrobienia: organizacja zgadza się z repozytorium.",
+    "apply_one": "Zastosuj {{count}} zmianę",
+    "apply_other": "Zastosuj zmiany: {{count}}",
+    "applying": "Stosowanie…",
+    "done_one": "Zastosowano {{count}} zmianę.",
+    "done_other": "Zastosowane zmiany: {{count}}.",
+    "applyHint": "Od tej chwili tę konfigurację zmienia się w repozytorium, a tutaj jest zablokowana. Nowi agenci pojawiają się jako szkice.",
+    "lookAgain": "Zobacz ponownie",
+    "op": {
+      "add": "Nowe",
+      "change": "Zmiana",
+      "remove": "Usunięcie"
+    }
   }
 }

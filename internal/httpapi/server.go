@@ -56,6 +56,7 @@ import (
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/org"
+	"covey/internal/orgrepo"
 	"covey/internal/push"
 	reqlogstore "covey/internal/reqlog/store"
 	"covey/internal/runner"
@@ -289,6 +290,13 @@ type Server struct {
 	// without anyone waiting for it or being able to cancel it.
 	// nil = no lifecycle known (tests); context.Background() then applies.
 	BaseCtx context.Context
+
+	// Repos keeps the repository an organisation is connected to (#982), nil
+	// without a master key. RepoFetch reads it.
+	Repos     *orgrepo.Store
+	RepoFetch orgrepo.Fetcher
+	// inside is the API as covey calls it itself, see insideTransport.
+	inside http.Handler
 
 	// loginLimiter slows brute force on /auth/login, webhookLimiter the
 	// unauthenticated webhook endpoints (both initialized lazily in Handler).
@@ -767,6 +775,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/org/config-source", s.rbac(anyRole, s.handleGetConfigSource))
 	mux.Handle("PUT /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleCloseConfig))
 	mux.Handle("DELETE /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleOpenConfig))
+	mux.Handle("GET /api/v1/org/repository", s.rbac(configSourceRoles, s.handleGetOrgRepo))
+	mux.Handle("PUT /api/v1/org/repository", s.rbac(configSourceRoles, s.handleConnectOrgRepo))
+	mux.Handle("DELETE /api/v1/org/repository", s.rbac(configSourceRoles, s.handleDisconnectOrgRepo))
+	mux.Handle("POST /api/v1/org/repository/plan", s.rbac(configSourceRoles, s.handlePlanOrgRepo))
+	mux.Handle("POST /api/v1/org/repository/commits/{commit}/apply", s.rbac(configSourceRoles, s.handleApplyOrgRepo))
 	mux.Handle("PATCH /api/v1/org/description", s.rbac(manage, s.handleSetOwnOrgDescription))
 	// Where the source code of this platform lies (spec/21). Master data like the
 	// company description — whoever maintains it maintains this too.
@@ -1157,7 +1170,8 @@ func (s *Server) Handler() http.Handler {
 	// that forgets them is exactly the gap nobody goes looking for. Handlers
 	// with ideas of their own (the file preview sets a stricter CSP) simply
 	// override them afterwards.
-	return s.mitSchutzHeadern(mitKompression(s.mitAuditSpur(mux)))
+	s.inside = s.mitAuditSpur(mux)
+	return s.mitSchutzHeadern(mitKompression(s.inside))
 }
 
 // mitSchutzHeadern sets the security headers before every response.
@@ -1286,6 +1300,13 @@ func (s *Server) authUnavailable(w http.ResponseWriter, r *http.Request, err err
 
 func (s *Server) auth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p, ok := r.Context().Value(insideKey).(identity.Principal); ok {
+			if h, ok := r.Context().Value(akteurKey).(*akteurHalter); ok {
+				h.p = p
+			}
+			next(w, r.WithContext(context.WithValue(r.Context(), principalKey, p)))
+			return
+		}
 		// An API key comes first: whoever sends one means it, and a stale
 		// cookie in the same client must not quietly take its place.
 		if token, ok := bearerToken(r); ok {

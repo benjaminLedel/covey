@@ -1856,6 +1856,8 @@ export interface ConfigSource {
   mine: boolean;
   /** That key was deleted; nothing can be applied until the way is opened. */
   key_gone: boolean;
+  /** covey applies the repository itself (#982). */
+  connection?: boolean;
 }
 
 /** A 404 from the API. On a detail page it means: not in the organisation this

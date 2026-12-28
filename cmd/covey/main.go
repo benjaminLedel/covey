@@ -53,6 +53,7 @@ import (
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/org"
+	"covey/internal/orgrepo"
 	"covey/internal/push"
 	"covey/internal/reqlog"
 	"covey/internal/speech"
@@ -1578,6 +1579,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	pushes := &push.Provider{Settings: settingsStore, Env: pushEnv, Log: log}
 	messengers := messenger.New(pool, settingsStore.TelegramToken, log)
 	srv := &httpapi.Server{
+		Repos:      &orgrepo.Store{Pool: pool, Box: box},
 		BaseCtx:    ctx,
 		Workspaces: workspaces,
 		Speech:     speechSet,

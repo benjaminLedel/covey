@@ -82,7 +82,7 @@ export function ConfigSourceSettings() {
           </span>
         )}
       </p>
-      <p className="muted text-xs mb-2" style={{ maxWidth: 640 }}>{t("configSource.desc")}</p>
+      <p className="muted text-xs mb-2" style={{ maxWidth: 640 }}>{t(source.connection ? "configSource.descConnection" : "configSource.desc")}</p>
       {source.key_gone && (
         <p className="danger-text text-xs mb-2" style={{ maxWidth: 640 }}>
           {t("configSource.keyGone")} <Link to="/profile">{t("configSource.keys")}</Link>
