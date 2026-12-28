@@ -15,6 +15,7 @@ import {
 } from "../api";
 
 import { useConfigClosed } from "../components/ConfigSource";
+import { Refused } from "../components/Refused";
 
 const mayEdit = (role: string) => role === "org_admin" || role === "security";
 
@@ -114,14 +115,23 @@ export default function Guardrails({ me }: { me: Principal }) {
               >
                 {r.enabled ? t("guardrails.pause") : t("guardrails.activate")}
               </button>
-              <button className="btn sm" onClick={() => remove.mutate(r.id)}>
+              <button className="btn sm" disabled={remove.isPending} onClick={() => remove.mutate(r.id)}>
                 {t("guardrails.remove")}
               </button>
+              <Refused<string | { id: string; enabled: boolean }>
+                of={[remove, toggle]}
+                at={(v) => (typeof v === "string" ? v : v.id) === r.id}
+                className="text-xs w-full"
+              />
             </>
           )}
         </div>
       ))}
-      {list.length === 0 && (
+      {rails.isLoading && <p className="muted">{t("common.loading")}</p>}
+      {rails.isError && (
+        <p className="danger-text text-sm">{t("guardrails.loadError", { error: (rails.error as Error).message })}</p>
+      )}
+      {rails.data !== undefined && list.length === 0 && (
         <p className="muted">{t("guardrails.noneByDefault")}</p>
       )}
 
@@ -335,6 +345,7 @@ function RuleTester({ agents }: { agents: Agent[] }) {
           {t("guardrails.tester.test")}
         </button>
       </form>
+      <Refused of={test} />
       {v && (
         <div className="flex items-center gap-3 mt-3 flex-wrap">
           <span className={`badge state ${decisionClass[v.decision] ?? "st-triage"}`}>
@@ -374,7 +385,12 @@ function RecentHits({ agentNameOf, locale }: { agentNameOf: (id?: string) => str
       <p className="muted text-xs mb-3" style={{ maxWidth: 640 }}>
         {t("guardrails.recentHits.desc")}
       </p>
-      {list.length === 0 && <p className="muted text-sm">{t("guardrails.recentHits.none")}</p>}
+      {events.isError && (
+        <p className="danger-text text-sm">
+          {t("guardrails.recentHits.loadError", { error: (events.error as Error).message })}
+        </p>
+      )}
+      {events.data !== undefined && list.length === 0 && <p className="muted text-sm">{t("guardrails.recentHits.none")}</p>}
       {list.map((e) => {
         const p = (e.payload ?? {}) as Record<string, unknown>;
         const subject = (p.action ?? p.system ?? p.pattern ?? "") as string;

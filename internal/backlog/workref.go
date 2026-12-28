@@ -74,10 +74,14 @@ func SameWork(a, b string) bool {
 // self-created tasks: an agent that creates the same task anew on every run
 // would otherwise build itself a queue that never empties, and a person an
 // inbox with the same question in it again and again.
-func (s *Store) OpenDuplicate(ctx context.Context, agentID uuid.UUID, title string) (*Task, error) {
+//
+// A task that comes later does not duplicate the one it comes from: except
+// leaves that one out, uuid.Nil leaves out none.
+func (s *Store) OpenDuplicate(ctx context.Context, agentID uuid.UUID, title string, except uuid.UUID) (*Task, error) {
 	rows, err := s.pool.Query(ctx, `SELECT id, title, state FROM backlog_tasks
 		WHERE agent_id=$1 AND state NOT IN ('done','failed','cancelled')
-		ORDER BY created_at`, agentID)
+		  AND id <> $2
+		ORDER BY created_at`, agentID, except)
 	if err != nil {
 		return nil, err
 	}

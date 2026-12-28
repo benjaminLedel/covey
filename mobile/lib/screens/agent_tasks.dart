@@ -41,6 +41,10 @@ class _AgentTasksState extends State<AgentTasks> {
   final _title = TextEditingController();
   List<AgentTask>? _tasks;
   Map<String, RunningTask> _running = const {};
+
+  /// What the agent repeats on its own account (#957).
+  List<Routine> _routines = const [];
+  bool _acting = false;
   String? _error;
   bool _creating = false;
 
@@ -83,6 +87,12 @@ class _AgentTasksState extends State<AgentTasks> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
       return;
+    }
+    try {
+      final routines = await widget.api.routines(widget.agent.id);
+      if (mounted) setState(() => _routines = routines);
+    } on ApiException {
+      // An older instance knows none.
     }
     // The step a running task is at; a seat that may not read it gets the
     // list without.
@@ -138,8 +148,12 @@ class _AgentTasksState extends State<AgentTasks> {
     ];
     final open = [
       for (final t in list)
-        if (t.state != 'in_progress' && !t.finished) t,
+        if (t.state != 'in_progress' && !t.finished && !t.later) t,
     ];
+    final later = [
+      for (final t in list)
+        if (t.later) t,
+    ]..sort((x, y) => x.notBefore!.compareTo(y.notBefore!));
     final done = [
       for (final t in list)
         if (t.finished) t,
@@ -199,7 +213,9 @@ class _AgentTasksState extends State<AgentTasks> {
             ),
           if (running.isNotEmpty) _group(context, context.t('team.aufgaben.laeuft'), running, level),
           if (open.isNotEmpty) _group(context, context.t('team.aufgaben.offen'), open, level),
-          if (_tasks != null && running.isEmpty && open.isEmpty)
+          if (later.isNotEmpty) _group(context, context.t('team.aufgaben.spaeter'), later, level),
+          if (_routines.isNotEmpty) _regular(context, may),
+          if (_tasks != null && running.isEmpty && open.isEmpty && later.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
               child: Text(
@@ -211,6 +227,120 @@ class _AgentTasksState extends State<AgentTasks> {
         ],
       ),
     );
+  }
+
+  /// How often, in the reader's language (the web's `rhythmus`).
+  static String _rhythm(BuildContext context, Routine r) {
+    if (r.everySeconds > 0) {
+      return context.t(
+        'agent.heartbeat.schedule_interval',
+        args: {'delta': fmtDelta(Duration(seconds: r.everySeconds))},
+      );
+    }
+    final time = r.clock;
+    if (r.monthDay > 0) return context.t('team.aufgaben.taktMonat', args: {'day': '${r.monthDay}', 'time': time});
+    if (r.weekdays.isNotEmpty) {
+      if (r.weekdays.join() == '12345') return context.t('team.aufgaben.taktWerktags', args: {'time': time});
+      final lang = Strings.of(context).language;
+      final name = r.weekdays.length == 1 ? DateFormat.EEEE(lang) : DateFormat.E(lang);
+      // 1 January 2023 was a Sunday; the week is told from Monday on.
+      final days = [...r.weekdays]..sort((a, b) => ((a + 6) % 7).compareTo((b + 6) % 7));
+      final names = [for (final d in days) name.format(DateTime(2023, 1, 1 + d))].join(', ');
+      return context.t('team.aufgaben.taktWochentage', args: {'days': names, 'time': time});
+    }
+    if (r.days > 1) return context.t('team.aufgaben.taktTage', args: {'n': '${r.days}', 'time': time});
+    return context.t('agent.heartbeat.schedule_daily', args: {'time': time});
+  }
+
+  Future<void> _routine(Future<void> Function() run) async {
+    setState(() {
+      _acting = true;
+      _error = null;
+    });
+    try {
+      await run();
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Widget _regular(BuildContext context, bool may) {
+    final c = context.colors;
+    final lang = Strings.of(context).language;
+    final title = context.t('team.aufgaben.regelmaessig');
+    return Semantics(
+      container: true,
+      label: title,
+      child: SheetBox(
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.type.labelMedium?.copyWith(color: c.textSecondary)),
+            for (final (i, r) in _routines.indexed) ...[
+              if (i > 0) Divider(height: 0.6, color: c.hairline),
+              const SizedBox(height: 10),
+              Text(
+                r.redacted ? context.t('agent.backlog.redactedTitle') : r.title,
+                style: context.type.bodyMedium?.copyWith(color: c.textPrimary, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                [
+                  _rhythm(context, r),
+                  if (r.nextAt != null)
+                    context.t(
+                      'team.aufgaben.naechstesMal',
+                      args: {'when': DateFormat.MMMEd(lang).add_Hm().format(r.nextAt!)},
+                    ),
+                ].join(' · '),
+                style: context.type.bodySmall?.copyWith(color: c.textSecondary),
+              ),
+              if (may)
+                Wrap(
+                  spacing: 16,
+                  children: [
+                    if (!widget.agent.killed)
+                      SheetLink(
+                        key: ValueKey('routine-run:${r.id}'),
+                        label: context.t('team.aufgaben.jetztLauf'),
+                        quiet: true,
+                        onTap: _acting || r.pending
+                            ? null
+                            : () => _routine(() => widget.api.runRoutine(widget.agent.id, r.id)),
+                      ),
+                    SheetLink(
+                      key: ValueKey('routine-end:${r.id}'),
+                      label: context.t('team.aufgaben.beenden'),
+                      quiet: true,
+                      danger: true,
+                      onTap: _acting ? null : () => _end(r),
+                    ),
+                  ],
+                )
+              else
+                const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _end(Routine r) async {
+    final yes = await confirmDanger(
+      context,
+      title: context.t(
+        'team.aufgaben.beendenFrage',
+        args: {'title': r.redacted ? context.t('agent.backlog.redactedTitle') : r.title},
+      ),
+      yes: context.t('team.aufgaben.beenden'),
+    );
+    if (yes && mounted) await _routine(() => widget.api.endRoutine(widget.agent.id, r.id));
   }
 
   Widget _group(BuildContext context, String title, List<AgentTask> tasks, Level level) {
@@ -246,12 +376,16 @@ class _AgentTasksState extends State<AgentTasks> {
     final state = context.t(stateKey);
     final since = run?.since;
     final line = [
-      state == stateKey ? t.state : state,
+      if (t.later) context.t('team.aufgaben.kommt') else state == stateKey ? t.state : state,
       if (run != null) ?_step(context, run.step),
       if (since != null)
         fmtDelta(DateTime.now().difference(since))
+      else if (t.later)
+        DateFormat.MMMEd(lang).add_Hm().format(t.notBefore!)
       else if (t.updatedAt != null)
         DateFormat.MMMd(lang).format(t.updatedAt!),
+      if (t.requester != null && t.requestedBy != widget.me.id)
+        context.t('team.aufgaben.fuer', args: {'name': t.requester!}),
       // Where the work came from is a technical detail.
       if (level == Level.tech && t.origin.isNotEmpty) t.origin,
     ].join(' · ');
@@ -397,6 +531,21 @@ class _TaskDetailState extends State<TaskDetail> {
     }
   }
 
+  Future<void> _move() async {
+    final at = widget.task.notBefore!, now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: at,
+      firstDate: now,
+      lastDate: DateTime(now.year + 1, now.month, now.day),
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(at));
+    if (time == null || !mounted) return;
+    final until = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    await _act((id) => widget.api.putOffTask(id, until));
+  }
+
   Future<void> _discard() async {
     final yes = await confirmDanger(
       context,
@@ -459,6 +608,20 @@ class _TaskDetailState extends State<TaskDetail> {
                   quiet: true,
                   onTap: _acting ? null : () => _act(widget.api.archiveTask),
                 ),
+              if (may && t.later) ...[
+                SheetLink(
+                  key: ValueKey('task-now:${t.id}'),
+                  label: context.t('team.aufgaben.jetzt'),
+                  quiet: true,
+                  onTap: _acting ? null : () => _act((id) => widget.api.putOffTask(id, null)),
+                ),
+                SheetLink(
+                  key: ValueKey('task-move:${t.id}'),
+                  label: context.t('team.aufgaben.verschieben'),
+                  quiet: true,
+                  onTap: _acting ? null : _move,
+                ),
+              ],
               if (may && !t.finished)
                 SheetLink(
                   key: ValueKey('task-discard:${t.id}'),

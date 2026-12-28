@@ -395,6 +395,18 @@ extension AgentWork on CoveyApi {
 
   // Tasks.
   Future<void> cancelTask(String id) => post('/tasks/$id/cancel', const {});
+
+  /// Moves the moment a task that was put off starts; null is now (#956).
+  Future<void> putOffTask(String id, DateTime? until) =>
+      post('/tasks/$id/put-off', {'until': until?.toUtc().toIso8601String()});
+
+  /// What the agent repeats on its own account (#957).
+  Future<List<Routine>> routines(String agent) async => [
+    for (final r in (await get('/agents/$agent/routines') as List? ?? const []))
+      if (r is Map<String, dynamic>) Routine.fromJson(r),
+  ];
+  Future<void> runRoutine(String agent, String id) => post('/agents/$agent/routines/$id/run', const {});
+  Future<void> endRoutine(String agent, String id) => delete('/agents/$agent/routines/$id');
   Future<void> retryTask(String id) => post('/tasks/$id/retry', const {});
   Future<void> archiveTask(String id) => post('/tasks/$id/archive', const {});
 
@@ -423,6 +435,7 @@ extension AgentWork on CoveyApi {
   // Memory.
   Future<List<WikiPage>> memories(String agent, {String q = ''}) =>
       _all(q.isEmpty ? '/agents/$agent/memories' : '/agents/$agent/memories?q=${_q(q)}', WikiPage.fromJson);
+
   /// The pages of every agent whose work this seat sees (#886), newest first.
   Future<List<WikiPage>> allPages({String q = ''}) =>
       _all(q.isEmpty ? '/wiki/pages' : '/wiki/pages?q=${_q(q)}', WikiPage.fromJson);

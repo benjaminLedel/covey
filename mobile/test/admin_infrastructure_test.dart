@@ -25,7 +25,10 @@ const _runner = {
   'capacity': {'total_bytes': 1000000, 'free_bytes': 200000, 'work_dir': '/srv/work'},
 };
 
-Instance _instance({Map<String, String> failing = const {}}) => Instance(
+Instance _instance({
+  Map<String, String> failing = const {},
+  Map<String, Object> limit = const {'amount': 5, 'unit': 'usd', 'window_secs': 18000},
+}) => Instance(
   {
     '/runtimes': [
       {
@@ -61,7 +64,7 @@ Instance _instance({Map<String, String> failing = const {}}) => Instance(
             'secret_key': 'anthropic_api_key',
             'secret_slot': 0,
             'label': 'Main key',
-            'limit': {'amount': 5, 'unit': 'usd', 'window_secs': 18000},
+            'limit': limit,
             'usage': {'usd': 1, 'tokens': 10},
             'window_secs': 18000,
             'metered': true,
@@ -158,6 +161,13 @@ void main() {
     await tap(tester, find.byTooltip('Delete').first);
     await tap(tester, find.byKey(const ValueKey('confirm-yes')));
     expect(i.writes.last.$1, 'DELETE /runtime-instances/s1');
+  });
+
+  testWidgets('what was used without a limit carries one currency sign', (tester) async {
+    final i = _instance(limit: const {'amount': 0, 'unit': '', 'window_secs': 0});
+    await show(tester, InfrastructurePage(i.admin()));
+    final line = tester.widget<Text>(find.textContaining(r'1.00 $')).data!;
+    expect(r'$'.allMatches(line), hasLength(1));
   });
 
   testWidgets('another role changes no seat', (tester) async {

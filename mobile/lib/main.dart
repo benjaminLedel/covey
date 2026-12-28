@@ -28,12 +28,14 @@ import 'speech_model.dart';
 import 'splash.dart';
 import 'theme.dart';
 import 'updater.dart';
+import 'zone.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // The diagnostic log (#352) catches what goes wrong anywhere: framework
   // errors and uncaught async ones, next to their usual handling.
   unawaited(Diagnostics.instance.init().then((_) => diag('app', 'start')));
+  PersonZone.watch();
   final flutterError = FlutterError.onError;
   FlutterError.onError = (details) {
     diag('error', details.exceptionAsString().split('\n').first);

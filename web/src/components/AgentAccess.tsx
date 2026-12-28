@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, post, put, type Agent } from "../api";
+import { Refused, settled } from "./Refused";
 
 /* Access per agent (FR-004). Three pieces:
  *   AgentAccessPanel   — who sees the agent and how; its owner changes it.
@@ -319,6 +320,7 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
           </button>
         )}
       </div>
+      <Refused of={load} />
       {preview && (
         <div className="mb-3">
           {preview.changes.length === 0 ? (
@@ -347,7 +349,7 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
         <label className="text-xs" htmlFor="org-private-agents">{t("access.org.private")}</label>
         <select
           id="org-private-agents"
-          key={`private:${d.private_agents}`}
+          key={`private:${d.private_agents}:${settled(save)}`}
           defaultValue={d.private_agents}
           disabled={!isAdmin || save.isPending}
           onChange={(e) => save.mutate({ private_agents: e.target.value as OrgAccess["private_agents"] })}
@@ -362,7 +364,7 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
           type="number"
           min={0}
           style={{ width: 70 }}
-          key={`max:${d.private_agent_max}`}
+          key={`max:${d.private_agent_max}:${settled(save)}`}
           defaultValue={d.private_agent_max}
           disabled={!isAdmin || save.isPending}
           onBlur={(e) => {
@@ -377,7 +379,7 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
           min={0}
           step="any"
           style={{ width: 90 }}
-          key={`budget:${d.private_agent_budget_usd}`}
+          key={`budget:${d.private_agent_budget_usd}:${settled(save)}`}
           defaultValue={d.private_agent_budget_usd}
           disabled={!isAdmin || save.isPending}
           onBlur={(e) => {
@@ -390,7 +392,7 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
         <label className="text-xs" htmlFor="org-private-sharing">{t("access.org.sharing")}</label>
         <select
           id="org-private-sharing"
-          key={`sharing:${d.private_sharing}`}
+          key={`sharing:${d.private_sharing}:${settled(save)}`}
           defaultValue={d.private_sharing}
           disabled={!isAdmin || save.isPending}
           onChange={(e) => save.mutate({ private_sharing: e.target.value as OrgAccess["private_sharing"] })}
@@ -404,7 +406,7 @@ export function OrgAccessSettings({ isAdmin }: { isAdmin: boolean }) {
         <label className="text-xs" htmlFor="org-personal-computers">{t("computer.allowTitle")}</label>
         <select
           id="org-personal-computers"
-          key={`computers:${d.personal_computers}`}
+          key={`computers:${d.personal_computers}:${settled(save)}`}
           defaultValue={d.personal_computers ? "on" : "off"}
           disabled={!isAdmin || save.isPending}
           onChange={(e) => save.mutate({ personal_computers: e.target.value === "on" })}

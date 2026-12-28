@@ -118,6 +118,16 @@ function komma(): string {
   return deutsch() ? "," : ".";
 }
 
+// readNumber reads a number somebody typed, with a comma or a point before the
+// decimals. Null where it is none — and where it could be two: `1.234` is a
+// thousand to one reader and little more than one to the next, and a limit is
+// not the place to guess.
+export function readNumber(text: string): number | null {
+  const v = text.trim();
+  if (!/^\d+([.,]\d+)?$/.test(v) || /^[1-9]\d{0,2}[.,]\d{3}$/.test(v)) return null;
+  return Number(v.replace(",", "."));
+}
+
 // fmtDelta brings a span of time in milliseconds to the coarsest unit that
 // still describes it — `42 s`, `3 min`, `2 h 15 min`, `4 d`. Used by the
 // Heartbeat (next/last run) and by the Activity-Feed (duration of a sub-run).

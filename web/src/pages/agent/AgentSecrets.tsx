@@ -11,6 +11,7 @@ import {
 } from "../../api";
 import { SecretLifetimeLine, SecretValue } from "../Secrets";
 import { secretKeyProps, secretValueProps } from "../../noAutofill";
+import { Refused } from "../../components/Refused";
 
 // `closed`: which secrets of the organisation the agent gets is written in the
 // repository (#915); its own ones are values and stay editable.
@@ -30,6 +31,7 @@ export function AgentSecrets({ agentId, closed = false }: { agentId: string; clo
   const inval = () => qc.invalidateQueries({ queryKey: ["agent-secrets", agentId] });
 
   const save = useMutation({
+    onMutate: () => setCheck(null),
     mutationFn: () =>
       put<{ ok: boolean; check: SecretCheck }>(
         `/agents/${agentId}/secrets/${encodeURIComponent(key)}`,
@@ -110,6 +112,7 @@ export function AgentSecrets({ agentId, closed = false }: { agentId: string; clo
                   {t("agent.secrets.removeAssignment")}
                 </button>
               </div>
+              <Refused of={unassign} at={(k) => k === s.key} />
               {/* Read-only here: the org-wide value is edited on the Secrets page. */}
               <SecretLifetimeLine life={s} path={`/secrets/${encodeURIComponent(s.key)}`} canEdit={false} />
             </div>
@@ -156,6 +159,7 @@ export function AgentSecrets({ agentId, closed = false }: { agentId: string; clo
             {!check.checked && t("agent.secrets.savedOk", { key: check.key })}
           </p>
         )}
+        <Refused of={save} className="text-xs w-full" />
       </form>
 
       {(own.data ?? []).map((s) => (
@@ -189,6 +193,7 @@ export function AgentSecrets({ agentId, closed = false }: { agentId: string; clo
               {t("agent.secrets.delete")}
             </button>
           </div>
+          <Refused<string> of={[remove, protect]} at={(k) => k === s.key} />
           <SecretLifetimeLine
             life={s}
             path={`/agents/${agentId}/secrets/${encodeURIComponent(s.key)}`}

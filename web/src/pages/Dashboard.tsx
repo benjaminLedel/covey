@@ -1,3 +1,4 @@
+import { Refused } from "../components/Refused";
 import PlaceViews from "../components/PlaceViews";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -173,13 +174,22 @@ export default function Dashboard({ me }: { me: Principal }) {
 
   const fleetMut = useMutation({
     mutationFn: (kill: boolean) => post(kill ? "/fleet/kill" : "/fleet/resume"),
-    onSuccess: () => {
+    // After a refusal as well: what is shown is what the server holds.
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["fleet"] });
       qc.invalidateQueries({ queryKey: ["agents"] });
     },
   });
 
   const fleetKilled = fleet.data?.fleet_killed ?? false;
+  // Nobody may take the agents for stopped while they go on working, or the
+  // other way round (#969). It stands until the next attempt, or until the
+  // stop holds after all.
+  const fleetRefused = fleetMut.isError && fleetMut.variables !== fleetKilled && (
+    <span role="alert" style={{ color: "var(--error)", flex: 1, fontSize: 13, fontWeight: 600 }}>
+      {t(fleetKilled ? "dashboard.releaseRefused" : "dashboard.stopRefused", { error: (fleetMut.error as Error).message })}
+    </span>
+  );
 
   return (
     <div>
@@ -246,6 +256,7 @@ export default function Dashboard({ me }: { me: Principal }) {
         {canSecurity(me.Role) && !fleetKilled && (
           <button
             className="btn"
+            disabled={fleetMut.isPending}
             onClick={() => fleetMut.mutate(true)}
             title={t("dashboard.emergencyStopTitle")}
             style={{ color: "var(--error)", borderColor: "var(--border-danger, var(--border))" }}
@@ -255,14 +266,7 @@ export default function Dashboard({ me }: { me: Principal }) {
         )}
       </div>
 
-      <Onboarding me={me} />
-
-      {/* The fill level of the home store. A store that grows quietly in the
-          background is an operational risk — you notice it when the disk is
-          full. Hence here, and with the warning before it instead of after. */}
-      <StoreLevel />
-
-      {fleetKilled && (
+      {(fleetKilled || fleetRefused) && (
         <div
           className="card mb-4"
           style={{
@@ -278,14 +282,25 @@ export default function Dashboard({ me }: { me: Principal }) {
             <line x1="12" y1="7" x2="12" y2="12" />
             <line x1="12" y1="15" x2="12" y2="15.5" strokeWidth="2.2" />
           </svg>
-          <span style={{ color: "var(--error)", flex: 1, fontSize: 13 }}>
-            {t("dashboard.fleetKilledBanner")}
-          </span>
-          <button className="btn sm" onClick={() => fleetMut.mutate(false)} disabled={fleetMut.isPending}>
-            {t("dashboard.releaseStop")}
-          </button>
+          {fleetRefused || (
+            <span style={{ color: "var(--error)", flex: 1, fontSize: 13 }}>
+              {t("dashboard.fleetKilledBanner")}
+            </span>
+          )}
+          {fleetKilled && (
+            <button className="btn sm" onClick={() => fleetMut.mutate(false)} disabled={fleetMut.isPending}>
+              {t("dashboard.releaseStop")}
+            </button>
+          )}
         </div>
       )}
+
+      <Onboarding me={me} />
+
+      {/* The fill level of the home store. A store that grows quietly in the
+          background is an operational risk — you notice it when the disk is
+          full. Hence here, and with the warning before it instead of after. */}
+      <StoreLevel />
 
       {/* Applications first and in a field of their own: an agent not yet
           hired does not work — among the others it would stand there like a
@@ -399,6 +414,7 @@ export default function Dashboard({ me }: { me: Principal }) {
           onConfirm={() => reject.mutate(rejecting.id)}
         >
           <p className="text-sm">{t("dashboard.rejectLead")}</p>
+          <Refused of={reject} at={(id) => id === rejecting.id} />
         </ConfirmDialog>
       )}
 

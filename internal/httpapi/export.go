@@ -19,6 +19,7 @@ import (
 	"covey/internal/guardrails"
 	"covey/internal/identity"
 	"covey/internal/sandbox"
+	"covey/internal/secrets"
 	"covey/internal/skills"
 )
 
@@ -340,7 +341,9 @@ func (s *Server) buildBundle(ctx context.Context, orgID, agentID uuid.UUID, incl
 			return agentBundle{}, err
 		}
 		for _, kp := range agentPrev {
-			sec.AgentKeys = append(sec.AgentKeys, kp.Key)
+			if !secrets.IsLogin(kp.Key) { // whoever takes the bundle over has other logins
+				sec.AgentKeys = append(sec.AgentKeys, kp.Key)
+			}
 		}
 		sort.Strings(sec.OrgKeys)
 		sort.Strings(sec.AgentKeys)

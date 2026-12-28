@@ -1,10 +1,11 @@
 import { useConfigClosed } from "../components/ConfigSource";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, post, type AgentTemplate, type Agent, type Principal } from "../api";
 import { slugify } from "../names";
 import { Modal } from "../components/Modal";
+import { Refused } from "../components/Refused";
 
 export default function Templates({ me }: { me: Principal }) {
   const { t, i18n } = useTranslation();
@@ -36,7 +37,7 @@ export default function Templates({ me }: { me: Principal }) {
       {templates.isLoading && <p className="muted text-sm">{t("templates.loading")}</p>}
       {templates.isError && <p className="danger-text text-sm">{t("templates.loadError")}</p>}
 
-      {list.length === 0 && !templates.isLoading && (
+      {templates.data !== undefined && list.length === 0 && (
         <div className="card" style={{ padding: "32px 24px", textAlign: "center" }}>
           <p className="muted text-sm" style={{ marginBottom: 8 }}>
             {t("templates.noTemplates")}
@@ -60,6 +61,7 @@ export default function Templates({ me }: { me: Principal }) {
             onDelete={() => {
               if (confirm(t("templates.deleteConfirm", { name: tpl.name }))) deleteTemplate.mutate(tpl.id);
             }}
+            refused={<Refused of={deleteTemplate} at={(id) => id === tpl.id} />}
           />
         ))}
       </div>
@@ -100,6 +102,7 @@ function TemplateCard({
   onPreview,
   onInstantiate,
   onDelete,
+  refused,
 }: {
   template: AgentTemplate;
   canManage: boolean;
@@ -108,6 +111,7 @@ function TemplateCard({
   onPreview: () => void;
   onInstantiate: () => void;
   onDelete: () => void;
+  refused: ReactNode;
 }) {
   const { t } = useTranslation();
   const bundle = template.bundle as { agent?: { runtime?: string; model?: string } };
@@ -153,6 +157,7 @@ function TemplateCard({
           )}
         </div>
       </div>
+      {refused}
     </div>
   );
 }

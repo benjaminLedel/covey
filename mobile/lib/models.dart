@@ -26,6 +26,7 @@ class Me {
     this.systemAdmin = false,
     this.accountId = '',
     this.level,
+    this.chatLevel,
     this.personal = false,
   }) : canChat = canChat ?? canWrite;
 
@@ -47,6 +48,7 @@ class Me {
     systemAdmin: j['PlatformRole'] == 'system_admin',
     accountId: j['AccountID'] as String? ?? '',
     level: j['Level'] as String?,
+    chatLevel: j['ChatLevel'] as String?,
     personal: j['Personal'] as bool? ?? false,
   );
 
@@ -63,6 +65,10 @@ class Me {
   /// How much of an agent's work the account wants to see (#931): empty until
   /// somebody chose, null on an instance older than that.
   final String? level;
+
+  /// What the conversations show on the technical level (#960): empty while
+  /// they follow it, null on an instance older than that.
+  final String? chatLevel;
 
   /// The organisation of the seat this key works from (#417).
   final String orgId;
@@ -104,6 +110,7 @@ class Me {
     systemAdmin: systemAdmin,
     accountId: accountId,
     level: level,
+    chatLevel: chatLevel,
     personal: personal,
   );
 }
@@ -459,6 +466,10 @@ class ThreadEntry {
     this.files = const [],
     this.proposal,
     this.suggestions = const [],
+    this.browser = false,
+    this.login = '',
+    this.details = '',
+    this.detailsFor = '',
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -485,6 +496,10 @@ class ThreadEntry {
       files: m.files,
       proposal: m.proposal,
       suggestions: m.suggestions,
+      browser: (m.meta['browser'] ?? '').isNotEmpty,
+      login: m.meta['login'] ?? '',
+      details: m.meta['details'] ?? '',
+      detailsFor: m.meta['details_for'] ?? '',
     );
   }
 
@@ -501,6 +516,10 @@ class ThreadEntry {
     files: ChatAttachment.listOf(j['attachments']),
     proposal: ProposalCard.maybe(j['proposal']),
     suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
+    browser: j['browser'] as bool? ?? false,
+    login: j['login'] as String? ?? '',
+    details: j['details'] as String? ?? '',
+    detailsFor: j['details_for'] as String? ?? '',
   );
 
   final String kind;
@@ -537,6 +556,17 @@ class ThreadEntry {
 
   /// The short answers the agent offers beside its question (#903).
   final List<String> suggestions;
+
+  /// The question asks for a person at the agent's browser (#959).
+  final bool browser;
+
+  /// The site the question asks a login for (#961), empty otherwise.
+  final String login;
+
+  /// What a page wants to know of the person (#962), "site/field,field", and
+  /// the seat of the only one who may say so.
+  final String details;
+  final String detailsFor;
 
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`
@@ -1173,6 +1203,10 @@ abstract final class AgentAccess {
   static bool canSecrets(String role, String access, String visibility) =>
       role == 'org_admin' || role == 'security' || (access == 'own' && visibility == 'private');
 
+  /// Store the logins it signs in with (#961).
+  static bool canLogins(String role, String access) =>
+      canManage(role, access) || role == 'org_admin' || role == 'security';
+
   static bool canKill(String role, String access) =>
       canManage(role, access) || role == 'org_admin' || role == 'security';
 }
@@ -1328,6 +1362,56 @@ class AgentSystem {
   final String doc;
 }
 
+/// What an agent repeats on its own account (#957).
+class Routine {
+  Routine({
+    required this.id,
+    required this.title,
+    this.everySeconds = 0,
+    this.days = 1,
+    this.weekdays = const [],
+    this.monthDay = 0,
+    this.clock = '',
+    this.nextAt,
+    this.pending = false,
+    this.redacted = false,
+  });
+
+  factory Routine.fromJson(Map<String, dynamic> j) {
+    final parts = j['parts'] as Map<String, dynamic>? ?? const {};
+    return Routine(
+      id: j['id'] as String,
+      title: j['title'] as String? ?? '',
+      everySeconds: j['every_seconds'] as int? ?? 0,
+      days: parts['days'] as int? ?? 1,
+      weekdays: [for (final d in parts['weekdays'] as List? ?? const []) d as int],
+      monthDay: parts['month_day'] as int? ?? 0,
+      clock: parts['clock'] as String? ?? '',
+      nextAt: _time(j['next_at']),
+      pending: j['pending'] as bool? ?? false,
+      redacted: j['redacted'] as bool? ?? false,
+    );
+  }
+
+  final String id;
+  final String title;
+
+  /// A plain distance; otherwise [clock] on every [days]th day, on [weekdays]
+  /// (0 is Sunday) or on [monthDay].
+  final int everySeconds;
+  final int days;
+  final List<int> weekdays;
+  final int monthDay;
+  final String clock;
+  final DateTime? nextAt;
+
+  /// The last run is still open, so none starts beside it.
+  final bool pending;
+
+  /// From a conversation this person is not in: that it repeats, not what.
+  final bool redacted;
+}
+
 /// One entry of HEARTBEAT.md as GET /agents/{id}/heartbeats reports it.
 class Heartbeat {
   Heartbeat({required this.name, this.everySeconds, this.dailyAt, this.nextRun, this.source = ''});
@@ -1381,10 +1465,13 @@ class AgentTask {
     required this.state,
     this.origin = '',
     this.updatedAt,
+    this.notBefore,
     this.redacted = false,
     this.body = '',
     this.result = '',
     this.error = '',
+    this.requestedBy,
+    this.requester,
   });
 
   factory AgentTask.fromJson(Map<String, dynamic> j) => AgentTask(
@@ -1394,11 +1481,22 @@ class AgentTask {
     state: j['state'] as String? ?? '',
     origin: j['origin'] as String? ?? '',
     updatedAt: _time(j['updated_at']),
+    notBefore: _time(j['not_before']),
     redacted: j['redacted'] as bool? ?? false,
     body: j['body'] as String? ?? '',
     result: j['result'] as String? ?? '',
     error: j['error'] as String? ?? '',
+    requestedBy: j['requested_by'] as String?,
+    requester: j['requester'] as String?,
   );
+
+  /// The person who gave the task, and their name (#962).
+  final String? requestedBy;
+  final String? requester;
+
+  /// Put off: not started before (#956).
+  final DateTime? notBefore;
+  bool get later => state == 'open' && (notBefore?.isAfter(DateTime.now()) ?? false);
 
   /// Whose task it is.
   final String agentId;

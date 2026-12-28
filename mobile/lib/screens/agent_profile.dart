@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../api.dart';
+import '../api_logins.dart';
 import '../chat_text.dart';
 import '../face.dart';
 import '../format.dart';
@@ -14,6 +15,7 @@ import '../theme.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
+import 'login_dialog.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
 // A way of working is a section under a second-level heading. Fenced code is
@@ -127,6 +129,10 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   List<AgentSystem>? _systems;
   List<Heartbeat>? _beats;
   List<Guardrail>? _rules;
+
+  /// Why the files, the schedule or the rules could not be read (#973): their
+  /// sections then say so, and nothing about what is in them.
+  String? _configFailed, _beatsFailed, _rulesFailed;
   String? _department;
   OrgChart? _chart;
   ({String runner, bool live})? _placement;
@@ -158,6 +164,11 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   AgentDetail get _a => widget.agent;
   bool get _sees => AgentAccess.atLeast(_a.access, 'view');
   bool get _may => AgentAccess.canManage(widget.me.role, _a.access);
+  bool get _mayLogins => _logins != null && AgentAccess.canLogins(widget.me.role, _a.access);
+
+  /// The logins it signs in with (#961); null until read, and on an instance
+  /// without them.
+  List<AgentLogin>? _logins;
 
   @override
   void initState() {
@@ -190,30 +201,67 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// the others, and the sheet fills in as they arrive.
   void _load() {
     final api = widget.api;
-    void into<T>(Future<T> read, void Function(T) set) {
+    void into<T>(Future<T> read, void Function(T) set, [void Function(String why)? failed]) {
       read
           .then((v) {
             if (mounted) setState(() => set(v));
           })
-          .catchError((Object _) {});
+          .catchError((Object e) {
+            if (mounted && failed != null) setState(() => failed('$e'));
+          });
     }
 
     into(api.departments(), (d) => _department = d.where((x) => x.id == _a.departmentId).firstOrNull?.name);
     into(api.orgChart(), (c) => _chart = c);
     if (_a.budgetUsd <= 0 || _a.budgetSpentUsd == null) into(api.agentCost(_a.id), (v) => _cost = v);
     if (!_sees) return;
-    api.agentConfig(_a.id).then<AgentConfig?>((c) => c).catchError((Object _) => null).then((c) {
-      if (mounted) {
-        setState(() {
-          _config = c;
-          _configRead = true;
-        });
-      }
-    });
+    into(
+      api.agentConfig(_a.id),
+      (c) {
+        _config = c;
+        _configRead = true;
+      },
+      (why) {
+        _configFailed = why;
+        _configRead = true;
+      },
+    );
     into(api.agentSystems(_a.id), (s) => _systems = s);
-    into(api.agentHeartbeats(_a.id), (h) => _beats = h);
-    into(api.guardrails(), (r) => _rules = r);
+    _readLogins();
+    into(api.agentHeartbeats(_a.id), (h) => _beats = h, (why) => _beatsFailed = why);
+    into(api.guardrails(), (r) => _rules = r, (why) => _rulesFailed = why);
     _askPlacement();
+  }
+
+  Future<void> _readLogins() async {
+    if (!AgentAccess.canLogins(widget.me.role, _a.access)) return;
+    try {
+      final l = await widget.api.logins(_a.id);
+      if (mounted) setState(() => _logins = l);
+    } on Exception catch (_) {
+      // An instance from before them: no section.
+    }
+  }
+
+  Future<void> _enterLogin([AgentLogin? of]) async {
+    final stored = await showLoginDialog(
+      context,
+      api: widget.api,
+      agentId: _a.id,
+      name: _a.displayName,
+      site: of?.site ?? '',
+      user: of?.username ?? '',
+    );
+    if (stored) await _readLogins();
+  }
+
+  Future<void> _removeLogin(String site) async {
+    try {
+      await widget.api.deleteLogin(_a.id, site);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readLogins();
   }
 
   /// Where the agent runs is said on the technical level only, and asked
@@ -466,6 +514,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _brief(context),
             _ways(context, name),
             _access(context, level, name),
+            if (_mayLogins) _loginList(context, name),
             _regular(context, name),
             if (widget.onOpen case final open?)
               SheetCard(
@@ -691,6 +740,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           onTap: () => setState(() => _removing = key),
         );
 
+  /// In place of what could not be read.
+  Widget _unread(BuildContext context, String why) => SheetHint(context.t('mobile.fehler', args: {'error': why}));
+
   Widget _brief(BuildContext context) {
     final c = context.colors;
     final soul = _config?.file('SOUL.md') ?? '';
@@ -698,7 +750,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
     return SheetCard(
       title: context.t('team.profil.auftrag'),
-      action: _may && !editing
+      action: _may && !editing && _config != null
           ? SheetIcon(
               key: const ValueKey('brief-change'),
               icon: AppIcons.edit,
@@ -735,7 +787,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
               quiet: true,
               onTap: () => setState(() => _whole = !_whole),
             ),
-        ] else
+        ] else if (_configFailed case final why?)
+          _unread(context, why)
+        else
           SheetHint(context.t('team.profil.auftragLeer')),
       ],
     );
@@ -783,7 +837,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     final small = context.type.bodyMedium!.copyWith(color: c.textPrimary);
     return SheetCard(
       title: context.t('team.profil.arbeitsweisen'),
-      action: _may && !editing
+      action: _may && !editing && _config != null
           ? SheetLink(
               key: const ValueKey('way-add'),
               label: context.t('conversation.add'),
@@ -844,6 +898,8 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             clamp: playbooks.length > 420,
             child: ChatText(flowed(_withoutTitle(playbooks)), color: c.textPrimary, style: small),
           )
+        else if (_configFailed case final why?)
+          _unread(context, why)
         else if (!editing)
           SheetHint(context.t('team.profil.arbeitsweisenLeer')),
         if (editing && _way == null) ...[
@@ -903,10 +959,45 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
                     : null,
               ),
           ])
+        else if (_configFailed case final why? when systems == null)
+          _unread(context, why)
         else
           SheetHint(context.t('team.profil.zugaengeLeer', args: {'name': name})),
         const SizedBox(height: 6),
         SheetHint(context.t('team.profil.zugaengeHinweis', args: {'name': name})),
+      ],
+    );
+  }
+
+  Widget _loginList(BuildContext context, String name) {
+    final list = _logins ?? const <AgentLogin>[];
+    return SheetCard(
+      title: context.t('logins.title'),
+      action: SheetIcon(
+        key: const ValueKey('login-add'),
+        icon: AppIcons.add,
+        label: context.t('conversation.add'),
+        onTap: _enterLogin,
+      ),
+      children: [
+        if (list.isNotEmpty) ...[
+          SheetRows([
+            for (final l in list)
+              SheetLine(
+                key: ValueKey('login:${l.site}'),
+                title: l.site,
+                small: [l.username, if (l.code) context.t('logins.withCode')].where((s) => s.isNotEmpty).join(' · '),
+                onTap: () => _enterLogin(l),
+                trailing: _remove(context, 'login:${l.site}', () => _removeLogin(l.site)),
+              ),
+          ]),
+          const SizedBox(height: 6),
+        ],
+        SheetHint(
+          list.isEmpty
+              ? context.t('logins.empty', args: {'name': name})
+              : context.t('logins.hint', args: {'name': name}),
+        ),
       ],
     );
   }
@@ -936,6 +1027,8 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
           ])
         else if (lines.isNotEmpty)
           SheetRows([for (final l in lines) SheetLine(title: l)])
+        else if (_beatsFailed ?? _configFailed case final why? when beats == null && _config == null)
+          _unread(context, why)
         else
           SheetHint(context.t('team.profil.regelmaessigLeer', args: {'name': name})),
       ],
@@ -972,6 +1065,12 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
         ],
       ),
     );
+    if (_rules == null) {
+      return SheetCard(
+        title: context.t('team.profil.darf', args: {'name': name}),
+        children: [if (_rulesFailed case final why?) _unread(context, why) else SheetHint(context.t('common.loading'))],
+      );
+    }
     return SheetCard(
       title: context.t('team.profil.darf', args: {'name': name}),
       children: [

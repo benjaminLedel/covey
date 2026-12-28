@@ -36,6 +36,7 @@ import {
   type Step,
   type StepKey,
 } from "./flow";
+import { Refused } from "../../components/Refused";
 
 /* The guided way to a voice (#458). One frame in two uses: for a new voice a
    stepper whose Next waits until the step lets the flow through; for an
@@ -373,6 +374,7 @@ function TextsMaterial({ v, editable }: { v: VoiceDetail; editable: boolean }) {
           ))}
         </ul>
       )}
+      <Refused of={drop} />
       {editable && (
         <div className="vf-upload">
           <div className="flex gap-2 items-center flex-wrap">

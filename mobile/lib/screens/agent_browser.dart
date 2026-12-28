@@ -304,7 +304,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
     });
   }
 
-  void _control(String mode) => _send(() => widget.api.controlBrowser(_id, mode));
+  void _control(String mode, {bool done = false}) => _send(() => widget.api.controlBrowser(_id, mode, done: done));
   void _act(Map<String, Object?> event) => _send(() => widget.api.browserInput(_id, event));
 
   void _navigate(String to) {
@@ -393,9 +393,42 @@ class _AgentBrowserState extends State<AgentBrowser> {
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(color: c.hairline, width: 0.5),
             ),
-            child: open ? _browser(context, now, page, image) : _nothing(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (now != null && now.asks.isNotEmpty) _asked(context, now.asks),
+                Expanded(child: open ? _browser(context, now, page, image) : _nothing(context)),
+              ],
+            ),
           );
         },
+      ),
+    );
+  }
+
+  /// What the agent waits for somebody at this page for (#959).
+  Widget _asked(BuildContext context, String asks) {
+    final c = context.colors;
+    return ColoredBox(
+      color: c.bgWait,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.t('liveBrowser.asks', args: {'name': widget.agent.displayName}),
+              style: context.type.bodyMedium?.copyWith(color: c.textWait, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              asks,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.bodySmall?.copyWith(color: c.textPrimary),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -814,11 +847,20 @@ class _AgentBrowserState extends State<AgentBrowser> {
           ],
           if (_mine) ...[
             const SizedBox(width: 6),
-            FilledButton(
-              style: small,
-              onPressed: () => _control('agent'),
-              child: Text(context.t('liveBrowser.giveBack')),
-            ),
+            if (now.asks.isEmpty)
+              FilledButton(
+                style: small,
+                onPressed: () => _control('agent'),
+                child: Text(context.t('liveBrowser.giveBack')),
+              )
+            else
+              // Giving it back without the step is leaving the view.
+              FilledButton(
+                key: const ValueKey('browser-done'),
+                style: small,
+                onPressed: () => _control('agent', done: true),
+                child: Text(context.t('liveBrowser.done')),
+              ),
           ],
         ],
       ),

@@ -10,6 +10,7 @@ import {
 import { useConfigClosed } from "../components/ConfigSource";
 import { ChatToneForm } from "../components/ChatToneForm";
 import { OrgChart as OrgChartView } from "../components/orgchart/OrgChart";
+import { Refused, settled } from "../components/Refused";
 
 // `head`: the band at the top of the org chart's frame; `card` (default):
 // the boxed card among the other settings on the Administration page.
@@ -265,7 +266,7 @@ export function PushSettings() {
       <h2 className="text-sm mb-1" style={{ fontWeight: 600 }}>{t("org.push.title")}</h2>
       <p className="muted text-xs mt-0 mb-2" style={{ maxWidth: 640 }}>{t("org.push.hint")}</p>
       <select
-        key={`push:${pushQ.data.preview}`}
+        key={`push:${pushQ.data.preview}:${settled(setPreview)}`}
         defaultValue={pushQ.data.preview ? "on" : "off"}
         disabled={setPreview.isPending}
         onChange={(e) => setPreview.mutate(e.target.value === "on")}
@@ -273,6 +274,7 @@ export function PushSettings() {
         <option value="off">{t("org.push.off")}</option>
         <option value="on">{t("org.push.on")}</option>
       </select>
+      <Refused of={setPreview} />
     </div>
   );
 }
@@ -318,7 +320,7 @@ export function TriageSettings() {
 
       <div className="flex items-center gap-3 flex-wrap">
         <select
-          key={`triage:${triage.data.mode}`}
+          key={`triage:${triage.data.mode}:${settled(setMode)}`}
           defaultValue={triage.data.mode}
           disabled={setMode.isPending || !triage.data.available}
           onChange={(e) => setMode.mutate(e.target.value)}
@@ -328,6 +330,7 @@ export function TriageSettings() {
         </select>
         {triage.data.available && an && <span className="muted text-xs">{t("org.triage.cost")}</span>}
       </div>
+      <Refused of={setMode} />
       {an && vorschlaege.data && (
         <div className="mt-3" style={{ maxWidth: 640 }}>
           <label className="flex items-center gap-2 text-sm">
@@ -340,6 +343,7 @@ export function TriageSettings() {
             {t("org.triage.configProposals")}
           </label>
           <p className="muted text-xs mt-1 mb-0">{t("org.triage.configProposalsHint")}</p>
+          <Refused of={setVorschlaege} />
         </div>
       )}
       {/* What is missing and where it goes (#483) — not a greyed-out switch
@@ -380,7 +384,7 @@ export function ReachSettings({ me }: { me: { Role: string } }) {
       <p className="muted text-xs mt-0 mb-2" style={{ maxWidth: 640 }}>{t("org.reach.hint")}</p>
       <div className="flex items-center gap-3 flex-wrap">
         <select
-          key={`reach:${reach.data.reach}`}
+          key={`reach:${reach.data.reach}:${settled(setReach)}`}
           defaultValue={reach.data.reach}
           disabled={!darf || setReach.isPending}
           onChange={(e) => setReach.mutate(e.target.value)}
@@ -391,6 +395,7 @@ export function ReachSettings({ me }: { me: { Role: string } }) {
         </select>
         {!darf && <span className="muted text-xs">{t("org.reach.adminOnly")}</span>}
       </div>
+      <Refused of={setReach} />
     </div>
   );
 }
@@ -461,7 +466,7 @@ export function RecordingSettings() {
       <div className="flex items-center gap-3 flex-wrap mb-2">
         <span className="text-sm">{t("org.recording.level")}</span>
         <select
-          key={`orglvl:${rec.data.level}`}
+          key={`orglvl:${rec.data.level}:${settled(setLevel)}`}
           defaultValue={rec.data.level}
           disabled={setLevel.isPending}
           onChange={(e) => setLevel.mutate(e.target.value)}
@@ -475,7 +480,7 @@ export function RecordingSettings() {
       <div className="flex items-center gap-3 flex-wrap">
         <span className="text-sm">{t("org.recording.retention")}</span>
         <input
-          key={`orgret:${rec.data.retention_days}`}
+          key={`orgret:${rec.data.retention_days}:${settled(setRetention)}`}
           type="number"
           min={0}
           defaultValue={rec.data.retention_days}
@@ -489,6 +494,7 @@ export function RecordingSettings() {
         />
         <span className="muted text-xs">{t("org.recording.retentionHint")}</span>
       </div>
+      <Refused<unknown> of={[setLevel, setRetention]} />
       <p className="muted text-xs">{t("org.recording.keeps")}</p>
     </div>
   );

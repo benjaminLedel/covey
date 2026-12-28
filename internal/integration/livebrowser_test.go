@@ -482,3 +482,89 @@ func TestBrowserForAPerson(t *testing.T) {
 	s.orch.Unpark(agent.ID)
 	waitFor(t, "asleep", 10*time.Second, func() bool { return state() == "asleep" })
 }
+
+// TestAgentAsksAPersonToItsBrowser (#959): a step only a person can do. The
+// page stays although the work is over, the question leads to the browser, and
+// "done" wakes the task in its session; giving back alone does not.
+func TestAgentAsksAPersonToItsBrowser(t *testing.T) {
+	useBrowser(t, &fakeBrowser{open: true})
+	s := newStack(t)
+	ctx := context.Background()
+	s.mitglied(t, "view@test.local", "Viewer", "member", "viewer-passwort-1")
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	viewer := login(t, s, "view@test.local", "viewer-passwort-1")
+	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": true}, http.StatusOK)
+	agent, err := s.registry.Create(ctx, s.orgID, "clerk", "Clerk", "mock", &s.adminID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Clerk"}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE agents SET supervisor_id=$2 WHERE id=$1`, agent.ID, s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	page := "/api/v1/agents/" + agent.ID.String() + "/browser"
+	look := func() map[string]any { return admin.expect(http.MethodGet, page, nil, http.StatusOK) }
+	ask := func(title string) *backlog.Task {
+		t.Helper()
+		task, err := s.backlog.Create(ctx, s.orgID, agent.ID, title,
+			"[mock:block key=covey:browser question=Please confirm that you are no robot] [mock:result sent]", "manual", 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitForOr(t, "the task waits", 20*time.Second, func() bool { return s.taskState(task.ID) == backlog.StateBlocked },
+			func() string { return s.recordingSummary(agent.ID) })
+		return &task
+	}
+	asleep := func() bool {
+		var status string
+		_ = s.pool.QueryRow(ctx, `SELECT status FROM agents WHERE id=$1`, agent.ID).Scan(&status)
+		return status == "sleeping"
+	}
+
+	task := ask("Send the form")
+	waitFor(t, "the run is over", 10*time.Second, asleep)
+	// Nobody has looked so far, and the page is still there.
+	if got := look(); got["state"] != "open" || got["asks"] != "Please confirm that you are no robot" {
+		t.Fatalf("the browser of a waiting task: %v", got)
+	}
+	s.srv.Nacherzaehlen(ctx)
+	entries := admin.expect(http.MethodGet, "/api/v1/agents/"+agent.ID.String()+"/thread", nil, http.StatusOK)["entries"].([]any)
+	if last := entries[len(entries)-1].(map[string]any); last["kind"] != "question" || last["browser"] != true {
+		t.Fatalf("the question in the chat: %v", last)
+	}
+
+	viewer.expect(http.MethodPost, page+"/control", map[string]any{"mode": "agent", "done": true}, http.StatusForbidden)
+	admin.expect(http.MethodPost, page+"/control", map[string]any{"mode": "taken"}, http.StatusOK)
+	admin.expect(http.MethodPost, page+"/control", map[string]any{"mode": "agent"}, http.StatusOK)
+	time.Sleep(300 * time.Millisecond)
+	if got := s.taskState(task.ID); got != backlog.StateBlocked {
+		t.Fatalf("giving back alone moved the task: %s", got)
+	}
+	admin.expect(http.MethodPost, page+"/control", map[string]any{"mode": "taken"}, http.StatusOK)
+	admin.expect(http.MethodPost, page+"/control", map[string]any{"mode": "agent", "done": true}, http.StatusOK)
+	waitForOr(t, "the task went on", 20*time.Second, func() bool { return s.taskState(task.ID) == backlog.StateDone },
+		func() string { return s.recordingSummary(agent.ID) })
+	if got := look(); got["asks"] != nil || got["mode"] != "agent" {
+		t.Fatalf("afterwards: %v", got)
+	}
+	var sandboxes, resumed int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE payload->>'status'='browser_done'),
+		count(*) FILTER (WHERE payload->>'text' LIKE 'Resuming session%says the step you asked for is done%')
+		FROM recording_events WHERE task_id=$1`, task.ID).Scan(&sandboxes, &resumed); err != nil || sandboxes != 1 || resumed != 1 {
+		t.Fatalf("recorded %d, resumed %d, %v", sandboxes, resumed, err)
+	}
+	// Said twice, it is only given back.
+	admin.expect(http.MethodPost, page+"/control", map[string]any{"mode": "agent", "done": true}, http.StatusOK)
+
+	// An agent whose browser is not shown asks an ordinary question.
+	if _, err := s.pool.Exec(ctx, `UPDATE organizations SET recording_level='minimal' WHERE id=$1`, s.orgID); err != nil {
+		t.Fatal(err)
+	}
+	hidden := ask("Send another")
+	var key string
+	if err := s.pool.QueryRow(ctx, `SELECT correlation_key FROM backlog_tasks WHERE id=$1`, hidden.ID).Scan(&key); err != nil || key != "question:"+hidden.ID.String() {
+		t.Fatalf("key %q, %v", key, err)
+	}
+}

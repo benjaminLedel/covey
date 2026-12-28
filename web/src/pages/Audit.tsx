@@ -48,9 +48,9 @@ export default function Audit({ embedded }: { embedded?: boolean }) {
         {!embedded && <h1 className="page-title">{t("audit.title")}</h1>}
         {/* While the query ran, this read "0 entries" — for an audit
             trail the worst conceivable false statement: its absence looks
-            like "nothing happened". */}
+            like "nothing happened". The same goes for one that failed. */}
         <span className="muted text-sm">
-          {spur.isLoading ? t("common.loading") : t("audit.count", { count: eintraege.length })}
+          {spur.data !== undefined ? t("audit.count", { count: eintraege.length }) : spur.isLoading ? t("common.loading") : null}
         </span>
         <span className="flex-1" />
         {gespraeche.data && (

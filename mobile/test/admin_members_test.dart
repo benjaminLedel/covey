@@ -1,5 +1,6 @@
 import 'package:covey_mobile/admin/members.dart';
 import 'package:covey_mobile/admin/members_person.dart';
+import 'package:covey_mobile/screens/agent_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -136,6 +137,35 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('notify:decision')));
     expect(i.bodyOf('PUT /auth/notifications'), {'decision': false});
     expect(find.text('not now'), findsOneWidget);
+  });
+
+  testWidgets('one\'s own details are kept, and what was allowed is withdrawn (#962)', (tester) async {
+    final i = _instance();
+    i.reads['/me/details'] = {
+      'fields': ['first_name', 'city'],
+      'details': {'first_name': 'Ada'},
+      'consents': [
+        {
+          'id': 'c1',
+          'agent': 'Mira',
+          'site': 'shop.example.org',
+          'fields': ['city'],
+        },
+      ],
+    };
+    await show(tester, PersonPage(i.admin(), id: 'u1'));
+    await type(tester, find.byKey(const ValueKey('detail-city')), 'Kiel');
+    final card = find.ancestor(of: find.text('Personal details'), matching: find.byType(SheetCard));
+    await tap(tester, find.descendant(of: card, matching: button('Save')));
+    expect(i.bodyOf('PUT /me/details'), {'first_name': 'Ada', 'city': 'Kiel'});
+    expect(find.text('Mira on shop.example.org'), findsOneWidget);
+    await tap(tester, find.byTooltip('Withdraw permission'));
+    expect(i.writes.last.$1, 'DELETE /me/details/consents/c1');
+    await tester.pumpWidget(const SizedBox());
+
+    // Somebody else's page has none of it.
+    await show(tester, PersonPage(i.admin(), id: 'u2'));
+    expect(find.text('Personal details'), findsNothing);
   });
 
   for (final size in sizes) {

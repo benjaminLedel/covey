@@ -635,6 +635,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
                 child: Text(context.t('level.hint'), style: small),
               ),
+              // The technical settings, and a conversation as quiet as one
+              // likes (#960).
+              ListenableBuilder(
+                listenable: LevelPref.changes,
+                builder: (context, _) => LevelPref.level.value != Level.tech
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SectionTitle(context.t('level.chat')),
+                          InsetGroup(
+                            dividerIndent: 14,
+                            children: [
+                              for (final (l, title, text) in [
+                                (Level.simple, context.t('level.chatSimple'), context.t('level.chatSimpleText')),
+                                (Level.standard, context.t('level.chatStandard'), context.t('level.chatStandardText')),
+                                (Level.tech, context.t('level.chatTech'), context.t('level.chatTechText')),
+                              ])
+                                _LevelRow(
+                                  key: ValueKey('chat-level:${l.name}'),
+                                  title: title,
+                                  text: text,
+                                  selected: l == LevelPref.inChat,
+                                  onTap: () => LevelPref.setChat(l),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
             ],
           ],
         ],

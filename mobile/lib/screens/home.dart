@@ -394,6 +394,8 @@ class _HomeScreenState extends State<HomeScreen> {
     DictateAnywhere.instance
       ..listening = context.t('mobile.hoertZu')
       ..cleaning = context.t('mobile.raeumtAuf')
+      ..cancelLabel = context.t('mobile.diktatVerwerfen')
+      ..doneLabel = context.t('mobile.diktatUebernehmen')
       ..loading = context.t('mobile.sprachmodellLaedt', args: {'pct': '…'});
   }
 

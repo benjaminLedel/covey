@@ -34,6 +34,10 @@ type actionProxy struct {
 	// client.secret (a real, uncached control-plane round-trip); tests set
 	// this directly to a stub instead of standing up a fake connection.
 	fetchSecret func(ctx context.Context, key, taskID string) (InjectSecret, error)
+	// fetchLogin is the same for browser/login (#961).
+	fetchLogin func(ctx context.Context, req RequestLogin) (InjectLogin, error)
+	// fetchDetails is the same for browser/fill_person (#962).
+	fetchDetails func(ctx context.Context, req RequestDetails) (map[string]string, error)
 }
 
 func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []ActionTool) (*actionProxy, error) {
@@ -41,7 +45,7 @@ func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []Ac
 	if err != nil {
 		return nil, err
 	}
-	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret}
+	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret, fetchLogin: c.login, fetchDetails: c.details}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /actions/{system}/{action}", p.handle)
 	// The same actions once more as MCP tools — one door onto the same room
@@ -150,7 +154,18 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 	if system == "browser" {
 		stepDone = p.client.browser.begin(action, params)
 	}
-	data, substituted, err := p.execute(ctx, system, action, params)
+	var (
+		data        any
+		substituted map[string]string
+	)
+	switch system + "/" + action {
+	case "browser/login":
+		data, substituted, err = p.signIn(ctx, params)
+	case "browser/fill_person":
+		data, err = p.fillPerson(ctx)
+	default:
+		data, substituted, err = p.execute(ctx, system, action, params)
+	}
 	stepDone(err == nil)
 	// A value substituted for {{secret:<key>}} goes into the action, not back
 	// into the model: a command that prints it (echo, a curl that reflects
@@ -206,12 +221,15 @@ func (p *actionProxy) httpSink(system string) reqlog.Sink {
 // control plane instead of a target system: set_stage (move the task into a
 // possibly new stage on the board), add_note (note on the task), remember
 // (insight straight into the memory), org_chart (query the org chart),
-// create_task (subtask/delegation), message (a word to a person, #537) and
+// create_task (subtask/delegation), follow_up (the same for later, #956),
+// repeat/repeating/stop_repeating (the same again and again, #957), message (a word to a person, #537) and
 // the wiki tools wiki_search/wiki_read/wiki_write/wiki_delete (spec/05).
 func (p *actionProxy) controlPlane(ctx context.Context, action string, params json.RawMessage) any {
 	switch action {
-	case "create_task":
-		return p.createTask(ctx, params)
+	case "create_task", "follow_up":
+		return p.createTask(ctx, params, action == "follow_up")
+	case "repeat", "repeating", "stop_repeating":
+		return p.routine(ctx, action, params)
 	case "message":
 		return p.message(ctx, params)
 	case "request_tool":
@@ -445,15 +463,28 @@ func (p *actionProxy) controlPlane(ctx context.Context, action string, params js
 // other covey actions it goes through the guard-rails — a task produces work
 // and cost, and delegation (subject covey:create_task:foreign) must be
 // forbiddable separately.
-func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage) any {
+//
+// later is covey/follow_up: a task for the agent itself that starts at "at". A
+// verb of its own, so that a daemon that does not know it says so instead of
+// starting at once; the guard rail is that of creating a task.
+func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage, later bool) any {
 	var in struct {
 		Title    string `json:"title"`
 		Body     string `json:"body"`
 		Agent    string `json:"agent"`
 		Priority int    `json:"priority"`
+		At       string `json:"at"`
 	}
 	if err := json.Unmarshal(params, &in); err != nil || strings.TrimSpace(in.Title) == "" {
 		return map[string]string{"status": "error", "error": "title missing"}
+	}
+	switch at := strings.TrimSpace(in.At) != ""; {
+	case later && !at:
+		return map[string]string{"status": "error", "error": `"at" missing: when to come back to it, e.g. "3d" or "2030-01-31T09:00"`}
+	case later && strings.TrimSpace(in.Agent) != "":
+		return map[string]string{"status": "error", "error": "follow_up is for yourself; for a colleague use create_task"}
+	case !later && at:
+		return map[string]string{"status": "error", "error": `create_task starts at once; for later use follow_up with the same fields`}
 	}
 	subject := "covey:create_task"
 	if strings.TrimSpace(in.Agent) != "" {
@@ -475,14 +506,14 @@ func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage) an
 	}
 
 	resp, err := p.client.createTask(ctx, RequestCreateTask{
-		TaskID: p.taskID, Agent: in.Agent, Title: in.Title, Body: in.Body, Priority: in.Priority,
+		TaskID: p.taskID, Agent: in.Agent, Title: in.Title, Body: in.Body, Priority: in.Priority, At: in.At,
 		ApprovalID: dec.ApprovalID,
 	})
 	if err != nil {
 		return map[string]string{"status": "error", "error": err.Error()}
 	}
 	audit, _ := json.Marshal(map[string]any{"action": subject, "params": params,
-		"ok": resp.OK, "created_task": resp.TaskID, "agent": resp.Agent})
+		"ok": resp.OK, "created_task": resp.TaskID, "agent": resp.Agent, "at": resp.At})
 	_ = p.client.send(TypeEvent, Event{TaskID: p.taskID, Kind: "action", Payload: audit})
 	if !resp.OK {
 		return map[string]string{"status": "error", "error": resp.Error}
@@ -491,7 +522,67 @@ func (p *actionProxy) createTask(ctx context.Context, params json.RawMessage) an
 	if resp.Notice != "" {
 		data["notice"] = resp.Notice
 	}
+	if resp.At != "" {
+		data["at"] = resp.At
+	}
 	return map[string]any{"status": "ok", "data": data}
+}
+
+// routine is what the agent repeats on its own account (#957): repeat sets one
+// up or changes it, repeating lists them, stop_repeating ends one. Only the
+// first makes work, so only it is asked of the guard rails, as creating a task.
+func (p *actionProxy) routine(ctx context.Context, action string, params json.RawMessage) any {
+	fail := func(m string) any { return map[string]string{"status": "error", "error": m} }
+	var in struct {
+		Title string `json:"title"`
+		Body  string `json:"body"`
+		Every string `json:"every"`
+	}
+	if err := json.Unmarshal(params, &in); err != nil && action != "repeating" {
+		return fail("the parameters are not JSON")
+	}
+	req := RequestRoutine{TaskID: p.taskID, Action: "list"}
+	if action != "repeating" {
+		if strings.TrimSpace(in.Title) == "" {
+			return fail("title missing")
+		}
+		req.Action, req.Title = "stop", in.Title
+	}
+	if action == "repeat" {
+		if strings.TrimSpace(in.Every) == "" {
+			return fail(`"every" missing: how often, e.g. "2h", "day 09:00", "mon,thu 09:00" or "month 1 09:00"`)
+		}
+		dec, err := p.client.checkAction(ctx, p.taskID, "covey:create_task", params)
+		if err != nil {
+			return fail(err.Error())
+		}
+		switch dec.Status {
+		case "denied":
+			return map[string]string{"status": "denied", "reason": dec.Reason}
+		case "pending":
+			return map[string]string{
+				"status":          "pending_approval",
+				"approval_id":     dec.ApprovalID,
+				"correlation_key": dec.CorrelationKey,
+			}
+		}
+		req.Action, req.Body, req.Every, req.ApprovalID = "set", in.Body, in.Every, dec.ApprovalID
+	}
+	resp, err := p.client.routine(ctx, req)
+	if err != nil {
+		return fail(err.Error())
+	}
+	if action != "repeating" {
+		audit, _ := json.Marshal(map[string]any{"action": "covey:" + action, "params": params, "ok": resp.OK})
+		_ = p.client.send(TypeEvent, Event{TaskID: p.taskID, Kind: "action", Payload: audit})
+	}
+	if !resp.OK {
+		return fail(resp.Error)
+	}
+	if resp.Routines == nil {
+		resp.Routines = []Routine{}
+	}
+	return map[string]any{"status": "ok", "data": resp.Routines}
 }
 
 // message is covey/message (#537): the agent tells a person of its

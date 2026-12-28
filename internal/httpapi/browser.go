@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"covey/internal/access"
+	"covey/internal/backlog"
 	"covey/internal/daemon"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
@@ -70,6 +71,8 @@ type browserAnswer struct {
 	MayAct bool   `json:"may_act"`
 	// Opening: the browser was asked for, its sandbox is starting.
 	Opening bool `json:"opening,omitempty"`
+	// Asks is what the agent waits for a person at its browser for (#959).
+	Asks string `json:"asks,omitempty"`
 }
 
 func watcher(r *http.Request) orchestrator.Watcher {
@@ -108,6 +111,13 @@ func (s *Server) handleBrowser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out.State, out.Mode, out.Opening = v.State, v.Mode, v.Opening
+	switch at, err := s.Backlog.WaitingAtBrowser(r.Context(), agent.ID); {
+	case err == nil:
+		out.Asks = at.Question
+	case !errors.Is(err, backlog.ErrNotFound):
+		mapErr(w, err)
+		return
+	}
 	if v.By != nil {
 		out.By, out.Mine = v.By.Name, v.By.ID == who.ID
 	}
@@ -197,6 +207,9 @@ func (s *Server) browserLast(r *http.Request, out *browserAnswer) error {
 func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Mode string `json:"mode"`
+		// Done, with the mode agent: the step the agent asked for is done, and
+		// its task goes on (#959).
+		Done bool `json:"done"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
@@ -211,6 +224,18 @@ func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeErr(w, http.StatusBadRequest, "mode must be agent, paused or taken")
 		return
+	}
+	if in.Done && in.Mode == orchestrator.BrowserAgent {
+		err := s.Orch.BrowserDone(r.Context(), agentFrom(r), watcher(r))
+		if err == nil {
+			writeJSON(w, http.StatusOK, map[string]string{"mode": in.Mode})
+			return
+		}
+		// Answered in the chat meanwhile: then it is only given back.
+		if !errors.Is(err, backlog.ErrNotFound) && !errors.Is(err, backlog.ErrInvalidTransition) {
+			browserErr(w, err)
+			return
+		}
 	}
 	if err := s.Orch.ControlBrowser(r.Context(), agentFrom(r), watcher(r), in.Mode); err != nil {
 		browserErr(w, err)

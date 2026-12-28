@@ -130,12 +130,18 @@ func (s *Server) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSetLevel(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Level string `json:"level"`
+		// Chat is what the conversations show on the technical level (#960).
+		// Left out it stays; empty they follow the level.
+		Chat *string `json:"chat"`
 	}
-	if err := readJSON(r, &in); err != nil || !slices.Contains([]string{"simple", "standard", "tech"}, in.Level) {
+	levels := []string{"simple", "standard", "tech"}
+	if err := readJSON(r, &in); err != nil || !slices.Contains(levels, in.Level) ||
+		(in.Chat != nil && *in.Chat != "" && !slices.Contains(levels, *in.Chat)) {
 		writeErr(w, http.StatusBadRequest, "level is one of simple, standard, tech")
 		return
 	}
-	tag, err := s.Pool.Exec(r.Context(), `UPDATE accounts SET level=$2 WHERE id=$1`, principalFrom(r).AccountID, in.Level)
+	tag, err := s.Pool.Exec(r.Context(), `UPDATE accounts SET level=$2, chat_level=coalesce($3, chat_level) WHERE id=$1`,
+		principalFrom(r).AccountID, in.Level, in.Chat)
 	if err != nil {
 		mapErr(w, err)
 		return

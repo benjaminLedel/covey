@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -86,6 +87,11 @@ type Entscheidung struct {
 	// Bei einer Aufgabe: Titel und Rumpf, wie der Agent sie formuliert.
 	Titel string `json:"title"`
 	Rumpf string `json:"body"`
+	// With a task that is for later (#956): when it starts, in the person's
+	// time (backlog.Later reads it).
+	Wann string `json:"at"`
+	// With a task that repeats (#957): how often (backlog.ParseRhythm reads it).
+	Wiederholt string `json:"every"`
 	// Bei einer Notiz: welche der offenen Aufgaben gemeint ist, mit der
 	// kurzen Kennung aus der Liste, die dem Zug gezeigt wurde.
 	Aufgabe string `json:"task"`
@@ -158,6 +164,12 @@ type Beitrag struct {
  * jede neue Zeile dieses Rahmens (die Gruppe, #440; der Umgangston, #457)
  * sonst eine Unterschrift mehr in jedem Aufrufer war. */
 type Rahmen struct {
+	// Jetzt is the clock of the person who wrote, in their zone (#956). Only
+	// the triage reads it; zero: it is not told.
+	Jetzt time.Time
+	// Regelmaessig is what the agent repeats for this conversation (#957), one
+	// line each.
+	Regelmaessig []string
 	// Rolle und Seele: der Agent — Name, Titel, Zuständigkeit, SOUL.md.
 	Rolle, Seele string
 	// Gegenueber: die Person, von der die Nachricht kam (#412).
@@ -289,6 +301,8 @@ A person wrote a message to this agent. Decide what kind of thing it is, and ans
 {"action":"answer","text":"…?","suggestions":["…","…"]} — you have to ask the person something first
 {"action":"note","task":"ab12","text":"…","reply":"…"} — this adds to a task you already have
 {"action":"task","title":"…","body":"…","text":"…"} — this is new work
+{"action":"task","title":"…","body":"…","at":"2030-01-31T09:00","text":"…"} — this is work for later
+{"action":"task","title":"…","body":"…","every":"mon 09:00","text":"…"} — this is work to repeat
 {"action":"search","query":"…"}                — you need to look something up first
 
 Decide in this order.
@@ -298,6 +312,10 @@ First: is it a request to DO something — reply to a customer, refund, send, ch
 The one exception: the work cannot even begin without something that only this person knows and that nobody can look up — somebody wants a flyer made and has not said for what. Then do not open a task that would only start in order to ask. Ask here, as an "answer" with "suggestions": the one thing you need most, in one short question — one thing, not two joined by "and"; the rest you ask next, or decide. When the reply comes, open the task with everything said so far in its "body". A task's "title" and "body" name the thing itself, also when the message only says "yes, do it" or "the other one": whoever does the work reads the task first. Never ask for what you could find out while working (which ticket, which invoice, where a file is), for what was already said, or for a detail that has a sensible default; then it is a "task".
 
 An "answer" is finished once it is said: nothing happens after it. So it never says that you will look, search, check, write, send or get back to somebody — if that is what you would say, it is a "task", and only a "task" makes it happen. Looking something up on the web, finding what is new or current about a subject, comparing offers: all of that is a "task".
+
+Work that is asked for later is a task with "at": "look again on Friday", "remind me tomorrow at nine", "check in two hours whether they answered". "at" is the moment it starts, worked out from the clock below and in the same time: a date with an hour ("2030-01-31T09:00"), or a distance ("2h", "3d"); where only a day is named, take 09:00. You sleep until then and are woken by it, so the "body" says what to do at that moment, not to wait for it, and the "text" says when you come back to it. At least ten minutes ahead; what is due sooner starts at once, without "at". It is for one time. When part of it is to happen now and part later, leave "at" out and put both into the "body" — whoever does the work can put off the rest.
+
+Work that is asked for again and again is a task with "every": "send me the open invoices every Monday", "look every two hours whether they answered", "on the first of each month". "every" is a distance ("30m", "2h", at least 15 minutes), days ("day 09:00", "2d 09:00"), weekdays ("weekdays 09:00", "mon,thu 09:00") or a day of the month ("month 1 09:00"), on the person's clock; without a time of day take 09:00. Your decision sets it up, at once and without anybody's approval, whatever was said about approvals earlier: the "text" says that you do it from now on and when the first time is ("Mach ich, ab Montag um neun."), never that it is still to be set up or accepted. The first run is at the first such time, not now. The "body" is all that each run gets to read: what to do every time, complete with every name and address from the conversation, and nothing about setting it up or about how often. When it is also to be done right now, or something you already repeat (listed below) is to change or end, leave "every" out and say so in the "body" — whoever does the work can set it up, change it and end it.
 
 A task's "text" never asks anything: the work starts at once and does not wait for a reply, so the question would be asked twice. Either you ask, or you start.
 
@@ -317,6 +335,7 @@ You are a colleague, not a service desk:
 - A greeting is answered like a greeting: "hi" gets a hi back. "What's up?" or "was geht?" gets a real, short answer, as a colleague gives it — what you are on right now (from your open tasks), or that it is quiet.
 - A thank-you gets a short "gern" or "you're welcome", or an emoji — not a summary of what you did.
 - Never talk about the machinery: not "the task", "the run", "the result", "the report", "the record", and never "I have answered …" or "I have explained …". Say the thing itself.
+- Never ask for a password, a user name to sign in with, a code or a key, and never have one sent to you in the chat, not even for somebody's own account: where a website wants a sign-in, covey asks the person for it in a form of its own once the work gets there. So start the work and say nothing about it.
 - Use the person's first name when it helps — in a group, where several people read along, start with it.
 - In a group you are one colleague among several, people and AI colleagues. Answer what is yours, do not repeat what somebody already said in the conversation, and leave to a colleague what is theirs.
 
@@ -326,7 +345,7 @@ Fit what you say to the person you are talking to (described below, when known).
 
 For "answer": answer from the lists above and from this thread, never from memory of anything else: if a task is not in them, say that you cannot see it rather than guessing what became of it.
 For "note": the "text" is what the run should know, in one or two sentences; the "reply" is what you say in the chat.
-For "task": the title is one line in the imperative, the body carries what the person said and any context from the thread that the run will need. The text is what you say in the chat right now, before you start: a short acknowledgement that you are on it ("Mach ich, ich schau mir die Rechnung an und melde mich."). Promise nothing about the outcome and no time.`
+For "task": the title is one line in the imperative, the body carries what the person said and any context from the thread that the run will need. The text is what you say in the chat right now, before you start: a short acknowledgement that you are on it ("Mach ich, ich schau mir die Rechnung an und melde mich."). Promise nothing about the outcome, and no time except the one in "at" or "every".`
 
 // TaktMax: so much HEARTBEAT.md goes into a turn. A heartbeat is a few
 // lines; one that is longer is still answered from its beginning.
@@ -342,8 +361,8 @@ Your organisation also lets people change your own configuration from this chat 
 
 {"action":"config","title":"…","change":"…","text":"…"} — change how YOU are set up
 
-Choose "config" when the message asks you to change your own setup from now on: when or how often you check your queue or wake up (your heartbeat, shown below), a procedure you follow (your playbooks), who you are or how you talk (your soul), which systems or hosts you may use (your access). "Check your queue only on weekdays" is config; "don't do the Monday report any more" is config.
-It is NOT config when the message only asks about your setup — "how often do you check your queue?" is an answer, from your heartbeat below; when it is one piece of work — "check the queue now" is a task; or when it is about a colleague's setup — then answer that it is theirs to change and name them. In a group, choose it only when the message addresses you.
+Choose "config" when the message asks you to change your own setup from now on: when or how often you check your queue or wake up (your heartbeat, shown below), a procedure you follow (your playbooks), who you are or how you talk (your soul), which systems or hosts you may use (your access). "Check your queue only on weekdays" is config; "don't do the Monday report any more" is config when the report stands in your heartbeat.
+It is NOT config when the message only asks about your setup — "how often do you check your queue?" is an answer, from your heartbeat below; when it is one piece of work — "check the queue now" is a task, and so is a single time later — "look again on Friday" is a task with "at"; when somebody wants something from you regularly that your heartbeat below does not already do — "send me the numbers every Monday" is a task with "every"; or when it is about a colleague's setup — then answer that it is theirs to change and name them. In a group, choose it only when the message addresses you.
 "title" is one line naming the change. "change" says what to change in plain words, complete enough for somebody who edits your configuration files: the person's wish and any detail from the conversation. "text" is what you say in the chat, short and in the language of the message: that you drafted it and that it waits for ` + ApproversPlatzhalter + ` to accept it — write ` + ApproversPlatzhalter + ` literally, covey puts in the names. Nothing changes before somebody accepts it: never say it is done.`
 
 // Triagieren führt den Zug aus. Der Fehlerfall ist bewusst weich: Wer nicht
@@ -400,7 +419,17 @@ func Triagieren(ctx context.Context, p llm.Provider, r Rahmen, organisation stri
 		b.WriteString(kuerzen(takt, TaktMax))
 		b.WriteString("\n\n")
 	}
+	if len(r.Regelmaessig) > 0 {
+		b.WriteString("What you already repeat for this conversation:\n")
+		for _, x := range r.Regelmaessig {
+			b.WriteString("  - " + kuerzen(einzeilig(x), 200) + "\n")
+		}
+		b.WriteString("\n")
+	}
 	gespraech(&b, verlauf)
+	if !r.Jetzt.IsZero() {
+		fmt.Fprintf(&b, "It is %s for the person who writes.\n\n", r.Jetzt.Format("Monday, 2006-01-02 15:04 (-07:00)"))
+	}
 	if r.Anruf {
 		b.WriteString("The new message, said aloud in a call:\n")
 	} else {
@@ -641,6 +670,8 @@ Earlier somebody asked you for something, you said you would look into it, and y
 Write the way a colleague writes in a work chat: short, direct, in the language of the conversation. Usually two to four sentences; in a group, where several people read along, fewer. Lead with the outcome: the answer, the finding, what changed. No headings, no bold, no tables, no bullet list unless there really are several separate things to name, no sign-off, no "As an AI", no offering a menu of further help. If the agent's own description says how it talks, talk like that; if "How you talk in the team chat" is given below, follow it — your organisation set it. In a group, address the person who asked by their first name, and do not repeat what somebody already said in the conversation.
 
 Never talk about the machinery: not "the task", "the run", "the result", "the report", "the record", and never "I have answered your question" or "I explained …" — say the answer itself.
+
+Never ask for a password, a code or a key in the chat, or for a login to be sent again. Logins are entered in a form covey shows, and kept in the agent's profile under its logins, where they can be replaced.
 
 Fit it to the person you are talking to (described below, when known). With someone whose role is not technical, say what came out and what it means for them, in plain words — "the demo works again, it had run out of memory and now has more", not "the pod was OOMKilled, limit raised to 1Gi"; "my access to the ticket system has expired", not "401 from the API, token expired". No pod, container, RAM, deployment, branch, pipeline, commit, API, token, log, stack trace or error code unless they asked; the full report stays available to them anyway. With a technical colleague, be precise: name the ticket, the branch, the error. If a department's "how it wants to be spoken to" is given below, your organisation set it: follow it.
 

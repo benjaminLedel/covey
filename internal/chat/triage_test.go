@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -139,6 +140,9 @@ func TestErzaehlenSiehtDieGruppe(t *testing.T) {
 			t.Errorf("narration prompt lacks %q", will)
 		}
 	}
+	if !strings.Contains(m.system, "Never ask for a password") {
+		t.Error("the prompt lets the agent ask for a password in the chat (#961)")
+	}
 	if !strings.Contains(m.system, "Never talk about the machinery") {
 		t.Error("the narration must be told not to talk about tasks and runs")
 	}
@@ -191,6 +195,33 @@ func TestKonfigNurWennAngeboten(t *testing.T) {
 	}
 	if !strings.Contains(m.prompt, "alle: 30m") {
 		t.Fatalf("the heartbeat must be in the prompt:\n%s", m.prompt)
+	}
+}
+
+// TestTriageFuerSpaeter (#956): the turn is told the person's clock and may
+// name when a task starts.
+func TestTriageFuerSpaeter(t *testing.T) {
+	m := &fangModell{antwort: `{"action":"task","title":"Look again","body":"Look","at":"2030-01-31T09:00","text":"Will do."}`}
+	now := time.Date(2030, 1, 30, 14, 5, 0, 0, time.FixedZone("", 3600))
+	e, err := Triagieren(context.Background(), m, Rahmen{Rolle: "Demo", Jetzt: now}, "", nil, nil, nil, "Look again tomorrow at nine", nil)
+	if err != nil || e.Aktion != AktionAufgabe || e.Wann != "2030-01-31T09:00" {
+		t.Fatalf("%+v, %v", e, err)
+	}
+	if !strings.Contains(m.prompt, "Wednesday, 2030-01-30 14:05 (+01:00)") {
+		t.Fatalf("the clock is missing:\n%s", m.prompt)
+	}
+}
+
+// TestTriageRegelmaessig (#957): a decision may name a rhythm, and the turn
+// knows what is repeated for this conversation already.
+func TestTriageRegelmaessig(t *testing.T) {
+	m := &fangModell{antwort: `{"action":"task","title":"Send the numbers","body":"Send","every":"mon 09:00","text":"Will do."}`}
+	e, err := Triagieren(context.Background(), m, Rahmen{Rolle: "Demo", Regelmaessig: []string{"Read the list — day 09:00"}}, "", nil, nil, nil, "The numbers every Monday", nil)
+	if err != nil || e.Aktion != AktionAufgabe || e.Wiederholt != "mon 09:00" {
+		t.Fatalf("%+v, %v", e, err)
+	}
+	if !strings.Contains(m.prompt, "Read the list — day 09:00") {
+		t.Fatalf("what repeats is missing:\n%s", m.prompt)
 	}
 }
 

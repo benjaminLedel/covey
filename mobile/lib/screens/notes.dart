@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../api.dart';
@@ -14,6 +15,7 @@ import '../dictation.dart';
 import '../dictation_view.dart';
 import '../i18n.dart';
 import '../icons.dart';
+import '../live.dart';
 import '../models.dart';
 import '../rich/bar.dart';
 import '../rich/editor.dart';
@@ -22,6 +24,7 @@ import '../summary_text.dart';
 import '../system_audio.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'agent_parts.dart' show confirmDanger;
 
 /// The Notes space (#336, spec/14): what the person captures for themselves —
 /// typed, spoken, or a whole meeting. Always there, whatever the
@@ -112,17 +115,22 @@ class NotesScreenState extends State<NotesScreen> {
     }
   }
 
+  /// Only the newest search counts: its answer may come before that of the
+  /// one it replaced.
+  final _reads = Latest();
+
   Future<void> reload() async {
+    final ticket = _reads.begin();
     try {
       final p = await widget.api.notes(q: _query);
-      if (mounted) {
+      if (mounted && _reads.isCurrent(ticket)) {
         setState(() {
           _page = p;
           _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _reads.isCurrent(ticket)) setState(() => _error = e);
     }
   }
 
@@ -346,6 +354,13 @@ class _NotePageState extends State<NotePage> {
   ({int index, String base})? _dictatingAt;
   Timer? _debounce;
   bool _dirty = false;
+
+  /// The save under way; null while none is.
+  Future<void>? _saving;
+
+  /// Looked up while the page is there: it speaks for a save that fails
+  /// after the page was left.
+  ScaffoldMessengerState? _messenger;
   bool _spoken = false;
   bool _busy = false;
   bool _deleted = false;
@@ -359,23 +374,40 @@ class _NotePageState extends State<NotePage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _dictation.removeListener(_onDictation);
     if (widget.dictation == null) _dictation.dispose();
     // Leaving: an emptied note goes, anything unsaved is written. Neither
     // is awaited — the page is gone, the requests are not.
-    if (!_deleted) {
-      if (_title.text.trim().isEmpty && _body.trim().isEmpty) {
-        final n = _note;
-        if (n != null) widget.api.deleteNote(n.id).then((_) => widget.onChanged?.call(), onError: (_) {});
-      } else if (_dirty) {
-        _flush();
-      }
+    if (_title.text.trim().isEmpty && _body.trim().isEmpty) {
+      if (!_deleted) unawaited(_discard());
+    } else if (_dirty) {
+      unawaited(_flush());
     }
     _titleFocus.dispose();
     _title.dispose();
     super.dispose();
+  }
+
+  /// Removes a note left empty — also one whose first save is under way.
+  Future<void> _discard() async {
+    _deleted = true;
+    await _saving;
+    final n = _note;
+    if (n == null) return;
+    try {
+      await widget.api.deleteNote(n.id);
+      widget.onChanged?.call();
+    } on ApiException {
+      // It stays in the list, where it can be deleted.
+    }
   }
 
   void _redraw() {
@@ -390,58 +422,60 @@ class _NotePageState extends State<NotePage> {
     _debounce = Timer(widget.saveDelay, _flush);
   }
 
-  /// Writes what is on the page. A body is what makes a note: until there is
-  /// text, a title alone is kept on the page and not sent.
-  Future<void> _flush() async {
-    if (!_dirty) return;
-    final title = _title.text.trim();
-    final body = _body.trim();
-    if (body.isEmpty) return;
-    _dirty = false;
-    final messenger = mounted ? ScaffoldMessenger.maybeOf(context) : null;
-    try {
-      final n = _note;
-      if (n == null) {
-        var created = await widget.api.createNote(kind: _spoken ? 'voice' : 'text', title: title, body: body);
-        // An icon or a cover chosen before the first words go on now.
-        if (_icon.isNotEmpty || _cover.isNotEmpty || _hasProperties) {
-          created = await widget.api.updateNote(
-            created.id,
+  /// Writes what is on the page, one request after the other: what is typed
+  /// while one is under way goes with the next (#972).
+  Future<void> _flush() => _saving ??= _write().whenComplete(() => _saving = null);
+
+  /// A body is what makes a note: until there is text, a title alone is kept
+  /// on the page and not sent. This may still run when the page is gone; the
+  /// title's controller keeps its text.
+  Future<void> _write() async {
+    while (_dirty && !_deleted) {
+      final title = _title.text.trim();
+      final body = _body.trim();
+      if (body.isEmpty) return;
+      _dirty = false;
+      try {
+        final n = _note;
+        if (n == null) {
+          _note = await widget.api.createNote(kind: _spoken ? 'voice' : 'text', title: title, body: body);
+          // An icon or a cover chosen before the first words goes on now.
+          if (_icon.isNotEmpty || _cover.isNotEmpty || _hasProperties) _dirty = true;
+        } else if (n.title != title ||
+            n.body != body ||
+            n.icon != _icon ||
+            n.cover != _cover ||
+            n.status != _status ||
+            _dayText(n.due) != _dueText ||
+            n.tags.join('\u0000') != _tags.join('\u0000')) {
+          _note = await widget.api.updateNote(
+            n.id,
+            title: title,
+            body: body,
             icon: _icon,
             cover: _cover,
             status: _status,
             due: _dueText,
             tags: _tags,
           );
+        } else {
+          continue;
         }
-        _note = created;
-      } else if (n.title != title ||
-          n.body != body ||
-          n.icon != _icon ||
-          n.cover != _cover ||
-          n.status != _status ||
-          _dayText(n.due) != _dueText ||
-          n.tags.join('\u0000') != _tags.join('\u0000')) {
-        _note = await widget.api.updateNote(
-          n.id,
-          title: title,
-          body: body,
-          icon: _icon,
-          cover: _cover,
-          status: _status,
-          due: _dueText,
-          tags: _tags,
-        );
-      } else {
+        widget.onChanged?.call();
+        if (mounted) setState(() {});
+      } on ApiException catch (e) {
+        // Not saved: it stays dirty and is tried again with the next change.
+        _dirty = true;
+        _say(e.message);
         return;
       }
-      widget.onChanged?.call();
-      if (mounted) setState(() {});
-    } on ApiException catch (e) {
-      // Not saved: it stays dirty and is tried again with the next change.
-      _dirty = true;
-      messenger?.showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+
+  /// A word at the lower edge, also after the page is gone.
+  void _say(String text) {
+    final m = _messenger;
+    if (m != null && m.mounted) m.showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _done() {
@@ -454,15 +488,23 @@ class _NotePageState extends State<NotePage> {
   void _onDictation() {
     final at = _dictatingAt;
     if (at != null && _dictation.text.isNotEmpty) _editor.currentState?.dictate(at, _dictation.text);
-    if (!_dictation.running) _dictatingAt = null;
     setState(() {});
   }
 
+  /// While a dictation ends: its last words are still on their way.
+  bool _endingDictation = false;
+
   Future<void> _toggleDictation() async {
-    if (_dictation.preparing) return;
+    if (_dictation.preparing || _endingDictation) return;
     if (_dictation.running) {
-      await _dictation.stop();
-      _changed();
+      _endingDictation = true;
+      try {
+        await _dictation.stop();
+      } finally {
+        _endingDictation = false;
+        _dictatingAt = null;
+      }
+      if (mounted) _changed();
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -472,7 +514,7 @@ class _NotePageState extends State<NotePage> {
     final ok = await _dictation.start();
     if (ok) {
       if (_note == null) _spoken = true;
-    } else {
+    } else if (_dictation.failure != null) {
       _dictatingAt = null;
       if (!mounted) return;
       messenger.showSnackBar(
@@ -482,6 +524,22 @@ class _NotePageState extends State<NotePage> {
         ),
       );
     }
+  }
+
+  /// Calls the dictation off (#976): the note reads as it did before.
+  Future<void> _cancelDictation() async {
+    if (_endingDictation) return;
+    _endingDictation = true;
+    final at = _dictatingAt;
+    _dictatingAt = null;
+    if (at != null) _editor.currentState?.dictate(at, '');
+    if (_note == null) _spoken = false;
+    try {
+      await _dictation.cancel();
+    } finally {
+      _endingDictation = false;
+    }
+    if (mounted) _changed();
   }
 
   /// A picture into the note (#344): picked, uploaded to the media store,
@@ -533,7 +591,7 @@ class _NotePageState extends State<NotePage> {
         ),
       ),
     );
-    if (picked != null) _setProperties(() => _status = picked);
+    if (picked != null && mounted) _setProperties(() => _status = picked);
   }
 
   Future<void> _pickDue() async {
@@ -544,32 +602,12 @@ class _NotePageState extends State<NotePage> {
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 10),
     );
-    if (picked != null) _setProperties(() => _due = picked);
+    if (picked != null && mounted) _setProperties(() => _due = picked);
   }
 
   Future<void> _addTag() async {
-    final field = TextEditingController();
-    final tag = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.t('mobile.propTags')),
-        content: TextField(
-          controller: field,
-          autofocus: true,
-          maxLength: 30,
-          decoration: InputDecoration(hintText: context.t('mobile.tagHinweis')),
-          onSubmitted: (v) => Navigator.pop(context, v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('team.abbrechen'))),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, field.text),
-            child: Text(context.t('mobile.uebernehmen')),
-          ),
-        ],
-      ),
-    );
-    field.dispose();
+    final tag = await showDialog<String>(context: context, builder: (_) => const _TagDialog());
+    if (!mounted) return;
     final t = tag?.trim().replaceFirst(RegExp(r'^#'), '') ?? '';
     if (t.isEmpty || _tags.any((x) => x.toLowerCase() == t.toLowerCase()) || _tags.length >= 10) return;
     _setProperties(() => _tags = [..._tags, t]);
@@ -771,24 +809,22 @@ class _NotePageState extends State<NotePage> {
   Future<void> _summarize() async {
     final n = _note;
     if (n == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     // What is on the page is what gets summarised.
     await _flush();
     if (!mounted) return;
     setState(() => _busy = true);
     try {
       final s = await widget.api.summarizeNote(n.id);
-      setState(() => _note = s);
+      if (mounted) setState(() => _note = s);
       widget.onChanged?.call();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      _say(e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _delete() async {
-    final n = _note;
     final t = Strings.of(context).t;
     final ok = await showDialog<bool>(
       context: context,
@@ -804,11 +840,21 @@ class _NotePageState extends State<NotePage> {
     final nav = Navigator.of(context);
     _deleted = true;
     _debounce?.cancel();
+    await _saving;
+    final n = _note;
     if (n != null) {
-      await widget.api.deleteNote(n.id);
+      try {
+        await widget.api.deleteNote(n.id);
+      } on ApiException catch (e) {
+        // It is still there, with whatever was typed meanwhile.
+        _deleted = false;
+        _say(e.message);
+        await _flush();
+        return;
+      }
       widget.onChanged?.call();
     }
-    if (nav.canPop()) nav.pop();
+    if (mounted && nav.canPop()) nav.pop();
   }
 
   @override
@@ -975,7 +1021,17 @@ class _NotePageState extends State<NotePage> {
             if (listening || _dictation.preparing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: DictationPreview(dictation: _dictation, onStop: listening ? _toggleDictation : null),
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: DictationPreview(
+                      dictation: _dictation,
+                      onStop: listening ? _toggleDictation : null,
+                      onCancel: _cancelDictation,
+                    ),
+                  ),
+                ),
               ),
             // With the keyboard up the formatting bar, otherwise the one
             // thing the page offers without typing: dictation.
@@ -1009,6 +1065,41 @@ class _NotePageState extends State<NotePage> {
   }
 }
 
+/// Asks for a tag. The field belongs to the dialog, which still draws it
+/// while it fades out.
+class _TagDialog extends StatefulWidget {
+  const _TagDialog();
+
+  @override
+  State<_TagDialog> createState() => _TagDialogState();
+}
+
+class _TagDialogState extends State<_TagDialog> {
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.t('mobile.propTags')),
+    content: TextField(
+      controller: _field,
+      autofocus: true,
+      maxLength: 30,
+      decoration: InputDecoration(hintText: context.t('mobile.tagHinweis')),
+      onSubmitted: (v) => Navigator.pop(context, v),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('team.abbrechen'))),
+      FilledButton(onPressed: () => Navigator.pop(context, _field.text), child: Text(context.t('mobile.uebernehmen'))),
+    ],
+  );
+}
+
 /// A meeting: recognition runs until it is stopped, the transcript grows on
 /// screen, and stopping saves it as one note with its length.
 class MeetingScreen extends StatefulWidget {
@@ -1038,17 +1129,26 @@ class _MeetingScreenState extends State<MeetingScreen> {
   final _names = <String, String>{};
   final _watch = Stopwatch();
   Timer? _tick;
+
+  /// Asked first on the Mac, where its own audio can be included.
+  late bool _choosing = SystemAudio.supported && widget.dictation == null;
   bool _saving = false;
   bool _started = false;
+
+  /// The text as it is to be saved, once the recording has ended: a refused
+  /// save is tried again with it, without asking for the names once more.
+  String? _finished;
 
   @override
   void initState() {
     super.initState();
     _dictation.addListener(_changed);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    if (!_choosing) WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    if (mounted) setState(() {});
+  }
 
   /// With the Mac's audio the microphone is the person themselves, and the
   /// Mac's side is split into voices; with the microphone only — a room —
@@ -1069,29 +1169,17 @@ class _MeetingScreenState extends State<MeetingScreen> {
   /// audio, and in a room once there is more than one voice.
   bool get _labelled => _withMac || _segments.map((s) => s.key).toSet().length > 1;
 
-  /// On the Mac: include the Mac's audio? Only with everybody's knowledge —
-  /// the question says so, and the answer that includes it says it too.
-  Future<bool> _askForMacAudio() async {
-    final t = context.t;
-    final yes = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(t('mobile.macTonTitel')),
-        content: Text(t('mobile.macTonText')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('mobile.macTonNein'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('mobile.macTonJa'))),
-        ],
-      ),
-    );
-    return yes == true;
+  void _choose({required bool mac}) {
+    setState(() {
+      _withMac = mac;
+      _choosing = false;
+    });
+    unawaited(_start());
   }
 
   Future<void> _start() async {
-    _withMac = SystemAudio.supported && widget.dictation == null && await _askForMacAudio();
-    if (!mounted) return;
-    if (await _dictation.start(continuous: true)) {
+    setState(() => _started = false);
+    if (await _dictation.start(continuous: true) && mounted) {
       _watch.start();
       _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
       if (_withMac) {
@@ -1102,7 +1190,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
           onSegment: (t, at, v) => _segment(false, t, at, v),
         )..addListener(_changed);
         _others = others;
-        if (!await others.start(continuous: true) && mounted) {
+        final on = await others.start(continuous: true);
+        if (!mounted) return;
+        // Paused while the second one was still starting.
+        if (on && _dictation.paused) unawaited(others.pause());
+        if (!on && others.failure != null) {
           // Without the Mac's audio the meeting goes on with the microphone.
           ScaffoldMessenger.of(
             context,
@@ -1114,6 +1206,46 @@ class _MeetingScreenState extends State<MeetingScreen> {
       }
     }
     if (mounted) setState(() => _started = true);
+  }
+
+  Future<void> _pauseOrResume() async {
+    if (!_dictation.paused) {
+      _watch.stop();
+      await Future.wait([_dictation.pause(), ?_others?.pause()]);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await _dictation.resume();
+    if (!mounted) return;
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(dictationFailure(context, DictationFailure.unavailable, _dictation.detail))),
+      );
+      return;
+    }
+    _watch.start();
+    await _others?.resume();
+  }
+
+  /// Whether leaving would lose something somebody said.
+  bool get _heard => _finished != null || _dictation.text.isNotEmpty || (_others?.text.isNotEmpty ?? false);
+
+  /// Ends it without a note (#976). What was heard is asked about; the
+  /// recording goes on meanwhile.
+  Future<void> _discard() async {
+    if (_saving) return;
+    if (_heard &&
+        !await confirmDanger(
+          context,
+          title: context.t('mobile.aufnahmeVerwerfenFrage'),
+          text: context.t('mobile.aufnahmeVerwerfenText'),
+          yes: context.t('mobile.aufnahmeVerwerfen'),
+          no: context.t('mobile.aufnahmeBehalten'),
+        )) {
+      return;
+    }
+    // Leaving the page closes the microphone (dispose).
+    if (mounted && !_saving) Navigator.of(context).pop();
   }
 
   @override
@@ -1154,18 +1286,22 @@ class _MeetingScreenState extends State<MeetingScreen> {
   }
 
   Future<void> _stop() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     _watch.stop();
     _tick?.cancel();
-    final others = _others;
-    var text = await _dictation.stop();
-    await others?.stop();
-    if (!mounted) return;
-    if (_labelled && _segments.isNotEmpty) {
-      _names.addAll(await askSpeakerNames(context, [for (final s in _segments) (key: s.key, text: s.text)]));
+    var text = _finished;
+    if (text == null) {
+      final others = _others;
+      text = await _dictation.stop();
+      await others?.stop();
       if (!mounted) return;
-      text = meetingBody(_turns(live: false), _label);
+      if (_labelled && _segments.isNotEmpty) {
+        _names.addAll(await askSpeakerNames(context, [for (final s in _segments) (key: s.key, text: s.text)]));
+        if (!mounted) return;
+        text = meetingBody(_turns(live: false), _label);
+      }
     }
-    if (!mounted) return;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     if (text.trim().isEmpty) {
@@ -1173,93 +1309,254 @@ class _MeetingScreenState extends State<MeetingScreen> {
       nav.pop();
       return;
     }
-    setState(() => _saving = true);
     try {
       final n = await widget.api.createNote(kind: 'meeting', body: text, durationSeconds: _watch.elapsed.inSeconds);
-      nav.pop(n);
+      if (mounted) nav.pop(n);
     } on ApiException catch (e) {
       // The transcript is not lost: it stays on screen and can be tried again.
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
-      setState(() => _saving = false);
+      if (!mounted) return;
+      setState(() {
+        _finished = text;
+        _saving = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final failed = _started && !_dictation.running && _dictation.failure != null;
-    final text = _dictation.text;
-    return Scaffold(
-      appBar: ChromeAppBar(title: Text(context.t('mobile.meetingNeu'))),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (failed)
-                Text(
-                  dictationFailure(context, _dictation.failure, _dictation.detail),
-                  style: context.type.bodyLarge?.copyWith(color: c.textDanger),
-                )
-              else ...[
-                // The clock is the screen's one large thing: it says the
-                // recording runs, and for how long.
-                Text(
-                  _duration(_watch.elapsed.inSeconds),
-                  style: context.type.headlineMedium?.copyWith(
-                    fontSize: 56,
-                    letterSpacing: -2,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                Row(
-                  children: [
-                    Icon(
-                      AppIcons.record.of(context),
-                      size: 10, // Activity, not failure: red means "ended against its purpose" (PRODUCT.md).
-                      color: _dictation.running ? c.textAccent : c.textMuted,
+    return PopScope(
+      canPop: !_heard && !_saving,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) unawaited(_discard());
+      },
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => unawaited(_discard())},
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            appBar: ChromeAppBar(title: Text(context.t('mobile.meetingNeu'))),
+            body: SafeArea(
+              child: _choosing
+                  ? _choice(context)
+                  : failed
+                  ? _failure(context)
+                  : Column(
+                      children: [
+                        Expanded(child: _transcript(context)),
+                        _dock(context),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _dictation.running
-                          ? context.t('mobile.meetingLaeuft')
-                          : _dictation.preparing
-                          ? modelLoadingText(context, _dictation)
-                          : context.t('common.loading'),
-                      style: context.type.labelLarge?.copyWith(color: c.textSecondary),
-                    ),
-                  ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A message in the middle of the page, with what can be done below it.
+  Widget _notice(IconData icon, String title, String text, List<Widget> actions) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Icon(icon, size: 36, color: context.colors.textSecondary),
+            const SizedBox(height: 16),
+            Text(title, style: context.type.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(
+              text,
+              style: context.type.bodyMedium?.copyWith(color: context.colors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            for (final a in actions) Padding(padding: const EdgeInsets.only(bottom: 10), child: a),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  static final _wide = FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: const StadiumBorder());
+
+  Widget _leave(BuildContext context) =>
+      TextButton(onPressed: () => Navigator.of(context).pop(), style: _wide, child: Text(context.t('team.abbrechen')));
+
+  /// On the Mac: include the Mac's audio? Only with everybody's knowledge —
+  /// the question says so, and the answer that includes it says it too.
+  Widget _choice(BuildContext context) =>
+      _notice(AppIcons.mic.of(context), context.t('mobile.macTonTitel'), context.t('mobile.macTonText'), [
+        FilledButton(onPressed: () => _choose(mac: true), style: _wide, child: Text(context.t('mobile.macTonJa'))),
+        OutlinedButton(onPressed: () => _choose(mac: false), style: _wide, child: Text(context.t('mobile.macTonNein'))),
+        _leave(context),
+      ]);
+
+  Widget _failure(BuildContext context) => _notice(
+    AppIcons.micOff.of(context),
+    context.t('mobile.aufnahmeNichtGestartet'),
+    dictationFailure(context, _dictation.failure, _dictation.detail),
+    [FilledButton(onPressed: _start, style: _wide, child: Text(context.t('mobile.erneut'))), _leave(context)],
+  );
+
+  /// What was said so far, the newest above the controls. Until there is
+  /// something, what becomes of the sound.
+  Widget _transcript(BuildContext context) {
+    final c = context.colors;
+    if (!_heard) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              children: [
+                Text(
+                  context.t('mobile.nochNichtsGehoert'),
+                  style: context.type.titleMedium?.copyWith(color: c.textSecondary),
                 ),
-                const SizedBox(height: 14),
-                Waveform(levels: _dictation.levels, height: 44, active: _dictation.running),
-                const SizedBox(height: 14),
-                Text(context.t('mobile.meetingHinweis'), style: context.type.bodySmall),
+                const SizedBox(height: 8),
+                Text(
+                  context.t('mobile.meetingHinweis'),
+                  textAlign: TextAlign.center,
+                  style: context.type.bodySmall?.copyWith(color: c.textMuted),
+                ),
               ],
-              const SizedBox(height: 20),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(20)),
-                  child: SingleChildScrollView(
-                    reverse: true,
-                    child: !_labelled
-                        ? Text(
-                            text.isEmpty ? context.t('mobile.nochNichtsGehoert') : text,
-                            style: context.type.bodyLarge?.copyWith(color: text.isEmpty ? c.textMuted : c.textPrimary),
-                          )
-                        : _Turns(turns: _turns(live: true), label: _label),
+            ),
+          ),
+        ),
+      );
+    }
+    // It follows the newest words, and begins at the top while it is short.
+    return LayoutBuilder(
+      builder: (context, room) => SingleChildScrollView(
+        reverse: true,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: room.maxHeight),
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxWidth: 720),
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
+              child: _labelled
+                  ? _Turns(turns: _turns(live: true), label: _label)
+                  : SelectableText(_dictation.text, style: context.type.bodyLarge),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The controls in one place at the bottom, within reach of a thumb: the
+  /// clock, whether it listens, the voice, and what can be done.
+  Widget _dock(BuildContext context) {
+    final c = context.colors;
+    final d = _dictation;
+    final loading = !d.running && _finished == null && !_saving;
+    final status = _saving
+        ? context.t('mobile.speichert')
+        : _finished != null
+        ? context.t('mobile.aufnahmeUngespeichert')
+        : d.paused
+        ? context.t('mobile.aufnahmePausiert')
+        : d.running
+        ? context.t('mobile.meetingLaeuft')
+        : d.preparing
+        ? modelLoadingText(context, d)
+        : context.t('common.loading');
+    final live = d.running && !d.paused;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Glass(
+            radius: 28,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        _duration(_watch.elapsed.inSeconds),
+                        style: context.type.headlineMedium?.copyWith(
+                          fontSize: 34,
+                          letterSpacing: -1,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            status,
+                            textAlign: TextAlign.end,
+                            style: context.type.labelLarge?.copyWith(color: c.textSecondary),
+                          ),
+                        ),
+                      ),
+                      if (live) ...[
+                        const SizedBox(width: 8),
+                        // Activity, not failure: red means "ended against its purpose" (PRODUCT.md).
+                        Icon(AppIcons.record.of(context), size: 10, color: c.textAccent),
+                      ],
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 36,
+                    child: loading
+                        ? Center(
+                            child: LinearProgressIndicator(
+                              value: d.preparing ? d.progress : null,
+                              minHeight: 4,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          )
+                        : Waveform(levels: d.levels, height: 36, active: live),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: RecordingButton(
+                          icon: (loading ? AppIcons.close : AppIcons.delete).of(context),
+                          label: context.t(loading ? 'team.abbrechen' : 'mobile.aufnahmeVerwerfen'),
+                          onPressed: _saving ? null : _discard,
+                        ),
+                      ),
+                      Expanded(
+                        child: RecordingButton(
+                          primary: true,
+                          icon: (_finished == null ? AppIcons.stop : AppIcons.done).of(context),
+                          label: context.t(_finished == null ? 'mobile.meetingStop' : 'mobile.speichern'),
+                          onPressed: _saving || loading ? null : _stop,
+                        ),
+                      ),
+                      Expanded(
+                        child: RecordingButton(
+                          icon: (d.paused ? AppIcons.resume : AppIcons.pause).of(context),
+                          label: context.t(d.paused ? 'mobile.aufnahmeWeiter' : 'mobile.aufnahmePause'),
+                          onPressed: _saving || !d.running ? null : _pauseOrResume,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _saving || failed ? null : _stop,
-                icon: Icon(AppIcons.stop.of(context)),
-                label: Text(context.t('mobile.meetingStop')),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
-              ),
-            ],
+            ),
           ),
         ),
       ),

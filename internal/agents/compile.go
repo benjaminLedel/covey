@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"covey/internal/backlog"
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 
@@ -50,6 +51,11 @@ const CoveyActionsDoc = `The platform's own actions — your board, your memory,
    create_task {"title":"...","body":"<assignment with all names>","agent":"<slug, optional>"} —
    a task of your own for the rest, or a delegation to a colleague. The assignment is a
    handover to somebody without your context.
+   follow_up {"title":"...","body":"<assignment with all names>","at":"<3h, 2d or 2030-01-31T09:00>"} —
+   the same for yourself, later. See "Coming back to something" in point 6.
+   repeat {"title":"...","body":"<assignment with all names>","every":"<2h, day 09:00, mon,thu 09:00 or month 1 09:00>"} —
+   the same for yourself, again and again; the same title changes it.
+   repeating {} lists what you repeat here, stop_repeating {"title":"..."} ends one.
    message {"to":"<e-mail or display name; empty = your supervisor>","text":"<what you tell them>"} —
    a word to a person of your organisation, into your conversation with them. They are
    notified; their answer reaches you as a message or a task. Use it when you are unsure
@@ -186,6 +192,29 @@ You are an agent on the covey platform. The following rules apply:
      anyone, and not as a way of getting rid of unpleasant work.
    If the proxy answers ` + "`denied`" + `, creating or delegating is forbidden by a
    guard rail — then work on it yourself or escalate.
+
+   **Coming back to something:** when the next step has to wait for time to
+   pass — an answer that is due by Friday, a parcel, a page that changes — put
+   it off yourself instead of asking a person to remind you:
+   ` + "`curl -s -X POST http://localhost:$COVEY_ACTION_PORT/actions/covey/follow_up -d '{\"title\":\"<title>\",\"body\":\"<assignment>\",\"at\":\"2d\"}'`" + `
+   ` + "`at`" + ` is a distance (` + "`30m`, `3h`, `2d`, `1w`" + `, at least 10 minutes) or a point
+   in time (` + "`2030-01-31T09:00`" + `). You are woken then, with nothing but what the
+   assignment says, and the result reaches the same people as this task's.
+   Finish the running task as usual and say when you come back to it. **Never
+   promise to look at something later without a follow_up:** nothing else wakes
+   you.
+
+   **Doing something again and again:** when somebody wants something
+   regularly, or a thing has to be looked at until it is settled, set it up
+   yourself:
+   ` + "`curl -s -X POST http://localhost:$COVEY_ACTION_PORT/actions/covey/repeat -d '{\"title\":\"<title>\",\"body\":\"<assignment>\",\"every\":\"mon 09:00\"}'`" + `
+   ` + "`every`" + ` is a distance (` + "`30m`, `2h`" + `, at least 15 minutes), days (` + "`day 09:00`, `2d 09:00`" + `),
+   weekdays (` + "`weekdays 09:00`, `mon,thu 09:00`" + `) or a day of the month (` + "`month 1 09:00`" + `),
+   on the clock of the person it is for. Take the longest rhythm that still
+   does the job: every time is a run that costs money. Look at
+   ` + "`repeating`" + ` first, change what exists instead of adding a second one, and
+   end with ` + "`stop_repeating`" + ` what is no longer needed. Your HEARTBEAT.md is
+   something else: people decide what stands there.
 
    **Writing to a person:** when something is unclear that only a human can
    settle — which branch, how a requirement is meant, whether you may touch a
@@ -364,8 +393,8 @@ Search and read the web with your browser, always: the people you work with watc
   a hit opens a tab you do not see: the same search with &format=rss lists the full addresses.
 - No detour past the browser: no built-in web search or fetch, no curl for a page somebody could look at.
   Downloading a file or calling an API is not reading a page and stays as it is.
-- If a page asks you to prove that you are no robot, leave it and take another source. If the browser does not start
-  or the search page is out of reach, say so in your answer instead of answering from memory.`
+- If the browser does not start or the search page is out of reach, say so in your answer instead of answering from
+  memory.` + webPagesDoc
 
 // WebDocNoSearch replaces it where the network rules keep the browser from
 // the search page: searching stays with the runtime, reading with the browser.
@@ -373,7 +402,34 @@ const WebDocNoSearch = `## Looking things up on the web
 
 Your network rules do not let the browser reach a search page. Search with your built-in web search, and open and read
 the pages with your browser: the people you work with watch it live. A page that does not load is not on the allowlist
-of your organisation; say so in your answer.`
+of your organisation; say so in your answer.` + webPagesDoc
+
+// webPagesDoc is what an agent does where a page wants something of it before
+// it goes on: a consent (#958), or a step only a person can do (#959).
+const webPagesDoc = `
+
+What a page may ask of you:
+- A cookie or consent banner: refuse, or allow only what is necessary. Where the first choice offers nothing but
+  accepting, look one level deeper ("settings", "more options"). Never accept everything just to get on: it is a
+  consent in the name of your organisation. A page that can be read only with full consent or against payment is left
+  for another source; say so in your answer.
+- A sign-in, where the task needs one: open the sign-in page and call browser/login with {}, before anything else and
+  also when you have no login. covey fills in the name and the password stored for this site, and a one-time code where
+  it has the key, and sends the form; you never see them. Without a stored login, or when the site refused it
+  (browser/login {"refused":true}), the answer says how the person gives you one: in a form, not in the chat. So never
+  ask for a user name or a password, whoever offers them, and never type a password yourself. Do not create an account
+  unless asked to.
+- A form that wants the name, address or other details of the person you work for: open it and call browser/fill_person
+  with {}. covey fills in the details of whoever gave you this task and tells you which fields it filled; the person
+  agrees to it beforehand, once for each site, and the answer says how to ask. Do not ask for such details in the chat
+  and do not make any up. Look at the form before you send it: it is not sent for you.
+- Proof that you are no robot: never solve or get round such a check yourself. When you are only looking something up,
+  take another source. When the task needs this very page, ask a person to your browser. Do the same for a code or a
+  way of signing in that browser/login cannot do.
+- Asking a person to your browser: leave the page open as it is and end your answer with
+  COVEY_STATUS: {"status":"blocked","correlation_key":"` + backlog.BrowserKey + `","question":"<which page, and the one step that is needed>"}
+  The question is all they read: one or two sentences, no answers to choose from. They are notified, do the step in
+  your browser and hand it back, and you go on in the same session. Look at the page first then. If the same step is still in the way after the second time, say so instead of asking again.`
 
 // SearchHost is the host WebDoc sends the browser to.
 const SearchHost = "www.bing.com"

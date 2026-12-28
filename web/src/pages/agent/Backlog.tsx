@@ -16,6 +16,7 @@ import {
 import { fmtUSD } from "../../format";
 import { upstreamIssueURL } from "../../upstream";
 import { PhaseBadge } from "../../components/PhaseBadge";
+import { Refused, settled } from "../../components/Refused";
 
 export function Backlog({
   agentId,
@@ -158,6 +159,7 @@ export function Backlog({
           <button className="btn primary sm" disabled={create.isPending}>
             {t("agent.backlog.addToBacklog")}
           </button>
+          <Refused of={create} />
         </form>
       )}
       {tasks.data && stages.data && (
@@ -196,6 +198,8 @@ export function Backlog({
               </>
             )}
           </div>
+
+          <Refused<unknown> of={[cleanup, move]} className="text-xs mb-3" />
 
           {!searching && (
             <p className="muted text-xs mb-3">
@@ -404,6 +408,7 @@ function StageEditor({ agentId, stages }: { agentId: string; stages: Stage[] }) 
             <span className="dot" style={{ background: s.color || "var(--text-secondary)" }} />
           </button>
           <input
+            key={`${s.name}:${update.variables?.id === s.id ? settled(update) : 0}`}
             className="flex-1"
             defaultValue={s.name}
             onBlur={(e) => {
@@ -426,6 +431,7 @@ function StageEditor({ agentId, stages }: { agentId: string; stages: Stage[] }) 
           </button>
         </div>
       ))}
+      <Refused<unknown> of={[update, remove, reorder, create]} />
       <form
         className="flex gap-2 mt-2"
         onSubmit={(e) => {
@@ -465,6 +471,8 @@ function relTime(iso: string): string {
 function originLabel(origin: string): string {
   if (origin.startsWith("continuation:")) return i18n.t("agent.backlog.originContinuation");
   if (origin.startsWith("agent:")) return i18n.t("agent.backlog.originAgent", { slug: origin.slice(6) });
+  if (origin.startsWith("follow_up:")) return i18n.t("agent.backlog.originFollowUp");
+  if (origin.startsWith("routine:")) return i18n.t("agent.backlog.originRoutine");
   if (origin === "heartbeat") return i18n.t("agent.backlog.originHeartbeat");
   return origin;
 }
@@ -586,6 +594,9 @@ function TaskCard({
       )}
       <div className="t">
         {subtitle} · {originLabel(task.origin)}
+        {task.state === "open" && task.not_before && Date.parse(task.not_before) > Date.now() && (
+          <> · {t("team.aufgaben.kommt")} {new Date(task.not_before).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" })}</>
+        )}
         {stageName && <> · {stageName}</>}
         {task.cost_usd !== undefined && (
           <>
@@ -720,6 +731,7 @@ function TaskCard({
               </button>
             )}
           </div>
+          <Refused of={[cancel, retry, archive]} />
         </div>
       )}
     </div>

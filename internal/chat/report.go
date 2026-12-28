@@ -6,6 +6,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"covey/internal/backlog"
+	"covey/internal/details"
+	"covey/internal/secrets"
 )
 
 /* What the backlog says into a conversation (#440) — and it is only this.
@@ -104,6 +108,9 @@ func (s *Store) DueReports(ctx context.Context, window time.Duration, limit int)
 		 WHERE t.conversation_id IS NOT NULL AND t.state IN ('done', 'failed') AND t.archived_at IS NULL
 		   AND t.updated_at > now() - make_interval(secs => $1)
 		   AND CASE WHEN t.state = 'done' THEN coalesce(t.result, '') ELSE coalesce(t.error, '') END <> ''
+		   -- A run of something recurring that found nothing to tell (#957).
+		   AND NOT (t.origin LIKE 'routine:%' AND t.state = 'done'
+		            AND lower(btrim(t.result, E' \t\r\n."\'')) = 'nothing new')
 		   AND NOT EXISTS (SELECT 1 FROM conversation_messages m
 		                    WHERE m.task_id = t.id
 		                      AND CASE WHEN t.state = 'done' THEN 'result' ELSE 'error' END IN (m.kind, m.meta->>'reports'))
@@ -138,7 +145,28 @@ type Question struct {
 	At             time.Time
 	// Suggestions are the short answers offered beside it (#903).
 	Suggestions []string
+	// Browser: it asks for a person at the agent's browser (#959).
+	Browser bool
+	// Login is the site it asks a login for (#961).
+	Login string
+	// Details is what a page wants to know of the person (#962), a
+	// details.Wish in its written form, and For the person: only they answer.
+	Details string
+	For     *uuid.UUID
 }
+
+// MetaBrowser marks such a question on its message.
+const MetaBrowser = "browser"
+
+// MetaLogin holds the site on a question that asks for a login.
+const MetaLogin = "login"
+
+// MetaDetails holds the wish on a question for the person's details,
+// MetaDetailsFor the seat it is put to.
+const (
+	MetaDetails    = "details"
+	MetaDetailsFor = "details_for"
+)
 
 // DueQuestions reads the questions of the window that have somewhere to go
 // and have not gone there: from a task of a conversation, or from any other
@@ -150,7 +178,9 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		       trim(regexp_replace(coalesce(tr.note, ''), '^blocked:', '')),
 		       t.conversation_id,
 		       CASE WHEN t.conversation_id IS NULL THEN h.id END,
-		       tr.created_at, t.question_suggestions
+		       tr.created_at, t.question_suggestions, coalesce(t.correlation_key, '') = $3,
+		       CASE WHEN starts_with(t.correlation_key, $4) THEN substr(t.correlation_key, length($4) + 1) ELSE '' END,
+		       CASE WHEN starts_with(t.correlation_key, $5) THEN substr(t.correlation_key, length($5) + 1) ELSE '' END, t.requested_by
 		  FROM task_transitions tr
 		  JOIN backlog_tasks t ON t.id = tr.task_id
 		  JOIN organizations o ON o.id = t.org_id
@@ -165,7 +195,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		   AND NOT EXISTS (SELECT 1 FROM conversation_messages m
 		                    WHERE m.task_id = t.id AND m.kind = 'question' AND m.meta->>'transition' = tr.id::text)
 		 ORDER BY tr.created_at
-		 LIMIT $2`, window.Seconds(), limit)
+		 LIMIT $2`, window.Seconds(), limit, backlog.BrowserKey, secrets.LoginWait, details.Wait)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +204,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 	for rows.Next() {
 		var q Question
 		if err := rows.Scan(&q.TransitionID, &q.TaskID, &q.OrgID, &q.AgentID, &q.Text,
-			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions); err != nil {
+			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions, &q.Browser, &q.Login, &q.Details, &q.For); err != nil {
 			return nil, err
 		}
 		out = append(out, q)

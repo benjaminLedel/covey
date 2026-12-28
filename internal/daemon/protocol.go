@@ -78,6 +78,10 @@ const (
 	// — without this route it rebuilds apt in its own home (spec/16, #106).
 	TypeRequestTool = "request_tool"
 	TypeInjectTool  = "inject_tool"
+	// TypeRequestRoutine/TypeInjectRoutine: what an agent repeats on its own
+	// account (covey/repeat, repeating and stop_repeating, #957).
+	TypeRequestRoutine = "request_routine"
+	TypeInjectRoutine  = "inject_routine"
 	// TypeRequestPlatformAction/TypeInjectPlatformAction: a target-system
 	// action that runs in the control plane rather than in the sandbox,
 	// because its credential belongs to the installation and reaches beyond
@@ -86,6 +90,14 @@ const (
 	TypeInjectPlatformAction  = "inject_platform_action"
 	// #nosec G101 — the name of a message kind, not a secret.
 	TypeRequestSecret = "request_secret"
+	// TypeRequestLogin/TypeInjectLogin: the login of the site the agent's
+	// browser is on (#961).
+	TypeRequestLogin = "request_login"
+	TypeInjectLogin  = "inject_login"
+	// TypeRequestDetails/TypeInjectDetails: the details of the person the task
+	// is for, for the form that is open (#962).
+	TypeRequestDetails = "request_details"
+	TypeInjectDetails  = "inject_details"
 )
 
 // Control plane → daemon (answers to request_create_task / request_hiring).
@@ -421,10 +433,46 @@ type RequestCreateTask struct {
 	Title     string `json:"title"`
 	Body      string `json:"body"`
 	Priority  int    `json:"priority,omitempty"`
+	// At puts the task off (covey/follow_up, #956), in the agent's own words:
+	// a point in time or a distance ("3d"). The control plane reads it, whose
+	// clock decides.
+	At string `json:"at,omitempty"`
 	// ApprovalID is the approval the daemon's guard-rail check consumed for
 	// this request, if a rule required one. The control plane checks the rule
 	// again itself and accepts the request only with that approval (#703).
 	ApprovalID string `json:"approval_id,omitempty"`
+}
+
+// RequestRoutine/InjectRoutine are the meta actions around what an agent
+// repeats (#957): Action "set" (a new one, or a change to the one of that
+// title), "list" and "stop". Setting one goes through the guard rails like
+// creating a task, whose subject it shares.
+type RequestRoutine struct {
+	RequestID string `json:"request_id"`
+	TaskID    string `json:"task_id,omitempty"`
+	Action    string `json:"action"`
+	Title     string `json:"title,omitempty"`
+	Body      string `json:"body,omitempty"`
+	// Every is the rhythm in the agent's words; the control plane reads it.
+	Every string `json:"every,omitempty"`
+	// ApprovalID as in RequestCreateTask (#703).
+	ApprovalID string `json:"approval_id,omitempty"`
+}
+
+// Routine is one of them as the agent sees it.
+type Routine struct {
+	Title string `json:"title"`
+	Body  string `json:"body,omitempty"`
+	Every string `json:"every"`
+	Next  string `json:"next"`
+}
+
+type InjectRoutine struct {
+	RequestID string `json:"request_id"`
+	OK        bool   `json:"ok"`
+	Error     string `json:"error,omitempty"`
+	// Routines: the one that was set, or all of the list.
+	Routines []Routine `json:"routines,omitempty"`
 }
 
 // RequestTool/InjectTool are the meta action covey/request_tool: "I am missing
@@ -478,6 +526,7 @@ type InjectCreateTask struct {
 	Error     string `json:"error,omitempty"`
 	TaskID    string `json:"task_id,omitempty"` // the created task
 	Agent     string `json:"agent,omitempty"`   // resolved target agent (slug)
+	At        string `json:"at,omitempty"`      // when a task that was put off starts
 	// Notice is something the delegating agent should know about a task that
 	// was created all the same — that its colleague is stopped, say (#556).
 	Notice string `json:"notice,omitempty"`

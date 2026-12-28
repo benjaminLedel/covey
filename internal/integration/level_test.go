@@ -26,4 +26,20 @@ func TestTheLevelBelongsToTheAccount(t *testing.T) {
 	if got := level(); got != "tech" {
 		t.Fatalf("the choice is kept: %q", got)
 	}
+
+	// The conversations have a choice of their own (#960). Left out it stays.
+	put := func(body map[string]any, want int) {
+		t.Helper()
+		admin.expect(http.MethodPut, "/api/v1/auth/me/level", body, want)
+	}
+	chat := func() any { return admin.expect(http.MethodGet, "/api/v1/auth/me", nil, http.StatusOK)["ChatLevel"] }
+	if got := chat(); got != "" {
+		t.Fatalf("they follow the level: %v", got)
+	}
+	put(map[string]any{"level": "tech", "chat": "loud"}, http.StatusBadRequest)
+	put(map[string]any{"level": "tech", "chat": "simple"}, http.StatusNoContent)
+	put(map[string]any{"level": "tech"}, http.StatusNoContent)
+	if got := chat(); got != "simple" {
+		t.Fatalf("the choice for the conversations: %v", got)
+	}
 }

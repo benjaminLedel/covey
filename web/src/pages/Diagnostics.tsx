@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { api, istSystemAdmin, post, type Principal } from "../api";
+import { Refused } from "../components/Refused";
 
 // Platform diagnostics: what a restart would check here, and which agent
 // configs have to catch up after an upgrade.
@@ -120,6 +121,7 @@ export default function Diagnostics({ me, embedded = false }: { me: Principal; e
                               : t("diagnostics.backupConfirm")}
                           </button>
                         )}
+                        {f.what === "home store" && <Refused of={bestaetigen} />}
                       </td>
                     </tr>
                   ))}

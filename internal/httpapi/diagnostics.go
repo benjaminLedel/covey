@@ -14,6 +14,7 @@ import (
 	"covey/internal/egress"
 	"covey/internal/memory"
 	"covey/internal/observability"
+	"covey/internal/secrets"
 )
 
 // agentDiagnostics is the complete runtime state of ONE agent as
@@ -209,7 +210,9 @@ func (s *Server) dumpSecretKeys(ctx context.Context, orgID, agentID uuid.UUID) *
 	}
 	if agentPrev, err := s.Secrets.AgentPreviews(ctx, orgID, agentID); err == nil {
 		for _, kp := range agentPrev {
-			out.AgentKeys = append(out.AgentKeys, kp.Key)
+			if !secrets.IsLogin(kp.Key) {
+				out.AgentKeys = append(out.AgentKeys, kp.Key)
+			}
 		}
 	}
 	sort.Strings(out.OrgKeys)

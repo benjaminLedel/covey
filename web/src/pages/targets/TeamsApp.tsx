@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, put, type Agent, type Principal } from "../../api";
 import { secretValueProps } from "../../noAutofill";
+import { Refused } from "../../components/Refused";
 
 // An organisation's own Teams bot (#710, #715): entered here, sealed on the
 // server, effective at once. One bot serves every agent of the organisation.
@@ -184,6 +185,8 @@ export function TeamsAppPanel({ me }: { me: Principal }) {
         </div>
       )}
 
+      <Refused of={remove} />
+
       <p className="muted text-xs mt-3" style={{ maxWidth: 640 }}>
         {t("teamsApp.howTo")}
       </p>
@@ -236,6 +239,7 @@ function Channels({ defaults }: { defaults: Record<string, string> }) {
                   </option>
                 ))}
               </select>
+              <Refused of={set} at={(v) => v.channel_id === c.channel_id} />
             </td>
           </tr>
         ))}

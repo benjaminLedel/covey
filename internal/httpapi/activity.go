@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/activity"
+	"covey/internal/backlog"
 	"covey/internal/llm"
 	"covey/internal/notes"
 )
@@ -52,18 +52,11 @@ func zoneOf(r *http.Request) (*time.Location, string, error) {
 // parseZone reads a zone as a review records it: "tz:<name>" or
 // "offset:<minutes>".
 func parseZone(z string) (*time.Location, string, error) {
-	if name, ok := strings.CutPrefix(z, "tz:"); ok {
-		loc, err := time.LoadLocation(name)
-		return loc, z, err
+	if !strings.HasPrefix(z, "tz:") && !strings.HasPrefix(z, "offset:") {
+		z = "tz:UTC"
 	}
-	if o, ok := strings.CutPrefix(z, "offset:"); ok {
-		m, err := strconv.Atoi(o)
-		if err != nil || m < -14*60 || m > 14*60 {
-			return nil, "", errors.New("offset must be minutes between -840 and 840")
-		}
-		return time.FixedZone("", m*60), z, nil
-	}
-	return time.UTC, "tz:UTC", nil
+	loc, err := backlog.ParseZone(z)
+	return loc, z, err
 }
 
 // dayRange reads ?day=YYYY-MM-DD in the person's zone: the person's

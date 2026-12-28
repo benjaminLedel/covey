@@ -30,6 +30,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/daemon"
+	"covey/internal/details"
 	"covey/internal/egress"
 	"covey/internal/engines"
 	"covey/internal/githubapp"
@@ -68,6 +69,8 @@ type Options struct {
 	Obs      *observability.Store
 	Rails    *guardrails.Store
 	Secrets  secrets.Store
+	// Details of the people tasks are for (#962); nil hands out none.
+	Details *details.Store
 	// GitHubApp mints installation tokens for organisations connected through
 	// a GitHub App (shared or their own). nil = token-only, as before.
 	GitHubApp *githubapp.Service
@@ -569,8 +572,10 @@ func (o *Orchestrator) listenOnce(ctx context.Context) error {
 func (o *Orchestrator) tick(ctx context.Context) {
 	o.resumeBudgetPaused(ctx)
 	o.fireHeartbeats(ctx)
+	o.fireRoutines(ctx)
 	rows, err := o.Pool.Query(ctx, `SELECT DISTINCT a.id FROM agents a
 		JOIN backlog_tasks t ON t.agent_id=a.id AND t.state='open'
+			AND (t.not_before IS NULL OR t.not_before <= now())
 		JOIN organizations org ON org.id=a.org_id
 		WHERE NOT a.killed AND NOT org.fleet_killed AND a.hired_at IS NOT NULL`)
 	if err != nil {
@@ -1530,6 +1535,7 @@ func (o *Orchestrator) runAgent(ctx context.Context, agentID uuid.UUID, s *sessi
 		if errors.Is(err, backlog.ErrNotFound) {
 			// Warm: NO sleep — otherwise coveyd would clear away dev servers and
 			// browsers and exit. The daemon keeps idling in its receive loop.
+			o.awaitHand(ctx, agent.ID)
 			linger = o.browsers.linger(agent.ID)
 			if !agent.WarmSandbox && !linger {
 				_ = o.sendMsg(ctx, link, daemon.TypeSleep, map[string]string{})
@@ -2942,6 +2948,20 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		resp := o.brokerSecret(ctx, agent, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectSecret, resp)
 
+	case daemon.TypeRequestLogin:
+		req, err := daemon.DecodePayload[daemon.RequestLogin](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectLogin, o.brokerLogin(ctx, agent, taskID, req))
+
+	case daemon.TypeRequestDetails:
+		req, err := daemon.DecodePayload[daemon.RequestDetails](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectDetails, o.brokerDetails(ctx, agent, taskID, req))
+
 	case daemon.TypeRequestApproval:
 		req, err := daemon.DecodePayload[daemon.RequestApproval](msg)
 		if err != nil {
@@ -3006,6 +3026,13 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		resp := o.toolRequest(ctx, agent, taskID, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectTool, resp)
 
+	case daemon.TypeRequestRoutine:
+		req, err := daemon.DecodePayload[daemon.RequestRoutine](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectRoutine, o.routine(ctx, agent, taskID, req))
+
 	case daemon.TypeRequestPlatformAction:
 		req, err := daemon.DecodePayload[daemon.RequestPlatformAction](msg)
 		if err != nil {
@@ -3029,6 +3056,37 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		question := b.Question
 		if o.fromConversation(ctx, taskID) {
 			question = replyWithQuestion(b.Reply, b.Question)
+		}
+		if b.CorrelationKey == backlog.BrowserKey {
+			if !o.browserShown(ctx, agent.ID) {
+				b.CorrelationKey = "question:" + taskID.String() // nobody could get there
+			} else if strings.TrimSpace(b.Question) != "" {
+				// The one step, and the way there beside it: no second wording of
+				// it, and no answer to tap instead of doing it.
+				question, b.Suggestions = b.Question, nil
+			}
+		}
+		if site, ok := strings.CutPrefix(b.CorrelationKey, secrets.LoginWait); ok {
+			// The form names the site, so it has to be one (#961).
+			if clean, err := secrets.CleanSite(site); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey, b.Suggestions = secrets.LoginWait+clean, nil
+				if strings.TrimSpace(b.Question) != "" {
+					question = b.Question
+				}
+			}
+		}
+		if strings.HasPrefix(b.CorrelationKey, details.Wait) {
+			// The same for the details of the person (#962).
+			if key, err := detailsKey(b.CorrelationKey); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey, b.Suggestions = key, nil
+				if strings.TrimSpace(b.Question) != "" {
+					question = b.Question
+				}
+			}
 		}
 		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
 			return true, err
@@ -3459,6 +3517,33 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		return fail(reason)
 	}
 
+	var notBefore *time.Time
+	origin := originAgentTask + ":" + agent.Slug
+	if req.At != "" {
+		// "09:00" is nine for the person it is for.
+		var zone string
+		if running, err := o.Backlog.Get(ctx, taskID); err == nil {
+			zone = o.Backlog.ZoneOf(ctx, running.ConversationID)
+		}
+		at, err := backlog.Later(req.At, backlog.ClockIn(time.Now(), zone))
+		if err != nil {
+			return fail(err.Error())
+		}
+		if strings.TrimSpace(req.Agent) != "" {
+			return fail("a follow-up is for yourself")
+		}
+		// Counted by itself: waiting is not decomposing, and what waits
+		// between two looks cannot run hot.
+		times, err := o.Backlog.AncestorsWithOrigin(ctx, taskID, originFollowUp+":")
+		if err != nil {
+			return fail("origin chain cannot be checked")
+		}
+		if times >= maxFollowUps {
+			return fail(fmt.Sprintf("this has been put off %d times already — finish it or ask a person how to go on", times))
+		}
+		notBefore, origin = &at, originFollowUp+":"+agent.Slug
+	}
+
 	// Target agent: empty = myself, otherwise a colleague from the same org.
 	targetAgent := agent
 	if slug := strings.TrimSpace(req.Agent); slug != "" && slug != agent.Slug {
@@ -3528,7 +3613,11 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	// The same work under another wording counts as well: an agent names the
 	// issue it is about the same way on every run, and the rest of the title
 	// differently (backlog.SameWork).
-	dup, err := o.Backlog.OpenDuplicate(ctx, targetAgent.ID, title)
+	except := uuid.Nil
+	if notBefore != nil {
+		except = taskID // the same work, later
+	}
+	dup, err := o.Backlog.OpenDuplicate(ctx, targetAgent.ID, title, except)
 	if err != nil {
 		return fail("duplicate check failed")
 	}
@@ -3537,11 +3626,12 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	}
 
 	created, err := o.Backlog.CreateChild(ctx, taskID, backlog.ChildSpec{
-		AgentID:  targetAgent.ID,
-		Title:    title,
-		Body:     req.Body,
-		Origin:   originAgentTask + ":" + agent.Slug,
-		Priority: req.Priority,
+		AgentID:   targetAgent.ID,
+		Title:     title,
+		Body:      req.Body,
+		Origin:    origin,
+		Priority:  req.Priority,
+		NotBefore: notBefore,
 	})
 	if err != nil {
 		return fail(err.Error())
@@ -3553,13 +3643,17 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		// visible on it: whoever asks later why it waited finds the answer here.
 		fields["target_paused"] = "true"
 	}
+	resp := daemon.InjectCreateTask{RequestID: req.RequestID, OK: true,
+		TaskID: created.ID.String(), Agent: targetAgent.Slug}
+	if notBefore != nil {
+		resp.At = notBefore.Format(time.RFC3339)
+		fields["not_before"] = resp.At
+	}
 	_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindLifecycle, fields)
 	o.publishTask(created.ID, targetAgent)
 	if targetAgent.ID != agent.ID && !targetAgent.Killed {
 		o.EnsureRunning(targetAgent.ID) // delegation wakes the colleague
 	}
-	resp := daemon.InjectCreateTask{RequestID: req.RequestID, OK: true,
-		TaskID: created.ID.String(), Agent: targetAgent.Slug}
 	if targetAgent.ID != agent.ID && targetAgent.Killed {
 		// Created, as #202 wants — but the delegating agent is told, so that it
 		// can tell "delivered" from "waiting for a person" (#556).
@@ -3822,6 +3916,9 @@ func (o *Orchestrator) brokerSecret(ctx context.Context, agent agents.Agent, req
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": "secret:" + req.Key, "granted": false, "reason": reason})
 		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Granted: false, Reason: reason}
+	}
+	if secrets.IsLogin(req.Key) { // only browser/login, on the site itself (#961)
+		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder"}
 	}
 	value, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, req.Key)
 	if err != nil {

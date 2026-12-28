@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'diagnostics.dart';
 
 import 'models.dart';
+import 'zone.dart';
 
 /// An answer of the instance that was not a success. [status] is 0 when no
 /// answer arrived at all.
@@ -87,7 +88,12 @@ class CoveyApi {
     );
   }
 
-  Map<String, String> get _headers => {'Authorization': 'Bearer $_key', 'Accept': 'application/json'};
+  Map<String, String> get _headers => {
+    'Authorization': 'Bearer $_key',
+    'Accept': 'application/json',
+    // For what the person asks for at a time (#956).
+    'X-Covey-Zone': PersonZone.header,
+  };
 
   /// Opens the instance's event stream (#419): server-sent events for this
   /// key's organisation, held open by the server. No timeout — it is meant
@@ -216,7 +222,8 @@ class CoveyApi {
   Future<Me> me() async => Me.fromJson(await get('/auth/me') as Map<String, dynamic>);
 
   /// Keeps the level of detail with the account (#931).
-  Future<void> setLevel(String level) => put('/auth/me/level', {'level': level});
+  /// [chat] is what the conversations show on the technical level (#960).
+  Future<void> setLevel(String level, {String? chat}) => put('/auth/me/level', {'level': level, 'chat': ?chat});
 
   /// The organisations the person belongs to (#417). A key may read them; it
   /// cannot switch itself to another (switch-org is for sessions only).

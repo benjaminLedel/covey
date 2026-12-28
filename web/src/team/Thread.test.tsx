@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLevel } from "../level";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { einstiege } from "./Einstiege";
 import Thread from "./Thread";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
@@ -80,6 +80,55 @@ describe("Thread", () => {
       const call = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/tasks/t1/reply"));
       expect(JSON.parse(String(call?.[1]?.body))).toEqual({ text: "Glänzend" });
     });
+  });
+  it("leads from a question that asks for a person to the agent's browser (#959)", async () => {
+    mockFetch({
+      [`/api/v1/agents/${AGENT}/thread`]: { entries: [frage("Bitte bestätige das Captcha.", { browser: true })], pending: false, tasks: [], marks: {} },
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping", access: "own" },
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+    expect(await screen.findByRole("button", { name: "Zum Browser" })).toBeInTheDocument();
+  });
+  it("offers the form for personal details to the person the work is for only (#962)", async () => {
+    const me = testPrincipal();
+    const show = (whom: string) => {
+      mockFetch({
+        [`/api/v1/agents/${AGENT}/thread`]: { entries: [frage("Für die Bestellung.", { details: "shop.example.org/street", details_for: whom })], pending: false, tasks: [], marks: {} },
+        [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping", access: "own" },
+        "/api/v1/me/details": { fields: ["street"], details: {}, consents: [] },
+      });
+      return renderWithProviders(<Thread agentId={AGENT} me={me} />);
+    };
+    const other = show("somebody-else");
+    await screen.findByRole("button", { name: "Antworten" });
+    expect(screen.queryByRole("button", { name: "Angaben freigeben" })).toBeNull();
+    other.unmount();
+    show(me.ID);
+    fireEvent.click(await screen.findByRole("button", { name: "Angaben freigeben" }));
+    expect(screen.getByRole("dialog", { name: "Angaben für shop.example.org" })).toBeInTheDocument();
+  });
+  it("takes a login the agent asks for in a form, not as a message (#961)", async () => {
+    mockFetch({
+      [`/api/v1/agents/${AGENT}/thread`]: { entries: [frage("Für die Bestellung.", { login: "shop.example.org" })], pending: false, tasks: [], marks: {} },
+      [`/api/v1/agents/${AGENT}`]: { id: AGENT, slug: "ada", display_name: "Ada", status: "sleeping", access: "own" },
+      [`PUT /api/v1/agents/${AGENT}/logins`]: { site: "shop.example.org", woken: 1 },
+    });
+    renderWithProviders(<Thread agentId={AGENT} me={testPrincipal()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Zugang eingeben" }));
+    const form = screen.getByRole("dialog", { name: "Anmeldung für shop.example.org" });
+    const save = within(form).getByRole("button", { name: "Speichern" });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Benutzername oder E-Mail"), { target: { value: "ada" } });
+    const passwort = within(form).getByLabelText("Passwort");
+    expect(passwort).toHaveAttribute("type", "password");
+    fireEvent.change(passwort, { target: { value: "geheim" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // What was typed went to one place only.
+    const calls = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url).endsWith("/logins") || String(init?.body).includes("geheim"));
+    expect(calls.map(([url, init]) => [String(url), init?.method, JSON.parse(String(init?.body))])).toEqual([
+      [`/api/v1/agents/${AGENT}/logins`, "PUT", { site: "shop.example.org", username: "ada", password: "geheim", code_key: "" }],
+    ]);
   });
   it("schickt einen Vorschlag an einer Rückfrage ohne Aufgabe als Nachricht", async () => {
     mockFetch({

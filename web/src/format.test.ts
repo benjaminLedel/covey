@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "./i18n";
-import { exact, fmtBytes, fmtCount, fmtDelta, fmtUSD } from "./format";
+import { exact, fmtBytes, fmtCount, fmtDelta, fmtUSD, readNumber } from "./format";
 
 /* The reason stood on the cost side: 147952885 read cache tokens. Nobody reads
    that as a hundred forty-eight million — you count it through digit by digit.
@@ -116,5 +116,15 @@ describe("englische Schreibweise", () => {
   it("mischt die beiden nie", () => {
     expect(fmtCount(9999)).toBe("9,999");
     expect(fmtUSD(1_234_567)).toBe("1,234,567 $");
+  });
+});
+
+describe("A number somebody typed", () => {
+  it("is read with a comma or a point", () => {
+    expect(["12", " 12,50 ", "12.5", "0,125", "2000000", "1234.567"].map(readNumber)).toEqual([12, 12.5, 12.5, 0.125, 2_000_000, 1234.567]);
+  });
+
+  it("is refused where it is none, or could be two", () => {
+    expect(["", "abc", "12 $", "-3", "1.234,50", "1.000.000", "1.234", "1,234", "1e3"].map(readNumber)).toEqual(Array(9).fill(null));
   });
 });

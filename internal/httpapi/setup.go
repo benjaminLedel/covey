@@ -302,7 +302,7 @@ func (s *Server) handleSetupPeople(w http.ResponseWriter, r *http.Request) {
 
 	var firstTask *backlog.Task
 	if in.Onboard {
-		t, err := s.Backlog.Create(ctx, p.OrgID, created.ID,
+		t, err := s.Backlog.CreateBy(ctx, p.OrgID, created.ID, p.ID,
 			onboardingTitle(langFrom(r)), onboardingBody(langFrom(r), org.Name, org.Description), "setup", 5)
 		if err != nil {
 			s.Log.Warn("setup: first assignment not created", "err", err)

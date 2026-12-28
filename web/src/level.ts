@@ -14,12 +14,16 @@ import { api, type Principal } from "./api";
  * The choice belongs to the account (#931): made once, it holds in every
  * browser and in the apps. The browser keeps a copy, so the first frame is
  * right and a choice made without a connection is not lost. Until somebody
- * chooses, it is "standard". */
+ * chooses, it is "standard".
+ *
+ * On the technical level the conversations have a choice of their own (#960),
+ * the same three steps: the settings can be technical and the talk quiet. */
 
 export type Level = "simple" | "standard" | "tech";
 export const LEVELS: Level[] = ["simple", "standard", "tech"];
 
 const KEY = "covey.level";
+const CHAT = "covey.level.chat";
 /** Whose choice the copy is: a browser can be shared. */
 const OWNER = "covey.level.account";
 /** Set while the account does not have the browser's choice yet. */
@@ -28,9 +32,9 @@ const UNSENT = "covey.level.unsent";
 let account = "";
 const listeners = new Set<() => void>();
 
-function read(): Level | null {
+function read(key = KEY): Level | null {
   try {
-    const v = localStorage.getItem(KEY);
+    const v = localStorage.getItem(key);
     return v === "simple" || v === "standard" || v === "tech" ? v : null;
   } catch {
     return null;
@@ -42,28 +46,44 @@ export function getLevel(): Level {
   return read() ?? "standard";
 }
 
+/** What the conversations show: the level, and on the technical one what was
+ * chosen for them. */
+export function getChatLevel(): Level {
+  const level = getLevel();
+  return level === "tech" ? (read(CHAT) ?? level) : level;
+}
+
 /** Whether the person has chosen yet — the first sign-in asks once. */
 export function levelChosen(): boolean {
   return read() !== null;
 }
 
 export function setLevel(level: Level) {
+  choose(KEY, level);
+}
+
+export function setChatLevel(level: Level) {
+  choose(CHAT, level);
+}
+
+function choose(key: string, level: Level) {
   try {
-    localStorage.setItem(KEY, level);
+    localStorage.setItem(key, level);
     localStorage.setItem(OWNER, account);
     localStorage.setItem(UNSENT, "1");
   } catch {
     /* A browser without storage keeps the default. */
   }
   listeners.forEach((l) => l());
-  void send(level);
+  void send(getLevel());
 }
 
 /** Hands the choice to the account. What fails goes with the next sync. */
 async function send(level: Level) {
+  const chat = read(CHAT);
   try {
-    await api("/auth/me/level", { method: "PUT", body: JSON.stringify({ level }) });
-    if (read() === level) localStorage.removeItem(UNSENT);
+    await api("/auth/me/level", { method: "PUT", body: JSON.stringify(chat ? { level, chat } : { level }) });
+    if (read() === level && read(CHAT) === chat) localStorage.removeItem(UNSENT);
   } catch {
     /* It stays marked. */
   }
@@ -105,6 +125,8 @@ export function syncLevel(me: Principal) {
       localStorage.removeItem(KEY);
       localStorage.removeItem(OWNER);
     }
+    if (me.ChatLevel) localStorage.setItem(CHAT, me.ChatLevel);
+    else localStorage.removeItem(CHAT);
   } catch {
     return;
   }
@@ -113,7 +135,7 @@ export function syncLevel(me: Principal) {
 
 function subscribe(l: () => void) {
   listeners.add(l);
-  const onStorage = (e: StorageEvent) => e.key === KEY && l();
+  const onStorage = (e: StorageEvent) => (e.key === KEY || e.key === CHAT) && l();
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(l);
@@ -124,6 +146,11 @@ function subscribe(l: () => void) {
 /** The level, re-rendering when it changes (here or in another tab). */
 export function useLevel(): Level {
   return useSyncExternalStore(subscribe, getLevel, () => "standard" as Level);
+}
+
+/** What the conversations show, re-rendering when it changes. */
+export function useChatLevel(): Level {
+  return useSyncExternalStore(subscribe, getChatLevel, () => "standard" as Level);
 }
 
 /** Whether a level has been chosen, re-rendering when one is. */

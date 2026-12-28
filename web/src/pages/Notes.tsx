@@ -15,6 +15,7 @@ import {
 } from "../api";
 import { Markdown } from "../components/Markdown";
 import BlockEditor from "../notes/BlockEditor";
+import { Refused } from "../components/Refused";
 
 /* The notetaker in the web (#342): the same notes as in the app (#336) —
  * the signed-in seat's own, private — edited the way the app edits them
@@ -230,6 +231,8 @@ export function Board({ notes, open, onOpen }: { notes: Note[]; open: string | n
     onSettled: () => qc.invalidateQueries({ queryKey: ["notes"] }),
   });
   return (
+    <>
+    <Refused of={move} className="text-xs mb-3" />
     <div className="notes-board">
       {STATUSES.map((st) => {
         const cards = notes.filter((n) => (n.status ?? "") === st);
@@ -284,6 +287,7 @@ export function Board({ notes, open, onOpen }: { notes: Note[]; open: string | n
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -473,6 +477,7 @@ export function NotePage({
                     className="danger"
                     onClick={() => {
                       setMore(false);
+                      remove.reset();
                       setConfirming(true);
                     }}
                   >
@@ -551,8 +556,10 @@ export function NotePage({
             <button type="button" className="btn sm" onClick={() => setConfirming(false)}>
               {t("team.abbrechen")}
             </button>
+            <Refused of={remove} className="text-xs w-full" />
           </div>
         )}
+        <Refused of={summarize} />
 
         {summarize.isPending && <p className="muted text-sm">{t("common.loading")}</p>}
         {cur?.summary && (

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, del, post, type MarketplaceEntry, type MarketplaceView } from "../../api";
 import { TargetIcon } from "../../components/TargetIcon";
 import { ConfirmDialog } from "../../components/Modal";
+import { Refused } from "../../components/Refused";
 
 // The same labels as in the store — one kind is not called differently in two
 // places.
@@ -146,6 +147,7 @@ export function CatalogTab({ canEdit, query }: { canEdit: boolean; query: string
           onClose={() => setConfirmRemove(null)}
         >
           <p className="text-sm">{t("catalog.removeBody")}</p>
+          <Refused of={remove} />
         </ConfirmDialog>
       )}
     </div>

@@ -57,5 +57,14 @@ export default defineConfig({
     // furniture take a few seconds when thirty files run at once. The default
     // five seconds made them fail under load and pass alone.
     testTimeout: 30_000,
+    // What `npm run coverage` counts: the application code, including files no
+    // test ever loads. Generated content, translations and the tests themselves
+    // would only move the number.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/locales/**", "src/**/*.generated.ts", "src/**/*.d.ts", "src/main.tsx"],
+      reporter: ["text-summary", "json-summary", "json", "html"],
+    },
   },
 });

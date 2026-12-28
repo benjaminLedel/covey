@@ -18,6 +18,8 @@ import { WikiOpIcon, WikiTypeIcon } from "../../components/WikiIcon";
 import { Dreams, logDetail } from "./Dreams";
 import { WikiGraph } from "./WikiGraph";
 import { WIKI_SORTS, WIKI_SORT_KEY, WIKI_TYPES, WikiBody, WikiSort, linkContext, wikiPreview } from "./wiki";
+import { ConfirmDialog } from "../../components/Modal";
+import { Refused } from "../../components/Refused";
 
 export function Memories({ agentId, canManage }: { agentId: string; canManage: boolean }) {
   const { t } = useTranslation();
@@ -112,8 +114,13 @@ export function Memories({ agentId, canManage }: { agentId: string; canManage: b
   });
   const remove = useMutation({
     mutationFn: (id: string) => del(`/memories/${id}`),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setForgetting(null);
+      setSelected(null);
+      invalidate();
+    },
   });
+  const [forgetting, setForgetting] = useState<{ id: string; name: string } | null>(null);
   const list = useMemo(() => mems.data ?? [], [mems.data]);
   const logs = log.data ?? [];
   const locale = i18n.language === "de" ? "de-DE" : "en-US";
@@ -538,10 +545,9 @@ export function Memories({ agentId, canManage }: { agentId: string; canManage: b
                         </button>
                         <button
                           className="btn sm danger"
-                          disabled={remove.isPending}
                           onClick={() => {
-                            remove.mutate(current.id);
-                            setSelected(null);
+                            remove.reset();
+                            setForgetting({ id: current.id, name: current.title || current.slug });
                           }}
                         >
                           {t("agent.memory.forget")}
@@ -628,6 +634,19 @@ export function Memories({ agentId, canManage }: { agentId: string; canManage: b
             )}
           </div>
         </div>
+      )}
+
+      {forgetting && (
+        <ConfirmDialog
+          title={t("agent.memory.forgetTitle", { name: forgetting.name })}
+          confirmLabel={t("agent.memory.forget")}
+          pending={remove.isPending}
+          onClose={() => setForgetting(null)}
+          onConfirm={() => remove.mutate(forgetting.id)}
+        >
+          {t("agent.memory.forgetBody")}
+          <Refused of={remove} />
+        </ConfirmDialog>
       )}
     </div>
   );

@@ -36,6 +36,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/config"
+	"covey/internal/details"
 	"covey/internal/dream"
 	"covey/internal/egress"
 	"covey/internal/githubapp"
@@ -102,6 +103,7 @@ type Server struct {
 	Obs      *observability.Store
 	Rails    *guardrails.Store
 	Secrets  secrets.Store
+	Details  *details.Store
 	Runtimes *runtimes.Store
 	Identity identity.Provider
 	Memory   *memory.Store
@@ -366,6 +368,9 @@ func (s *Server) Handler() http.Handler {
 	// The profile photo (#377): set and removed by its person, seen by the
 	// organisation.
 	// One's own computer as a place for one's agents (#885).
+	mux.Handle("GET /api/v1/me/details", s.auth(s.handleMyDetails))
+	mux.Handle("PUT /api/v1/me/details", s.auth(s.handleSetMyDetails))
+	mux.Handle("DELETE /api/v1/me/details/consents/{id}", s.auth(s.handleWithdrawDetails))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
@@ -508,6 +513,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/agents/{id}/config/assist", s.agentAccess(anyRole, level(access.Own), s.handleConfigAssist))
 	mux.Handle("GET /api/v1/agents/{id}/heartbeats", s.agentAccess(anyRole, level(access.View), s.handleHeartbeats))
 	mux.Handle("POST /api/v1/agents/{id}/heartbeats/{name}/fire", s.agentAccess(anyRole, level(access.Work), s.handleFireHeartbeat))
+	mux.Handle("GET /api/v1/agents/{id}/routines", s.agentAccess(anyRole, level(access.View), s.handleRoutines))
+	mux.Handle("POST /api/v1/agents/{id}/routines/{routine}/run", s.agentAccess(anyRole, level(access.Work), s.handleRunRoutine))
+	mux.Handle("DELETE /api/v1/agents/{id}/routines/{routine}", s.agentAccess(anyRole, level(access.Work), s.handleEndRoutine))
 	mux.Handle("GET /api/v1/agents/{id}/backlog", s.agentAccess(anyRole, level(access.View), s.handleBacklog))
 	mux.Handle("POST /api/v1/agents/{id}/tasks", s.agentAccess(anyRole, level(access.Work), s.handleCreateTask))
 
@@ -799,6 +807,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PATCH /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleUpdateMemory))
 	mux.Handle("DELETE /api/v1/memories/{id}", s.pageScoped(anyRole, level(access.Own), s.handleDeleteMemory))
 	mux.Handle("POST /api/v1/tasks/{id}/cancel", s.taskScoped(anyRole, level(access.Work), s.handleCancelTask))
+	// The person the task is for and nobody else, whatever they may do with the
+	// agent (#962): the handler asks for that.
+	mux.Handle("POST /api/v1/tasks/{id}/details", s.taskScoped(anyRole, level(access.Meta), s.handleAgreeDetails))
+	mux.Handle("POST /api/v1/tasks/{id}/put-off", s.taskScoped(anyRole, level(access.Work), s.handlePutOffTask))
 	mux.Handle("POST /api/v1/tasks/{id}/retry", s.taskScoped(anyRole, level(access.Work), s.handleRetryTask))
 	mux.Handle("POST /api/v1/tasks/{id}/archive", s.taskScoped(anyRole, level(access.Work), s.handleArchiveTask))
 	mux.Handle("POST /api/v1/agents/{id}/backlog/cleanup", s.agentAccess(anyRole, level(access.Own), s.handleCleanupBacklog))
@@ -875,6 +887,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/secrets/{key}/values/{slot}", s.rbac(securityRoles, s.handleDeleteSecretValue))
 	mux.Handle("PUT /api/v1/secrets/{key}/agents/{agentID}", s.rbac(securityRoles, s.handleAssignSecret))
 	mux.Handle("DELETE /api/v1/secrets/{key}/agents/{agentID}", s.rbac(securityRoles, s.handleUnassignSecret))
+	mux.Handle("GET /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handleListLogins))
+	mux.Handle("PUT /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handlePutLogin))
+	mux.Handle("DELETE /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handleDeleteLogin))
 	mux.Handle("GET /api/v1/agents/{id}/secrets", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handleListAgentSecrets))
 	mux.Handle("PUT /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePutAgentSecret))
 	mux.Handle("PATCH /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePatchAgentSecret))
@@ -1589,16 +1604,18 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// How much of an agent's work the person wants to see (#931): the
-	// account's, empty until somebody chose.
-	var level string
-	if err := s.Pool.QueryRow(r.Context(), `SELECT level FROM accounts WHERE id=$1`, p.AccountID).Scan(&level); err != nil &&
+	// account's, empty until somebody chose. The conversations may have a
+	// choice of their own (#960).
+	var level, chatLevel string
+	if err := s.Pool.QueryRow(r.Context(), `SELECT level, chat_level FROM accounts WHERE id=$1`, p.AccountID).Scan(&level, &chatLevel); err != nil &&
 		!errors.Is(err, pgx.ErrNoRows) {
 		mapErr(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {
 		identity.Principal
-		Level string
+		Level     string
+		ChatLevel string
 		// TeamSurface: the seat has conversations — every seat in an
 		// organisation (#944). It was a switch once; the apps in use read it.
 		TeamSurface bool
@@ -1609,7 +1626,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		// which agents it reaches directly is GET /me/reachable-agents.
 		CanChat bool
 		PhotoID *uuid.UUID `json:",omitempty"`
-	}{p, level, p.HasOrg(), slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
+	}{p, level, chatLevel, p.HasOrg(), slices.Contains(manageRoles, p.Role), p.HasOrg(), photo})
 }
 
 func parseID(r *http.Request) (uuid.UUID, error) {

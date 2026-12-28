@@ -5,10 +5,12 @@ import { api, del, patch, put, type Principal } from "../api";
 import ApiKeys from "./ApiKeys";
 import { NavIcon } from "./navicons";
 import Section from "./Section";
+import { MeineAngaben } from "../team/Angaben";
 import MobilePairing from "./MobilePairing";
 import ThemeSwitch from "./ThemeSwitch";
 import { LANG_LIST, istLang, ladeSprache, merkeSprache } from "../i18n";
-import { LEVELS, setLevel, useLevel, type Level } from "../level";
+import { LEVELS, setChatLevel, setLevel, useChatLevel, useLevel, type Level } from "../level";
+import { Refused } from "./Refused";
 
 type Session = { created_at: string; expires_at: string; current: boolean };
 
@@ -22,9 +24,12 @@ const NOTIFY_CLASSES = ["decision", "task", "cost", "ops"] as const;
    here greyed out, instead of offering a switch that does nothing. */
 type NotifyPrefs = { prefs: Record<string, boolean>; disabled: string[] };
 
+const CHAT_LEVEL: Record<Level, string> = { simple: "level.chatSimple", standard: "level.chatStandard", tech: "level.chatTech" };
+
 export default function AccountSettings({ me, part }: { me: Principal; part: "account" | "reach" }) {
   const { t, i18n } = useTranslation();
   const level = useLevel();
+  const chatLevel = useChatLevel();
   const qc = useQueryClient();
   const locale = i18n.language === "de" ? "de-DE" : "en-US";
   const [name, setName] = useState(me.DisplayName);
@@ -178,8 +183,24 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
             </select>
             <p className="muted text-xs mt-1 mb-0">{t(`level.${level}Text`)}</p>
           </div>
+          {/* The technical settings, and a conversation as quiet as one likes (#960). */}
+          {level === "tech" && (
+            <div>
+              <label htmlFor="account-chat-level">{t("level.chat")}</label>
+              <select id="account-chat-level" value={chatLevel} onChange={(e) => setChatLevel(e.target.value as Level)}>
+                {LEVELS.map((l) => (
+                  <option key={l} value={l}>
+                    {t(CHAT_LEVEL[l])}
+                  </option>
+                ))}
+              </select>
+              <p className="muted text-xs mt-1 mb-0">{t(`${CHAT_LEVEL[chatLevel]}Text`)}</p>
+            </div>
+          )}
         </form>
       </Section>
+
+      <MeineAngaben />
 
       <Section title={t("person.passwordTitle")} desc={t("account.passwordHint")}>
         <form
@@ -216,6 +237,7 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
           )
         }
       >
+        <Refused of={revokeOthers} />
         <div className="ps-rows">
           {(allSessions ? sessionList : sessionList.slice(0, 4)).map((s, i) => (
             <div key={i} className="ps-row wide">

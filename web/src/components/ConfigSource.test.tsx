@@ -60,7 +60,9 @@ describe("ConfigSource", () => {
     await screen.findByText("Triagiert Tickets.");
     expect(await screen.findByRole("note")).toHaveTextContent("git.example.org/acme/covey-config");
     expect(screen.queryByRole("button", { name: "Ändern" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Hinzufügen" })).toBeNull();
+    // A login is no configuration and stays to be entered here (#961).
+    const add = screen.getAllByRole("button", { name: "Hinzufügen" });
+    expect(add.map((b) => b.closest("section")?.getAttribute("aria-label"))).toEqual(["Anmeldungen"]);
   });
 
   it("öffnet erst nach einer Rückfrage", async () => {

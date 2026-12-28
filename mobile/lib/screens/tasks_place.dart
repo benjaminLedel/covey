@@ -48,6 +48,9 @@ class _TasksPlaceState extends State<TasksPlace> {
   String? _open;
   String? _error;
   bool _creating = false;
+
+  /// Why the finished ones could not be read; gone once they are.
+  String? _finishedError;
   StreamSubscription<void>? _live;
 
   @override
@@ -69,9 +72,14 @@ class _TasksPlaceState extends State<TasksPlace> {
   Future<void> _loadFinished() async {
     try {
       final t = await widget.api.allTasks(finished: true);
-      if (mounted) setState(() => _finished = t);
+      if (mounted) {
+        setState(() {
+          _finished = t;
+          _finishedError = null;
+        });
+      }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _finishedError = e.message);
     }
   }
 
@@ -149,7 +157,12 @@ class _TasksPlaceState extends State<TasksPlace> {
     builder: (context, _) {
       final open = widget.roster.tasks;
       final tasks = _shown == TasksShown.open ? open : _finished;
-      final failed = _error ?? (tasks == null && widget.roster.error != null ? '${widget.roster.error}' : null);
+      final unread = _shown == TasksShown.finished
+          ? _finishedError
+          : tasks == null
+          ? widget.roster.tasksError
+          : null;
+      final failed = _error ?? (unread == null ? null : '$unread');
       return SpaceScroll(
         title: context.t('place.tasks'),
         compact: true,

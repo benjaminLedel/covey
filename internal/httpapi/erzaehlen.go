@@ -173,10 +173,20 @@ func (s *Server) frageZustellen(ctx context.Context, f chat.Question) {
 	default:
 		return
 	}
+	meta := map[string]string{"transition": strconv.FormatInt(f.TransitionID, 10)}
+	if f.Browser {
+		meta[chat.MetaBrowser] = "1"
+	}
+	if f.Login != "" {
+		meta[chat.MetaLogin] = f.Login
+	}
+	if f.Details != "" && f.For != nil {
+		meta[chat.MetaDetails], meta[chat.MetaDetailsFor] = f.Details, f.For.String()
+	}
 	_, neu, err := s.Chat.Post(ctx, chat.Message{
 		ID: chat.QuestionID(f.TransitionID), ConversationID: convID, AuthorKind: chat.MemberAgent, AuthorID: &f.AgentID,
 		Text: f.Text, Kind: chat.MessageQuestion, TaskID: &f.TaskID,
-		Meta: chat.WithSuggestions(map[string]string{"transition": strconv.FormatInt(f.TransitionID, 10)}, f.Suggestions),
+		Meta: chat.WithSuggestions(meta, f.Suggestions),
 	})
 	if err != nil {
 		s.Log.Warn("question: not delivered", "task", f.TaskID, "err", err)

@@ -167,7 +167,7 @@ func TestAResultFromACallIsPostedWithoutASpokenFormWhenNoModelAnswers(t *testing
 	agent := s.newSupportAgent("ohne-modell")
 	s.ohneLaeufe(agent.ID)
 	conv := direkt(t, s, s.adminID, agent.ID)
-	task, err := s.backlog.CreateFromMessage(ctx, s.orgID, agent.ID, "Prüfen", "Prüfen", "chat:admin@test.local", conv, false, true)
+	task, err := s.backlog.CreateFromMessage(ctx, s.orgID, agent.ID, "Prüfen", "Prüfen", "chat:admin@test.local", conv, false, true, nil, nil)
 	if err != nil || !task.SaidInCall {
 		t.Fatal(task, err)
 	}

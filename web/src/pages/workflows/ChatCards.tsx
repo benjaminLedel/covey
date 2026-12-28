@@ -1,7 +1,9 @@
 /* How a workflow reaches a person (#560, #565). A run that needs someone
    puts a card into that person's chat (#440, #441). Until the chat carries
    workflows, the card stands where the run waits, and is answered there. */
+import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Refused } from "../../components/Refused";
 
 export function DecisionCard({
   recipient,
@@ -18,9 +20,10 @@ export function DecisionCard({
   context?: string;
   options: { key: string; label: string }[];
   decided?: string | null;
-  onDecide?: (key: string) => void;
+  onDecide?: (key: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const decide = useMutation({ mutationFn: async (key: string) => onDecide?.(key) });
   const chosen = options.find((o) => o.key === decided)?.label;
   return (
     <div className="wf-chatcard">
@@ -35,11 +38,12 @@ export function DecisionCard({
             {context && <div className="wf-card-ctx">{context}</div>}
             <div className="wf-row">
               {options.map((o) => (
-                <button key={o.key} className="btn sm" disabled={!onDecide} onClick={() => onDecide?.(o.key)}>
+                <button key={o.key} className="btn sm" disabled={!onDecide || decide.isPending} onClick={() => decide.mutate(o.key)}>
                   {o.label}
                 </button>
               ))}
             </div>
+            <Refused of={decide} />
           </>
         )}
       </div>

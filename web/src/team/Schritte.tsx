@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, type RecordingEvent } from "../api";
 import { stepsOf, type Step } from "../components/ActivityFeed";
 import { NavIcon } from "../components/navicons";
-import { atLevel, useLevel } from "../level";
+import { atLevel, useChatLevel } from "../level";
 
 /* The steps of a piece of work, in the conversation where its answer stands
  * (#864). How much of them shows is the person's level:
@@ -76,7 +76,7 @@ export default function Schritte({
   laeuft: boolean;
 }) {
   const { t } = useTranslation();
-  const level = useLevel();
+  const level = useChatLevel();
   const tech = atLevel(level, "tech");
   const [gewaehlt, setGewaehlt] = useState<boolean | null>(null);
   const [alle, setAlle] = useState(false);

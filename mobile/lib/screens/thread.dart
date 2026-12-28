@@ -29,6 +29,8 @@ import '../steps.dart';
 import '../ui.dart';
 import 'agent_computer.dart';
 import 'agent_panel.dart';
+import 'details_dialog.dart';
+import 'login_dialog.dart';
 import 'decision_cards.dart';
 import 'openers.dart';
 import 'search.dart';
@@ -193,8 +195,36 @@ class _ThreadScreenState extends State<ThreadScreen> {
     });
     CallSettings.enabled.addListener(_callSettingChanged);
     PanelPref.open.addListener(_callSettingChanged);
-    LevelPref.level.addListener(_levelChanged);
+    LevelPref.changes.addListener(_levelChanged);
     _askPlacement();
+  }
+
+  /// Until the agent has been read the server decides alone.
+  bool get _mayLogins {
+    final a = _agentNow;
+    return a == null || AgentAccess.canLogins(widget.me.role, a.access);
+  }
+
+  Future<void> _enterLogin(String site) async {
+    final stored = await showLoginDialog(
+      context,
+      api: widget.api,
+      agentId: widget.agentId,
+      name: widget.agentName,
+      site: site,
+    );
+    if (stored && mounted) _load();
+  }
+
+  Future<void> _shareDetails(ThreadEntry e) async {
+    final shared = await showDetailsDialog(
+      context,
+      api: widget.api,
+      name: e.speaker.isEmpty ? widget.agentName : e.speaker,
+      taskId: e.taskId!,
+      wish: e.details,
+    );
+    if (shared && mounted) _load();
   }
 
   /// A level that shows more reads what it shows.
@@ -207,7 +237,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   }
 
   void _askPlacement() {
-    if (_placementAsked || !_hasPanel || LevelPref.level.value != Level.tech) return;
+    if (_placementAsked || !_hasPanel || LevelPref.inChat != Level.tech) return;
     _placementAsked = true;
     widget.api
         .agentPlacement(widget.agentId)
@@ -221,7 +251,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   /// once per set of tasks, and again while one of them runs. Not on the
   /// simple level, which shows none, and not for a thread without work.
   Future<void> _readSteps(Thread th) async {
-    if (!_hasPanel || !LevelPref.level.value.atLeast(Level.standard)) return;
+    if (!_hasPanel || !LevelPref.inChat.atLeast(Level.standard)) return;
     final tasks = {
       for (final e in th.entries)
         if (e.taskId != null && (e.kind != 'message' || e.taskState == 'in_progress')) e.taskId!,
@@ -283,7 +313,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
   }
 
-  void _keepDraft() => Drafts.instance.write(_draftKey, _text.text);
+  /// The composer's text as it went off, while it is on its way (#972).
+  String? _outgoing;
+
+  void _keepDraft() => Drafts.instance.write(_draftKey, _unsent(_text.text));
+
+  /// What of [now] is not on its way: typed behind the message being sent,
+  /// or in its place.
+  String _unsent(String now) {
+    final out = _outgoing;
+    return out == null || !now.startsWith(out) ? now : now.substring(out.length).trimLeft();
+  }
 
   void _callSettingChanged() {
     if (mounted) setState(() {});
@@ -293,7 +333,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   void dispose() {
     CallSettings.enabled.removeListener(_callSettingChanged);
     PanelPref.open.removeListener(_callSettingChanged);
-    LevelPref.level.removeListener(_levelChanged);
+    LevelPref.changes.removeListener(_levelChanged);
     _panelTab.dispose();
     _poll?.cancel();
     _live?.cancel();
@@ -586,6 +626,10 @@ class _ThreadScreenState extends State<ThreadScreen> {
       return;
     }
     setState(() => _sending = true);
+    if (quick == null) {
+      _outgoing = _text.text;
+      _keepDraft();
+    }
     try {
       if (q != null) {
         final r = await widget.api.reply(q.taskId!, text);
@@ -596,23 +640,39 @@ class _ThreadScreenState extends State<ThreadScreen> {
           _merge([answer]);
         }
         // Not an error, and not retried: nobody was waiting (spec/27).
-        if (!r.woken) messenger.showSnackBar(SnackBar(content: Text(t('mobile.nichtGeweckt'))));
+        if (!r.woken && messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t('mobile.nichtGeweckt'))));
       } else if (_isConversation) {
         final sent = await widget.api.postConversationMessage(widget.conversation!.id, text, files: files);
         _merge([sent]);
       } else {
         await widget.api.send(widget.agentId, text, files: files);
       }
+      if (!mounted) return;
       if (quick == null) {
-        _text.clear();
-        Drafts.instance.clear(_draftKey);
+        final rest = _unsent(_text.text);
+        _outgoing = null;
+        if (rest != _text.text) {
+          _text.value = TextEditingValue(
+            text: rest,
+            selection: TextSelection.collapsed(offset: rest.length),
+          );
+        }
       }
       setState(() {
-        _answering = null;
+        if (_answering?.id == q?.id) _answering = null;
         _files.removeWhere(files.contains);
       });
       await _load();
     } on ApiException catch (e) {
+      // Not sent: it is a draft again, before whatever was typed since.
+      final back = _outgoing;
+      _outgoing = null;
+      if (mounted) {
+        _keepDraft();
+      } else if (back != null) {
+        final since = Drafts.instance.read(_draftKey);
+        Drafts.instance.write(_draftKey, since.isEmpty ? back : '$back\n$since');
+      }
       // The instance decides what a role may do; the app says what it heard.
       // A 403 has two causes on this route, and they need different words:
       // the organisation has the team surface off, or the role may not write.
@@ -625,7 +685,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
           : _isConversation
           ? e.message
           : t('chat.readOnly');
-      messenger.showSnackBar(SnackBar(content: Text(text)));
+      if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(text)));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -707,7 +767,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   Widget _conversation(BuildContext context, {required bool panelOpen}) {
     final c = context.colors;
     final th = _thread;
-    final level = LevelPref.level.value;
+    final level = LevelPref.inChat;
     // Newest at the bottom, where the thumb and the compose box are: the list
     // is drawn reversed.
     final entries = th?.entries.reversed.toList() ?? <ThreadEntry>[];
@@ -912,6 +972,19 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     onDecided: _load,
                                     onAnswer: open.contains(e) && widget.me.teamSurface && !_stopped
                                         ? () => setState(() => _answering = _answering?.id == e.id ? null : e)
+                                        : null,
+                                    onBrowser: e.browser && open.contains(e) && _hasPanel
+                                        ? () => _showPanel(AgentPanelTab.browser)
+                                        : null,
+                                    onLogin: e.login.isNotEmpty && open.contains(e) && _hasPanel && _mayLogins
+                                        ? () => _enterLogin(e.login)
+                                        : null,
+                                    onDetails:
+                                        e.details.isNotEmpty &&
+                                            e.taskId != null &&
+                                            e.detailsFor == widget.me.id &&
+                                            open.contains(e)
+                                        ? () => _shareDetails(e)
                                         : null,
                                     // Beside an open question, and beside the last
                                     // thing said when that asks; in a group a
@@ -1435,6 +1508,9 @@ class _Entry extends StatelessWidget {
     required this.avatar,
     this.onAnswer,
     this.onSuggestion,
+    this.onBrowser,
+    this.onLogin,
+    this.onDetails,
     this.onDecided,
   });
 
@@ -1453,6 +1529,16 @@ class _Entry extends StatelessWidget {
   /// Sends one of the answers the agent offered (#903); null where none can
   /// be given.
   final ValueChanged<String>? onSuggestion;
+
+  /// To the agent's browser, where the open question asks for a person there
+  /// (#959).
+  final VoidCallback? onBrowser;
+
+  /// To the form for the login the open question asks for (#961).
+  final VoidCallback? onLogin;
+
+  /// To the form for the person's own details (#962).
+  final VoidCallback? onDetails;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1597,19 +1683,39 @@ class _Entry extends StatelessWidget {
                     ),
                   ),
                 ],
-                // The open question carries the way to its answer.
-                if (onAnswer != null) ...[
+                // The open question carries the way to its answer, and to the
+                // agent's browser where the step is there.
+                if (onBrowser != null || onLogin != null || onDetails != null || onAnswer != null) ...[
                   const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: onAnswer,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(44, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      backgroundColor: c.fillWait,
-                      foregroundColor: c.onWait,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(context.t('chat.answer')),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (key, label, onTap, main) in [
+                        ('to-browser', context.t('chat.toBrowser'), onBrowser, true),
+                        ('enter-login', context.t('logins.enter'), onLogin, true),
+                        ('share-details', context.t('details.enter'), onDetails, true),
+                        (
+                          'answer',
+                          context.t('chat.answer'),
+                          onAnswer,
+                          onBrowser == null && onLogin == null && onDetails == null,
+                        ),
+                      ])
+                        if (onTap != null)
+                          FilledButton(
+                            key: ValueKey(key),
+                            onPressed: onTap,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(44, 40),
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              backgroundColor: main ? c.fillWait : c.fill,
+                              foregroundColor: main ? c.onWait : c.textPrimary,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(label),
+                          ),
+                    ],
                   ),
                 ],
               ],

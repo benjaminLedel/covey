@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, patch, post, del, type Principal } from "../api";
 import RunnerLog from "../components/RunnerLog";
+import { Refused } from "../components/Refused";
 
 /* A host's detail page.
  *
@@ -471,6 +472,7 @@ export default function RunnerDetail({ me }: { me: Principal }) {
                     >
                       {t("runners.detail.remove")}
                     </button>
+                    <Refused of={remove} />
                   </div>
                 </div>
               )}

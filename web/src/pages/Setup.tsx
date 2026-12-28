@@ -30,6 +30,7 @@ import { maySetUp } from "../onboarding/maySetUp";
 import { JobBrief, createDescribed } from "../onboarding/JobBrief";
 import { Option } from "../onboarding/Option";
 import "../onboarding.css";
+import { Refused } from "../components/Refused";
 
 /* The onboarding: one question per page, in the order the product needs the
  * answers (spec/20).
@@ -345,12 +346,14 @@ export default function Setup({ me }: { me: Principal }) {
           </span>
         )}
       </header>
+      <Refused of={close} />
       {manage && st?.closed && done < 3 && (
         <div className="ob-closed">
           <span>{t("setup.closedNote")}</span>
           <button className="btn sm" onClick={() => reopen.mutate()} disabled={reopen.isPending}>
             {t("setup.reopen")}
           </button>
+          <Refused of={reopen} className="text-xs w-full" />
         </div>
       )}
 

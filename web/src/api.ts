@@ -16,6 +16,8 @@ export type Principal = {
   /* How much of an agent's work the person wants to see (#931, level.ts):
      the account's choice, empty until somebody made one. */
   Level?: "" | "simple" | "standard" | "tech";
+  /** What the conversations show on the technical level (#960). */
+  ChatLevel?: "" | "simple" | "standard" | "tech";
   /* Whether the organisation has the team surface on (#328). Off by default
      while it is in beta; /auth/me carries it so the shell is picked on the
      first answer. */
@@ -190,6 +192,11 @@ export type Task = {
   // (origin "continuation:<id>").
   parent_task_id?: string;
   archived_at?: string;
+  /** Put off: not started before (#956). */
+  not_before?: string;
+  /** The person who gave it, and their name (#962). */
+  requested_by?: string;
+  requester?: string;
   created_at: string;
   updated_at: string;
   // What the run of this task cost, in USD, and how many cost
@@ -270,7 +277,23 @@ export type ChatEntry = {
   attachments?: ChatAttachment[];
   /** The short answers the agent offers beside its question (#903). */
   suggestions?: string[];
+  /** The question asks for a person at the agent's browser (#959). */
+  browser?: boolean;
+  /** The question asks for a login for this site (#961). */
+  login?: string;
+  /** The question asks for details of this person: "site/field,field" (#962). */
+  details?: string;
+  details_for?: string;
 };
+/** A login an agent signs in with; the password is never given back. */
+/** A person's own details, and where agents may use them without asking (#962). */
+export type MyDetails = {
+  fields: string[];
+  details: Record<string, string>;
+  consents: { id: string; agent_id: string; agent: string; site: string; fields: string[] }[];
+};
+
+export type AgentLogin = { site: string; username: string; code: boolean; updated_at: string };
 
 /** A file a chat message carries (#586): handed over by an agent, or
  *  attached by a person — then `home_path` says where it lies in the
@@ -480,6 +503,21 @@ export type ConfigVersion = {
   files: Record<string, string>;
   compiled_prompt: string;
   created_at: string;
+};
+
+/** What an agent repeats on its own account (#957). */
+export type Routine = {
+  id: string;
+  title: string;
+  body: string;
+  /** The rhythm in parts; every_seconds for a plain distance. */
+  every_seconds?: number;
+  parts: { days?: number; weekdays?: number[]; month_day?: number; clock?: string };
+  next_at: string;
+  last_fired_at?: string;
+  pending: boolean;
+  /** From a conversation the reader is not in: that it repeats, not what. */
+  redacted?: boolean;
 };
 
 // Monitoring view of a HEARTBEAT.md entry: schedule, last and next
@@ -1745,13 +1783,16 @@ export function setUnauthorizedHandler(fn: (() => void) | null) {
   abgelaufenMelden = fn;
 }
 
+/** The person's zone, for what they ask for at a time (#956). */
+const zone = { "X-Covey-Zone": `tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}` };
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   // With FormData the browser sets the Content-Type itself — including the
   // multipart boundary, which we do not even know. Overwriting it made
   // the upload unreadable.
   const isForm = init?.body instanceof FormData;
   const res = await fetch(`/api/v1${path}`, {
-    headers: isForm ? undefined : { "Content-Type": "application/json" },
+    headers: isForm ? zone : { "Content-Type": "application/json", ...zone },
     ...init,
   });
   if (!res.ok) {

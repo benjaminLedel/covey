@@ -128,7 +128,35 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', List<String
       '/agents/a1/backlog' => _json([
         {'id': 't2', 'title': 'Mahnung schreiben', 'state': 'open', 'body': 'An den Kunden.'},
         {'id': 't3', 'title': 'Konto abgleichen', 'state': 'failed', 'error': 'Kein Zugang'},
+        {
+          'id': 't5',
+          'title': 'Beim Lieferanten nachsehen',
+          'state': 'open',
+          'requested_by': 'h9',
+          'requester': 'Bo Berg',
+          'not_before': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+        },
         {'id': 't4', 'title': 'Beleg ablegen', 'state': 'done', 'result': 'Liegt im Archiv.'},
+      ]),
+      '/agents/a1/routines' => _json([
+        {
+          'id': 'r1',
+          'title': 'Zahlen schicken',
+          'parts': {
+            'weekdays': [4, 1],
+            'clock': '09:00',
+          },
+          'next_at': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+        },
+        {
+          'id': 'r2',
+          'redacted': true,
+          'title': '…',
+          'every_seconds': 7200,
+          'pending': true,
+          'parts': <String, Object?>{},
+          'next_at': DateTime.now().add(const Duration(hours: 2)).toUtc().toIso8601String(),
+        },
       ]),
       '/agents/a1/recording' => _json([
         for (final e in _recording)
@@ -476,6 +504,47 @@ void main() {
 
     await _pump(tester, _api(access: 'meta'), AgentPanelTab.activity, role: 'member');
     expect(tabs(), ['profile']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('what is put off stands by itself, can be moved and started now (#956)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent), AgentPanelTab.tasks);
+    expect(find.text('Wiedervorlage'), findsOneWidget);
+    expect(find.textContaining('kommt wieder'), findsOneWidget);
+    expect(find.textContaining('für Bo Berg'), findsOneWidget, reason: 'whom the work is for (#962)');
+    await _tap(tester, 'task:t5');
+    await _tap(tester, 'task-move:t5');
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    await _tap(tester, 'task:t5');
+    await _tap(tester, 'task-now:t5');
+    expect([for (final s in sent) s.$1], ['POST /tasks/t5/put-off', 'POST /tasks/t5/put-off']);
+    final until = DateTime.parse((sent.first.$2! as Map)['until'] as String);
+    expect(until.difference(DateTime.now()).inHours, inInclusiveRange(46, 48));
+    expect(sent.last.$2, {'until': null});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('what the agent repeats stands by itself, runs now and ends (#957)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pump(tester, _api(sent: sent), AgentPanelTab.tasks);
+    expect(find.text('Regelmäßig'), findsOneWidget);
+    expect(find.textContaining('Mo, Do um 09:00'), findsOneWidget);
+    expect(find.textContaining('alle 2 h'), findsOneWidget);
+    // From a conversation this person is not in: that it repeats, not what.
+    expect(find.text('Aufgabe aus einem Gespräch'), findsOneWidget);
+    await _tap(tester, 'routine-run:r2');
+    expect(sent, isEmpty, reason: 'its last run is still open');
+    await _tap(tester, 'routine-run:r1');
+    await _tap(tester, 'routine-end:r1');
+    expect(find.textContaining('„Zahlen schicken“ beenden?'), findsOneWidget);
+    await _tap(tester, 'confirm-yes');
+    expect([for (final s in sent) s.$1], ['POST /agents/a1/routines/r1/run', 'DELETE /agents/a1/routines/r1']);
     await tester.pumpWidget(const SizedBox());
   });
 

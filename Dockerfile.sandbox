@@ -60,6 +60,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && pip install --no-cache-dir --break-system-packages --no-deps python-pptx==1.0.2 \
     && python3 -c "import docx, openpyxl, pptx" \
     && rm -rf /var/lib/apt/lists/*
+# Execute, but do not read: the kernel then keeps the memory and the open files
+# of the running browser from every other process of the same user. covey types
+# passwords into it that the agent must not get at from its shell (#961).
+RUN chmod 0711 /usr/lib/chromium/chromium \
+    && test "$(stat -c '%a %U' /usr/lib/chromium/chromium)" = "711 root"
 # So that chromedp finds the browser without guessing.
 ENV COVEY_BROWSER_CHROME_PATH=/usr/bin/chromium
 

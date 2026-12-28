@@ -29,6 +29,9 @@ export const canKill = (role: string, access?: string) =>
  *  a private agent keeps that agent's own. */
 export const canSecrets = (role: string, access?: string, visibility?: string) =>
   role === "org_admin" || role === "security" || (access === "own" && visibility === "private");
+/** Store the logins it signs in with (#961). */
+export const canLogins = (role: string, access?: string) =>
+  canManage(role, access) || role === "org_admin" || role === "security";
 /** Turn target systems on for the organisation and hand out its keys. Not
  *  canSecrets: the owner of a private agent has that agent's secrets only. */
 export const canSetUpTargets = (role: string) => role === "org_admin" || role === "security";

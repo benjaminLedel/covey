@@ -56,16 +56,57 @@ export const testPrincipal = (role = "org_admin", platformRole = "user"): Princi
   PlatformRole: platformRole,
 });
 
+/** A route answered with an error: the status and the sentence the server gives
+    with it. */
+export class Refusal {
+  constructor(
+    readonly status: number,
+    readonly error: string,
+  ) {}
+}
+export const refuse = (status: number, error: string) => new Refusal(status, error);
+
+/** What went over the wire to change something: everything but the reads. */
+export type Sent = { method: string; path: string; body: unknown };
+
+/** The control a form names. Many forms put the label beside its field without
+    linking the two; then it is the control right after it, in the same box, or in the one around it. */
+export function control(label: string | RegExp, within: HTMLElement = document.body) {
+  const hit = [...within.querySelectorAll("label")].find((l) => {
+    const text = (l.textContent ?? "").trim();
+    return typeof label === "string" ? text === label || text.startsWith(label) : label.test(text);
+  });
+  if (!hit) throw new Error(`no label ${label}`);
+  const inBox = (box: HTMLElement | null | undefined) => box?.querySelector("input, select, textarea");
+  const next = hit.nextElementSibling;
+  const after = next?.matches("input, select, textarea") ? next : null;
+  const el = hit.control ?? after ?? inBox(hit.parentElement) ?? inBox(hit.parentElement?.parentElement);
+  if (!el) throw new Error(`no control beside ${label}`);
+  return el as HTMLInputElement;
+}
+
 // mockFetch answers requests by path pattern. The test says what the server
 // returns; anything unanswered is loud (404 + recorded), so a forgotten
 // endpoint stands out instead of passing quietly as an empty list.
+//
+// A value may be a function: it is asked each time, so an answer can change
+// after a write. `refuse(…)` as the value makes the server say no.
 export function mockFetch(routes: Record<string, unknown>) {
   const unmatched: string[] = [];
   const calls: string[] = [];
+  const sent: Sent[] = [];
   const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     const method = (init?.method ?? "GET").toUpperCase();
     calls.push(`${method} ${url}`);
+    if (method !== "GET") {
+      const raw = init?.body;
+      sent.push({
+        method,
+        path: url.replace("/api/v1", ""),
+        body: typeof raw === "string" ? JSON.parse(raw) : raw,
+      });
+    }
 
     for (const [pattern, body] of Object.entries(routes)) {
       const [pMethod, pPath] = pattern.includes(" ") ? pattern.split(" ") : ["GET", pattern];
@@ -76,7 +117,11 @@ export function mockFetch(routes: Record<string, unknown>) {
       // one without: the first match wins.
       const target = pPath.includes("?") ? url : url.split("?")[0];
       if (target === pPath || target.endsWith(pPath) || (pPath.includes("?") && url.includes(pPath))) {
-        return new Response(JSON.stringify(body), {
+        const answer = typeof body === "function" ? body() : body;
+        if (answer instanceof Refusal) {
+          return new Response(JSON.stringify({ error: answer.error }), { status: answer.status });
+        }
+        return new Response(JSON.stringify(answer), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
@@ -86,5 +131,5 @@ export function mockFetch(routes: Record<string, unknown>) {
     return new Response(JSON.stringify({ error: "nicht gemockt" }), { status: 404 });
   });
   vi.stubGlobal("fetch", fn);
-  return { calls, unmatched };
+  return { calls, unmatched, sent };
 }

@@ -482,7 +482,7 @@ func (s *Server) handleCreateTask(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "title is required")
 		return
 	}
-	t, err := s.Backlog.Create(r.Context(), p.OrgID, id, in.Title, in.Body, "manual:"+p.Email, in.Priority)
+	t, err := s.Backlog.CreateBy(r.Context(), p.OrgID, id, p.ID, in.Title, in.Body, "manual:"+p.Email, in.Priority)
 	if err != nil {
 		mapErr(w, err)
 		return
@@ -499,6 +499,38 @@ func (s *Server) handleCancelTask(w http.ResponseWriter, r *http.Request) {
 	}
 	p := principalFrom(r)
 	t, err := s.Backlog.Cancel(r.Context(), id, "discarded by "+p.Email)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	s.publishTask(t)
+	writeJSON(w, http.StatusOK, t)
+}
+
+// handlePutOffTask moves the moment before which an open task is not started
+// (#956); without one it starts now.
+func (s *Server) handlePutOffTask(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var in struct {
+		Until *time.Time `json:"until"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	note := "started now"
+	if in.Until != nil {
+		if !in.Until.After(time.Now()) {
+			writeErr(w, http.StatusBadRequest, "the time is over")
+			return
+		}
+		note = "put off until " + in.Until.UTC().Format(time.RFC3339)
+	}
+	t, err := s.Backlog.PutOff(r.Context(), id, in.Until, principalFrom(r).Email, note)
 	if err != nil {
 		mapErr(w, err)
 		return
@@ -2200,6 +2232,8 @@ func (s *Server) handleListAgentSecrets(w http.ResponseWriter, r *http.Request) 
 		mapErr(w, err)
 		return
 	}
+	// The logins have a list of their own (#961).
+	previews = slices.DeleteFunc(previews, func(p secrets.KeyPreview) bool { return secrets.IsLogin(p.Key) })
 	if previews == nil {
 		previews = []secrets.KeyPreview{}
 	}
@@ -2222,6 +2256,10 @@ func (s *Server) handlePutAgentSecret(w http.ResponseWriter, r *http.Request) {
 		// Only whitespace is no value: trimmed at use, it is empty, and an
 		// agent-scoped one would shadow the organisation's secret (#442).
 		writeErr(w, http.StatusBadRequest, "value missing")
+		return
+	}
+	if secrets.IsLogin(key) {
+		writeErr(w, http.StatusBadRequest, "a login is stored with the agent's logins")
 		return
 	}
 	if err := s.Secrets.PutAgent(r.Context(), p.OrgID, agentID, key, in.Value); err != nil {

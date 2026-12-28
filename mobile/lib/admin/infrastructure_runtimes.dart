@@ -668,7 +668,7 @@ class _CredentialState extends State<_Credential> with Acting {
             context.t(
               'runtimes.instances.usedNoLimit',
               args: {
-                'usd': numOf(usage['usd']).toStringAsFixed(2),
+                'usd': fmtUsd(numOf(usage['usd']).toDouble(), lang),
                 'tokens': _count(numOf(usage['tokens']), lang),
                 'window': window,
               },

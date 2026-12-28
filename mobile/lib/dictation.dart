@@ -39,6 +39,10 @@ abstract class SpeechEngine {
   /// Stops and returns the final text.
   Future<String> stop();
 
+  /// Hears nothing until [resume]; what was said before stays (#976).
+  Future<void> pause();
+  Future<void> resume();
+
   Future<bool> hasPermission();
 
   void dispose();
@@ -67,6 +71,7 @@ abstract class SegmentedEngine implements SpeechEngine {
   final List<Uint8List> _held = [];
   bool _switching = false;
   bool _stopping = false;
+  bool _paused = false;
   Future<void>? _cut;
 
   String _committed = '';
@@ -138,23 +143,48 @@ abstract class SegmentedEngine implements SpeechEngine {
   @override
   Future<bool> hasPermission() async => source != null || await _recorder.hasPermission();
 
+  /// Counts the starts and stops, so a start that takes long — it loads the
+  /// model — notices that it was stopped meanwhile (#971).
+  int _run = 0;
+
+  /// The start or stop under way. The next one begins after it, so a stop
+  /// cleans up behind the start it ended.
+  Future<void> _last = Future.value();
+
+  Future<T> _next<T>(Future<T> Function() act) {
+    final done = _last.then((_) => act());
+    _last = done.then<void>((_) {}, onError: (Object _) {});
+    return done;
+  }
+
   @override
   Future<void> start({
     required String modelPath,
     required void Function(String) partials,
     void Function(double)? level,
-  }) async {
+  }) {
+    final run = ++_run;
+    return _next(() => _start(run, modelPath, partials, level));
+  }
+
+  Future<void> _start(int run, String modelPath, void Function(String) partials, void Function(double)? level) async {
+    if (run != _run) return;
     this.modelPath = modelPath;
     _partials = partials;
     _committed = '';
     _current = '';
+    _paused = false;
     _held.clear();
+    _audioBytes = () => 0;
     _resetSegment();
     _origin = DateTime.now();
     _log('listening with $kind${paced ? ', paced' : ''}');
 
     await prepare();
+    if (run != _run) return;
     await _openNext();
+    // Stopped while the model was loading: the microphone stays closed.
+    if (run != _run) return;
     // Raw: the platform's voice processing (echoCancel) was tried against
     // background noise (#359) and on macOS left the stream without sound —
     // record's converter does not follow the input format it switches to.
@@ -163,11 +193,15 @@ abstract class SegmentedEngine implements SpeechEngine {
         await _recorder.startStream(
           const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1),
         );
+    // Stopped while it opened: the stop that follows closes it.
+    if (run != _run) return;
     var bytes = 0;
     final began = DateTime.now();
     var last = began;
     _audioBytes = () => bytes;
     _mic = raw.listen((chunk) {
+      // A source that cannot be paused, or a chunk that was on its way.
+      if (_paused) return;
       bytes += chunk.length;
       final rms = _linearRms(chunk);
       level?.call(_loudness(rms));
@@ -272,10 +306,35 @@ abstract class SegmentedEngine implements SpeechEngine {
 
   String _joined() => [_committed, _current].where((s) => s.isNotEmpty).join(' ');
 
+  /// The microphone is closed, not only ignored: the system's sign that it
+  /// is in use goes too. What was being said is finished as a segment.
   @override
-  Future<String> stop() async {
+  Future<void> pause() => _next(() async {
+    if (_mic == null || _paused) return;
+    _paused = true;
+    if (source == null) await _rec?.pause();
+    await _cut;
+    if (_segVoiced) await (_cut = _nextSegment());
+    _log('paused');
+  });
+
+  @override
+  Future<void> resume() => _next(() async {
+    if (_mic == null || !_paused) return;
+    if (source == null) await _rec?.resume();
+    _paused = false;
+    _log('resumed');
+  });
+
+  @override
+  Future<String> stop() {
+    _run++;
+    return _next(_stop);
+  }
+
+  Future<String> _stop() async {
     _stopping = true;
-    if (source == null) await _recorder.stop();
+    if (source == null) await _rec?.stop();
     await _mic?.cancel();
     _mic = null;
     await _cut;
@@ -289,6 +348,7 @@ abstract class SegmentedEngine implements SpeechEngine {
     await _close(keep: _voicedBytes >= _minVoicedBytes, at: _segSpeechAt);
     if (!keepLoaded) await release();
     _stopping = false;
+    _paused = false;
     _log(
       'stopped, ${_committed.length} characters from ${(_audioBytes() / _bytesPerSecond).toStringAsFixed(1)} s of audio',
     );
@@ -297,8 +357,7 @@ abstract class SegmentedEngine implements SpeechEngine {
 
   @override
   void dispose() {
-    unawaited(stop().catchError((_) => '').then((_) => release()));
-    unawaited(_rec?.dispose());
+    unawaited(stop().catchError((_) => '').then((_) => release()).whenComplete(() => _rec?.dispose()));
   }
 }
 
@@ -381,12 +440,21 @@ class Dictation extends ChangeNotifier {
   String _text = '';
   bool _running = false;
   bool _preparing = false;
+  bool _paused = false;
+
+  /// Counts the starts and stops: a start goes on only while nothing came
+  /// after it — neither a stop nor the end of the page (#971).
+  int _run = 0;
   DictationFailure? failure;
 
   /// What went wrong in words, for the message.
   String? detail;
 
+  /// From the start to the stop, a pause included.
   bool get running => _running;
+
+  /// Hears nothing for now; see [pause].
+  bool get paused => _paused;
 
   /// True while the model is being fetched, before listening starts.
   bool get preparing => _preparing;
@@ -434,17 +502,21 @@ class Dictation extends ChangeNotifier {
 
   void _modelChanged() => notifyListeners();
 
-  /// Starts listening. Returns false and sets [failure] when it cannot.
+  /// Starts listening. Returns false and sets [failure] when it cannot; one
+  /// that was stopped before it listened returns false without a [failure].
   /// [continuous] is kept for the callers: the segmentation runs until
   /// [stop] either way.
   Future<bool> start({bool continuous = false}) async {
+    final run = ++_run;
     failure = null;
     detail = null;
+    _paused = false;
     _text = '';
     levels.clear();
     final api = this.api;
     if (api == null) return _fail(DictationFailure.unavailable, 'no instance');
 
+    _prepared();
     _preparing = true;
     _model.addListener(_modelChanged);
     notifyListeners();
@@ -452,9 +524,9 @@ class Dictation extends ChangeNotifier {
     try {
       path = await _model.ensure(api);
     } finally {
-      _model.removeListener(_modelChanged);
-      _preparing = false;
+      if (run == _run) _prepared();
     }
+    if (run != _run) return false;
     if (path == null) {
       return _fail(switch (_model.problem) {
         SpeechModelProblem.off => DictationFailure.off,
@@ -469,18 +541,23 @@ class Dictation extends ChangeNotifier {
       if (eng.speakerModelPath == null) {
         diag('dictation', 'voices not told apart: ${SpeechModel.speaker.detail ?? 'no model'}');
       }
+      if (run != _run) return false;
     }
     try {
-      if (!await eng.hasPermission()) return _fail(DictationFailure.denied, null);
+      final allowed = await eng.hasPermission();
+      if (run != _run) return false;
+      if (!allowed) return _fail(DictationFailure.denied, null);
       _running = true;
       notifyListeners();
       await eng.start(
         modelPath: path,
         partials: (t) {
+          if (_disposed) return;
           _text = t;
           notifyListeners();
         },
         level: (l) {
+          if (run != _run || _paused) return;
           level = l;
           // A level meter at ~20 frames a second is enough to look alive.
           final now = DateTime.now();
@@ -493,10 +570,16 @@ class Dictation extends ChangeNotifier {
         },
       );
     } catch (e) {
+      if (run != _run) return false;
       _running = false;
       return _fail(DictationFailure.unavailable, '$e');
     }
-    return true;
+    return run == _run;
+  }
+
+  void _prepared() {
+    if (_preparing) _model.removeListener(_modelChanged);
+    _preparing = false;
   }
 
   bool _fail(DictationFailure f, String? d) {
@@ -506,16 +589,23 @@ class Dictation extends ChangeNotifier {
     return false;
   }
 
-  /// Stops and returns the whole text.
+  /// Stops and returns the whole text. A start still under way ends without
+  /// opening the microphone.
   Future<String> stop() async {
+    final run = ++_run;
+    _prepared();
     level = 0;
+    _paused = false;
     if (_running) {
       _running = false;
       notifyListeners();
       try {
-        final last = await _eng.stop();
-        if (last.trim().isNotEmpty) _text = last;
+        final last = (await _eng.stop()).trim();
+        // Started anew or gone meanwhile: the text is this call's alone.
+        if (run != _run) return last;
+        if (last.isNotEmpty) _text = last;
       } catch (e) {
+        if (run != _run) return '';
         detail = '$e';
       }
     }
@@ -523,8 +613,55 @@ class Dictation extends ChangeNotifier {
     return text;
   }
 
+  /// Stops listening for a while; what was heard stays (#976).
+  Future<void> pause() async {
+    if (!_running || _paused) return;
+    _paused = true;
+    level = 0;
+    notifyListeners();
+    try {
+      await _eng.pause();
+    } catch (e) {
+      // The recogniser drops what it hears from here on either way.
+      detail = '$e';
+    }
+  }
+
+  /// Listens again. False when the microphone did not come back; the
+  /// dictation is paused then, and nothing is lost.
+  Future<bool> resume() async {
+    if (!_running || !_paused) return _running;
+    final run = _run;
+    try {
+      await _eng.resume();
+    } catch (e) {
+      detail = '$e';
+      return false;
+    }
+    if (run != _run) return false;
+    _paused = false;
+    notifyListeners();
+    return true;
+  }
+
+  /// Ends it and forgets what was heard (#976). A start under way opens no
+  /// microphone.
+  Future<void> cancel() async {
+    final run = _run + 1;
+    await stop();
+    if (run != _run || _disposed) return;
+    _text = '';
+    levels.clear();
+    notifyListeners();
+  }
+
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
+    _run++;
+    _prepared();
     _running = false;
     engine?.dispose();
     super.dispose();

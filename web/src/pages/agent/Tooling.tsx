@@ -14,6 +14,7 @@ import { TargetIcon } from "../../components/TargetIcon";
 import { TargetSetupWizard } from "../targets/SetupWizard";
 import { AgentSkills } from "./AgentSkills";
 import { useConfigClosed } from "../../components/ConfigSource";
+import { Refused } from "../../components/Refused";
 
 export function AgentTooling({
   agentId,
@@ -365,6 +366,7 @@ function MCPToolAssign({
               </button>
             </div>
           )}
+          <Refused of={save} />
         </>
       )}
     </div>

@@ -712,7 +712,9 @@ function parseDelimited(text: string, sep: string): string[][] {
     }
     cells.push(cur);
     rows.push(cells);
-    if (rows.length >= CSV_MAX_ROWS + 1) break;
+    // The heading, the rows shown, and one more: that one is how the table
+    // knows that it is not the whole file.
+    if (rows.length > CSV_MAX_ROWS + 1) break;
   }
   return rows;
 }

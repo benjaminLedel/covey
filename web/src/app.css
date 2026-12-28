@@ -2413,7 +2413,11 @@ nav.tm-liste {
 
 .tm-antwort { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tm-antwort textarea { width: 100%; max-width: 560px; resize: vertical; }
-.tm-antwort-knoepfe { display: flex; gap: 8px; }
+.lg-form { display: flex; flex-direction: column; gap: 12px; }
+.lg-form label { display: flex; flex-direction: column; gap: 4px; }
+.lg-form p { margin: 0; }
+.lg-knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.tm-antwort-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The answers an agent offers: one tap sends one (#903). */
 .tm-antwortwahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-width: 560px; }
 .tm-antwort .tm-antwortwahl { margin-top: 0; }
@@ -4826,6 +4830,9 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .lb-leer p { margin: 0; max-width: 34ch; }
 .lb-tippen { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; border-top: 0.5px solid var(--border); }
 .lb-tippen input { flex: 1; min-width: 0; }
+.lb-bitte { flex: none; padding: 10px 14px; background: var(--bg-wait); font-size: 13.5px; line-height: 1.35; }
+.lb-bitte b { font-weight: 600; color: var(--text-wait); }
+.lb-bitte p { margin: 2px 0 0; max-height: 5.4em; overflow: auto; overflow-wrap: anywhere; }
 .lb-stand { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .lb-stand:not(.lb-tippen + .lb-stand) { border-top: 0.5px solid var(--border); }
 .lb-stand > div { flex: 1; min-width: 0; line-height: 1.3; }
@@ -5096,6 +5103,9 @@ button.tm-sekt-zeile:hover .ic { stroke: var(--text-primary); }
 .tm-aufg-gruppe h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .tm-aufg-gruppe ul { list-style: none; margin: 0; padding: 0; }
 .tm-aufg { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.tm-aufg:has(.tm-aufg-wann) { flex-wrap: wrap; }
+.tm-aufg-wann { flex-basis: 100%; display: flex; gap: 6px; padding-left: 18px; }
+.tm-aufg-wann input { flex: 1; min-width: 0; max-width: 240px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--text-primary); font: inherit; font-size: 14px; }
 .tm-aufg + .tm-aufg { border-top: 0.5px solid var(--border); }
 .tm-aufg-punkt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
 .tm-aufg.s-in_progress .tm-aufg-punkt { background: var(--text-primary); animation: tm-schritt-puls 1.2s infinite; }
