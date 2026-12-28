@@ -16,6 +16,27 @@ const account = {
 };
 
 describe("Account settings", () => {
+  it("deletes the account from one's own workspace only, with the password (#1001)", async () => {
+    const { sent } = mockFetch({
+      ...account,
+      "/api/v1/auth/sessions": [session(1, true)],
+      "POST /api/v1/me/account/delete": refuse(403, "the password is not correct"),
+    });
+    const member = renderWithProviders(<AccountSettings me={testPrincipal()} part="account" />);
+    expect(await screen.findByRole("button", { name: "Ändern" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Konto löschen" })).not.toBeInTheDocument();
+    member.unmount();
+
+    renderWithProviders(<AccountSettings me={{ ...testPrincipal(), Personal: true }} part="account" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Konto löschen" }));
+    const go = screen.getByRole("button", { name: "Konto endgültig löschen" });
+    expect(go).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Dein Passwort"), { target: { value: "wrong" } });
+    fireEvent.click(go);
+    expect(await screen.findByText(/password is not correct/)).toBeInTheDocument();
+    expect(sent).toEqual([{ method: "POST", path: "/me/account/delete", body: { password: "wrong" } }]);
+  });
+
   it("changes the password with the current one, and not with one that is too short", async () => {
     const { sent } = mockFetch({
       ...account,

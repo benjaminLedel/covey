@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, type Agent } from "../api";
 import Section from "../components/Section";
+import Upgrade from "../components/Upgrade";
 import { fmtUSD } from "../format";
 import { useWorkspace } from "../personal";
 
@@ -33,6 +34,13 @@ export default function Workspace() {
                 date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
               })}
             </p>
+            {space.full && (
+              <p className="text-sm" role="status">
+                {t("personal.allUsedUp", {
+                  date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
+                })}
+              </p>
+            )}
           </>
         ) : (
           <p className="text-sm">{t(space.connected ? "personal.notOpen" : "personal.notConnected")}</p>
@@ -45,6 +53,8 @@ export default function Workspace() {
           <Link to="/agents">{t("personal.toAgents")}</Link>
         </p>
       </Section>
+
+      {space.upgrade && <Upgrade askedAt={space.upgrade_at} />}
 
       <Section title={t("personal.looks")} desc={t("personal.looksText")}>
         {space.inspections.length === 0 ? (

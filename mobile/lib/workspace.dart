@@ -12,11 +12,14 @@ import 'theme.dart';
 class Workspace {
   Workspace.fromJson(Map<String, dynamic> j)
     : open = j['open'] as bool? ?? false,
+      full = j['full'] as bool? ?? false,
       connected = j['connected'] as bool? ?? false,
       limitUsd = (j['limit_usd'] as num? ?? 0).toDouble(),
       spentUsd = (j['spent_usd'] as num? ?? 0).toDouble(),
       renewsAt = DateTime.tryParse(j['renews_at'] as String? ?? ''),
       maxAgents = j['max_agents'] as int? ?? 0,
+      upgrade = j['upgrade'] as bool? ?? false,
+      upgradeAt = DateTime.tryParse(j['upgrade_at'] as String? ?? '')?.toLocal(),
       looks = [
         for (final l in (j['inspections'] as List? ?? const []).cast<Map<String, dynamic>>())
           (
@@ -28,11 +31,18 @@ class Workspace {
 
   /// Whether its agents may work right now.
   final bool open;
+
+  /// What all workspaces on the standard limit share is used up (#1002).
+  final bool full;
   final bool connected;
   final double limitUsd;
   final double spentUsd;
   final DateTime? renewsAt;
   final int maxAgents;
+
+  /// Whether one can ask for more here (#1000), and since when a request is open.
+  final bool upgrade;
+  final DateTime? upgradeAt;
   final List<({String reason, String by, DateTime? at})> looks;
 
   /// The day the amount starts again, in the reader's words.
@@ -43,7 +53,9 @@ class Workspace {
   String waits(BuildContext context) => open
       ? ''
       : connected && limitUsd > 0
-      ? context.t('personal.usedUp', args: {'date': renews(context)})
+      ? full
+            ? context.t('personal.allUsedUp', args: {'date': renews(context)})
+            : context.t('personal.usedUp', args: {'date': renews(context)})
       : connected
       ? context.t('personal.notOpen')
       : context.t('personal.notConnected');

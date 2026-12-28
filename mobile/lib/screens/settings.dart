@@ -32,6 +32,7 @@ import '../theme.dart';
 import '../ui.dart';
 import 'my_computer.dart';
 import 'notes.dart' show NotePage, dictationFailure;
+import 'delete_account.dart';
 import 'review.dart';
 import 'suggestions.dart';
 
@@ -317,6 +318,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Fetched now, not at the next dictation: that is what somebody who
     // just picked a model expects to see happen.
     unawaited(_model.ensure(widget.api).then((_) => _model.refresh(widget.api)));
+  }
+
+  /// Deletes the account itself (#1001); this device forgets it afterwards.
+  Future<void> _deleteAccount() async {
+    if (!await showDeleteAccount(context, widget.api) || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    widget.onDisconnect();
   }
 
   Future<void> _disconnect() async {
@@ -900,6 +908,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+      // From an organisation the administrator removes somebody.
+      if (me.personal)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: TextButton(
+            key: const ValueKey('delete-account'),
+            onPressed: _deleteAccount,
+            child: Text(context.t('account.deleteTitle')),
+          ),
+        ),
     ];
     // The person's place, lit as an agent's is: their address picks one of the
     // eight plumages, the same one every time.

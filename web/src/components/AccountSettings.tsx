@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, patch, put, type Principal } from "../api";
 import ApiKeys from "./ApiKeys";
+import DeleteAccount from "./DeleteAccount";
 import { NavIcon } from "./navicons";
 import Section from "./Section";
 import { MeineAngaben } from "../team/Angaben";
@@ -12,6 +13,7 @@ import MobilePairing from "./MobilePairing";
 import ThemeSwitch from "./ThemeSwitch";
 import { LANG_LIST, istLang, ladeSprache, merkeSprache } from "../i18n";
 import { LEVELS, setChatLevel, setLevel, useChatLevel, useLevel, type Level } from "../level";
+import { inWorkspace } from "../places";
 import { Refused } from "./Refused";
 
 type Session = { created_at: string; expires_at: string; current: boolean };
@@ -293,6 +295,10 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
           <p className="ps-hint mt-2 mb-0">{t("account.skill.hint")}</p>
         </Section>
       </details>
+
+      {/* In one's own workspace only: from an organisation the administrator
+          removes somebody (#1001). */}
+      {inWorkspace(me) && <DeleteAccount />}
     </>
   );
 }

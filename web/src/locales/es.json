@@ -21,11 +21,11 @@
       },
       "done": {
         "title": "Casi está",
-        "text": "Hemos enviado una confirmación a {{email}}. El enlace activa la cuenta; después te unes a una organización o creas la tuya."
+        "text": "Hemos enviado una confirmación a {{email}}. Abre el enlace que contiene; después puedes iniciar sesión y empezar."
       },
       "created": {
         "title": "Cuenta creada",
-        "text": "{{email}} está registrado: ya puedes iniciar sesión. Unirte a una organización o fundar la tuya es el siguiente paso."
+        "text": "{{email}} está registrado. Ya puedes iniciar sesión y empezar."
       }
     },
     "verify": {
@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Eliminar cuenta",
+    "deleteText": "Se eliminan tu cuenta, tu espacio personal y todo lo que contiene: agentes, conversaciones, archivos y cuentas conectadas. No se puede deshacer.",
+    "deletePassword": "Tu contraseña",
+    "deleteGo": "Eliminar la cuenta definitivamente",
     "title": "Cuenta",
     "displayName": "Nombre visible",
     "save": "Guardar",
@@ -2965,6 +2969,13 @@
     "hint": "covey es software libre (AGPL-3.0). Una estrella ayuda a que otros lo encuentren."
   },
   "mails": {
+    "upgrade": {
+      "subject": "{{site}}: {{email}} solicita una ampliación",
+      "intro": "{{email}} quiere más de lo que ofrece su espacio personal.",
+      "note": "Su mensaje:",
+      "next": "Responde por correo y ajusta el presupuesto y el número de agentes en la administración.",
+      "action": "Abrir los espacios"
+    },
     "verify": {
       "subject": "{{site}}: confirme su dirección",
       "body": "Hola {{name}}:\n\nse ha creado una cuenta para esta dirección en {{site}}.\n\nConfírmela abriendo este enlace:\n\n{{link}}\n\nEl enlace es válido durante 24 horas. Si no ha sido usted, ignore este correo: sin la confirmación la cuenta queda inutilizable.",
@@ -4248,6 +4259,20 @@
     "chatTechText": "Todo queda desplegado en la conversación."
   },
   "personal": {
+    "allUsedUp": "El importe para todos los espacios gratuitos se ha agotado este mes. Tus agentes continúan el {{date}}.",
+    "adminTotal": "Límite para todos juntos",
+    "adminTotalText": "Lo que pueden gastar en conjunto todos los espacios sin límite propio. Al alcanzarlo, sus agentes esperan hasta el mes siguiente. Déjalo vacío si no quieres este límite.",
+    "adminTotalSpent": "{{spent}} gastados este mes.",
+    "upgrade": "Ampliar",
+    "upgradeText": "¿Más presupuesto o más agentes? Dinos qué necesitas. Te respondemos por correo.",
+    "upgradeNote": "¿Qué necesitas? (opcional)",
+    "upgradeSend": "Enviar solicitud",
+    "upgradeAsked": "Tu solicitud está en camino desde el {{date}}. Te respondemos por correo.",
+    "adminContact": "Solicitudes de ampliación",
+    "adminContactText": "Las solicitudes de más presupuesto o agentes llegan a esta dirección de correo. Si está vacía, no se ofrece ninguna ampliación.",
+    "adminAgents": "Agentes",
+    "adminOwnAgents": "Número de agentes para {{name}}",
+    "adminAsked": "Pidió más el {{date}}",
     "connections": "Con qué trabajan tus agentes",
     "title": "Espacio personal",
     "someones": "Espacio de otra persona",

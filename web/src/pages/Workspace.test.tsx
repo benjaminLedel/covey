@@ -42,6 +42,29 @@ describe("personal workspace", () => {
     expect(await screen.findByText(/noch keinen Modellzugang/)).toBeInTheDocument();
   });
 
+  it("offers an upgrade only where somebody reads the request (#1000)", async () => {
+    mockFetch({ "/api/v1/me/workspace": space, "/api/v1/agents": [] });
+    const closed = renderWithProviders(<Workspace />);
+    expect(await screen.findByText(/verbraucht/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Anfrage senden" })).not.toBeInTheDocument();
+    closed.unmount();
+
+    let asked = false;
+    const { calls } = mockFetch({
+      "/api/v1/me/workspace": () => ({ ...space, upgrade: true, ...(asked && { upgrade_at: "2026-12-28T10:00:00Z" }) }),
+      "/api/v1/agents": [],
+      "POST /api/v1/me/workspace/upgrade": () => {
+        asked = true;
+        return { ok: true };
+      },
+    });
+    renderWithProviders(<Workspace />);
+    await userEvent.type(await screen.findByLabelText(/Was brauchst du/), "Fünf Agenten");
+    await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
+    expect(await screen.findByText(/28\. Dezember unterwegs/)).toBeInTheDocument();
+    expect(calls).toContain("POST /api/v1/me/workspace/upgrade");
+  });
+
   it("has none of an organisation's settings", () => {
     const to = areaGroups(me, "tech").flatMap((g) => g.areas.map((a) => a.to));
     expect(to).toEqual(["/workspace", "/targets", "/secrets"]);
@@ -81,6 +104,31 @@ describe("personal workspace", () => {
     expect(screen.queryByLabelText("Adresse")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Modell")).toHaveValue("gemma-4-26B-A4B-it");
     expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  });
+
+  it("says that the amount for all is used up, and lets the operator set it (#1002)", async () => {
+    mockFetch({ "/api/v1/me/workspace": { ...space, open: false, full: true }, "/api/v1/auth/memberships": [], "/api/v1/agents": [] });
+    const own = renderWithProviders(<Workspace />);
+    expect(await screen.findByText(/für alle kostenlosen Workspaces ist diesen Monat aufgebraucht/)).toBeInTheDocument();
+    own.unmount();
+
+    const { sent } = mockFetch({
+      "/api/v1/platform/settings": [
+        { key: "personal.workspaces", value: "on", default: "on" },
+        { key: "personal.limit_usd", value: "50", default: "0" },
+        { key: "personal.total_limit_usd", value: "", default: "" },
+      ],
+      "/api/v1/platform/workspaces": [],
+      "/api/v1/platform/workspaces/total": { limit_usd: null, spent_usd: 12 },
+      "PUT /api/v1/platform/settings/personal.total_limit_usd": {},
+    });
+    renderWithProviders(<Platform me={testPrincipal("org_admin", "system_admin")} />, { route: "/workspaces" });
+    expect(await screen.findByText(/12.*in diesem Monat verbraucht/)).toBeInTheDocument();
+    const total = screen.getByLabelText("Limit für alle zusammen");
+    await userEvent.type(total, "1000{Enter}");
+    await waitFor(() =>
+      expect(sent).toEqual([{ method: "PUT", path: "/platform/settings/personal.total_limit_usd", body: { value: "1000" } }]),
+    );
   });
 
   it("asks the operator for a reason before opening one", async () => {

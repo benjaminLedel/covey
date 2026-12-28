@@ -57,6 +57,14 @@ type Store struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
+// LangOf is the language of the account at an address; empty where there is
+// none, or it has not said.
+func (s *Store) LangOf(ctx context.Context, email string) string {
+	var lang string
+	_ = s.pool.QueryRow(ctx, `SELECT lang FROM accounts WHERE email=$1`, strings.ToLower(strings.TrimSpace(email))).Scan(&lang)
+	return lang
+}
+
 // Registration is what a sign-up brings along.
 type Registration struct {
 	Email        string

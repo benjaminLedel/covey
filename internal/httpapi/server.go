@@ -405,6 +405,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
+	mux.Handle("POST /api/v1/me/account/delete", s.auth(s.handleDeleteOwnAccount))
+	mux.Handle("POST /api/v1/me/workspace/upgrade", s.auth(s.handleRequestUpgrade))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
 	mux.Handle("DELETE /api/v1/me/computers/{id}", s.auth(s.handleRemoveComputer))
@@ -1072,6 +1074,7 @@ func (s *Server) Handler() http.Handler {
 	// move that cannot be taken back.
 	mux.Handle("DELETE /api/v1/platform/accounts/{id}", s.platformAdmin(s.sessionOnly(s.handleDeleteAccount)))
 	mux.Handle("GET /api/v1/platform/workspaces", s.platformAdmin(s.handleListWorkspaces))
+	mux.Handle("GET /api/v1/platform/workspaces/total", s.platformAdmin(s.handleWorkspaceTotal))
 	mux.Handle("PATCH /api/v1/platform/workspaces/{id}", s.platformAdmin(s.handleSetWorkspaceLimit))
 	mux.Handle("POST /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.sessionOnly(s.handleInspectWorkspace)))
 	mux.Handle("DELETE /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.handleLeaveWorkspace))
@@ -1263,7 +1266,7 @@ func mapErr(w http.ResponseWriter, err error) {
 		errors.Is(err, org.ErrAlreadyMember), errors.Is(err, org.ErrSharedLogin),
 		errors.Is(err, org.ErrUnconfirmedLogin),
 		errors.Is(err, accounts.ErrLastSystemAdmin), errors.Is(err, org.ErrManagerCycle),
-		errors.Is(err, org.ErrLastSystemAdmin), errors.Is(err, agents.ErrWorkspaceFull):
+		errors.Is(err, org.ErrLastSystemAdmin), errors.Is(err, org.ErrStillMember), errors.Is(err, agents.ErrWorkspaceFull):
 		writeErr(w, http.StatusConflict, err.Error())
 	default:
 		writeErr(w, http.StatusInternalServerError, err.Error())

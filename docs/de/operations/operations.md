@@ -76,11 +76,20 @@ Jedes Konto hat neben seinen Organisationen einen eigenen Workspace, mit einem A
 
 - **Modellzugang:** ein API-Schlüssel von Anthropic (`sk-ant-api…`), den sich alle Workspaces teilen. Er bleibt auf dem Server; die Sandboxes erreichen das Modell über covey.
 - **Limit pro Person**, in Dollar pro Monat, für alle und bei Bedarf für eine einzelne Person. Ist es aufgebraucht, warten die Agenten dieser Person bis zum Monatsersten.
+- **Limit für alle zusammen:** was alle Workspaces ohne eigenes Limit in einem Monat verbrauchen dürfen. Ist es erreicht, warten ihre Agenten bis zum Monatsersten; wer ein eigenes Limit hat, arbeitet weiter. Was gelöschte Konten verbraucht haben, zählt weiter mit. Leer, so ist es ab Werk, gibt es kein solches Limit.
+- **Zahl der Agenten** für eine einzelne Person; ohne Angabe gelten drei.
+- **Upgrade-Anfragen:** eine E-Mail-Adresse. Ist sie eingetragen, hat jeder Workspace einen Knopf *Upgrade*, der dir schreibt, was die Person braucht, höchstens einmal pro Woche. Du antwortest und stellst Limit und Zahl der Agenten ein. Leer, so ist es ab Werk, gibt es keinen Knopf.
 - **Der Schalter**, der die Workspaces für die Installation abstellt. Was darin liegt, bleibt erhalten.
 
 Du siehst den Verbrauch und die Zahl der Agenten, nicht den Inhalt. *Hineinsehen* ist für Notfälle: Es fragt nach einem Grund, öffnet den Workspace für eine Stunde zum Lesen und benachrichtigt die Person.
 
 Die Agenten eines Workspace erreichen das öffentliche Internet und keine privaten Adressen. Auf der kooperativen Stufe bindet das nur Programme, die den Proxy benutzen. Wähle deshalb die harte Stufe, bevor du Workspaces Leuten anbietest, denen du nicht vertraust (siehe [Egress-Isolation](#egress-isolation)).
+
+### Registrierung für alle öffnen
+
+Eine Installation nimmt keine Registrierungen an, bis du es festlegst. Steht `signup.mode` unter **Plattform → Einstellungen** auf `open`, kann jeder ein Konto anlegen, im Browser und in der App; mit `waitlist` braucht es einen Code. Wer sich registriert, bestätigt die eigene Adresse und bekommt einen persönlichen Workspace, keine Organisation. Ändern lässt sich der Modus erst, nachdem eine Testmail angekommen ist (siehe [Mail](mail.md)).
+
+Setze vorher das Limit pro Person und das Limit für alle zusammen: Das erste darf jedes neue Konto ausgeben, erst das zweite begrenzt die Summe. Wähle außerdem die harte Egress-Stufe.
 
 ## HTTPS
 

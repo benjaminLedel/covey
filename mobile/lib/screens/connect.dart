@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +12,8 @@ import '../pairing.dart';
 import '../profile.dart';
 import '../theme.dart';
 import 'scan.dart';
+import 'sign_up.dart';
+import '../signup.dart';
 import '../host.dart';
 
 /// The first screen: signing in (#912).
@@ -29,6 +33,7 @@ class ConnectScreen extends StatefulWidget {
     this.scan,
     this.redeem = redeemPairing,
     this.signIn = signInWithPassword,
+    this.askSignup = signupMode,
     bool? desktop,
   }) : desktop = desktop ?? isDesktop;
 
@@ -47,6 +52,9 @@ class ConnectScreen extends StatefulWidget {
   final Future<PairingCode?> Function(BuildContext context)? scan;
   final Future<Paired> Function(PairingCode code) redeem;
   final Future<Paired> Function(Uri instance, String email, String password) signIn;
+
+  /// Whether the instance takes registrations (#1000).
+  final Future<SignupMode> Function(Uri instance) askSignup;
 
   static const defaultInstance = 'app.covey.work';
 
@@ -75,9 +83,53 @@ class _ConnectScreenState extends State<ConnectScreen> {
   // Where the browser helps on: single sign-on, or an account without an
   // organisation.
   Uri? _browser;
+  // What the instance in the address field said about registrations, and which
+  // one that was; nothing is offered before it has answered.
+  Uri? _open;
+  SignupMode _mode = SignupMode.off;
+  Timer? _ask;
+
+  @override
+  void initState() {
+    super.initState();
+    _address.addListener(_addressChanged);
+    unawaited(_askSignup());
+  }
+
+  void _addressChanged() {
+    if (_open != null) setState(() => _open = null);
+    _ask?.cancel();
+    _ask = Timer(const Duration(milliseconds: 700), _askSignup);
+  }
+
+  Future<void> _askSignup() async {
+    final typed = _address.text;
+    final Uri base;
+    try {
+      base = parseInstance(typed);
+    } on FormatException {
+      return;
+    }
+    final mode = await widget.askSignup(base);
+    if (!mounted || _address.text != typed) return;
+    setState(() {
+      _mode = mode;
+      _open = mode == SignupMode.off ? null : base;
+    });
+  }
+
+  Future<void> _signUp(Uri instance) async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => SignUpScreen(instance: instance, mode: _mode),
+      ),
+    );
+    if (email != null && mounted) setState(() => _email.text = email);
+  }
 
   @override
   void dispose() {
+    _ask?.cancel();
     _address.dispose();
     _email.dispose();
     _password.dispose();
@@ -335,6 +387,12 @@ class _ConnectScreenState extends State<ConnectScreen> {
                       ],
                       if (error != null && !_errorFromForm) ...[const SizedBox(height: 12), error],
                       const SizedBox(height: 10),
+                      if (_open case final base? when !_withKey)
+                        TextButton(
+                          key: const ValueKey('signin-signup'),
+                          onPressed: _busy ? null : () => _signUp(base),
+                          child: Text('${context.t('public.signup.noAccount')} ${context.t('public.signup.title')}'),
+                        ),
                       if (!_withKey) ...[
                         TextButton(
                           onPressed: () async {

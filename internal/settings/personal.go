@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -18,6 +19,9 @@ const (
 	// unless the person has a limit of their own. "0" until somebody decides:
 	// an upgrade must not start spending.
 	PersonalLimit = "personal.limit_usd"
+	// PersonalTotal is what all workspaces on PersonalLimit may use together in
+	// a month (#1002). Empty: only the limit of each applies.
+	PersonalTotal = "personal.total_limit_usd"
 	// PersonalAPIKey is the model access all workspaces share. Sealed, and it
 	// never leaves the control plane: the sandboxes go through the gateway
 	// (internal/workspace).
@@ -43,6 +47,9 @@ const (
 	// PersonalMailServer is the server the agents of the workspaces get their
 	// mail addresses on (#984), key included, as one sealed document.
 	PersonalMailServer = "personal.mail_server"
+	// PersonalUpgradeContact is who a person's request for more is mailed to
+	// (#1000). Empty: this installation offers no upgrade.
+	PersonalUpgradeContact = "personal.upgrade_contact"
 )
 
 // The values of PersonalAccess.
@@ -58,9 +65,11 @@ const MaxPersonalLimit = 100000
 func init() {
 	Defaults[PersonalWorkspaces] = On
 	Defaults[PersonalLimit] = "0"
+	Defaults[PersonalTotal] = ""
 	Defaults[PersonalAPIKey] = ""
 	Secrets[PersonalAPIKey] = true
 	Defaults[PersonalAccess] = AccessAnthropic
+	Defaults[PersonalUpgradeContact] = ""
 	Defaults[PersonalEndpointURL] = ""
 	Defaults[PersonalEndpointModel] = ""
 	// Empty is "nobody has said", and then the service is not used: a limit in
@@ -79,7 +88,10 @@ func validatePersonal(key, value string) error {
 		if value != On && value != Off {
 			return fmt.Errorf("%w: %s must be on or off", ErrInvalid, key)
 		}
-	case PersonalLimit:
+	case PersonalLimit, PersonalTotal:
+		if key == PersonalTotal && value == "" {
+			return nil
+		}
 		if _, err := ParseLimit(value); err != nil {
 			return fmt.Errorf("%w: %s must be an amount in US dollars between 0 and %d", ErrInvalid, key, MaxPersonalLimit)
 		}
@@ -98,6 +110,13 @@ func validatePersonal(key, value string) error {
 		case AccessAnthropic, AccessSubscription, AccessEndpoint:
 		default:
 			return fmt.Errorf("%w: %s must be one of anthropic|subscription|endpoint", ErrInvalid, key)
+		}
+	case PersonalUpgradeContact:
+		if value == "" {
+			return nil
+		}
+		if a, err := mail.ParseAddress(value); err != nil || a.Address != value {
+			return fmt.Errorf("%w: %s must be an e-mail address such as ada@example.org", ErrInvalid, key)
 		}
 	case PersonalEndpointURL:
 		if value == "" {

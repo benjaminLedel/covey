@@ -76,11 +76,20 @@ Every account has a workspace of its own beside its organisations, with an assis
 
 - **Model access:** an Anthropic API key (`sk-ant-api…`) that all workspaces share. It stays on the server; the sandboxes reach the model through covey.
 - **Limit per person**, in dollars a month, for everybody and, where needed, for one person. When it is used up, that person's agents wait until the first of the month.
+- **Limit for everybody together:** what all workspaces without a limit of their own may use in a month. When it is reached, their agents wait until the first of the month; whoever has a limit of their own goes on. What deleted accounts used stays counted. Empty, which is the default, there is no such limit.
+- **Number of agents** for one person; without one, three apply.
+- **Upgrade requests:** an e-mail address. With one, every workspace has an *Upgrade* button that mails you what the person needs, once a week at most. You answer and set the limit and the number of agents. Empty, which is the default, there is no button.
 - **The switch** that takes workspaces away for the installation. What is in them is kept.
 
 You see the consumption and the number of agents, not the content. *Look in* is for emergencies: it asks for a reason, opens the workspace for an hour, to read, and tells the person.
 
 The agents of a workspace reach the public internet and no private addresses. At the cooperative egress level that binds only programs that use the proxy, so choose the hard level before you offer workspaces to people you do not trust (see [Egress isolation](#egress-isolation)).
+
+### Letting anybody register
+
+An installation takes no registrations until you say so. With `signup.mode` on `open`, under **Platform → Settings**, anybody can create an account, in the browser and in the app; with `waitlist` they need a code. Whoever registers confirms their address and gets a personal workspace, no organisation. The mode can only be changed after a test mail has gone through (see [Mail](mail.md)).
+
+Before you open it: set the limit per person and the limit for everybody together, since every new account may spend the first and only the second bounds the sum, and choose the hard egress level.
 
 ## HTTPS
 

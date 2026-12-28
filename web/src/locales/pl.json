@@ -21,11 +21,11 @@
       },
       "done": {
         "title": "Prawie gotowe",
-        "text": "Wysłaliśmy potwierdzenie na {{email}}. Link w wiadomości aktywuje konto — potem dołączasz do organizacji albo zakładasz własną."
+        "text": "Wysłaliśmy potwierdzenie na {{email}}. Otwórz zawarty w nim link, a potem zaloguj się i zacznij."
       },
       "created": {
         "title": "Konto założone",
-        "text": "{{email}} jest zarejestrowany — możesz się zalogować. Dołączenie do organizacji albo założenie własnej to kolejny krok."
+        "text": "Konto {{email}} jest zarejestrowane. Możesz się teraz zalogować i zacząć."
       }
     },
     "verify": {
@@ -2190,6 +2190,10 @@
     }
   },
   "account": {
+    "deleteTitle": "Usuń konto",
+    "deleteText": "Twoje konto, przestrzeń osobista i wszystko, co zawiera, zostaną usunięte: agenci, rozmowy, pliki i połączone konta. Tego nie można cofnąć.",
+    "deletePassword": "Twoje hasło",
+    "deleteGo": "Usuń konto na zawsze",
     "title": "Konto",
     "displayName": "Nazwa wyświetlana",
     "save": "Zapisz",
@@ -2965,6 +2969,13 @@
     "hint": "covey jest otwartym oprogramowaniem (AGPL-3.0). Gwiazdka pomaga innym go znaleźć."
   },
   "mails": {
+    "upgrade": {
+      "subject": "{{site}}: {{email}} prosi o rozszerzenie",
+      "intro": "{{email}} potrzebuje więcej, niż daje przestrzeń osobista.",
+      "note": "Wiadomość:",
+      "next": "Odpowiedz e-mailem i ustaw budżet oraz liczbę agentów w administracji.",
+      "action": "Otwórz przestrzenie"
+    },
     "verify": {
       "subject": "{{site}}: potwierdź swój adres",
       "body": "Witaj {{name}},\n\ndla tego adresu utworzono konto w {{site}}.\n\nPotwierdź go, otwierając ten odnośnik:\n\n{{link}}\n\nOdnośnik jest ważny 24 godziny. Jeśli to nie Ty, zignoruj tę wiadomość — bez potwierdzenia konto pozostaje bezużyteczne.",
@@ -4248,6 +4259,20 @@
     "chatTechText": "Wszystko jest widoczne w rozmowie."
   },
   "personal": {
+    "allUsedUp": "Kwota dla wszystkich bezpłatnych przestrzeni jest w tym miesiącu wykorzystana. Twoi agenci ruszą dalej {{date}}.",
+    "adminTotal": "Limit dla wszystkich razem",
+    "adminTotalText": "Tyle mogą zużyć razem wszystkie przestrzenie bez własnego limitu. Po jego osiągnięciu ich agenci czekają do następnego miesiąca. Puste pole oznacza brak takiego limitu.",
+    "adminTotalSpent": "Zużyto w tym miesiącu: {{spent}}.",
+    "upgrade": "Rozszerz",
+    "upgradeText": "Większy budżet albo więcej agentów? Napisz, czego potrzebujesz. Odpowiemy e-mailem.",
+    "upgradeNote": "Czego potrzebujesz? (opcjonalnie)",
+    "upgradeSend": "Wyślij prośbę",
+    "upgradeAsked": "Twoja prośba została wysłana {{date}}. Odpowiemy e-mailem.",
+    "adminContact": "Prośby o rozszerzenie",
+    "adminContactText": "Prośby o większy budżet lub więcej agentów trafiają na ten adres e-mail. Jeśli jest pusty, rozszerzenie nie jest oferowane.",
+    "adminAgents": "Agenci",
+    "adminOwnAgents": "Liczba agentów dla {{name}}",
+    "adminAsked": "Prośba o więcej z {{date}}",
     "connections": "Z czym pracują twoi agenci",
     "title": "Osobista przestrzeń",
     "someones": "Przestrzeń innej osoby",

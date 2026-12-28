@@ -585,6 +585,31 @@ func removeSeat(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID) error {
 // ErrLastSystemAdmin: the account is the installation's last system admin.
 var ErrLastSystemAdmin = errors.New("the last system administrator of the installation cannot be deleted")
 
+// ErrStillMember: the account has a seat in an organisation.
+var ErrStillMember = errors.New("you are a member of an organization — its administrator has to remove you first")
+
+// MayLeave says whether a person may delete their own account (#1001): not
+// while they are somebody's member, and not as the last system admin.
+func (s *Store) MayLeave(ctx context.Context, accountID uuid.UUID) error {
+	var member, last bool
+	err := s.pool.QueryRow(ctx, `SELECT
+			EXISTS (SELECT 1 FROM humans h JOIN organizations o ON o.id=h.org_id
+				WHERE h.account_id=a.id AND h.expires_at IS NULL AND o.personal_account_id IS NULL),
+			a.platform_role='system_admin' AND NOT EXISTS (SELECT 1 FROM accounts b WHERE b.platform_role='system_admin' AND b.id<>a.id)
+		FROM accounts a WHERE a.id=$1`, accountID).Scan(&member, &last)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return ErrNotFound
+	case err != nil:
+		return err
+	case last:
+		return ErrLastSystemAdmin
+	case member:
+		return ErrStillMember
+	}
+	return nil
+}
+
 // DeleteAccount deletes a login with every seat it holds (#732). Each seat
 // goes the way DeleteHuman takes it; the account's own rows (sessions, API
 // keys, tokens, SSO identities) go with the account by their foreign keys.

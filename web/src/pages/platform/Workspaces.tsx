@@ -16,14 +16,22 @@ import ModelAccess from "./ModelAccess";
 
 const ON = "personal.workspaces";
 const LIMIT = "personal.limit_usd";
+const TOTAL = "personal.total_limit_usd";
+const CONTACT = "personal.upgrade_contact";
+/* What applies without a number of one's own (agents.MaxPersonalAgents). */
+const AGENTS = "3";
 
 export default function Workspaces({ me }: { me: Principal }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const settings = useQuery({ queryKey: ["platform", "settings"], queryFn: () => api<Setting[]>("/platform/settings") });
   const list = useQuery({
     queryKey: ["platform", "workspaces"],
     queryFn: () => api<ListedWorkspace[]>("/platform/workspaces"),
+  });
+  const total = useQuery({
+    queryKey: ["platform", "workspaces", "total"],
+    queryFn: () => api<{ limit_usd: number | null; spent_usd: number }>("/platform/workspaces/total"),
   });
   const setting = (key: string) => settings.data?.find((s) => s.key === key);
   const [looking, setLooking] = useState<ListedWorkspace | null>(null);
@@ -32,7 +40,8 @@ export default function Workspaces({ me }: { me: Principal }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["platform", "settings"] }),
   });
   const limit = useMutation({
-    mutationFn: (v: { org: string; usd: number | null }) => patch(`/platform/workspaces/${v.org}`, { limit_usd: v.usd }),
+    mutationFn: ({ org, ...v }: { org: string; limit_usd?: number | null; max_agents?: number | null }) =>
+      patch(`/platform/workspaces/${org}`, v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["platform", "workspaces"] }),
   });
   if (!settings.data) return <PlatformHeader />;
@@ -64,6 +73,31 @@ export default function Workspaces({ me }: { me: Principal }) {
               onSave={(v) => save.mutate({ key: LIMIT, value: String(v ?? 0) })}
             />
           </Section>
+          <Section title={t("personal.adminTotal")} desc={t("personal.adminTotalText")}>
+            <Amount
+              label={t("personal.adminTotal")}
+              value={setting(TOTAL)?.value ? Number(setting(TOTAL)?.value) : null}
+              standard=""
+              onSave={(v) => save.mutate({ key: TOTAL, value: v === null ? "" : String(v) })}
+            />
+            {total.data && (
+              <p className="muted text-xs">{t("personal.adminTotalSpent", { spent: fmtUSD(total.data.spent_usd) })}</p>
+            )}
+          </Section>
+          <Section title={t("personal.adminContact")} desc={t("personal.adminContactText")}>
+            <input
+              key={setting(CONTACT)?.value}
+              type="email"
+              aria-label={t("personal.adminContact")}
+              defaultValue={setting(CONTACT)?.value ?? ""}
+              style={{ maxWidth: 320 }}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onBlur={(e) => {
+                const next = e.target.value.trim();
+                if (next !== (setting(CONTACT)?.value ?? "")) save.mutate({ key: CONTACT, value: next });
+              }}
+            />
+          </Section>
           <MailServer platform />
           <Section title={t("personal.adminList")} desc={t("personal.adminListText")}>
             {(list.data ?? []).length === 0 && <p className="muted text-sm">{t("personal.adminNone")}</p>}
@@ -74,12 +108,25 @@ export default function Workspaces({ me }: { me: Principal }) {
                   <span className="muted text-xs block truncate">
                     {w.email} · {t("personal.adminUse", { spent: fmtUSD(w.spent_usd), count: w.agents })}
                   </span>
+                  {w.upgrade_at && (
+                    <span className="text-xs block">
+                      {t("personal.adminAsked", { date: new Date(w.upgrade_at).toLocaleDateString(i18n.language) })}
+                      {w.upgrade_note && <>: {w.upgrade_note}</>}
+                    </span>
+                  )}
                 </span>
                 <Amount
                   label={t("personal.adminOwnLimit", { name: w.display_name || w.email })}
                   value={w.limit_usd}
                   standard={standard}
-                  onSave={(usd) => limit.mutate({ org: w.org_id, usd })}
+                  onSave={(limit_usd) => limit.mutate({ org: w.org_id, limit_usd })}
+                />
+                <Amount
+                  label={t("personal.adminOwnAgents", { name: w.display_name || w.email })}
+                  unit={t("personal.adminAgents")}
+                  value={w.max_agents ?? null}
+                  standard={AGENTS}
+                  onSave={(max_agents) => limit.mutate({ org: w.org_id, max_agents })}
                 />
                 {w.account_id !== me.AccountID && (
                   <button className="btn sm quiet" onClick={() => setLooking(w)}>{t("personal.look")}</button>
@@ -94,15 +141,17 @@ export default function Workspaces({ me }: { me: Principal }) {
   );
 }
 
-/** An amount in dollars a month, stored on leaving the field. Empty is the
+/** An amount in dollars a month, or of what `unit` says, stored on leaving the field. Empty is the
  *  default where there is one. */
 function Amount({
   label,
+  unit,
   value,
   standard,
   onSave,
 }: {
   label: string;
+  unit?: string;
   value: number | null;
   standard?: string;
   onSave: (v: number | null) => void;
@@ -129,7 +178,7 @@ function Amount({
           if (next !== value) onSave(next);
         }}
       />
-      <span className="muted text-xs">{t("personal.perMonth")}</span>
+      <span className="muted text-xs">{unit ?? t("personal.perMonth")}</span>
     </span>
   );
 }
