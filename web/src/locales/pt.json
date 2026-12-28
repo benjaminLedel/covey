@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Sessão iniciada em",
+    "signedInHint": "{{name}} mantém aí a sessão também entre duas tarefas. Se retirares um site, a sessão de {{name}} termina.",
+    "since": "desde {{date}}",
+    "byPerson": "por {{person}}",
     "title": "Inícios de sessão",
     "empty": "Ainda nenhum. Se {{name}} precisar de um, o covey pede-to.",
     "hint": "O covey inicia a sessão de {{name}} com ele, só nesse site. {{name}} nunca vê a palavra-passe.",
@@ -4464,6 +4468,8 @@
     "save": "Guardar"
   },
   "liveBrowser": {
+    "stay": "Manter a sessão de {{name}} em {{site}}",
+    "notKept": "Devolvido, mas a sessão não foi mantida: {{reason}}",
     "open": "Abrir navegador",
     "opening": "A abrir…",
     "openFailed": "Não foi possível abrir o navegador.",

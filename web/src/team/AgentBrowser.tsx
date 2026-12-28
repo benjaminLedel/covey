@@ -29,6 +29,8 @@ export type LiveBrowser = {
   may_act: boolean;
   /** Asked for while the agent slept; its sandbox is starting. */
   opening?: boolean;
+  /** The caller may let the agent stay signed in on the open page (#980). */
+  may_keep?: boolean;
   /** What the agent waits for a person at its browser for (#959). */
   asks?: string;
 };
@@ -106,16 +108,29 @@ export default function AgentBrowser({
   const post = useCallback(
     (path: string, body: object) => {
       queue.current = queue.current
-        .then(() => api(`${base}/${path}`, { method: "POST", body: JSON.stringify(body) }))
-        .then(() => setError(""))
+        .then(() => api<{ not_kept?: string } | undefined>(`${base}/${path}`, { method: "POST", body: JSON.stringify(body) }))
+        .then((r) => setError(r?.not_kept ? t("liveBrowser.notKept", { reason: r.not_kept }) : ""))
         .catch((e: Error) => setError(e.message))
         .then(refresh);
     },
-    [base, refresh],
+    [base, refresh, t],
   );
-  const control = (mode: LiveBrowser["mode"]) => post("control", { mode });
+  const control = (mode: LiveBrowser["mode"]) => {
+    setBleibt(null);
+    post("control", { mode });
+  };
+  /* Whoever signed in decides whether the agent stays signed in (#980). It is
+     suggested where the agent had asked for the step. */
+  const [bleibt, setBleibt] = useState<boolean | null>(null);
+  const seitenHost = data?.page?.url.startsWith("https://") ? new URL(data.page.url).hostname.replace(/^www\./, "") : "";
+  const fragtBleiben = !!(mine && data?.may_keep && seitenHost);
+  const bleiben = fragtBleiben && (bleibt ?? !!data?.asks);
+  const zurueck = (done: boolean) => {
+    setBleibt(null);
+    post("control", { mode: "agent", ...(done && { done }), ...(bleiben && { keep: true }) });
+  };
   /* The step the agent asked for is done: given back, and its task goes on. */
-  const fertig = () => post("control", { mode: "agent", done: true });
+  const fertig = () => zurueck(true);
   const act = useCallback((e: Input) => post("input", e), [post]);
 
   const oeffnen = useMutation({
@@ -418,6 +433,12 @@ export default function AgentBrowser({
           ))}
         </form>
       )}
+      {fragtBleiben && (
+        <label className="lb-bleiben">
+          <input type="checkbox" checked={bleiben} onChange={(e) => setBleibt(e.target.checked)} />
+          <span>{t("liveBrowser.stay", { name, site: seitenHost })}</span>
+        </label>
+      )}
       <div className="lb-stand">
         <Gesicht schluessel={a.slug} zustand={data.mode === "agent" ? zustand : "waiting"} groesse={34} />
         <div role="status">
@@ -442,7 +463,7 @@ export default function AgentBrowser({
           </>
         )}
         {mine && (
-          <button className={`btn${data.asks ? "" : " primary"}`} onClick={() => control("agent")}>
+          <button className={`btn${data.asks ? "" : " primary"}`} onClick={() => zurueck(false)}>
             {t("liveBrowser.giveBack")}
           </button>
         )}

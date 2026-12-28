@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Connecté à",
+    "signedInHint": "{{name}} y reste connecté aussi entre deux tâches. Retirez un site pour y déconnecter {{name}}.",
+    "since": "depuis le {{date}}",
+    "byPerson": "par {{person}}",
     "title": "Connexions",
     "empty": "Aucune pour l’instant. Si {{name}} en a besoin, covey te la demande.",
     "hint": "covey connecte {{name}} avec, uniquement sur ce site. {{name}} ne voit jamais le mot de passe.",
@@ -4464,6 +4468,8 @@
     "save": "Enregistrer"
   },
   "liveBrowser": {
+    "stay": "Laisser {{name}} connecté à {{site}}",
+    "notKept": "Rendu, mais la connexion n'a pas été conservée : {{reason}}",
     "open": "Ouvrir le navigateur",
     "opening": "Ouverture…",
     "openFailed": "Le navigateur n’a pas pu être ouvert.",

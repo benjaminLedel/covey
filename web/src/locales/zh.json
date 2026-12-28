@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "已登录的网站",
+    "signedInHint": "{{name}} 在两次任务之间也会保持登录。移除某个网站后，{{name}} 会在那里退出登录。",
+    "since": "自 {{date}}",
+    "byPerson": "由 {{person}} 登录",
     "title": "登录信息",
     "empty": "暂无。{{name}} 需要时，covey 会向你询问。",
     "hint": "covey 仅在该网站用它为 {{name}} 登录。{{name}} 永远看不到密码。",
@@ -4464,6 +4468,8 @@
     "save": "保存"
   },
   "liveBrowser": {
+    "stay": "让 {{name}} 在 {{site}} 保持登录",
+    "notKept": "已交还，但未能保持登录：{{reason}}",
     "open": "打开浏览器",
     "opening": "正在打开…",
     "openFailed": "无法打开浏览器。",

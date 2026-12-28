@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Signed in on",
+    "signedInHint": "{{name}} stays signed in there between two tasks as well. Remove a site and {{name}} is signed out of it.",
+    "since": "since {{date}}",
+    "byPerson": "by {{person}}",
     "title": "Logins",
     "empty": "None yet. If {{name}} needs one, covey asks you for it.",
     "hint": "covey signs {{name}} in with it, only on that site. {{name}} never sees the password.",
@@ -4464,6 +4468,8 @@
     "save": "Save"
   },
   "liveBrowser": {
+    "stay": "Keep {{name}} signed in on {{site}}",
+    "notKept": "Handed back, but not kept signed in: {{reason}}",
     "open": "Open browser",
     "opening": "Opening…",
     "openFailed": "The browser could not be opened.",

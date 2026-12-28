@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Accesso attivo su",
+    "signedInHint": "{{name}} resta connesso anche tra un'attività e l'altra. Se togli un sito, {{name}} viene disconnesso.",
+    "since": "dal {{date}}",
+    "byPerson": "da {{person}}",
     "title": "Accessi ai siti",
     "empty": "Ancora nessuno. Se {{name}} ne ha bisogno, covey te lo chiede.",
     "hint": "covey fa accedere {{name}} solo su quel sito. {{name}} non vede mai la password.",
@@ -4464,6 +4468,8 @@
     "save": "Salva"
   },
   "liveBrowser": {
+    "stay": "Lascia {{name}} connesso a {{site}}",
+    "notKept": "Restituito, ma l'accesso non è stato mantenuto: {{reason}}",
     "open": "Apri browser",
     "opening": "Apertura…",
     "openFailed": "Non è stato possibile aprire il browser.",

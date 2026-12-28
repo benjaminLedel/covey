@@ -9,6 +9,7 @@ const agent = { id: "a1", slug: "mira", display_name: "Mira" } as Agent;
 /* A server that keeps who has the browser, as the control plane does. */
 function server(v: Partial<LiveBrowser> = {}) {
   const sent: { path: string; body: Record<string, unknown> }[] = [];
+  const notKept: { why?: string } = {};
   const now: LiveBrowser = {
     state: "open",
     page: { url: "https://shop.example.org/prices", title: "Prices", width: 1000, height: 500, back: true, forward: false, x: 100, y: 50 },
@@ -27,13 +28,13 @@ function server(v: Partial<LiveBrowser> = {}) {
         const body = init.body ? JSON.parse(init.body as string) : {};
         sent.push({ path: url.split("/browser/")[1], body });
         if (url.endsWith("/control")) Object.assign(now, { mode: body.mode, mine: body.mode !== "agent", by: "Test" });
-        return new Response(JSON.stringify({}), { status: 200 });
+        return new Response(JSON.stringify(body.keep ? { not_kept: notKept.why } : {}), { status: 200 });
       }
       const same = url.includes(`have=${now.rev}`);
       return new Response(JSON.stringify({ ...now, image: same ? undefined : now.image }), { status: 200 });
     }),
   );
-  return { sent, now };
+  return { sent, now, notKept };
 }
 
 beforeEach(() => useGerman());
@@ -108,6 +109,33 @@ describe("AgentBrowser", () => {
     ]);
     unmount();
     await waitFor(() => expect(sent[4]?.body).toEqual({ mode: "agent" }));
+  });
+
+  it("lets whoever signed in decide whether the agent stays signed in (#980)", async () => {
+    const { sent, now, notKept } = server({ may_keep: true });
+    renderWithProviders(<AgentBrowser agent={agent} zustand="working" />);
+    const round = async (button: string, tick = false) => {
+      fireEvent.click(await screen.findByRole("button", { name: "Übernehmen" }));
+      const box = await screen.findByRole("checkbox", { name: "Mira auf shop.example.org angemeldet lassen" });
+      if (tick) fireEvent.click(box);
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      await waitFor(() => expect(screen.queryByRole("checkbox")).not.toBeInTheDocument());
+    };
+    await round("Zurückgeben");
+    notKept.why = "nothing to keep";
+    await round("Zurückgeben", true);
+    await screen.findByText(/nothing to keep/);
+    notKept.why = undefined;
+    now.asks = "Bitte melde dich an.";
+    await screen.findByText(now.asks);
+    await round("Erledigt, weiter");
+    await round("Erledigt, weiter", true);
+    expect(sent.map((s) => s.body).filter((b) => b.mode === "agent")).toEqual([
+      { mode: "agent" },
+      { mode: "agent", keep: true },
+      { mode: "agent", done: true, keep: true },
+      { mode: "agent", done: true },
+    ]);
   });
 
   it("takes over with a click on the picture, tells a double click and drags (#954)", async () => {

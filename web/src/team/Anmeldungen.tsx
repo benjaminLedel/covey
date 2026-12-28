@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, del, put, type AgentLogin } from "../api";
+import { api, del, put, type AgentLogin, type AgentSession } from "../api";
 import { Modal } from "../components/Modal";
 import { secretKeyProps, secretValueProps } from "../noAutofill";
 
@@ -82,15 +82,23 @@ export function AnmeldungenListe({ agentId, name, neu, onNeu, entfernen }: {
   /** The profile's own button for removing something, with its question. */
   entfernen: (key: string, los: () => void) => React.ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const [aendert, setAendert] = useState<AgentLogin | null>(null);
   const liste = useQuery({ queryKey: ["logins", agentId], queryFn: () => api<AgentLogin[]>(`/agents/${agentId}/logins`), retry: false });
   const weg = useMutation({
     mutationFn: (site: string) => del(`/agents/${agentId}/logins?site=${encodeURIComponent(site)}`),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["logins", agentId] }),
+    onSettled: () => {
+      for (const key of ["logins", "sessions"]) qc.invalidateQueries({ queryKey: [key, agentId] });
+    },
   });
-  const fehler = (liste.error ?? weg.error) as Error | null;
+  const sitzungen = useQuery({ queryKey: ["sessions", agentId], queryFn: () => api<AgentSession[]>(`/agents/${agentId}/sessions`), retry: false });
+  const abmelden = useMutation({
+    mutationFn: (site: string) => del(`/agents/${agentId}/sessions?site=${encodeURIComponent(site)}`),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["sessions", agentId] }),
+  });
+  const fehler = (liste.error ?? weg.error ?? sitzungen.error ?? abmelden.error) as Error | null;
+  const seit = (iso: string) => t("logins.since", { date: new Date(iso).toLocaleDateString(i18n.language, { dateStyle: "medium" }) });
   return (
     <>
       {fehler && <p className="tm-fehler">{fehler.message}</p>}
@@ -108,6 +116,23 @@ export function AnmeldungenListe({ agentId, name, neu, onNeu, entfernen }: {
         </div>
       )}
       <p className="tm-prof-hinweis">{t(liste.data?.length ? "logins.hint" : "logins.empty", { name })}</p>
+      {!!sitzungen.data?.length && (
+        <>
+          <h4 className="lg-bei">{t("logins.signedIn")}</h4>
+          <div className="tm-sekt-liste">
+            {sitzungen.data.map((s) => (
+              <div key={s.site} className="tm-sekt-zeile">
+                <span>
+                  <b>{s.site}</b>
+                  <small>{[seit(s.since), s.by && t("logins.byPerson", { person: s.by })].filter(Boolean).join(" · ")}</small>
+                </span>
+                {entfernen(`session:${s.site}`, () => abmelden.mutate(s.site))}
+              </div>
+            ))}
+          </div>
+          <p className="tm-prof-hinweis">{t("logins.signedInHint", { name })}</p>
+        </>
+      )}
       {neu && <AnmeldungDialog agentId={agentId} name={name} onClose={() => onNeu(false)} />}
       {aendert && <AnmeldungDialog agentId={agentId} name={name} site={aendert.site} user={aendert.username} onClose={() => setAendert(null)} />}
     </>

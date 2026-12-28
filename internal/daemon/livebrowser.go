@@ -175,7 +175,19 @@ func (c *Client) answerBrowser(ctx context.Context, req RequestBrowser) BrowserR
 	case BrowserOpHold:
 		c.browser.set(time.Duration(req.HoldSecs) * time.Second)
 	case BrowserOpFree:
+		// Before the agent goes on: what the person did may have renewed a
+		// session or ended one.
+		out.Sessions = c.changedSessions(ctx)
 		c.browser.set(0)
+	case BrowserOpKeep:
+		var err error
+		if out.Site, out.Sessions, err = c.keepOpenSite(ctx); err != nil {
+			out.Error = err.Error()
+		}
+	case BrowserOpDrop:
+		if err := c.dropSite(ctx, req.Site); err != nil {
+			out.Error = err.Error()
+		}
 	case BrowserOpInput:
 		if err := b.LiveInput(ctx, req.Input); err != nil {
 			// The browser's own words, without the input: an error that

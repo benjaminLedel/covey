@@ -100,7 +100,19 @@ Many sites have no interface but a sign-in page. For those an agent has **logins
 
 **The agent's shell runs as the same user as the browser**, and would normally be able to read the browser's memory. In the published sandbox images it cannot: the browser's binary may be executed but not read, and the kernel closes the memory and the open files of such a process to others. The daemon closes its own. A custom image with a browser of its own needs the same (`chmod 0711` on the binary, owned by root), or a determined agent could read a password while it is being filled in.
 
-What this does not protect against: the site itself receives the password, as from anybody who signs in there. The session that results is the agent's, and what it may do there it can do until it signs out or the browser closes. A sign-in inside a frame of another site, through a passkey or through a code sent to a phone is a step for a person ([`06-observability-control.md`](06-observability-control.md)).
+What this does not protect against: the site itself receives the password, as from anybody who signs in there. The session that results is the agent's, and what it may do there it can do until it signs out or is signed out. A sign-in inside a frame of another site, through a passkey or through a code sent to a phone is a step for a person ([`06-observability-control.md`](06-observability-control.md)).
+
+### Sessions: staying signed in
+
+A browser starts empty with every sandbox. So that an agent does not sign in anew each time, covey keeps the **session** (#980): the cookies of a site it is signed in to, sealed like a login under a key of its own (`session:<site>`) and gone with the agent. A site is the registrable domain here, `example.org` for `shop.example.org`, because that is as far as a cookie reaches.
+
+- **Whose.** After `browser/login` the session of the site the form was on is kept, and that of the site it led to. A **person** who signed in while they had the browser decides when they give it back; it is suggested where the agent had asked for the step, not where somebody took the browser over by themselves. Nothing else is kept: a site the agent merely looked at leaves nothing behind.
+- **Using it.** When a browser starts, the daemon asks for the sessions, and the browser has them before it opens a page. They pass through the daemon's memory and stand in no file: the tab works in a browser context that keeps its cookies in memory, where the agent's shell does not reach (above). What a site renews is taken over at the end of each run and when a person gives the browser back; what it ended is deleted.
+- **Who may.** The same people as for logins. The profile lists where an agent is signed in, since when and through whom. Signing out deletes the session and takes it out of an open browser, and removing a login does so as well. The site is not told. No route gives a session back, an exported agent has none, and a placeholder does not reach one.
+- **The guard rail counts.** Where `browser:login` is denied or needs an approval, no session is kept and none is handed out. It would be the way round.
+- **What is recorded** is the site, that it was used, and who signed the agent in or out.
+
+This is a long-lived credential inside the sandbox, which the platform otherwise avoids. It is there because a site knows no other proof, and only in the browser that produced it. A site that keeps its session in the page's storage instead of a cookie asks again; so does one that ended it, and then `browser/login` signs in once more.
 
 ### Personal details: filling in a form for somebody
 

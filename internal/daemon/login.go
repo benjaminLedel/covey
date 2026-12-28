@@ -103,6 +103,10 @@ func (p *actionProxy) signIn(ctx context.Context, params json.RawMessage) (any, 
 	if _, err := p.client.credential(ctx, "browser", p.taskID); err != nil {
 		return nil, nil, err
 	}
+	from := ""
+	if s, ok := live.(SessionBrowser); ok {
+		from, _ = s.SessionSite(ctx)
+	}
 	fetch := p.fetchLogin
 	var site string
 	hidden := map[string]string{}
@@ -134,5 +138,8 @@ func (p *actionProxy) signIn(ctx context.Context, params json.RawMessage) (any, 
 		}, nil, nil
 	}
 	delete(hidden, "")
+	if through, _ := out["form_gone"].(bool); err == nil && through {
+		p.client.signedIn(ctx, from)
+	}
 	return out, hidden, err
 }

@@ -293,6 +293,9 @@ export type MyDetails = {
   consents: { id: string; agent_id: string; agent: string; site: string; fields: string[] }[];
 };
 
+/** Where an agent is signed in (#980); by is the person who did it for it. */
+export type AgentSession = { site: string; since: string; by?: string };
+
 export type AgentLogin = { site: string; username: string; code: boolean; updated_at: string };
 
 /** A file a chat message carries (#586): handed over by an agent, or

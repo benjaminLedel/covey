@@ -88,7 +88,13 @@ const _files = {
 };
 
 /// A fake instance for one agent. [sent] collects what was written.
-CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', Object? thread, List<Object>? logins}) {
+CoveyApi _api({
+  List<(String, Object?)>? sent,
+  String access = 'own',
+  Object? thread,
+  List<Object>? logins,
+  List<Object>? sessions,
+}) {
   var files = Map<String, String>.of(_files);
   var version = 3;
   final tasks = <Map<String, Object?>>[
@@ -122,6 +128,7 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', Object? thr
           'consents': const <Object>[],
         }),
         '/agents/a1/logins' when logins != null => _json(logins),
+        '/agents/a1/sessions' when sessions != null => _json(sessions),
         '/agents/a1' => _json({
           'id': 'a1',
           'slug': 'bea',
@@ -510,6 +517,30 @@ void main() {
     await tester.tap(find.descendant(of: line, matching: find.byType(SheetLink)));
     await _settle(tester);
     expect(sent.where(removed), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the profile lists where the agent is signed in, and signs it out (#980)', (tester) async {
+    final sent = <(String, Object?)>[];
+    final sessions = [
+      {'site': 'example.com', 'since': '2026-12-20T10:00:00Z', 'by': 'Ada'},
+      {'site': 'example.org', 'since': '2026-12-21T10:00:00Z'},
+    ];
+    await _pumpThread(tester, _api(sent: sent, logins: const [], sessions: sessions), _wide);
+    await tester.tap(find.byKey(const ValueKey('panel-toggle')));
+    await _settle(tester);
+    final line = find.byKey(const ValueKey('session:example.com'));
+    await tester.ensureVisible(line);
+    await tester.pump();
+    expect(find.text('Angemeldet bei'), findsOneWidget);
+    expect(find.descendant(of: line, matching: find.textContaining('durch Ada')), findsOneWidget);
+    await tester.tap(find.descendant(of: line, matching: find.byType(SheetIcon)));
+    await _settle(tester);
+    bool out((String, Object?) s) => s.$1 == 'DELETE /agents/a1/sessions';
+    expect(sent.where(out), isEmpty, reason: 'it asks first');
+    await tester.tap(find.descendant(of: line, matching: find.byType(SheetLink)));
+    await _settle(tester);
+    expect(sent.where(out), hasLength(1));
     await tester.pumpWidget(const SizedBox());
   });
 

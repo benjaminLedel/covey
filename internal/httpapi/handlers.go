@@ -2233,7 +2233,7 @@ func (s *Server) handleListAgentSecrets(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	// The logins have a list of their own (#961).
-	previews = slices.DeleteFunc(previews, func(p secrets.KeyPreview) bool { return secrets.IsLogin(p.Key) })
+	previews = slices.DeleteFunc(previews, func(p secrets.KeyPreview) bool { return secrets.IsSignIn(p.Key) })
 	if previews == nil {
 		previews = []secrets.KeyPreview{}
 	}
@@ -2258,8 +2258,8 @@ func (s *Server) handlePutAgentSecret(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "value missing")
 		return
 	}
-	if secrets.IsLogin(key) {
-		writeErr(w, http.StatusBadRequest, "a login is stored with the agent's logins")
+	if secrets.IsSignIn(key) {
+		writeErr(w, http.StatusBadRequest, "logins and sessions are kept with the agent's logins")
 		return
 	}
 	if err := s.Secrets.PutAgent(r.Context(), p.OrgID, agentID, key, in.Value); err != nil {

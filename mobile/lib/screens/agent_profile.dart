@@ -170,6 +170,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// without them.
   List<AgentLogin>? _logins;
 
+  /// Where it is signed in (#980).
+  List<AgentSession> _sessions = const [];
+
   @override
   void initState() {
     super.initState();
@@ -241,6 +244,12 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     } on Exception catch (_) {
       // An instance from before them: no section.
     }
+    try {
+      final s = await widget.api.sessions(_a.id);
+      if (mounted) setState(() => _sessions = s);
+    } on Exception catch (_) {
+      // Likewise.
+    }
   }
 
   Future<void> _enterLogin([AgentLogin? of]) async {
@@ -258,6 +267,15 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   Future<void> _removeLogin(String site) async {
     try {
       await widget.api.deleteLogin(_a.id, site);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readLogins();
+  }
+
+  Future<void> _signOut(String site) async {
+    try {
+      await widget.api.deleteSession(_a.id, site);
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -998,6 +1016,32 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
               ? context.t('logins.empty', args: {'name': name})
               : context.t('logins.hint', args: {'name': name}),
         ),
+        if (_sessions.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(
+            context.t('logins.signedIn'),
+            style: context.type.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: context.colors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          SheetRows([
+            for (final s in _sessions)
+              SheetLine(
+                key: ValueKey('session:${s.site}'),
+                title: s.site,
+                small: [
+                  if (s.since != null)
+                    context.t(
+                      'logins.since',
+                      args: {'date': DateFormat.yMMMd(Strings.of(context).language).format(s.since!)},
+                    ),
+                  if (s.by.isNotEmpty) context.t('logins.byPerson', args: {'person': s.by}),
+                ].join(' · '),
+                trailing: _remove(context, 'session:${s.site}', () => _signOut(s.site)),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          SheetHint(context.t('logins.signedInHint', args: {'name': name})),
+        ],
       ],
     );
   }

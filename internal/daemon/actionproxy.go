@@ -152,6 +152,7 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 
 	stepDone := func(bool) {}
 	if system == "browser" {
+		p.client.followSignIn(ctx)
 		stepDone = p.client.browser.begin(action, params)
 	}
 	var (

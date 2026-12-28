@@ -1284,6 +1284,9 @@ func (o *Orchestrator) AttachDaemon(agentID uuid.UUID, link DaemonLink) error {
 		return fmt.Errorf("no session is waiting for agent %s", agentID)
 	}
 	tap := newBrowserTap(link)
+	tap.kept = func(ctx context.Context, link DaemonLink, msg daemon.Message) {
+		o.sessionMessage(ctx, link, agentID, msg)
+	}
 	select {
 	case ch <- tap:
 		o.browsers.attach(agentID, tap)
@@ -3917,8 +3920,8 @@ func (o *Orchestrator) brokerSecret(ctx context.Context, agent agents.Agent, req
 			map[string]any{"system": "secret:" + req.Key, "granted": false, "reason": reason})
 		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Granted: false, Reason: reason}
 	}
-	if secrets.IsLogin(req.Key) { // only browser/login, on the site itself (#961)
-		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder"}
+	if secrets.IsSignIn(req.Key) { // only browser/login, on the site itself (#961)
+		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder, and a session is the browser's"}
 	}
 	value, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, req.Key)
 	if err != nil {

@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Ingelogd bij",
+    "signedInHint": "{{name}} blijft daar ook tussen twee taken ingelogd. Haal je een site weg, dan wordt {{name}} daar uitgelogd.",
+    "since": "sinds {{date}}",
+    "byPerson": "door {{person}}",
     "title": "Logins",
     "empty": "Nog geen. Heeft {{name}} er een nodig, dan vraagt covey je erom.",
     "hint": "covey logt {{name}} ermee in, alleen op die site. {{name}} ziet het wachtwoord nooit.",
@@ -4464,6 +4468,8 @@
     "save": "Opslaan"
   },
   "liveBrowser": {
+    "stay": "{{name}} ingelogd laten op {{site}}",
+    "notKept": "Teruggegeven, maar niet ingelogd gebleven: {{reason}}",
     "open": "Browser openen",
     "opening": "Wordt geopend…",
     "openFailed": "De browser kon niet worden geopend.",

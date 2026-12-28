@@ -413,7 +413,8 @@ What a page may ask of you:
   accepting, look one level deeper ("settings", "more options"). Never accept everything just to get on: it is a
   consent in the name of your organisation. A page that can be read only with full consent or against payment is left
   for another source; say so in your answer.
-- A sign-in, where the task needs one: open the sign-in page and call browser/login with {}, before anything else and
+- A sign-in, where the task needs one: open the site and look first. covey keeps you signed in between two runs, so
+  you may be in already. If not, open the sign-in page and call browser/login with {}, before anything else and
   also when you have no login. covey fills in the name and the password stored for this site, and a one-time code where
   it has the key, and sends the form; you never see them. Without a stored login, or when the site refused it
   (browser/login {"refused":true}), the answer says how the person gives you one: in a form, not in the chat. So never

@@ -133,10 +133,13 @@ type browserTap struct {
 
 	mu      sync.Mutex
 	waiting map[string]chan daemon.BrowserReply
-	silent  time.Time
-	knows   bool // it has answered before
-	done    chan struct{}
-	ended   sync.Once
+	// kept answers what the daemon asks and tells about sessions (#980), also
+	// while the sandbox is parked and no task reads its messages.
+	kept   func(ctx context.Context, link DaemonLink, msg daemon.Message)
+	silent time.Time
+	knows  bool // it has answered before
+	done   chan struct{}
+	ended  sync.Once
 }
 
 func newBrowserTap(l DaemonLink) *browserTap {
@@ -157,6 +160,10 @@ func (t *browserTap) Receive(ctx context.Context) (daemon.Message, error) {
 			// Over WebSocket a cancelled read closes the connection too.
 			t.end()
 			return msg, err
+		}
+		if t.kept != nil && (msg.Type == daemon.TypeRequestSessions || msg.Type == daemon.TypeKeepSessions) {
+			t.kept(context.WithoutCancel(ctx), t.DaemonLink, msg)
+			continue
 		}
 		if msg.Type != daemon.TypeBrowserReply {
 			return msg, nil
@@ -637,7 +644,9 @@ func (o *Orchestrator) freeBrowser(h *browserHeld, by, why string) {
 	select {
 	case <-h.tap.done:
 	default:
-		_, _ = h.tap.ask(ctx, daemon.RequestBrowser{Op: daemon.BrowserOpFree})
+		if rep, err := h.tap.ask(ctx, daemon.RequestBrowser{Op: daemon.BrowserOpFree}); err == nil {
+			o.storeSessions(ctx, h.agent, daemon.KeepSessions{Sessions: rep.Sessions}, "")
+		}
 	}
 	if why == "" {
 		why = "given back"

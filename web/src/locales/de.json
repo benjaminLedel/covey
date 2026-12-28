@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Angemeldet bei",
+    "signedInHint": "{{name}} bleibt dort auch zwischen zwei Aufgaben angemeldet. Nimmst du eine Seite heraus, wird {{name}} dort abgemeldet.",
+    "since": "seit {{date}}",
+    "byPerson": "durch {{person}}",
     "title": "Anmeldungen",
     "empty": "Noch keine. Braucht {{name}} eine, fragt covey dich danach.",
     "hint": "covey meldet {{name}} damit an, nur auf der jeweiligen Seite. {{name}} sieht das Passwort nie.",
@@ -4464,6 +4468,8 @@
     "save": "Speichern"
   },
   "liveBrowser": {
+    "stay": "{{name}} auf {{site}} angemeldet lassen",
+    "notKept": "Zurückgegeben, aber nicht angemeldet geblieben: {{reason}}",
     "open": "Browser öffnen",
     "opening": "Wird geöffnet …",
     "openFailed": "Der Browser ließ sich nicht öffnen.",

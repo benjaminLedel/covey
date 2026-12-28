@@ -4449,6 +4449,10 @@
     }
   },
   "logins": {
+    "signedIn": "Aktywne logowania",
+    "signedInHint": "{{name}} pozostaje tam w sesji także między zadaniami. Usunięcie strony kończy tę sesję.",
+    "since": "od {{date}}",
+    "byPerson": "przez: {{person}}",
     "title": "Logowania",
     "empty": "Na razie brak. Gdy {{name}} będzie potrzebować, covey cię zapyta.",
     "hint": "covey loguje nim {{name}}, tylko na tej stronie. {{name}} nigdy nie widzi hasła.",
@@ -4464,6 +4468,8 @@
     "save": "Zapisz"
   },
   "liveBrowser": {
+    "stay": "Pozostaw sesję agenta {{name}} na {{site}}",
+    "notKept": "Oddano, ale sesja nie została zachowana: {{reason}}",
     "open": "Otwórz przeglądarkę",
     "opening": "Otwieranie…",
     "openFailed": "Nie udało się otworzyć przeglądarki.",

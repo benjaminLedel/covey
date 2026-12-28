@@ -890,6 +890,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handleListLogins))
 	mux.Handle("PUT /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handlePutLogin))
 	mux.Handle("DELETE /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handleDeleteLogin))
+	mux.Handle("GET /api/v1/agents/{id}/sessions", s.agentAccess(anyRole, loginRule(), s.handleListSignedIn))
+	mux.Handle("DELETE /api/v1/agents/{id}/sessions", s.agentAccess(anyRole, loginRule(), s.handleSignOut))
 	mux.Handle("GET /api/v1/agents/{id}/secrets", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handleListAgentSecrets))
 	mux.Handle("PUT /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePutAgentSecret))
 	mux.Handle("PATCH /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePatchAgentSecret))
