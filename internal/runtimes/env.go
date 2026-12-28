@@ -83,6 +83,9 @@ func ValidateEnv(env map[string]string) error {
 		switch {
 		case !envName.MatchString(k):
 			return fmt.Errorf("%q is not a variable name (letters, digits and _, not starting with a digit)", k)
+		case upper == "COVEY_EDUCA_BASE_URL":
+			return fmt.Errorf("%s cannot be set here — enter the address of your instance under Endpoint on this seat, "+
+				"together with the models it serves", k)
 		case strings.HasPrefix(upper, "COVEY_"):
 			return fmt.Errorf("%s: the COVEY_ namespace belongs to the platform and cannot be set on a seat", k)
 		case envReserved[upper] != "":

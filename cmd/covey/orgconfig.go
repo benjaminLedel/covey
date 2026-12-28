@@ -18,7 +18,9 @@ import (
 const orgConfigUsage = `usage: covey config <command> [flags] <dir>
 
   validate <dir>          check the directory, without an instance
-  plan [-prune] <dir>     show what apply would change (changes nothing)
+  plan [-prune] [-detailed-exitcode] <dir>
+                          show what apply would change (changes nothing)
+                          -detailed-exitcode: 0 no steps, 1 error, 2 planned steps
   apply [-prune] [-yes] <dir>
                           show it, ask, and carry it out
   export [-force] <dir>   write the organisation into the directory
@@ -39,6 +41,9 @@ func isOrgConfig(args []string) bool {
 	return false
 }
 
+// A successful plan with actionable steps, distinct from a planning error.
+var errPlanChanges = errors.New("plan has changes")
+
 // runOrgConfig: agents as code (spec/02). The commands are an API client, so
 // they run wherever the directory is — a CI job needs the binary and a key,
 // and neither the database nor the master key.
@@ -46,9 +51,10 @@ func runOrgConfig(ctx context.Context, args []string, in *os.File, out io.Writer
 	cmd := args[0]
 	fl := flag.NewFlagSet("covey config "+cmd, flag.ContinueOnError)
 	fl.Usage = func() { fmt.Fprintln(fl.Output(), orgConfigUsage) }
-	var prune, yes, force bool
+	var prune, yes, force, detailed bool
 	switch cmd {
 	case "plan":
+		fl.BoolVar(&detailed, "detailed-exitcode", false, "")
 		fl.BoolVar(&prune, "prune", false, "")
 	case "apply":
 		fl.BoolVar(&prune, "prune", false, "")
@@ -101,6 +107,9 @@ func runOrgConfig(ctx context.Context, args []string, in *os.File, out io.Writer
 		return err
 	}
 	printPlan(out, plan)
+	if detailed && len(plan.Steps) > 0 {
+		return errPlanChanges
+	}
 	if cmd == "plan" || len(plan.Steps) == 0 {
 		return nil
 	}
