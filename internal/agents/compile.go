@@ -813,6 +813,10 @@ also expects elsewhere; check its README as well.
 them goes with it. That is what they are for — a test database is scratch. What
 you want to keep goes in your home or on a wiki page.
 
+**Not always at once.** If the answer says ` + "`\"state\":\"provisioning\"`" + `, an image is still on
+its way to the host. Do other work and call ` + "`covey/start_services`" + ` again with
+` + "`{}`" + `: it answers with the three lists, or with the reason why it failed.
+
 **Not immediate.** A database is running long before it accepts connections.
 Wait for the port, retry; do not conclude from one refused connection that the
 service did not start.

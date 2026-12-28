@@ -153,6 +153,9 @@ type Options struct {
 	// state has stood still (see standstillNote). 0 → default
 	// (defaultStandstillAfter); negative = never.
 	StandstillAfter time.Duration
+	// ServicesGrace is how long covey/start_services waits before it answers
+	// that the services are still coming up. 0 = servicesGrace.
+	ServicesGrace time.Duration
 	// Notify records what a person should be told about (#169). nil = the
 	// platform keeps its news to itself, which is what every installation did
 	// before this existed and what a test stack does.
@@ -511,6 +514,8 @@ type session struct {
 	// run worked against were often brought up in a waking phase that is no
 	// longer on screen. Each job records them again from here.
 	services []sandbox.ServiceRun
+	// What is still coming up beside it, asked for during a run (#603).
+	provision *provision
 }
 
 // Run starts the dispatch loop: cheap, permanent, no LLM (spec/03).
@@ -3096,6 +3101,16 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 	case daemon.TypeRequestHiring:
 		req, err := daemon.DecodePayload[daemon.RequestHiring](msg)
 		if err != nil {
+			return false, nil
+		}
+		if req.Op == "start_services" {
+			// Waits for the host, so not in the loop everything else of this
+			// run goes through (#603).
+			go func() {
+				if err := o.sendMsg(ctx, link, daemon.TypeInjectHiring, o.hiring(ctx, agent, taskID, req)); err != nil {
+					o.Log.Warn("answer about services not delivered", "agent", agent.ID, "err", err)
+				}
+			}()
 			return false, nil
 		}
 		resp := o.hiring(ctx, agent, taskID, req)
