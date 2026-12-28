@@ -759,10 +759,8 @@ Four things worth knowing when designing such an agent:
   meant "take it off", a forgotten field would silently unfile a ticket.
 - **There is no delete.** A milestone that is over gets `"state":"close"`,
   which keeps its issues and its history. If you want deletion barred centrally
-  as well, note that the guard-rail matcher takes `*` or a **trailing** `*`
-  only — the rule has to read `deny_action gitlab:delete*`, one per system. A
-  pattern with the wildcard in the middle (`*:delete*`) matches nothing and is
-  furniture.
+  as well, the rule `deny_action *:delete*` does it for every system; a new
+  installation starts with it.
 - **A group milestone can be filled but not edited from a project.** One that
   spans several projects only appears with `"include_parent":true`. Attaching
   works by title *and* by `milestone_id` — the project-scoped GitLab endpoint

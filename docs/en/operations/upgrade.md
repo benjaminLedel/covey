@@ -11,6 +11,15 @@ An upgrade is therefore usually "pull the new binary, restart".
 This page lists the upgrades where that is **not** enough — where something has
 to be built, backed up or decided beforehand. Newest first.
 
+## Guard rails with a `*` at the start or in the middle
+
+A guard rail such as `*:delete*` matched nothing: `*` was understood only at the
+end of a pattern. It now stands for any text at any place. The rule
+`deny_action *:delete*`, which every installation starts with, therefore begins
+to deny deletions that went through before. If your agents are meant to delete
+something, look through **Guard rails** before the upgrade and replace the rule
+with one per system.
+
 ## Separate migration and application roles
 
 If the application role has no schema creation privileges, run

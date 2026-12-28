@@ -134,24 +134,52 @@ func Validate(r Rule) error {
 	return nil
 }
 
-// matches tests a pattern such as "zammad:reply_external", "zammad:*" or "*"
-// against a concrete action/system identifier.
-func matches(pattern, subject string) bool {
-	if pattern == "*" || pattern == subject {
-		return true
+// Defaults is the base set a new organisation starts with (spec/06).
+func Defaults(orgID uuid.UUID) []Rule {
+	return []Rule{
+		{OrgID: orgID, ScopeLevel: "global", RuleType: RuleRequireApproval,
+			Pattern: "zammad:reply_external"}, // external replies only with approval
+		{OrgID: orgID, ScopeLevel: "global", RuleType: RuleDenySystem,
+			Pattern: "hr*"}, // HR systems are off limits for agents
+		{OrgID: orgID, ScopeLevel: "global", RuleType: RuleDenyAction,
+			Pattern: "*:delete*"}, // destructive actions are hard-denied
 	}
+}
+
+// matches tests a pattern such as "zammad:reply_external", "zammad:*" or
+// "*:delete*" against a concrete action/system identifier. A * stands for any
+// text, also none, wherever it is written: understood only at the end, the
+// default rule "*:delete*" denied nothing while the interface showed it as
+// active (#981).
+func matches(pattern, subject string) bool {
 	// A rule on an action covers its ":foreign" refinement — the same action
 	// aimed at a colleague instead of oneself (covey:create_task:foreign,
 	// covey:set_agent_config:foreign). Written on the plain name, which is the
 	// natural thing to write, it otherwise missed exactly the more sensitive
 	// case (#701). A rule on the refinement alone still covers only it.
-	if base, ok := strings.CutSuffix(subject, ForeignSuffix); ok && pattern == base {
+	if base, ok := strings.CutSuffix(subject, ForeignSuffix); ok && glob(pattern, base) {
 		return true
 	}
-	if prefix, ok := strings.CutSuffix(pattern, "*"); ok {
-		return strings.HasPrefix(subject, prefix)
+	return glob(pattern, subject)
+}
+
+func glob(pattern, s string) bool {
+	parts := strings.Split(pattern, "*")
+	if len(parts) == 1 {
+		return pattern == s
 	}
-	return false
+	s, ok := strings.CutPrefix(s, parts[0])
+	if !ok {
+		return false
+	}
+	last := len(parts) - 1
+	// The earliest place for each part in between leaves the most for the rest.
+	for _, p := range parts[1:last] {
+		if _, s, ok = strings.Cut(s, p); !ok {
+			return false
+		}
+	}
+	return strings.HasSuffix(s, parts[last])
 }
 
 // ForeignSuffix marks an action aimed at another agent than the one acting.
