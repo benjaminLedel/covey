@@ -30,7 +30,8 @@ type fakeGoogle struct {
 	tokens   []url.Values
 	asked    []string
 	revoked  []string
-	rejected int // refuse this many requests with 401
+	rejected int               // refuse this many requests with 401
+	answers  map[string]string // by path
 }
 
 func newFakeGoogle(t *testing.T) *fakeGoogle {
@@ -63,6 +64,10 @@ func newFakeGoogle(t *testing.T) *fakeGoogle {
 				return
 			}
 			g.asked = append(g.asked, r.Header.Get("Authorization")+" "+r.Method+" "+r.URL.Path)
+			if a := g.answers[r.URL.Path]; a != "" {
+				io.WriteString(w, a)
+				return
+			}
 			io.WriteString(w, `{}`)
 		}
 	}))

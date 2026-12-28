@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -39,10 +40,12 @@ import (
 	"covey/internal/homestore"
 	"covey/internal/httpapi"
 	identbuiltin "covey/internal/identity/builtin"
+	"covey/internal/llm"
 	"covey/internal/mail"
 	"covey/internal/mailbox"
 	"covey/internal/memory"
 	"covey/internal/netguard"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
@@ -173,20 +176,23 @@ func (s *inprocSandbox) Stop(ctx context.Context) error {
 type stack struct {
 	wallets   *wallet.Store
 	mailboxes *mailbox.Store
-	connect   *connect.Store
-	t         *testing.T
-	pool      *pgxpool.Pool
-	registry  *agents.Registry
-	backlog   *backlog.Store
-	obs       *observability.Store
-	rails     *guardrails.Store
-	secrets   *secbuiltin.Store
-	runtimes  *runtimes.Store
-	mem       *memory.Store
-	targets   *targetstore.Store
-	egress    *egress.Store
-	runners   *runnerstore.Store
-	skills    *skills.Store
+	notices   *notice.Store
+	// looks answers for the model an agent looks with (#986); nil: there is none.
+	looks    atomic.Pointer[llm.Provider]
+	connect  *connect.Store
+	t        *testing.T
+	pool     *pgxpool.Pool
+	registry *agents.Registry
+	backlog  *backlog.Store
+	obs      *observability.Store
+	rails    *guardrails.Store
+	secrets  *secbuiltin.Store
+	runtimes *runtimes.Store
+	mem      *memory.Store
+	targets  *targetstore.Store
+	egress   *egress.Store
+	runners  *runnerstore.Store
+	skills   *skills.Store
 	// workflows runs the stack's workflows as serve does (#563).
 	workflows *workflowhost.Host
 	voices    *voice.Store
@@ -398,6 +404,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.dreams = dream.NewStore(pool, s.mem, log)
 	s.wallets = wallet.New(pool, opts.cards)
 	s.mailboxes = mailbox.New(pool)
+	s.notices = notice.New(pool)
 	s.connect = connect.New(pool, box, func(ctx context.Context, provider string) (connect.Client, error) {
 		id, secret, tenant, err := settings.New(pool, box).ConnectClient(ctx, provider)
 		return connect.Client{ID: id, Secret: secret, Tenant: tenant}, err
@@ -422,7 +429,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Workspaces: s.workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Connect: s.connect, Wallets: s.wallets, Mailboxes: s.mailboxes, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Connect: s.connect, Wallets: s.wallets, Mailboxes: s.mailboxes, Notices: s.notices, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		GitHubApp: s.githubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Targets:        s.targets,
@@ -436,9 +443,16 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		DaemonTokenTTL: 5 * time.Minute,
 		TickInterval:   300 * time.Millisecond,
 		MailEvery:      300 * time.Millisecond,
-		ReadyTimeout:   readyTimeout,
-		StaleAfter:     opts.staleAfter,
-		Log:            log,
+		NoticeEvery:    100 * time.Millisecond,
+		OrgLLM: func(context.Context, uuid.UUID) (llm.Provider, error) {
+			if p := s.looks.Load(); p != nil {
+				return *p, nil
+			}
+			return nil, llm.ErrNoCredential
+		},
+		ReadyTimeout: readyTimeout,
+		StaleAfter:   opts.staleAfter,
+		Log:          log,
 	})
 	if opts.afterOrch != nil {
 		opts.afterOrch(s.orch)
@@ -460,7 +474,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		/* Das Gespräch. Ohne ihn läuft der Chat-Endpunkt in ein nil, und der
 		   Test bekommt ein EOF statt einer Antwort. */
 		Chat:  chat.New(pool),
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Connect: s.connect, Wallets: s.wallets, Mailboxes: s.mailboxes, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Connect: s.connect, Wallets: s.wallets, Mailboxes: s.mailboxes, Notices: s.notices, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		Org: org.NewStore(pool), Targets: s.targets,
 		// Self-registration (FR-002): the public endpoints answer 404 without
 		// these, so a stack that lacks them would test the wrong thing.

@@ -487,6 +487,40 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('what the agent said unasked can be muted, one matter at a time (#986)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pumpThread(
+      tester,
+      _api(
+        sent: sent,
+        thread: {
+          ..._thread,
+          'entries': [
+            {
+              'kind': 'answer',
+              'id': 'm1',
+              'author': 'agent',
+              'text': 'Zwei Dinge.',
+              'at': '2026-03-02T09:30:00Z',
+              'notices': [
+                {'id': 'n1', 'about': 'Angebot'},
+                {'id': 'n2', 'about': 'Termin'},
+              ],
+            },
+          ],
+        },
+      ),
+      _phone,
+    );
+    await tester.tap(find.byKey(const ValueKey('mute-n1')));
+    await _settle(tester);
+    expect(sent.map((s) => s.$1), contains('POST /agents/a1/notices/n1/mute'));
+    expect(find.byKey(const ValueKey('mute-n1')), findsNothing);
+    expect(find.byKey(const ValueKey('mute-n2')), findsOneWidget);
+    expect(find.textContaining('meldet sich'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('only the person the work is for shares their details, once or always (#962)', (tester) async {
     final sent = <(String, Object?)>[];
     Map<String, Object?> ask(String whom) => {

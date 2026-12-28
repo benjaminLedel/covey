@@ -50,6 +50,9 @@ func (o *Orchestrator) brokerDetails(ctx context.Context, agent agents.Agent, ta
 	if ok, err := o.Registry.HasAccess(ctx, agent.ID, "browser", ""); err != nil || !ok {
 		return refuse("the agent has no access to the browser", err)
 	}
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, "browser:fill_person", ""); reason != "" {
+		return refuse(reason, nil)
+	}
 	account, reason, err := o.requesterAccount(ctx, agent, taskID)
 	if reason != "" {
 		return refuse(reason, err)

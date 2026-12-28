@@ -406,6 +406,64 @@ void main() {
     );
   });
 
+  testWidgets('what it looks at by itself: switched on, muted matters taken back, off again (#986)', (tester) async {
+    Map<String, Object?> notices({bool on = true, List<Object> muted = const []}) => {
+      'on': on,
+      'look_at': ['mail', 'calendar', 'conversation', 'work'],
+      'begins': <String>[],
+      'quiet_from': 20,
+      'quiet_until': 8,
+      'per_day': 3,
+      'mail': false,
+      'calendar': true,
+      'error': on ? 'budget' : '',
+      'muted': muted,
+      'lately': [
+        if (on) {'id': 'n1', 'about': 'Angebot', 'state': 'begun', 'created_at': '2030-01-02T10:00:00Z'},
+      ],
+    };
+    final on = _instance();
+    on.reads['/agents/a1/notices'] = notices(on: false);
+    on.reads['/me/connections'] = {
+      'offered': ['google'],
+      'connections': <Object>[],
+    };
+    on.answers['PUT /agents/a1/notices'] = notices(
+      muted: [
+        {'id': 'm1', 'about': 'Newsletter'},
+      ],
+    );
+    await open(tester, on);
+    expect(find.textContaining('nur, wenn etwas deine Aufmerksamkeit braucht'), findsOneWidget);
+    await tapOn(tester, key('notices-change'));
+    await tapOn(tester, key('notices-look-calendar'));
+    await tapOn(tester, key('notices-begin-reply'));
+    await tapOn(tester, key('notices-save'));
+    expect(
+      on.writes.last,
+      wrote('PUT /agents/a1/notices', {
+        'on': true,
+        'look_at': ['mail', 'conversation', 'work'],
+        'begins': ['reply'],
+        'quiet_from': 20,
+        'quiet_until': 8,
+        'per_day': 3,
+      }),
+    );
+    expect(find.textContaining('Ruhe von 20 bis 8 Uhr'), findsOneWidget);
+    expect(find.textContaining('ist aufgebraucht'), findsOneWidget);
+    expect(find.textContaining('vorbereitet'), findsOneWidget);
+    expect(there('notices-connect-google'), isTrue, reason: 'its mail is watched and no account is shared');
+    on.answers['DELETE /agents/a1/notices/muted/m1'] = notices();
+    await tapOn(tester, key('unmute-m1'));
+    expect(on.writes.last.$1, 'DELETE /agents/a1/notices/muted/m1');
+    expect(there('unmute-m1'), isFalse);
+    on.answers['PUT /agents/a1/notices'] = notices(on: false);
+    await tapOn(tester, key('notices-off'));
+    expect((on.writes.last.$2! as Map)['on'], isFalse);
+    expect(there('notices-off'), isFalse);
+  });
+
   test('the part before the @ out of a name', () {
     expect(['Mira Jäger', 'Größe 7', ' Bo-Smith ', '美咲'].map(mailName), ['mira.jaeger', 'groesse.7', 'bo.smith', '']);
   });

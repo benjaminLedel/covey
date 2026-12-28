@@ -59,6 +59,11 @@ func (o *Orchestrator) MessageHuman(ctx context.Context, agent agents.Agent, tas
 	if err != nil {
 		return fail(err.Error())
 	}
+	if o.selfStarted(ctx, taskID) {
+		if task, err := o.Backlog.Get(ctx, taskID); err != nil || task.RequestedBy == nil || *task.RequestedBy != human.ID {
+			return fail(selfStartedReason)
+		}
+	}
 	convID, err := o.Chat.Direct(ctx, agent.OrgID, chat.Agent(agent.ID), chat.Human(human.ID), nil)
 	if err != nil {
 		return fail("the conversation could not be opened: " + err.Error())

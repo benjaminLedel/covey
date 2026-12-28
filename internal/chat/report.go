@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"time"
 
@@ -177,6 +178,26 @@ const (
 	MetaConnect    = "connect"
 	MetaConnectFor = "connect_for"
 )
+
+// MetaNotices marks a message the agent wrote because it noticed something
+// (#986): the notices in it, as JSON.
+const MetaNotices = "notices"
+
+// NoticeRef is one of them, for the person to say they do not want to hear
+// about it.
+type NoticeRef struct {
+	ID    uuid.UUID `json:"id"`
+	About string    `json:"about"`
+}
+
+// NoticesIn reads them back.
+func NoticesIn(meta map[string]string) []NoticeRef {
+	var out []NoticeRef
+	if raw := meta[MetaNotices]; raw != "" {
+		_ = json.Unmarshal([]byte(raw), &out)
+	}
+	return out
+}
 
 // DueQuestions reads the questions of the window that have somewhere to go
 // and have not gone there: from a task of a conversation, or from any other

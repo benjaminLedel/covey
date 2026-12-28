@@ -38,8 +38,10 @@ import (
 	"covey/internal/guardrails"
 	"covey/internal/homestore"
 	"covey/internal/identity"
+	"covey/internal/llm"
 	"covey/internal/mailbox"
 	"covey/internal/memory"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/org"
@@ -82,6 +84,12 @@ type Options struct {
 	Mailboxes *mailbox.Store
 	// MailEvery paces the look into them. 0 → the defaults in mailbox.go.
 	MailEvery time.Duration
+	// Notices is what agents look at by themselves (#986); nil: nothing.
+	Notices *notice.Store
+	// NoticeEvery paces the looks. 0 → the defaults in notices.go.
+	NoticeEvery time.Duration
+	// OrgLLM replaces the model access of the control plane in tests.
+	OrgLLM func(context.Context, uuid.UUID) (llm.Provider, error)
 	// GitHubApp mints installation tokens for organisations connected through
 	// a GitHub App (shared or their own). nil = token-only, as before.
 	GitHubApp *githubapp.Service
@@ -538,6 +546,7 @@ func (o *Orchestrator) Run(ctx context.Context) error {
 	o.nebenlaeufig(func() { o.homeJanitorLoop(ctx) })
 	o.nebenlaeufig(func() { o.credentialLoop(ctx) })
 	o.nebenlaeufig(func() { o.mailLoop(ctx) })
+	o.nebenlaeufig(func() { o.noticeLoop(ctx) })
 	ticker := time.NewTicker(o.TickInterval)
 	defer ticker.Stop()
 	o.tick(ctx)
@@ -2781,6 +2790,9 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 		compiled += "\n\n" + section
 		actionTools = append(actionTools, tools...)
 	}
+	if section := selfStartedSection(task); section != "" {
+		compiled += "\n\n" + section
+	}
 	if audience != "" {
 		compiled += "\n\n" + audience
 	}
@@ -4159,6 +4171,9 @@ func (o *Orchestrator) decideAction(ctx context.Context, agent agents.Agent, tas
 					Reason: "tool " + tool + " is not assigned to this agent"}
 			}
 		}
+	}
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, req.Action, req.Do); reason != "" {
+		return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied", Reason: reason}
 	}
 	if system, tool, ok := strings.Cut(req.Action, ":"); ok && connect.IsSystem(system) {
 		// These plugins ask with the action itself, so it need not be named twice.

@@ -139,7 +139,12 @@ func (a anthropic) call(ctx context.Context, req Request) (claudeapi.Call, func(
 	if err != nil {
 		return c, nil, err
 	}
-	c.OnUsage = m.Usage
+	c.OnUsage = func(model string, usage json.RawMessage) {
+		m.Usage(model, usage)
+		if req.OnUsage != nil {
+			req.OnUsage(model, usage)
+		}
+	}
 	return c, m.Done, nil
 }
 
@@ -156,6 +161,7 @@ func call(req Request) claudeapi.Call {
 		MaxTokens:  req.MaxTokens,
 		Effort:     req.Effort,
 		NoThinking: req.NoThinking,
+		OnUsage:    req.OnUsage,
 	}
 }
 

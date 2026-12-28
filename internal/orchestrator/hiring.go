@@ -233,6 +233,9 @@ func (o *Orchestrator) hiring(ctx context.Context, agent agents.Agent, taskID uu
 		return fail("%s", "this agent has no access to the platform's own system "+
 			"(`- system: "+hiringSystem+" scope: "+strings.Join(def.Scopes, "` or `")+"` in ACCESS.md)")
 	}
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, def.Subject, ""); reason != "" {
+		return fail("%s", reason)
+	}
 	// What a repository describes (#915) no agent changes either. Before the
 	// guard rails: nobody should be asked to approve what is refused anyway.
 	switch op {

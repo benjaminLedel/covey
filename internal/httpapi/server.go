@@ -50,6 +50,7 @@ import (
 	"covey/internal/marketplace"
 	"covey/internal/mediastore"
 	"covey/internal/memory"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
@@ -112,12 +113,14 @@ type Server struct {
 	Wallets *wallet.Store
 	// Mailboxes are the agents' mail addresses (#984).
 	Mailboxes *mailbox.Store
-	Runtimes  *runtimes.Store
-	Identity  identity.Provider
-	Memory    *memory.Store
-	Dreams    *dream.Store
-	Org       *org.Store
-	Targets   *targetstore.Store
+	// Notices is what agents look at by themselves (#986).
+	Notices  *notice.Store
+	Runtimes *runtimes.Store
+	Identity identity.Provider
+	Memory   *memory.Store
+	Dreams   *dream.Store
+	Org      *org.Store
+	Targets  *targetstore.Store
 	// Marketplace is the plugin catalogue the store offers installs from
 	// (spec/22). nil / empty URL = no catalogue configured.
 	Marketplace *marketplace.Client
@@ -914,6 +917,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletRule(), s.handleGetWallet))
 	mux.Handle("PUT /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletChangeRule(), s.handlePutWallet))
 	mux.Handle("DELETE /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletChangeRule(), s.handleDeleteWallet))
+	mux.Handle("GET /api/v1/agents/{id}/notices", s.agentAccess(anyRole, level(access.View), s.handleGetNotices))
+	mux.Handle("PUT /api/v1/agents/{id}/notices", s.agentAccess(anyRole, level(access.View), s.handlePutNotices))
+	mux.Handle("POST /api/v1/agents/{id}/notices/{notice}/mute", s.agentAccess(anyRole, level(access.View), s.handleMuteNotice))
+	mux.Handle("DELETE /api/v1/agents/{id}/notices/muted/{mute}", s.agentAccess(anyRole, level(access.View), s.handleUnmuteNotice))
 	mux.Handle("GET /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, accessRule{need: access.Meta}, s.handleGetMailbox))
 	mux.Handle("POST /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handleGiveMailbox))
 	mux.Handle("PUT /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handlePutMailbox))

@@ -21,6 +21,7 @@ import { AnmeldungDialog } from "./Anmeldungen";
 import { EintragTitel } from "../pages/Inbox";
 import { AngabenDialog } from "./Angaben";
 import { KontoDialog } from "./Konten";
+import { NichtMehrMelden } from "./Hinweise";
 import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
@@ -708,6 +709,8 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                       ))}
                     </ul>
                   )}
+
+                  {!!e.notices?.length && darfSchreiben && <NichtMehrMelden agentId={agentId} name={agent.data?.display_name ?? ""} liste={e.notices} />}
 
                   {/* Die offene Frage trägt ihre Antwort selbst. */}
                   {["answer", "result", "error"].includes(e.kind) && i === entries.length - 1 && darfSchreiben && (

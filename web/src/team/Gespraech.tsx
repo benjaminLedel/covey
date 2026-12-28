@@ -33,6 +33,7 @@ import Vorschlag from "./Vorschlag";
 import Attachments, { attachmentLimit } from "./Attachments";
 import { AngabenDialog } from "./Angaben";
 import { KontoDialog } from "./Konten";
+import { hinweiseAus, NichtMehrMelden } from "./Hinweise";
 import { Refused } from "../components/Refused";
 
 /* A conversation with members (#440): a group, or a direct conversation
@@ -354,6 +355,9 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
                     <button className="btn primary sm" onClick={() => setKonto(m)}>
                       {t("connect.button")}
                     </button>
+                  )}
+                  {!gruppe && m.author_id && hinweiseAus(m.meta).length > 0 && (
+                    <NichtMehrMelden agentId={m.author_id} name={m.author_name ?? ""} liste={hinweiseAus(m.meta)} />
                   )}
                   {gruppe && m.author_kind === "agent" && (
                     <button className="tm-antworten" onClick={() => setAntwortAuf(m)}>

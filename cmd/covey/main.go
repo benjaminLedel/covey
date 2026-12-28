@@ -47,6 +47,7 @@ import (
 	"covey/internal/marketplace"
 	"covey/internal/memory"
 	"covey/internal/netguard"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
@@ -1470,7 +1471,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Workspaces: workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
-		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Identity: idp, Memory: mem,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Notices: notice.New(pool), Identity: idp, Memory: mem,
 		GitHubApp: gitHubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Runtimes:   runtimeStore,
@@ -1586,7 +1587,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Audit:      auditStore,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Chat:  chat.New(pool),
-		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Notices: notice.New(pool), Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
 		Org: org.NewStore(pool), Targets: targets, Templates: templateStore,
 		Marketplace: func() *marketplace.Client {
 			m := marketplace.New(cfg.MarketplaceURL)

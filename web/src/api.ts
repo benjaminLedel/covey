@@ -287,6 +287,26 @@ export type ChatEntry = {
   /** The question asks for an account of this person at this provider (#985). */
   connect?: string;
   connect_for?: string;
+  /** The agent wrote this because it noticed these (#986). */
+  notices?: NoticeRef[];
+};
+/** Something an agent noticed by itself (#986). */
+export type NoticeRef = { id: string; about: string };
+export type NoticeSettings = {
+  on: boolean;
+  look_at: string[];
+  begins: string[];
+  quiet_from: number;
+  quiet_until: number;
+  per_day: number;
+};
+export type AgentNotices = NoticeSettings & {
+  /** An account of the reader is shared with the agent. */
+  mail: boolean;
+  calendar: boolean;
+  error?: string;
+  muted: { id: string; about: string; created_at: string }[];
+  lately: { id: string; about: string; state: "said" | "begun"; task_id?: string; created_at: string }[];
 };
 /** A login an agent signs in with; the password is never given back. */
 /** A person's own details, and where agents may use them without asking (#962). */

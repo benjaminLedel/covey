@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"encoding/json"
 	"regexp"
 	"strings"
 
@@ -90,4 +91,11 @@ func (t tokens) usage(model string) Usage {
 	}
 	u.USD += float64(t.ServerTools.WebSearch) * webSearchUSD
 	return u
+}
+
+// UsageOf reads the usage of one whole answer, priced from the list.
+func UsageOf(model string, raw json.RawMessage) (Usage, error) {
+	var t tokens
+	err := json.Unmarshal(raw, &t)
+	return t.usage(model), err
 }

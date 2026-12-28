@@ -99,6 +99,8 @@ type chatEntry struct {
 	// (#985).
 	Connect    string `json:"connect,omitempty"`
 	ConnectFor string `json:"connect_for,omitempty"`
+	// Notices: the agent wrote this because it noticed these (#986).
+	Notices []chat.NoticeRef `json:"notices,omitempty"`
 }
 
 // entwurfKurz is a drafted colleague as the thread shows it: enough to
@@ -298,7 +300,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 	e := chatEntry{
 		ID: m.ID, TaskID: m.TaskID, TaskTitle: m.TaskTitle, TaskState: m.TaskState,
 		Text: m.Text, At: m.CreatedAt, Author: "agent", Kind: "answer",
-		Attachments: m.Attachments, Suggestions: m.Suggestions,
+		Attachments: m.Attachments, Suggestions: m.Suggestions, Notices: chat.NoticesIn(m.Meta),
 	}
 	if m.TaskID != nil {
 		e.ID = *m.TaskID

@@ -39,6 +39,9 @@ func (o *Orchestrator) routine(ctx context.Context, agent agents.Agent, taskID u
 		task.RequestedBy = nil
 	}
 	if req.Action == "set" {
+		if task.SelfStarted {
+			return fail(selfStartedReason)
+		}
 		if reason := o.enforceRails(ctx, agent, taskID, "covey:create_task", req.ApprovalID); reason != "" {
 			return fail(reason)
 		}

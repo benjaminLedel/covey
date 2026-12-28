@@ -54,6 +54,9 @@ func (o *Orchestrator) brokerPurchase(ctx context.Context, agent agents.Agent, t
 	if o.Wallets == nil || o.Wallets.Provider == nil {
 		return refuse("nothing can be bought here", nil)
 	}
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, payAction, ""); reason != "" {
+		return refuse(reason, nil)
+	}
 	if ok, err := o.Registry.HasAccess(ctx, agent.ID, "browser", ""); err != nil || !ok {
 		return refuse("the agent has no access to the browser", err)
 	}

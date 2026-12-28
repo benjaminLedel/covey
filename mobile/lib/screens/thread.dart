@@ -32,6 +32,7 @@ import 'agent_panel.dart';
 import 'account_dialog.dart';
 import 'details_dialog.dart';
 import 'login_dialog.dart';
+import 'notices.dart';
 import 'decision_cards.dart';
 import 'openers.dart';
 import 'search.dart';
@@ -1003,6 +1004,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     onConnect: e.connect.isNotEmpty && e.connectFor == widget.me.id && open.contains(e)
                                         ? () => _connectAccount(e)
                                         : null,
+                                    muting: e.notices.isEmpty || (_conv?.group ?? false)
+                                        ? null
+                                        : MuteNotices(
+                                            key: ValueKey('mute:${e.id}'),
+                                            api: widget.api,
+                                            agentId: e.speakerId.isEmpty ? widget.agentId : e.speakerId,
+                                            name: e.speaker.isEmpty ? widget.agentName : e.speaker,
+                                            notices: e.notices,
+                                          ),
                                     // Beside an open question, and beside the last
                                     // thing said when that asks; in a group a
                                     // plain message would not say whom it is for.
@@ -1529,6 +1539,7 @@ class _Entry extends StatelessWidget {
     this.onLogin,
     this.onDetails,
     this.onConnect,
+    this.muting,
     this.onDecided,
   });
 
@@ -1558,6 +1569,9 @@ class _Entry extends StatelessWidget {
   /// To the form for the person's own details (#962).
   final VoidCallback? onDetails;
   final VoidCallback? onConnect;
+
+  /// Below what the agent said unasked (#986): not again.
+  final Widget? muting;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1702,6 +1716,7 @@ class _Entry extends StatelessWidget {
                     ),
                   ),
                 ],
+                ?muting,
                 // The open question carries the way to its answer, and to the
                 // agent's browser where the step is there.
                 if (onBrowser != null ||

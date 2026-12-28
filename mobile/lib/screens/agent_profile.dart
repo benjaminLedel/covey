@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../api.dart';
 import '../api_logins.dart';
 import '../api_mailbox.dart';
+import '../api_notices.dart';
 import '../api_wallet.dart';
 import '../chat_text.dart';
 import '../face.dart';
@@ -19,6 +20,7 @@ import 'agent_parts.dart';
 import 'bird_editor.dart';
 import 'login_dialog.dart';
 import 'mailbox_dialog.dart';
+import 'notices.dart';
 import 'wallet_dialog.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
@@ -184,6 +186,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// Its mail address (#984); null until read, and on an instance without it.
   AgentMailbox? _mailbox;
 
+  /// What it looks at by itself for this person (#986); null likewise.
+  AgentNotices? _notices;
+
   @override
   void initState() {
     super.initState();
@@ -244,6 +249,7 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     _readLogins();
     into(api.wallet(_a.id), (w) => _wallet = w);
     into(api.mailbox(_a.id), (m) => _mailbox = m);
+    into(api.notices(_a.id), (n) => _notices = n);
     into(api.agentHeartbeats(_a.id), (h) => _beats = h, (why) => _beatsFailed = why);
     into(api.guardrails(), (r) => _rules = r, (why) => _rulesFailed = why);
     _askPlacement();
@@ -604,6 +610,14 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _ways(context, name),
             _access(context, level, name),
             if (_mayLogins) _loginList(context, name),
+            if (_notices case final n?)
+              NoticesCard(
+                api: widget.api,
+                agentId: _a.id,
+                name: name,
+                value: n,
+                onChanged: (v) => setState(() => _notices = v),
+              ),
             if (_mailbox case final m?) _mailCard(context, name, m),
             if (_wallet case final w? when w.shown) _walletCard(context, name, w),
             _regular(context, name),

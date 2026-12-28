@@ -42,6 +42,11 @@ func (o *Orchestrator) brokerLogin(ctx context.Context, agent agents.Agent, task
 		record()
 		return out
 	}
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, "browser:login", ""); reason != "" {
+		out.Reason = reason
+		record()
+		return out
+	}
 	v, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, secrets.LoginKey(site))
 	if errors.Is(err, secrets.ErrNotFound) {
 		out.Missing, out.Reason = true, "no login is stored for "+site
