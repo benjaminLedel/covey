@@ -124,6 +124,9 @@ func main() {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			err := runOrgConfig(ctx, os.Args[2:], os.Stdin, os.Stdout)
 			stop()
+			if errors.Is(err, errPlanChanges) {
+				os.Exit(2)
+			}
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(1)
