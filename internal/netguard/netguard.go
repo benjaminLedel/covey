@@ -32,6 +32,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unicode"
 )
 
 type guardKey struct{}
@@ -170,15 +171,23 @@ func ownHost(ip net.IP) bool {
 // CheckURL resolves the host of raw and refuses it if any address it resolves
 // to is refused. For callers that cannot put the guard into the client a
 // request goes through — the dial-time check stays the real one.
+//
+// raw may name several addresses, separated the way the email plugin takes
+// them ("imaps://imap.example.com smtp://smtp.example.com"); each is checked.
 func CheckURL(ctx context.Context, raw string) error {
-	if strings.TrimSpace(raw) == "" {
-		return nil
+	for _, one := range strings.FieldsFunc(raw, func(r rune) bool { return unicode.IsSpace(r) || r == ';' || r == ',' }) {
+		if err := checkURL(ctx, one); err != nil {
+			return err
+		}
 	}
-	raw = strings.TrimSpace(raw)
+	return nil
+}
+
+func checkURL(ctx context.Context, raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Hostname() == "" {
 		// "imap.example.com:993" is an address too.
-		u, err = url.Parse("//" + strings.Fields(raw)[0])
+		u, err = url.Parse("//" + raw)
 	}
 	if err != nil || u.Hostname() == "" {
 		return nil // not a URL; the plugin says what is wrong with it
