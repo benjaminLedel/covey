@@ -2786,6 +2786,9 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 	if section := o.mailSection(ctx, agent); section != "" {
 		compiled += "\n\n" + section
 	}
+	if section := o.walletSection(ctx, agent); section != "" {
+		compiled += "\n\n" + section
+	}
 	if section, tools := o.personSection(ctx, agent, task); section != "" {
 		compiled += "\n\n" + section
 		actionTools = append(actionTools, tools...)

@@ -152,7 +152,8 @@ func (c *Codex) Run(ctx context.Context, spec RunSpec, onEvent func(kind string,
 		res.Error = err.Error()
 		return res, nil
 	}
-	cmd.Stderr = os.Stderr
+	var said *endWriter
+	cmd.Stderr, said = engineStderr()
 	if err := cmd.Start(); err != nil {
 		res.Error = fmt.Sprintf("codex could not be started (%v) — is the binary in the sandbox?", err)
 		return res, nil
@@ -201,7 +202,7 @@ func (c *Codex) Run(ctx context.Context, spec RunSpec, onEvent func(kind string,
 		return res, ctx.Err()
 	}
 	if waitErr != nil {
-		res.Error = fmt.Sprintf("codex exit: %v", waitErr)
+		res.Error = engineExit("codex", waitErr, said, spec.Env)
 		return res, nil
 	}
 

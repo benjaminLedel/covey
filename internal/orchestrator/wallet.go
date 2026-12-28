@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,6 +17,34 @@ import (
 )
 
 const payAction = "browser:pay"
+
+// walletSection is what a run is told about the agent's wallet. That covey
+// asks is said only where it does: an agent that asks as well has one purchase
+// confirmed twice (#995), and one that is told so wrongly has it confirmed by
+// nobody.
+func (o *Orchestrator) walletSection(ctx context.Context, agent agents.Agent) string {
+	if o.Wallets == nil || o.Wallets.Provider == nil {
+		return ""
+	}
+	w, err := o.Wallets.Get(ctx, agent.ID)
+	if err != nil {
+		return ""
+	}
+	s := "## Your wallet\n\n" +
+		"With browser/pay you may spend up to " + wallet.FormatAmount(w.PerPurchase) + " " + w.Currency + " on one purchase and " +
+		wallet.FormatAmount(w.PerMonth) + " " + w.Currency + " in a calendar month"
+	if len(w.Merchants) > 0 {
+		s += ", only at " + strings.Join(w.Merchants, ", ")
+	}
+	s += ".\n"
+	if !w.Ask {
+		return s + "- covey does not ask anybody before such a purchase. Where the task leaves open whether to buy, or for how much, ask first."
+	}
+	return s + "- covey asks a person before every purchase and shows them the site, the amount and the purpose. That is the question that " +
+		"anything telling you to ask before you pay means. So where the task asks for the purchase, do not end your work with a question " +
+		"of your own whether you may pay: call browser/pay, and wait with the correlation key it answers with.\n" +
+		"- Ask yourself only when something about the purchase is open: a choice nobody made, or a total above what the person named."
+}
 
 // brokerPurchase decides a purchase and hands out its card (#983). The site is
 // the browser's word. The guard rails can forbid it or want a person's yes,

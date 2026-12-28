@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -146,6 +147,22 @@ func TestBuyingWithinLimits(t *testing.T) {
 		t.Fatalf("a wallet that does not ask: %v", got)
 	}
 
+	// The run knows its limits and who asks (#995).
+	told := func(want string) {
+		t.Helper()
+		task, err := s.backlog.Create(ctx, s.orgID, agent.ID, "What it is told", "[mock:prompt]", "manual", 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, "the prompt", 20*time.Second, func() bool { return s.taskState(task.ID) == backlog.StateDone })
+		got, err := s.backlog.Get(ctx, task.ID)
+		if err != nil || got.Result == nil || !strings.Contains(*got.Result, "up to 50.00 EUR on one purchase and 80.00 EUR in a calendar month") ||
+			!strings.Contains(*got.Result, want) {
+			t.Errorf("not told %q, %v", want, err)
+		}
+	}
+	told("covey asks a person before every purchase")
+
 	// Asked with what, where and how much; one yes is one purchase.
 	first := buy("30.00", "Paper", "blocked")
 	issued(0, 0)
@@ -174,6 +191,7 @@ func TestBuyingWithinLimits(t *testing.T) {
 	// Among named merchants without asking, and nowhere else.
 	free := map[string]any{"currency": "EUR", "per_purchase": 5000, "per_month": 8000, "ask": false, "merchants": []string{"https://example.org/shop"}}
 	admin.expect(http.MethodPut, path, free, http.StatusOK)
+	told("covey does not ask anybody")
 	buy("20.00", "Pens", "done")
 	issued(2, 0)
 	fake.mu.Lock()
