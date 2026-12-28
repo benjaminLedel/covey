@@ -3,8 +3,10 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -40,6 +42,9 @@ const composeFile = `services:
 // addingProvider stands in for a host that can take services while it runs.
 type addingProvider struct {
 	inner orchestrator.SandboxProvider
+	takes time.Duration
+	err   error
+	asked atomic.Int32
 }
 
 func (p *addingProvider) Start(ctx context.Context, spec orchestrator.SandboxSpec) (orchestrator.Sandbox, error) {
@@ -47,16 +52,20 @@ func (p *addingProvider) Start(ctx context.Context, spec orchestrator.SandboxSpe
 	if err != nil {
 		return nil, err
 	}
-	return &addingSandbox{Sandbox: sb}, nil
+	return &addingSandbox{Sandbox: sb, host: p}, nil
 }
 
 type addingSandbox struct {
 	orchestrator.Sandbox
-	got []sandbox.Service
+	host *addingProvider
 }
 
 func (s *addingSandbox) StartServices(_ context.Context, services []sandbox.Service) ([]sandbox.ServiceRun, error) {
-	s.got = append(s.got, services...)
+	s.host.asked.Add(1)
+	time.Sleep(s.host.takes)
+	if s.host.err != nil {
+		return nil, s.host.err
+	}
 	runs := make([]sandbox.ServiceRun, 0, len(services))
 	for _, svc := range services {
 		runs = append(runs, sandbox.ServiceRun{Name: svc.Name, Image: svc.Image, ImageID: "sha256:" + svc.Name})
@@ -182,4 +191,77 @@ func TestWithoutTheScopeTheAgentNeitherReadsNorCallsIt(t *testing.T) {
 			t.Fatalf("services were started without the scope: %s", e.Payload)
 		}
 	}
+}
+
+// An image that takes longer than a request may: the agent is told that it is
+// on its way, goes on, and learns how it ended by asking again (#603).
+func TestServicesThatTakeLongerThanARequest(t *testing.T) {
+	ctx := context.Background()
+	run := func(t *testing.T, slug string, failure error) (backlog.Task, []string, int32) {
+		host := &addingProvider{takes: 1500 * time.Millisecond, err: failure}
+		s := newStackWith(t, stackOpts{
+			servicesGrace: 200 * time.Millisecond,
+			provider: func(homeBase string, log *slog.Logger) orchestrator.SandboxProvider {
+				host.inner = &inprocProvider{homeBase: homeBase, log: log}
+				return host
+			},
+		})
+		agent := s.newSupportAgent(slug)
+		if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{
+			"SOUL.md":   "# QA\n\n## Rolle\nNimmt ab.",
+			"ACCESS.md": "- system: covey scope: services:write",
+		}, &s.adminID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.workplaces.AddServicePattern(ctx, s.orgID, "postgres:*", ""); err != nil {
+			t.Fatal(err)
+		}
+		body, _ := json.Marshal(map[string]string{"compose": composeFile})
+		call := "[mock:action covey/start_services " + string(body) + "]"
+		// Asked again at once with the same file: nothing is started twice.
+		task, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Set the project up",
+			call+call+" [mock:sleep 2s] [mock:action covey/start_services {}]", "manual", 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, "task settled", 40*time.Second, func() bool {
+			st := s.taskState(task.ID)
+			return st == backlog.StateDone || st == backlog.StateFailed
+		})
+		got, err := s.backlog.Get(ctx, task.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		events, err := s.obs.Events(ctx, agent.ID, &task.ID, 0, 500)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var status []string
+		for _, e := range events {
+			var p struct{ Status, Source string }
+			if e.Kind == observability.KindService && json.Unmarshal(e.Payload, &p) == nil && p.Source == "compose" {
+				status = append(status, p.Status)
+			}
+		}
+		return got, status, host.asked.Load()
+	}
+
+	t.Run("it comes up", func(t *testing.T) {
+		task, status, asked := run(t, "slow-services", nil)
+		if task.State != backlog.StateDone || task.Result == nil || strings.Count(*task.Result, "still coming up") != 2 {
+			t.Errorf("the agent was not told that they are on their way: %s %v", task.State, task.Result)
+		}
+		if asked != 1 || len(status) != 1 || status[0] != "started" {
+			t.Errorf("host asked %d times, recorded %v", asked, status)
+		}
+	})
+	t.Run("it does not", func(t *testing.T) {
+		task, status, asked := run(t, "missing-services", errors.New("no such image postgres:16"))
+		if task.State != backlog.StateFailed || task.Error == nil || !strings.Contains(*task.Error, "no such image") {
+			t.Errorf("the reason did not reach the agent: %s %v", task.State, task.Error)
+		}
+		if asked != 1 || len(status) != 1 || status[0] != "failed" {
+			t.Errorf("host asked %d times, recorded %v", asked, status)
+		}
+	})
 }

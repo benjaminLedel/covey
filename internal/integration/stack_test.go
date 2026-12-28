@@ -248,6 +248,9 @@ type stackOpts struct {
 	// staleAfter shortens the patience with a busy status nothing backs. Five
 	// minutes is right in production and is not a test.
 	staleAfter time.Duration
+	// servicesGrace shortens the wait before services are reported as still
+	// coming up.
+	servicesGrace time.Duration
 	// platform builds the control-plane target systems (#710) once the
 	// stores exist, before the orchestrator does.
 	platform func(*stack) map[string]orchestrator.PlatformSystem
@@ -422,6 +425,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		TickInterval:   300 * time.Millisecond,
 		ReadyTimeout:   readyTimeout,
 		StaleAfter:     opts.staleAfter,
+		ServicesGrace:  opts.servicesGrace,
 		Log:            log,
 	})
 	if opts.afterOrch != nil {
