@@ -1078,6 +1078,7 @@
   "logins.forSite": "{{site}} 的登录信息",
   "logins.hint": "covey 仅在该网站用它为 {{name}} 登录。{{name}} 永远看不到密码。",
   "logins.new": "新的登录信息",
+  "logins.own": "由{{name}}创建",
   "logins.password": "密码",
   "logins.save": "保存",
   "logins.signedIn": "已登录的网站",

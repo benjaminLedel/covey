@@ -1078,6 +1078,7 @@
   "logins.forSite": "Acceso a {{site}}",
   "logins.hint": "covey inicia la sesión de {{name}} con él, solo en ese sitio. {{name}} nunca ve la contraseña.",
   "logins.new": "Nuevo acceso",
+  "logins.own": "creada por {{name}}",
   "logins.password": "Contraseña",
   "logins.save": "Guardar",
   "logins.signedIn": "Sesión iniciada en",

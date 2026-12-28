@@ -4663,6 +4663,7 @@
     "password": "Passwort",
     "codeKey": "Schlüssel für Einmalcodes (freiwillig)",
     "codeHint": "Den zeigt die Seite, wenn du eine Authenticator-App einrichtest.",
+    "own": "von {{name}} angelegt",
     "withCode": "mit Einmalcode",
     "save": "Speichern"
   },

@@ -37,6 +37,10 @@ type RequestLogin struct {
 	TaskID    string `json:"task_id,omitempty"`
 	Site      string `json:"site"`
 	Code      bool   `json:"code,omitempty"`
+	// New asks for the login of an account that is being opened (#993); Name is
+	// what the form has as its name so far.
+	New  bool   `json:"new,omitempty"`
+	Name string `json:"name,omitempty"`
 }
 
 // InjectLogin is the answer. Without a login for the site Missing is set.
@@ -51,6 +55,8 @@ type InjectLogin struct {
 	Username  string `json:"username,omitempty"`
 	Password  string `json:"password,omitempty"`
 	Code      string `json:"code,omitempty"`
+	// New: made up for the account that is being opened.
+	New bool `json:"new,omitempty"`
 }
 
 // Never print a login: a stray %v must not reach a log.
@@ -138,6 +144,48 @@ func (p *actionProxy) signIn(ctx context.Context, params json.RawMessage) (any, 
 		}, nil, nil
 	}
 	delete(hidden, "")
+	if through, _ := out["form_gone"].(bool); err == nil && through {
+		p.client.signedIn(ctx, from)
+	}
+	return out, hidden, err
+}
+
+// SignUpBrowser is a browser plugin that can open an account.
+type SignUpBrowser interface {
+	// SignUp fills in the name and the new password of the registration form
+	// that is open and sends it. create is asked for both, with the site and
+	// what stands in the form as the name; its error is returned as it is.
+	SignUp(ctx context.Context,
+		create func(ctx context.Context, site, name string) (user, password string, err error)) (out map[string]any, sent bool, err error)
+}
+
+// signUp carries out browser/sign_up (#993): the password of the new account
+// is made up and kept by the control plane, for the site the browser is on.
+func (p *actionProxy) signUp(ctx context.Context) (any, map[string]string, error) {
+	live, _ := LiveBrowserSource()
+	b, ok := live.(SignUpBrowser)
+	if !ok {
+		return nil, nil, errors.New("this sandbox's browser cannot open an account; ask a person to your browser instead")
+	}
+	if _, err := p.client.credential(ctx, "browser", p.taskID); err != nil {
+		return nil, nil, err
+	}
+	from := ""
+	if s, ok := live.(SessionBrowser); ok {
+		from, _ = s.SessionSite(ctx)
+	}
+	hidden := map[string]string{}
+	out, _, err := b.SignUp(ctx, func(ctx context.Context, site, name string) (string, string, error) {
+		l, err := p.fetchLogin(ctx, RequestLogin{TaskID: p.taskID, Site: site, New: true, Name: name})
+		switch {
+		case err != nil:
+			return "", "", err
+		case !l.New:
+			return "", "", errors.New("no account can be opened here")
+		}
+		hidden[l.Password] = "login"
+		return l.Username, l.Password, nil
+	})
 	if through, _ := out["form_gone"].(bool); err == nil && through {
 		p.client.signedIn(ctx, from)
 	}

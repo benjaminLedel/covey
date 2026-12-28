@@ -335,7 +335,7 @@ export type MyMessenger = { channel: string; available: boolean; link?: { name: 
 /** Where an agent is signed in (#980); by is the person who did it for it. */
 export type AgentSession = { site: string; since: string; by?: string };
 
-export type AgentLogin = { site: string; username: string; code: boolean; updated_at: string };
+export type AgentLogin = { site: string; username: string; code: boolean; own?: boolean; updated_at: string };
 
 /** A file a chat message carries (#586): handed over by an agent, or
  *  attached by a person — then `home_path` says where it lies in the

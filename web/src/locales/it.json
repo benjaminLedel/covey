@@ -4663,6 +4663,7 @@
     "password": "Password",
     "codeKey": "Chiave per i codici monouso (facoltativa)",
     "codeHint": "Il sito la mostra quando configuri un’app di autenticazione.",
+    "own": "creato da {{name}}",
     "withCode": "con codice monouso",
     "save": "Salva"
   },

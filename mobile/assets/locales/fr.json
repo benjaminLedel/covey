@@ -1078,6 +1078,7 @@
   "logins.forSite": "Connexion à {{site}}",
   "logins.hint": "covey connecte {{name}} avec, uniquement sur ce site. {{name}} ne voit jamais le mot de passe.",
   "logins.new": "Nouvelle connexion",
+  "logins.own": "créé par {{name}}",
   "logins.password": "Mot de passe",
   "logins.save": "Enregistrer",
   "logins.signedIn": "Connecté à",

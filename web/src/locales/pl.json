@@ -4663,6 +4663,7 @@
     "password": "Hasło",
     "codeKey": "Klucz do kodów jednorazowych (opcjonalnie)",
     "codeHint": "Strona pokazuje go przy konfiguracji aplikacji uwierzytelniającej.",
+    "own": "konto założone przez: {{name}}",
     "withCode": "z kodem jednorazowym",
     "save": "Zapisz"
   },

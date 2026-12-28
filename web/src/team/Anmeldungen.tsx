@@ -108,7 +108,7 @@ export function AnmeldungenListe({ agentId, name, neu, onNeu, entfernen }: {
             <div key={l.site} className="tm-sekt-zeile">
               <span>
                 <button className="tm-sekt-titel" onClick={() => setAendert(l)}>{l.site}</button>
-                <small>{[l.username, l.code && t("logins.withCode")].filter(Boolean).join(" · ")}</small>
+                <small>{[l.username, l.code && t("logins.withCode"), l.own && t("logins.own", { name })].filter(Boolean).join(" · ")}</small>
               </span>
               {entfernen(`login:${l.site}`, () => weg.mutate(l.site))}
             </div>

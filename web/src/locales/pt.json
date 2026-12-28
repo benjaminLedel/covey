@@ -4663,6 +4663,7 @@
     "password": "Palavra-passe",
     "codeKey": "Chave para códigos únicos (opcional)",
     "codeHint": "O site mostra-a quando configuras uma app de autenticação.",
+    "own": "criada por {{name}}",
     "withCode": "com código único",
     "save": "Guardar"
   },

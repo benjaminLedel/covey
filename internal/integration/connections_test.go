@@ -29,6 +29,7 @@ type fakeGoogle struct {
 	refused  bool // the sign-in no longer holds
 	tokens   []url.Values
 	asked    []string
+	sent     []string // the bodies of what was posted
 	revoked  []string
 	rejected int               // refuse this many requests with 401
 	answers  map[string]string // by path
@@ -64,6 +65,10 @@ func newFakeGoogle(t *testing.T) *fakeGoogle {
 				return
 			}
 			g.asked = append(g.asked, r.Header.Get("Authorization")+" "+r.Method+" "+r.URL.Path)
+			if r.Method == http.MethodPost {
+				b, _ := io.ReadAll(r.Body)
+				g.sent = append(g.sent, string(b))
+			}
 			if a := g.answers[r.URL.Path]; a != "" {
 				io.WriteString(w, a)
 				return

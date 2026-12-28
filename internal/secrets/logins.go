@@ -2,12 +2,14 @@ package secrets
 
 import (
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha1" // #nosec G505 -- RFC 6238 as the sites speak it, not a signature
 	"encoding/base32"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"net/url"
 	"strings"
 	"time"
@@ -32,6 +34,33 @@ type Login struct {
 	// CodeKey is the key one-time codes are made from (base32), empty when the
 	// site asks for none.
 	CodeKey string `json:"code_key,omitempty"`
+	// Own: covey made the password up when the agent opened the account (#993).
+	// Nobody else knows it.
+	Own bool `json:"own,omitempty"`
+}
+
+// NewPassword makes up a password for an account an agent opens. It has what
+// sites usually ask for: small and capital letters, a digit and a sign.
+func NewPassword() string {
+	const small, large, digits = "abcdefghijkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789"
+	pick := func(from string) byte {
+		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(from)))) // never fails, see crypto/rand
+		return from[n.Int64()]
+	}
+	out := make([]byte, 20)
+	for i := range out {
+		switch {
+		case i == 6 || i == 13:
+			out[i] = '-'
+		case i%7 == 0:
+			out[i] = pick(large)
+		case i%7 == 1:
+			out[i] = pick(digits)
+		default:
+			out[i] = pick(small + large + digits)
+		}
+	}
+	return string(out)
 }
 
 // IsLogin says whether a key holds a login.

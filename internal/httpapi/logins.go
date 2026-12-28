@@ -25,7 +25,9 @@ type loginAnswer struct {
 	Site     string `json:"site"`
 	Username string `json:"username"`
 	// Code: one-time codes are made as well.
-	Code      bool      `json:"code"`
+	Code bool `json:"code"`
+	// Own: the agent opened the account itself (#993).
+	Own       bool      `json:"own,omitempty"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -49,7 +51,7 @@ func (s *Server) handleListLogins(w http.ResponseWriter, r *http.Request) {
 		// replaced or removed.
 		if v, err := s.Secrets.Resolve(r.Context(), agent.OrgID, agent.ID, p.Key); err == nil {
 			if l, err := secrets.OpenLogin(v); err == nil {
-				a.Username, a.Code = l.Username, l.CodeKey != ""
+				a.Username, a.Code, a.Own = l.Username, l.CodeKey != "", l.Own
 			}
 		}
 		out = append(out, a)

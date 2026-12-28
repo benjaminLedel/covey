@@ -1078,6 +1078,7 @@
   "logins.forSite": "Anmeldung für {{site}}",
   "logins.hint": "covey meldet {{name}} damit an, nur auf der jeweiligen Seite. {{name}} sieht das Passwort nie.",
   "logins.new": "Neue Anmeldung",
+  "logins.own": "von {{name}} angelegt",
   "logins.password": "Passwort",
   "logins.save": "Speichern",
   "logins.signedIn": "Angemeldet bei",

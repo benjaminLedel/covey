@@ -1091,7 +1091,11 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
               SheetLine(
                 key: ValueKey('login:${l.site}'),
                 title: l.site,
-                small: [l.username, if (l.code) context.t('logins.withCode')].where((s) => s.isNotEmpty).join(' · '),
+                small: [
+                  l.username,
+                  if (l.code) context.t('logins.withCode'),
+                  if (l.own) context.t('logins.own', args: {'name': name}),
+                ].where((s) => s.isNotEmpty).join(' · '),
                 onTap: () => _enterLogin(l),
                 trailing: _remove(context, 'login:${l.site}', () => _removeLogin(l.site)),
               ),

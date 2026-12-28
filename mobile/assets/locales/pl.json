@@ -1078,6 +1078,7 @@
   "logins.forSite": "Logowanie do {{site}}",
   "logins.hint": "covey loguje nim {{name}}, tylko na tej stronie. {{name}} nigdy nie widzi hasła.",
   "logins.new": "Nowe logowanie",
+  "logins.own": "konto założone przez: {{name}}",
   "logins.password": "Hasło",
   "logins.save": "Zapisz",
   "logins.signedIn": "Aktywne logowania",

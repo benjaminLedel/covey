@@ -233,6 +233,7 @@ void main() {
     on.fail.clear();
     on.reads['/agents/a1/logins'] = [
       {'site': 'shop.example.org', 'username': 'ada', 'code': true},
+      {'site': 'termine.example.org', 'username': 'mia@agents.test', 'own': true},
     ];
     await tapOn(tester, key('login-save'));
     expect(on.writes.last.$2, {
@@ -242,6 +243,7 @@ void main() {
       'code_key': 'JBSW',
     }, reason: 'a password is not trimmed');
     expect(there('login:shop.example.org'), isTrue, reason: 'the list was read again');
+    expect(find.textContaining('mia@agents.test · von '), findsOneWidget, reason: 'the agent opened this one itself');
     expect(find.text('geheim'), findsNothing);
   });
 

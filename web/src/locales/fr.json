@@ -4663,6 +4663,7 @@
     "password": "Mot de passe",
     "codeKey": "Clé des codes à usage unique (facultatif)",
     "codeHint": "Le site l’affiche quand tu configures une application d’authentification.",
+    "own": "créé par {{name}}",
     "withCode": "avec code à usage unique",
     "save": "Enregistrer"
   },

@@ -1078,6 +1078,7 @@
   "logins.forSite": "{{site}}のログイン情報",
   "logins.hint": "coveyはそのサイトでのみ{{name}}をログインさせます。{{name}}がパスワードを見ることはありません。",
   "logins.new": "新しいログイン情報",
+  "logins.own": "{{name}}が作成",
   "logins.password": "パスワード",
   "logins.save": "保存",
   "logins.signedIn": "ログイン中のサイト",

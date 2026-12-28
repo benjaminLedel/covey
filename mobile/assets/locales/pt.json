@@ -1078,6 +1078,7 @@
   "logins.forSite": "Acesso a {{site}}",
   "logins.hint": "O covey inicia a sessão de {{name}} com ele, só nesse site. {{name}} nunca vê a palavra-passe.",
   "logins.new": "Novo acesso",
+  "logins.own": "criada por {{name}}",
   "logins.password": "Palavra-passe",
   "logins.save": "Guardar",
   "logins.signedIn": "Sessão iniciada em",

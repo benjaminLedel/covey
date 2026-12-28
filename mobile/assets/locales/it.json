@@ -1078,6 +1078,7 @@
   "logins.forSite": "Accesso a {{site}}",
   "logins.hint": "covey fa accedere {{name}} solo su quel sito. {{name}} non vede mai la password.",
   "logins.new": "Nuovo accesso",
+  "logins.own": "creato da {{name}}",
   "logins.password": "Password",
   "logins.save": "Salva",
   "logins.signedIn": "Accesso attivo su",

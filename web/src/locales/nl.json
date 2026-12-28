@@ -4663,6 +4663,7 @@
     "password": "Wachtwoord",
     "codeKey": "Sleutel voor eenmalige codes (optioneel)",
     "codeHint": "De site toont die als je een authenticator-app instelt.",
+    "own": "aangemaakt door {{name}}",
     "withCode": "met eenmalige code",
     "save": "Opslaan"
   },

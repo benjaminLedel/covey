@@ -4663,6 +4663,7 @@
     "password": "Password",
     "codeKey": "Key for one-time codes (optional)",
     "codeHint": "The site shows it when you set up an authenticator app.",
+    "own": "opened by {{name}}",
     "withCode": "with one-time code",
     "save": "Save"
   },

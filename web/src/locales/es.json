@@ -4663,6 +4663,7 @@
     "password": "Contraseña",
     "codeKey": "Clave para códigos de un solo uso (opcional)",
     "codeHint": "El sitio la muestra al configurar una app de autenticación.",
+    "own": "creada por {{name}}",
     "withCode": "con código de un solo uso",
     "save": "Guardar"
   },

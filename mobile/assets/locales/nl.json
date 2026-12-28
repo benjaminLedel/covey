@@ -1078,6 +1078,7 @@
   "logins.forSite": "Login voor {{site}}",
   "logins.hint": "covey logt {{name}} ermee in, alleen op die site. {{name}} ziet het wachtwoord nooit.",
   "logins.new": "Nieuwe login",
+  "logins.own": "aangemaakt door {{name}}",
   "logins.password": "Wachtwoord",
   "logins.save": "Opslaan",
   "logins.signedIn": "Ingelogd bij",

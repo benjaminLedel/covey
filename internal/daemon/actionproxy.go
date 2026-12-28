@@ -169,6 +169,8 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 	switch system + "/" + action {
 	case "browser/login":
 		data, substituted, err = p.signIn(ctx, params)
+	case "browser/sign_up":
+		data, substituted, err = p.signUp(ctx)
 	case "browser/fill_person":
 		data, err = p.fillPerson(ctx)
 	default:

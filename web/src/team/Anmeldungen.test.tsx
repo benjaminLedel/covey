@@ -33,3 +33,14 @@ it("lists where the agent is signed in, and signs it out (#980)", async () => {
   await waitFor(() => expect(screen.queryByText("example.com")).not.toBeInTheDocument());
   expect(gone).toEqual(["/api/v1/agents/a1/sessions?site=example.com"]);
 });
+
+it("says which accounts the agent opened itself (#993)", async () => {
+  const logins = [
+    { site: "example.com", username: "ada", code: true, updated_at: "2026-12-20T10:00:00Z" },
+    { site: "example.org", username: "mira@agents.test", code: false, own: true, updated_at: "2026-12-20T10:00:00Z" },
+  ];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/logins") ? logins : []), { status: 200 })));
+  renderWithProviders(<AnmeldungenListe agentId="a1" name="Mira" neu={false} onNeu={() => {}} entfernen={() => null} />);
+  expect(await screen.findByText("ada · mit Einmalcode")).toBeInTheDocument();
+  expect(screen.getByText("mira@agents.test · von Mira angelegt")).toBeInTheDocument();
+});

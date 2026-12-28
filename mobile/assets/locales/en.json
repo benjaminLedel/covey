@@ -1078,6 +1078,7 @@
   "logins.forSite": "Login for {{site}}",
   "logins.hint": "covey signs {{name}} in with it, only on that site. {{name}} never sees the password.",
   "logins.new": "New login",
+  "logins.own": "opened by {{name}}",
   "logins.password": "Password",
   "logins.save": "Save",
   "logins.signedIn": "Signed in on",
