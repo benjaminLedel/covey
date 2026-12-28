@@ -370,14 +370,7 @@ func runBootstrap(ctx context.Context, cfg config.Config, log *slog.Logger) erro
 		return err
 	}
 	if len(existing) == 0 {
-		defaults := []guardrails.Rule{
-			{OrgID: orgID, ScopeLevel: "global", RuleType: guardrails.RuleRequireApproval,
-				Pattern: "zammad:reply_external"}, // external replies only with approval
-			{OrgID: orgID, ScopeLevel: "global", RuleType: guardrails.RuleDenySystem,
-				Pattern: "hr*"}, // HR systems are off limits for agents
-			{OrgID: orgID, ScopeLevel: "global", RuleType: guardrails.RuleDenyAction,
-				Pattern: "*:delete*"}, // destructive actions are hard-denied
-		}
+		defaults := guardrails.Defaults(orgID)
 		for _, r := range defaults {
 			if _, err := rails.Create(ctx, r); err != nil {
 				return err

@@ -168,3 +168,50 @@ func TestRuleOnActionCoversItsForeignRefinement(t *testing.T) {
 		t.Errorf("only the exact base name is covered, got %v", v.Decision)
 	}
 }
+
+func TestPatternWildcards(t *testing.T) {
+	for _, c := range []struct {
+		pattern, subject string
+		want             bool
+	}{
+		{"*:delete*", "sharepoint:delete", true},
+		{"*:delete*", "kubernetes:delete_pod", true},
+		{"*:delete*", "gitlab:comment", false},
+		{"*:delete*", "delete", false},
+		{"*:delete", "crm:delete_all", false},
+		{"*:delete", "covey:delete:foreign", true},
+		{"mail:*draft", "mail:save_draft", true},
+		{"mail:*draft", "mail:draft_send", false},
+		{"a*b*b", "ab", false},
+		{"a*b*b", "abxb", true},
+		{"ab*ba", "aba", false},
+		{"*", "zammad", true},
+		{"zammad:*", "zammad:reply", true},
+		{"zammad:*", "zammad", false},
+		{"hr*", "hr-suite", true},
+		{"zammad:reply", "zammad:reply_external", false},
+	} {
+		if got := matches(c.pattern, c.subject); got != c.want {
+			t.Errorf("matches(%q, %q) = %v", c.pattern, c.subject, got)
+		}
+	}
+}
+
+// What a new organisation is promised holds for real actions (#981).
+func TestDefaults(t *testing.T) {
+	rules := Defaults(uuid.New())
+	for i := range rules {
+		rules[i].Enabled = true
+		if err := Validate(rules[i]); err != nil {
+			t.Error(rules[i].Pattern, err)
+		}
+	}
+	for subject, want := range map[string]Decision{
+		"sharepoint:delete": Deny, "kubernetes:delete_pod": Deny, "hr": Deny,
+		"zammad:reply_external": RequireApproval, "zammad:reply_internal": Allow,
+	} {
+		if got := Evaluate(rules, uuid.New(), subject).Decision; got != want {
+			t.Errorf("%s: %v, want %v", subject, got, want)
+		}
+	}
+}
