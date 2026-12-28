@@ -195,6 +195,9 @@ type Orchestrator struct {
 	webTool bool
 
 	mu sync.Mutex
+	// decided are approvals decided while the task that asked was still running
+	// (#989).
+	decided map[uuid.UUID]earlyDecision
 	// laufend counts what the orchestrator started of its own concurrency: the
 	// sessions of the agents and his endless loops. Without them "cancelled"
 	// only means that the signal is set — and whoever tidies up afterwards
@@ -3113,6 +3116,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindLifecycle,
 			map[string]string{"status": "blocked", "correlation_key": b.CorrelationKey, "question": question})
 		o.publishTask(taskID, agent)
+		o.wakeDecided(ctx, agent.OrgID, b.CorrelationKey)
 		return true, nil
 
 	case daemon.TypeTaskDone:
@@ -4256,6 +4260,82 @@ func (o *Orchestrator) OnApprovalDecided(ctx context.Context, appr observability
 // interpret ("take the reviewer's remarks into account") is how a rewritten
 // sentence turns back into the agent's own.
 func (o *Orchestrator) OnApprovalDecidedWithText(ctx context.Context, appr observability.Approval, corrected string) {
+	text := decisionText(appr, corrected)
+	// The approval left the waiting list: every client showing that list
+	// looks again (#619). Before, only the request was published, and a
+	// decision taken in the web stayed open in the app until something else
+	// moved.
+	o.events.Publish(Event{Type: "approval", AgentID: appr.AgentID.String(), OrgID: appr.OrgID,
+		Data: map[string]string{"approval_id": appr.ID.String(), "action": appr.Action, "status": appr.Status}})
+	// Kept before anybody is looked for: the task may be parked on this
+	// approval between the two (#989).
+	o.mu.Lock()
+	for id, d := range o.decided {
+		if time.Since(d.at) > time.Hour {
+			delete(o.decided, id)
+		}
+	}
+	if o.decided == nil {
+		o.decided = map[uuid.UUID]earlyDecision{}
+	}
+	o.decided[appr.ID] = earlyDecision{text: text, at: time.Now()}
+	o.mu.Unlock()
+	o.wakeApproved(ctx, appr.OrgID, appr.ID, text)
+}
+
+// earlyDecision is what the agent is told once its task waits for it.
+type earlyDecision struct {
+	text string
+	at   time.Time
+}
+
+// wakeApproved wakes the task that waits for the approval. Where none does
+// yet, the decision stays for wakeDecided.
+func (o *Orchestrator) wakeApproved(ctx context.Context, orgID, id uuid.UUID, text string) {
+	_, err := o.Backlog.CorrelateWake(ctx, orgID, "approval:"+id.String(), text)
+	switch {
+	case errors.Is(err, backlog.ErrNotFound):
+	case err != nil:
+		o.Log.Warn("approval correlation", "approval", id, "err", err)
+	default:
+		o.mu.Lock()
+		delete(o.decided, id)
+		o.mu.Unlock()
+	}
+}
+
+// wakeDecided is for a task that has just been parked on key: when that is an
+// approval somebody decided while the agent was still finishing its answer, no
+// event for it will come any more (#989).
+func (o *Orchestrator) wakeDecided(ctx context.Context, orgID uuid.UUID, key string) {
+	raw, ok := strings.CutPrefix(key, "approval:")
+	id, err := uuid.Parse(raw)
+	if !ok || err != nil {
+		return
+	}
+	o.mu.Lock()
+	d, kept := o.decided[id]
+	o.mu.Unlock()
+	if !kept {
+		appr, err := o.Obs.GetApproval(ctx, orgID, id)
+		if err != nil {
+			if !errors.Is(err, observability.ErrNotFound) {
+				o.Log.Warn("approval of a parked task not readable", "approval", id, "err", err)
+			}
+			return
+		}
+		// Decided a moment ago, its own event is under way and carries what a
+		// reviewer corrected. Decided long ago, it was before a restart.
+		if appr.DecidedAt == nil || time.Since(*appr.DecidedAt) < 10*time.Second {
+			return
+		}
+		d.text = decisionText(appr, "")
+	}
+	o.wakeApproved(ctx, orgID, id, d.text)
+}
+
+// decisionText is what the agent is told about a decision.
+func decisionText(appr observability.Approval, corrected string) string {
 	text := fmt.Sprintf("The approval for %q was granted. Perform the action again through the action proxy now, with exactly the same parameters — the approval holds for those and no others — and finish the task.", appr.Action)
 	if corrected != "" {
 		text = fmt.Sprintf("The approval for %q was granted, and the text was CHANGED by the reviewer. "+
@@ -4265,16 +4345,7 @@ func (o *Orchestrator) OnApprovalDecidedWithText(ctx context.Context, appr obser
 	if appr.Status == "denied" {
 		text = fmt.Sprintf("The approval for %q was DENIED. Do not perform the action; choose another way or escalate.", appr.Action)
 	}
-	// The approval left the waiting list: every client showing that list
-	// looks again (#619). Before, only the request was published, and a
-	// decision taken in the web stayed open in the app until something else
-	// moved.
-	o.events.Publish(Event{Type: "approval", AgentID: appr.AgentID.String(), OrgID: appr.OrgID,
-		Data: map[string]string{"approval_id": appr.ID.String(), "action": appr.Action, "status": appr.Status}})
-	if _, err := o.Backlog.CorrelateWake(ctx, appr.OrgID, "approval:"+appr.ID.String(), text); err != nil &&
-		!errors.Is(err, backlog.ErrNotFound) {
-		o.Log.Warn("approval correlation", "approval", appr.ID, "err", err)
-	}
+	return text
 }
 
 // Kill is the kill switch for one agent: set the flag, abort the running

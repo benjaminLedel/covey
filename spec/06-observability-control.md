@@ -111,6 +111,8 @@ The page an agent has open can be watched while the agent works on it, paused, a
 
 **A sign-in needs nobody at the browser where covey has the login** (#961). The agent calls `browser/login` on the sign-in page and covey fills it in, without the agent seeing the password; where no login is stored, the question comes with a form instead of the button to the browser. How the login is kept and bound to its site stands in [`04-identity-secrets.md`](04-identity-secrets.md).
 
+**An approval can come before the task waits for it** (#989). It is asked for while the agent is still writing its answer, and whoever is quick decides before the task is parked. The decision is kept, and the task is woken with it the moment it parks.
+
 **A purchase is an approval too** (#983). `browser:pay` is asked about when a guard rail or the agent's wallet says so, and the card shows shop, amount and purpose instead of raw parameters. The wallet's rules are in [`04-…`](04-identity-secrets.md).
 
 **A form that wants the person's details** (#962) is filled in by `browser/fill_person`, with the details of whoever gave the task and only after they agreed to it for the site ([`04-identity-secrets.md`](04-identity-secrets.md)).

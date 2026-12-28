@@ -56,17 +56,20 @@ type shopBrowser struct {
 	site string
 	// broken: the form does not take the card, nothing is sent.
 	broken bool
-	cards  []string
+	// slow is how long the browser takes to come back after a no or a wait.
+	slow  time.Duration
+	cards []string
 }
 
 func (b *shopBrowser) Pay(ctx context.Context, _, _ string,
 	lookup func(ctx context.Context, site string) (map[string]string, error),
 ) (map[string]any, bool, error) {
 	b.mu.Lock()
-	site, broken := b.site, b.broken
+	site, broken, slow := b.site, b.broken, b.slow
 	b.mu.Unlock()
 	c, err := lookup(ctx, site)
 	if err != nil {
+		time.Sleep(slow)
 		return nil, false, err
 	}
 	b.mu.Lock()
@@ -244,6 +247,48 @@ func TestBuyingWithinLimits(t *testing.T) {
 		(SELECT count(*) FROM approvals a WHERE a::text LIKE '%'||$1||'%') + (SELECT count(*) FROM audit_log a WHERE a::text LIKE '%'||$1||'%')`,
 		cardNumber).Scan(&n); err != nil || n != 0 {
 		t.Errorf("the card is readable in %d rows, %v", n, err)
+	}
+}
+
+// TestApprovedBeforeTheRunEnded (#989): a decision given while the agent is
+// still finishing its answer reaches the task once it waits.
+func TestApprovedBeforeTheRunEnded(t *testing.T) {
+	fake, cards := &shopBrowser{fakeBrowser: fakeBrowser{open: true}, site: "example.org", slow: time.Second}, &cardMaker{}
+	useBrowser(t, fake)
+	s := newStackWith(t, stackOpts{cards: cards})
+	ctx := context.Background()
+	admin := login(t, s, "admin@test.local", "admin-passwort")
+	admin.expect(http.MethodPatch, "/api/v1/targets/browser", map[string]any{"enabled": true}, http.StatusOK)
+	agent, err := s.registry.Create(ctx, s.orgID, "buyer", "Buyer", "mock", &s.adminID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Buyer"}, &s.adminID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.wallets.Put(ctx, s.orgID, agent.ID, nil, wallet.Wallet{Currency: "EUR", PerPurchase: 100, PerMonth: 1000, Ask: true, Merchants: []string{}}); err != nil {
+		t.Fatal(err)
+	}
+	for i, yes := range []bool{true, false} {
+		task, err := s.backlog.Create(ctx, s.orgID, agent.ID, "Buy", `[mock:action browser/pay {"amount":"1.00","currency":"EUR","purpose":"Pens","button":"#buy"}] [mock:result bought]`, "manual", 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var list []map[string]any
+		waitFor(t, "it asks", 20*time.Second, func() bool {
+			list = admin.expectList(http.MethodGet, "/api/v1/approvals?status=pending", nil, http.StatusOK)
+			return len(list) == 1
+		})
+		if st := s.taskState(task.ID); st != backlog.StateInProgress {
+			t.Fatalf("the run was over already: %s", st)
+		}
+		admin.expect(http.MethodPost, "/api/v1/approvals/"+list[0]["id"].(string)+"/decide", map[string]any{"approve": yes}, http.StatusOK)
+		want := map[bool]string{true: backlog.StateDone, false: backlog.StateFailed}[yes]
+		waitForOr(t, "the task goes on", 20*time.Second, func() bool { return s.taskState(task.ID) == want },
+			func() string { return s.recordingSummary(agent.ID) })
+		if n, _ := cards.count(); n != 1 {
+			t.Fatalf("round %d: %d cards", i, n)
+		}
 	}
 }
 
