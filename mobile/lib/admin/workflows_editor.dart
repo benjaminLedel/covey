@@ -156,7 +156,7 @@ class WorkflowEditor extends ChangeNotifier {
     try {
       systems = [
         for (final t in jsonList(await api.get('/targets')))
-          if (t['enabled'] == true) '${t['name'] ?? ''}',
+          if (t['enabled'] == true && t['personal'] != true) '${t['name'] ?? ''}',
       ]..sort();
       changed();
     } on ApiException {

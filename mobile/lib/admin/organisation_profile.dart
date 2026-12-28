@@ -826,7 +826,8 @@ class _RepoState extends State<_Repo> with Acting {
                     : context.t('org.repo.defaultOption', args: {'project': str(_build['source_project'])}),
               ),
               for (final t in _targets)
-                if (t['enabled'] == true) (str(t['name']), str(t['label']).isEmpty ? str(t['name']) : str(t['label'])),
+                if (t['enabled'] == true && t['personal'] != true)
+                  (str(t['name']), str(t['label']).isEmpty ? str(t['name']) : str(t['label'])),
               (_off, context.t('org.repo.offOption')),
             ],
             onChanged: (v) => setState(() => _system = v),

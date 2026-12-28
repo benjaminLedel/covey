@@ -145,6 +145,20 @@ An agent can have a **mail address of its own** (#984), given under "E-mail" in 
 
 **What reaches the sandbox.** The administrative key never does; it is not brokered even where an `ACCESS.md` asks for it. The mailbox's own access is brokered per call like any target system's. At Microsoft that is an app registration, which reaches every mailbox its Exchange scope allows, so the scope belongs on exactly the agents' mailboxes.
 
+### Accounts of people: working in somebody's own mail and calendar
+
+A person can connect their **own Google or Microsoft account** (#985) and let an agent work in it: mail, calendar and files, each not at all, read only, or read and edit. covey is an ordinary OAuth client here, built on a proven library (authorization code with PKCE); the operator registers it with the provider once and stores client ID and secret on the platform page. Without that nothing is offered.
+
+- **Whose.** The account belongs to the login, as the personal details below do. Only the login that began a sign-in can finish it, so a link somebody passes on connects nothing. What the provider says was granted counts, not what was asked for. Signing in with another address is a new connection, shared with nobody.
+- **When an agent reaches it.** Only in a task whose `requested_by` is this person ([`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)), only when they shared it with this agent, and only as long as nobody else has spoken in the task (`others_spoke`, inherited by tasks that come out of it). A routine drops its requester for the same reason. ACCESS.md gives nobody such an account.
+- **What stands above.** The guard rails (`google:send_mail`) and the organisation's switch for the system. Then every action is held against what the person allowed; an action that names no permission is refused.
+- **What reaches the sandbox** is an access token for one action (`ttl` 0, nothing is cached there). The refresh token stays in the control plane, sealed with the master key. The token's own scopes are the second limit, at the provider.
+- **Asking for it.** The agent parks the task under `covey:connect:<provider>`. The person, and only they, gets a button in the conversation; connecting or sharing the account wakes the task.
+- **Ending it.** Disconnecting deletes the connection and revokes it at Google. Microsoft has no way to revoke a single grant, so the person is pointed to their account page. When the provider refuses the sign-in, the connection is marked as ended and the person is asked to sign in again.
+- **Hosts.** The provider's hosts are open for an agent while somebody shares an account with it.
+
+What it does not do: what the agent reads there appears in its recording, and what it writes into an answer or a file is seen by whoever reads there. Whoever administers the agent decides what it does with the access. Both are said in the dialog before the person agrees. That content of a mail is information and no order is told to the agent, and is no hard limit; reading only and an approval before sending are.
+
 ### Personal details: filling in a form for somebody
 
 Forms want the same few things of the person an agent works for: name, company, address, phone, e-mail, date of birth. A person can keep them with their **account** (#962), sealed with the master key. They belong to the login, not to an organisation; only the person reads and changes them, and no administrator does.

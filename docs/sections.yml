@@ -53,6 +53,7 @@ sections:
       - kubernetes
       - m365
       - nextcloud
+      - personal-accounts
       - sharepoint
       - teams
       - teams-app

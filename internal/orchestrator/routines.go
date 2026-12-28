@@ -34,6 +34,10 @@ func (o *Orchestrator) routine(ctx context.Context, agent agents.Agent, taskID u
 	if err != nil || task.AgentID != agent.ID {
 		return fail("the running task cannot be read")
 	}
+	if task.OthersSpoke {
+		// What somebody else had a hand in does not repeat in this person's name.
+		task.RequestedBy = nil
+	}
 	if req.Action == "set" {
 		if reason := o.enforceRails(ctx, agent, taskID, "covey:create_task", req.ApprovalID); reason != "" {
 			return fail(reason)

@@ -93,17 +93,20 @@ func (a appRouten) istAppPfad(path string) bool {
 // click (#693). Without a configured address the mail is not sent, and the
 // log says what to set.
 func (s *Server) tokenLinkBase(ctx context.Context) (string, bool) {
-	var base string
-	if s.Settings != nil {
-		base = s.Settings.SiteURLValue(ctx, s.SiteURL)
-	} else {
-		base = strings.TrimRight(strings.TrimSpace(s.SiteURL), "/")
-	}
+	base := s.siteAddress(ctx)
 	if base == "" {
 		s.Log.Error("a mail with a one-time link was not sent: no site address is configured — set COVEY_SITE_URL or the site.url setting")
 		return "", false
 	}
 	return base, true
+}
+
+// siteAddress is the configured public address, empty where there is none.
+func (s *Server) siteAddress(ctx context.Context) string {
+	if s.Settings != nil {
+		return s.Settings.SiteURLValue(ctx, s.SiteURL)
+	}
+	return strings.TrimRight(strings.TrimSpace(s.SiteURL), "/")
 }
 
 func (s *Server) origin(r *http.Request) string {

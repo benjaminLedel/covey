@@ -36,6 +36,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/config"
+	"covey/internal/connect"
 	"covey/internal/details"
 	"covey/internal/dream"
 	"covey/internal/egress"
@@ -106,6 +107,8 @@ type Server struct {
 	Rails   *guardrails.Store
 	Secrets secrets.Store
 	Details *details.Store
+	// Connect holds the accounts people connected (#985); nil: not offered.
+	Connect *connect.Store
 	Wallets *wallet.Store
 	// Mailboxes are the agents' mail addresses (#984).
 	Mailboxes *mailbox.Store
@@ -376,6 +379,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/me/details", s.auth(s.handleMyDetails))
 	mux.Handle("PUT /api/v1/me/details", s.auth(s.handleSetMyDetails))
 	mux.Handle("DELETE /api/v1/me/details/consents/{id}", s.auth(s.handleWithdrawDetails))
+	mux.Handle("GET /api/v1/me/connections", s.auth(s.handleMyConnections))
+	mux.Handle("POST /api/v1/me/connections/finish", s.auth(s.handleFinishConnection))
+	mux.Handle("POST /api/v1/me/connections/{provider}", s.auth(s.handleStartConnection))
+	mux.Handle("DELETE /api/v1/me/connections/{provider}", s.auth(s.handleDisconnect))
+	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
+	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
@@ -1068,6 +1077,7 @@ func (s *Server) Handler() http.Handler {
 	// An organisation's Teams bot (#710, #715): one messaging endpoint per
 	// bot.
 	mux.HandleFunc("POST /api/webhooks/teamsapp/{bot}", s.logIncoming(s.handleTeamsAppWebhook))
+	mux.HandleFunc("GET "+connectCallback, s.handleConnectCallback)
 	mux.HandleFunc("GET /api/teamsuser/callback", s.handleTeamsUserCallback)
 	// GitHub App flows come back here (public; bound by sealed state + flow
 	// cookie), and every organisation's App webhooks arrive at one address.

@@ -122,6 +122,10 @@ CoveyApi _api({
       }
       return switch (p) {
         '/agents/a1/thread' => _json(thread ?? _thread),
+        '/me/connections' => _json({
+          'offered': ['google'],
+          'connections': const <Object>[],
+        }),
         '/me/details' => _json({
           'fields': ['first_name', 'street', 'email'],
           'details': {'first_name': 'Ada', 'email': 'ada@example.org'},
@@ -451,6 +455,35 @@ void main() {
     expect(path, 'PUT /agents/a1/logins');
     expect(body, {'site': 'shop.example.org', 'username': 'ada', 'password': 'geheim', 'code_key': ''});
     expect(sent.where((s) => s.$1.endsWith('/messages') || s.$1.endsWith('/reply')), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('only the person the work is for connects their account (#985)', (tester) async {
+    Map<String, Object?> ask(String whom) => {
+      ..._thread,
+      'entries': [
+        {
+          'kind': 'question',
+          'id': 'q1',
+          'task_id': 't1',
+          'author': 'agent',
+          'text': 'Für deinen Kalender.',
+          'task_state': 'blocked',
+          'connect': 'google',
+          'connect_for': whom,
+          'at': '2026-03-02T09:30:00Z',
+        },
+      ],
+    };
+    await _pumpThread(tester, _api(thread: ask('somebody-else')), _phone);
+    expect(find.byKey(const ValueKey('answer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('connect-account')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _pumpThread(tester, _api(thread: ask(_me.id)), _phone);
+    await tester.tap(find.byKey(const ValueKey('connect-account')));
+    await _settle(tester);
+    expect(find.text('Google verbinden'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

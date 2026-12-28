@@ -68,6 +68,7 @@ const NewAgent = lazy(() => import("./pages/NewAgent"));
 const Setup = lazy(() => import("./pages/Setup"));
 const Costs = lazy(() => import("./pages/Costs"));
 const Workspace = lazy(() => import("./pages/Workspace"));
+const KontoZurueck = lazy(() => import("./team/Konten").then((m) => ({ default: m.KontoZurueck })));
 
 
 function NavItem({
@@ -419,6 +420,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
             <Route path="/workspace" element={inWorkspace(me) ? <Workspace /> : <Navigate to="/agents" replace />} />
             <Route path="/costs" element={<Costs />} />
             <Route path="/people/:id" element={<PersonPage me={me} />} />
+            <Route path="/connect" element={<KontoZurueck />} />
             <Route path="/profile" element={<Navigate to={`/people/${me.ID}`} replace />} />
             <Route path="/inbox" element={me.TeamSurface ? <Navigate to="/team" replace /> : <Inbox me={me} />} />
             {/* With the team surface the notes live beside the colleagues

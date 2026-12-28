@@ -380,7 +380,7 @@ func (o *Orchestrator) hiringTargets(ctx context.Context, agent agents.Agent) ma
 		}
 	}
 	provisioning, _ := o.AccessProvisioningEnabled(ctx, agent.OrgID)
-	plugins, err := o.Targets.List(ctx, agent.OrgID)
+	plugins, err := o.Targets.ListForAgents(ctx, agent.OrgID)
 	if err == nil {
 		for _, p := range plugins {
 			t := hiringTarget{

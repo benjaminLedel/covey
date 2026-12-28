@@ -50,7 +50,7 @@ export function GuidedCreate({ onBack, onDone }: { onBack: () => void; onDone: (
   const [department, setDepartment] = useState("");
 
   const runtimes = useQuery({ queryKey: ["runtimes"], queryFn: () => api<RuntimeInfo[]>("/runtimes") });
-  const targets = useQuery({ queryKey: ["targets"], queryFn: () => api<TargetPlugin[]>("/targets") });
+  const targets = useQuery({ queryKey: ["targets"], queryFn: () => api<TargetPlugin[]>("/targets"), select: (all) => all.filter((p) => !p.personal) });
   const org = useQuery({ queryKey: ["org-chart"], queryFn: () => api<OrgChart>("/org/chart") });
 
   /* The agent once it exists. A step after that can fail; trying again then

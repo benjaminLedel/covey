@@ -29,6 +29,7 @@ import (
 	"covey/internal/backlog"
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
+	"covey/internal/connect"
 	"covey/internal/daemon"
 	"covey/internal/details"
 	"covey/internal/egress"
@@ -73,6 +74,8 @@ type Options struct {
 	Secrets  secrets.Store
 	// Details of the people tasks are for (#962); nil hands out none.
 	Details *details.Store
+	// Connect holds the accounts people share with agents (#985); nil: none.
+	Connect *connect.Store
 	// Wallets hold what agents may spend (#983); nil: nothing is bought.
 	Wallets *wallet.Store
 	// Mailboxes are the agents' mail addresses (#984); nil: none has one.
@@ -2774,6 +2777,10 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 	if section := o.mailSection(ctx, agent); section != "" {
 		compiled += "\n\n" + section
 	}
+	if section, tools := o.personSection(ctx, agent, task); section != "" {
+		compiled += "\n\n" + section
+		actionTools = append(actionTools, tools...)
+	}
 	if audience != "" {
 		compiled += "\n\n" + audience
 	}
@@ -2915,7 +2922,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 			// The hard signal: the target system refused the credential
 			// itself. Marked on the secret before the event is filed under
 			// the action, where it would read as a permission problem.
-			o.noteTargetRejection(ctx, agent, payload)
+			o.noteTargetRejection(ctx, agent, taskID, payload)
 			o.browserActed(agent, payload)
 		}
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, kind, payload)
@@ -2955,7 +2962,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if err != nil {
 			return false, nil
 		}
-		resp := o.brokerCredential(ctx, agent, req)
+		resp := o.brokerCredential(ctx, agent, taskID, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectCredentials, resp)
 
 	case daemon.TypeRequestSecret:
@@ -3111,6 +3118,17 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if strings.HasPrefix(b.CorrelationKey, details.Wait) {
 			// The same for the details of the person (#962).
 			if key, err := detailsKey(b.CorrelationKey); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey, b.Suggestions = key, nil
+				if strings.TrimSpace(b.Question) != "" {
+					question = b.Question
+				}
+			}
+		}
+		if strings.HasPrefix(b.CorrelationKey, connect.Wait) {
+			// And for an account of theirs (#985).
+			if key, err := o.connectKey(ctx, taskID, b.CorrelationKey); err != nil {
 				b.CorrelationKey = "question:" + taskID.String()
 			} else {
 				b.CorrelationKey, b.Suggestions = key, nil
@@ -3815,8 +3833,10 @@ func truncateRunes(s string, n int) string {
 
 // brokerCredential is the broker decision (spec/04): authorization per
 // ACCESS.md, guard rails, then short-lived pass-through from the SecretStore.
-func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent, req daemon.RequestCredential) daemon.InjectCredentials {
-	out := o.brokerCredentialFor(ctx, agent, req)
+// brokerCredential hands out what an action needs. taskID is the session's
+// running task, uuid.Nil outside of one.
+func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent, taskID uuid.UUID, req daemon.RequestCredential) daemon.InjectCredentials {
+	out := o.brokerCredentialFor(ctx, agent, taskID, req)
 	if out.Granted {
 		// Who acts travels with the credential: a plugin whose agents share one
 		// identity (a GitHub App) names the agent as author and signature, and
@@ -3826,15 +3846,19 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 	return out
 }
 
-func (o *Orchestrator) brokerCredentialFor(ctx context.Context, agent agents.Agent, req daemon.RequestCredential) daemon.InjectCredentials {
+func (o *Orchestrator) brokerCredentialFor(ctx context.Context, agent agents.Agent, taskID uuid.UUID, req daemon.RequestCredential) daemon.InjectCredentials {
 	deny := func(reason string) daemon.InjectCredentials {
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": req.System, "granted": false, "reason": reason})
 		return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System, Granted: false, Reason: reason}
 	}
-	ok, err := o.Registry.HasAccess(ctx, agent.ID, req.System, "")
-	if err != nil || !ok {
-		return deny("no access per ACCESS.md")
+	// The account of a person is shared by that person, not by ACCESS.md.
+	personal := connect.IsSystem(req.System)
+	if !personal {
+		ok, err := o.Registry.HasAccess(ctx, agent.ID, req.System, "")
+		if err != nil || !ok {
+			return deny("no access per ACCESS.md")
+		}
 	}
 	// Plugin activation is a central enforcement point (fail-closed): a disabled
 	// or unknown target system gets no credentials.
@@ -3853,6 +3877,9 @@ func (o *Orchestrator) brokerCredentialFor(ctx context.Context, agent agents.Age
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindGuardrail,
 			map[string]any{"rule": "deny_system", "system": req.System, "pattern": v.Rule.Pattern})
 		return deny("forbidden by guard rail")
+	}
+	if personal {
+		return o.brokerPerson(ctx, agent, taskID, req)
 	}
 	// Local systems (NoCredentials, e.g. the dev plugin) need no secrets — the
 	// actions run entirely inside the sandbox. The checks above (ACCESS.md,
@@ -4133,7 +4160,14 @@ func (o *Orchestrator) decideAction(ctx context.Context, agent agents.Agent, tas
 			}
 		}
 	}
-	if system, _, ok := strings.Cut(req.Action, ":"); ok && req.Do != "" {
+	if system, tool, ok := strings.Cut(req.Action, ":"); ok && connect.IsSystem(system) {
+		// These plugins ask with the action itself, so it need not be named twice.
+		if reason := o.personAllows(ctx, agent, taskID, system, tool); reason != "" {
+			_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindGuardrail,
+				map[string]any{"rule": "personal_account", "action": req.Action, "decision": "denied", "reason": reason})
+			return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied", Reason: reason}
+		}
+	} else if ok && req.Do != "" {
 		if need, allowed := o.scopeAllows(ctx, agent, system, req.Do); !allowed {
 			_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindGuardrail,
 				map[string]any{"rule": "access_scope", "action": req.Action, "scope": need, "decision": "denied"})

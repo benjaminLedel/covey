@@ -9,6 +9,7 @@ import {
 import ChoiceList from "../components/ChoiceList";
 import { NavIcon } from "../components/navicons";
 import Organizations from "./Organizations";
+import Connect from "./platform/Connect";
 import PlatformHeader from "./platform/Header";
 import Mail from "./platform/Mail";
 import Push from "./platform/Push";
@@ -401,8 +402,9 @@ function Settings() {
           seven independent lines — and the password as an eighth. push.*
           likewise (#431): its empty values mean "the environment decides",
           which only its own page can show. */}
+      {settings.data && <Connect settings={settings.data} />}
       {(settings.data ?? [])
-        .filter((s) => !s.key.startsWith("mail.") && !s.key.startsWith("push."))
+        .filter((s) => !["mail.", "push.", "connect."].some((p) => s.key.startsWith(p)))
         .map((s) => (
           <SettingRow key={s.key} setting={s} />
         ))}

@@ -87,6 +87,10 @@ An agent's profile has a section **E-mail**. Once an administrator has connected
 
 covey looks for new mail itself. By default only mail from members and answers to the agent's own mail become a task. Who the sender is, the mail server's check decides, not the "From" line. When you remove the address, covey switches off a mailbox it created and never gives the address out again. More under [Email](../integrations/email.md).
 
+## Your own Google or Microsoft account
+
+You can connect your own account in your profile, so that an agent takes care of your mail, events and files. You sign in with the provider, choose what is allowed and which agents may use it. An agent reaches the account only in tasks you gave it yourself, and no longer once somebody else has answered there. The sign-in stays in the control plane; the sandbox gets access for one action at a time. The operator has to register covey with the provider first. More under [Google and Microsoft accounts of people](../integrations/personal-accounts.md).
+
 ## Capacity instead of a list of passwords
 
 Several credentials for the same engine — three subscription seats and an API key — are not a security question but a commercial one. covey models them as a [workplace with a merit order](../introduction/core-concepts.md): capacity already paid for first, metered billing as peak load.

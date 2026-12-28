@@ -87,6 +87,10 @@ Im Profil eines Agenten gibt es den Abschnitt **E-Mail**. Hat die Verwaltung unt
 
 covey sieht selbst nach neuer Post. Zu einer Aufgabe wird ab Werk nur, was von Mitgliedern kommt oder auf eine Mail des Agenten antwortet. Wer der Absender ist, entscheidet die Prüfung des Mailservers, nicht die Zeile „Von“. Entfernst du die Adresse, schaltet covey ein selbst angelegtes Postfach ab und vergibt die Adresse nicht wieder.
 
+## Dein eigenes Google- oder Microsoft-Konto
+
+Du kannst in deinem Profil dein eigenes Konto verbinden, damit ein Agent deine Mails, Termine und Dateien erledigt. Du meldest dich beim Anbieter an und wählst, was erlaubt ist und welche Agenten es nutzen. Ein Agent kommt nur in Aufgaben an das Konto, die du ihm selbst gegeben hast, und nicht mehr, sobald dort jemand anderes geantwortet hat. Die Anmeldung bleibt in der Control Plane; die Sandbox bekommt den Zugang immer nur für eine Aktion. Der Betreiber muss covey vorher beim Anbieter registrieren. Mehr unter [Google- und Microsoft-Konten der Nutzer](../integrations/personal-accounts.md).
+
 ## Kapazität statt Passwort-Zettel
 
 Mehrere Zugänge zur selben Engine — drei Abo-Sitze und ein API-Schlüssel — sind keine Sicherheitsfrage, sondern eine kaufmäntische. covey bildet sie als [Arbeitsplatz mit Merit Order](../introduction/core-concepts.md) ab: bezahltes Kontingent zuerst, Verbrauchsabrechnung als Spitzenlast.

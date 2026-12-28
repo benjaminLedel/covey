@@ -31,6 +31,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/config"
+	"covey/internal/connect"
 	"covey/internal/db"
 	"covey/internal/details"
 	"covey/internal/dream"
@@ -956,6 +957,11 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	settingsStore := settings.New(pool, box)
 	// What people keep about themselves for the agents that work for them (#962).
 	detailStore := details.New(pool, box)
+	// The Google and Microsoft accounts they connected (#985).
+	connections := connect.New(pool, box, func(ctx context.Context, provider string) (connect.Client, error) {
+		id, secret, tenant, err := settingsStore.ConnectClient(ctx, provider)
+		return connect.Client{ID: id, Secret: secret, Tenant: tenant}, err
+	})
 	// What agents may spend, and the cards for it (#983).
 	cards, err := wallet.NewProvider(cfg.CardProvider)
 	if err != nil {
@@ -1464,7 +1470,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Workspaces: workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
-		Rails: rails, Secrets: secretStore, Details: detailStore, Wallets: wallets, Mailboxes: mailboxes, Identity: idp, Memory: mem,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Identity: idp, Memory: mem,
 		GitHubApp: gitHubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Runtimes:   runtimeStore,
@@ -1580,7 +1586,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Audit:      auditStore,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Chat:  chat.New(pool),
-		Rails: rails, Secrets: secretStore, Details: detailStore, Wallets: wallets, Mailboxes: mailboxes, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
 		Org: org.NewStore(pool), Targets: targets, Templates: templateStore,
 		Marketplace: func() *marketplace.Client {
 			m := marketplace.New(cfg.MarketplaceURL)

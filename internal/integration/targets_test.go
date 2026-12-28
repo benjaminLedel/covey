@@ -85,7 +85,8 @@ func TestTargetActivation(t *testing.T) {
 
 	// Opt-in semantics: a fresh organization starts without enabled target
 	// systems — built-ins are on only after an explicit activation. The browser
-	// alone is there from the start (#949).
+	// is there from the start (#949), and so are the accounts of people (#985),
+	// which nobody reaches before their owner shares one.
 	s.alsSystemadmin(t)
 	admin.expect(http.MethodPost, "/api/v1/platform/orgs", map[string]any{
 		"name": "Frisch-Org", "admin_email": "frisch@test.local",
@@ -97,8 +98,8 @@ func TestTargetActivation(t *testing.T) {
 	json.NewDecoder(respFresh.Body).Decode(&freshPlugins)
 	respFresh.Body.Close()
 	for _, p := range freshPlugins {
-		if on := p["enabled"] == true; p["kind"] == "builtin" && on != (p["name"] == "browser") {
-			t.Fatalf("a fresh organization has the browser and no other built-in: %v", p["name"])
+		if on := p["enabled"] == true; p["kind"] == "builtin" && on != (p["name"] == "browser" || p["personal"] == true) {
+			t.Fatalf("a fresh organization has the browser, the accounts of people and no other built-in: %v", p["name"])
 		}
 	}
 }

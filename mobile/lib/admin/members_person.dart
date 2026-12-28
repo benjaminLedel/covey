@@ -220,7 +220,8 @@ class _ProfileFormState extends State<_ProfileForm> with Acting {
   /// The enabled systems, and any system the person already has a login for.
   late final Map<String, String> _systems = {
     for (final t in widget.person.targets)
-      if (t['enabled'] == true) str(t['name']): str(t['label']).isEmpty ? str(t['name']) : str(t['label']),
+      if (t['enabled'] == true && t['personal'] != true)
+        str(t['name']): str(t['label']).isEmpty ? str(t['name']) : str(t['label']),
     for (final k in object(_h['identities']).keys)
       if (!widget.person.targets.any((t) => t['enabled'] == true && t['name'] == k)) k: k,
   };

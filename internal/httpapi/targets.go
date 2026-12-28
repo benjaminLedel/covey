@@ -72,7 +72,7 @@ func (s *Server) handleAgentSystems(w http.ResponseWriter, r *http.Request) {
 	p := principalFrom(r)
 	ctx := r.Context()
 
-	plugins, err := s.Targets.List(ctx, p.OrgID)
+	plugins, err := s.Targets.ListForAgents(ctx, p.OrgID)
 	if err != nil {
 		mapErr(w, err)
 		return

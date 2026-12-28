@@ -19,7 +19,7 @@ export default function IdentityFields({
   type Platform = { label: string; kind?: string; category?: string };
   const platforms = new Map<string, Platform>();
   for (const tgt of targets.data ?? []) {
-    if (tgt.enabled) {
+    if (tgt.enabled && !tgt.personal) {
       platforms.set(tgt.name, { label: tgt.label || tgt.name, kind: tgt.kind, category: tgt.category });
     }
   }

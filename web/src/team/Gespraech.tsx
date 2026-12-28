@@ -32,6 +32,7 @@ import Kopf, { Stapel } from "./Kopf";
 import Vorschlag from "./Vorschlag";
 import Attachments, { attachmentLimit } from "./Attachments";
 import { AngabenDialog } from "./Angaben";
+import { KontoDialog } from "./Konten";
 import { Refused } from "../components/Refused";
 
 /* A conversation with members (#440): a group, or a direct conversation
@@ -54,6 +55,7 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   const [text, setText] = useState("");
   const [antwortAuf, setAntwortAuf] = useState<ConversationMessage | null>(null);
   // A question for the reader's own details (#962).
+  const [konto, setKonto] = useState<ConversationMessage | null>(null);
   const [angaben, setAngaben] = useState<ConversationMessage | null>(null);
   /* Files for the next message (#586). */
   const [dateien, setDateien] = useState<File[]>([]);
@@ -348,6 +350,11 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
                       {t("details.enter")}
                     </button>
                   )}
+                  {m.kind === "question" && m.task_id && m.task_state === "blocked" && m.author_id && m.meta?.connect && m.meta.connect_for === me.ID && (
+                    <button className="btn primary sm" onClick={() => setKonto(m)}>
+                      {t("connect.button")}
+                    </button>
+                  )}
                   {gruppe && m.author_kind === "agent" && (
                     <button className="tm-antworten" onClick={() => setAntwortAuf(m)}>
                       {t("conversation.reply")}
@@ -472,6 +479,9 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
       </div>
       {grenze && <p className="tm-fehler">{grenze}</p>}
       {senden.isError && <p className="tm-fehler">{String((senden.error as Error)?.message ?? senden.error)}</p>}
+      {konto && (
+        <KontoDialog provider={konto.meta!.connect} agent={{ id: konto.author_id!, name: konto.author_name ?? "" }} onClose={() => setKonto(null)} />
+      )}
       {angaben && (
         <AngabenDialog
           agentId={angaben.author_id ?? ""}

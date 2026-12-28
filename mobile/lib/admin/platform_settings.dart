@@ -8,6 +8,7 @@ import '../theme.dart';
 import 'infrastructure_workplaces.dart';
 import 'kit.dart';
 import 'members_parts.dart';
+import 'platform_connect.dart';
 
 /// What a flag means; literal keys, so the catalogue tool sees them.
 String settingDescription(BuildContext context, String key) => switch (key) {
@@ -49,7 +50,8 @@ List<(String, String)>? _choices(BuildContext context, String key) => switch (ke
   _ => null,
 };
 
-/// The switches of the installation. mail.*, push.* and personal.* have pages of their own.
+/// The switches of the installation. mail.*, push.* and personal.* have pages of their
+/// own, connect.* a card.
 class InstallationSettings extends StatelessWidget {
   const InstallationSettings(this.admin, {super.key});
 
@@ -62,8 +64,10 @@ class InstallationSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(padding: const EdgeInsets.only(top: 10), child: SheetHint(context.t('platform.settingsDesc'))),
+        if (settings.any((s) => str(s['key']).startsWith('connect.')))
+          ConnectSettings(admin, key: ValueKey('connect:${jsonEncode(settings)}'), settings: settings, reload: reload),
         for (final s in settings)
-          if (!const ['mail.', 'push.', 'personal.'].any(str(s['key']).startsWith))
+          if (!const ['mail.', 'push.', 'personal.', 'connect.'].any(str(s['key']).startsWith))
             _Setting(key: ValueKey(jsonEncode(s)), admin: admin, setting: s, reload: reload),
       ],
     ),

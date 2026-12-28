@@ -29,6 +29,7 @@ import '../steps.dart';
 import '../ui.dart';
 import 'agent_computer.dart';
 import 'agent_panel.dart';
+import 'account_dialog.dart';
 import 'details_dialog.dart';
 import 'login_dialog.dart';
 import 'decision_cards.dart';
@@ -223,6 +224,19 @@ class _ThreadScreenState extends State<ThreadScreen> {
       name: e.speaker.isEmpty ? widget.agentName : e.speaker,
       taskId: e.taskId!,
       wish: e.details,
+    );
+    if (shared && mounted) _load();
+  }
+
+  Future<void> _connectAccount(ThreadEntry e) async {
+    final shared = await showAccountDialog(
+      context,
+      api: widget.api,
+      provider: e.connect,
+      agent: (
+        id: e.speakerId.isEmpty ? widget.agentId : e.speakerId,
+        name: e.speaker.isEmpty ? widget.agentName : e.speaker,
+      ),
     );
     if (shared && mounted) _load();
   }
@@ -986,6 +1000,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                             open.contains(e)
                                         ? () => _shareDetails(e)
                                         : null,
+                                    onConnect: e.connect.isNotEmpty && e.connectFor == widget.me.id && open.contains(e)
+                                        ? () => _connectAccount(e)
+                                        : null,
                                     // Beside an open question, and beside the last
                                     // thing said when that asks; in a group a
                                     // plain message would not say whom it is for.
@@ -1511,6 +1528,7 @@ class _Entry extends StatelessWidget {
     this.onBrowser,
     this.onLogin,
     this.onDetails,
+    this.onConnect,
     this.onDecided,
   });
 
@@ -1539,6 +1557,7 @@ class _Entry extends StatelessWidget {
 
   /// To the form for the person's own details (#962).
   final VoidCallback? onDetails;
+  final VoidCallback? onConnect;
 
   /// Whether this line opens a run (#397): it carries the face and the head;
   /// the lines after it follow closely, in the same column.
@@ -1685,7 +1704,11 @@ class _Entry extends StatelessWidget {
                 ],
                 // The open question carries the way to its answer, and to the
                 // agent's browser where the step is there.
-                if (onBrowser != null || onLogin != null || onDetails != null || onAnswer != null) ...[
+                if (onBrowser != null ||
+                    onLogin != null ||
+                    onDetails != null ||
+                    onConnect != null ||
+                    onAnswer != null) ...[
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -1695,11 +1718,12 @@ class _Entry extends StatelessWidget {
                         ('to-browser', context.t('chat.toBrowser'), onBrowser, true),
                         ('enter-login', context.t('logins.enter'), onLogin, true),
                         ('share-details', context.t('details.enter'), onDetails, true),
+                        ('connect-account', context.t('connect.button'), onConnect, true),
                         (
                           'answer',
                           context.t('chat.answer'),
                           onAnswer,
-                          onBrowser == null && onLogin == null && onDetails == null,
+                          onBrowser == null && onLogin == null && onDetails == null && onConnect == null,
                         ),
                       ])
                         if (onTap != null)

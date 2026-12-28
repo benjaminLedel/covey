@@ -73,9 +73,16 @@ void main() {
     };
     addTearDown(() => openBrowser = before);
     var redeemed = 0;
+    final finished = <Object?>[];
     http.Response json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status);
     final server = MockClient((req) async {
       final path = req.url.path.replaceFirst('/api/v1', '');
+      if (path == '/me/connections/finish') {
+        finished.add(jsonDecode(req.body));
+        return json({
+          'connection': {'provider': 'google', 'email': 'ada@example.org'},
+        });
+      }
       // The browser stands in the other organisation: its key comes first.
       if (path == '/auth/pair') {
         redeemed++;
@@ -143,6 +150,17 @@ void main() {
       expect(redeemed, 1);
       expect({for (final p in await profiles.all()) p.orgId: p.key}, {'org-a': 'covey_a2', 'org-b': 'covey_b2'});
       expect((await profiles.active())?.orgId, 'org-a', reason: 'the app stays where it was');
+
+      // A provider's sign-in coming back is finished with this login (#985).
+      links.add(Uri.parse('covey://connect?state=app.s1&code=c1'));
+      await settle();
+      expect(finished, [
+        {'state': 'app.s1', 'code': 'c1'},
+      ]);
+      expect(find.textContaining('ada@example.org'), findsOneWidget);
+      links.add(Uri.parse('covey://connect?state=app.s1&error=access_denied'));
+      await settle();
+      expect(finished, hasLength(1));
 
       // The value is good for one use.
       links.add(link('c.example', state));

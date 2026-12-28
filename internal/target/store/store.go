@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"covey/internal/connect"
 	"covey/internal/target/manifestplug"
 	"covey/internal/target/mcp"
 	"covey/internal/target/wasmplug"
@@ -66,12 +68,35 @@ type Plugin struct {
 	Source        string `json:"source,omitempty"`
 	SourceVersion string `json:"source_version,omitempty"`
 	SourceDigest  string `json:"source_digest,omitempty"`
+	// Personal: it works in the account of the person who gave the task, so it
+	// is not granted to an agent in its ACCESS.md.
+	Personal bool `json:"personal,omitempty"`
 }
 
 // onByDefault are the built-ins an organisation has until it switches them off
 // (#949): the browser needs no account, and which hosts it reaches is decided
 // by the egress rules.
-var onByDefault = map[string]bool{"browser": true}
+//
+// The accounts of people (#985) are the other case: nothing happens until a
+// person connects theirs and shares it with an agent.
+var onByDefault = map[string]bool{"browser": true, "google": true, "microsoft": true}
+
+// ListForAgents is List without the accounts of people: what an agent can be
+// given access to.
+func (s *Store) ListForAgents(ctx context.Context, orgID uuid.UUID) ([]Plugin, error) {
+	all, err := s.List(ctx, orgID)
+	return slices.DeleteFunc(all, func(p Plugin) bool { return p.Personal }), err
+}
+
+// PersonalDoc is what an agent reads about the account a person shared with
+// it, as far as it reaches; "" where the organisation switched it off.
+func (s *Store) PersonalDoc(ctx context.Context, orgID uuid.UUID, name string, scopes []string) string {
+	sys, err := s.System(ctx, orgID, name)
+	if err != nil {
+		return ""
+	}
+	return scopedDoc(sys, scopes)
+}
 
 // List merges the compiled registry with the organization's DB rows.
 // Activation is opt-in (fail-closed): a built-in without a row is disabled —
@@ -104,7 +129,7 @@ func (s *Store) List(ctx context.Context, orgID uuid.UUID) ([]Plugin, error) {
 
 	var out []Plugin
 	for _, d := range target.All() {
-		p := Plugin{Name: d.Name, Label: d.Label, Description: d.Description, Kind: "builtin", Category: d.Category, Enabled: onByDefault[d.Name], SetupDoc: d.SetupDoc, Scopes: d.Scopes}
+		p := Plugin{Name: d.Name, Label: d.Label, Description: d.Description, Kind: "builtin", Category: d.Category, Enabled: onByDefault[d.Name], SetupDoc: d.SetupDoc, Scopes: d.Scopes, Personal: connect.IsSystem(d.Name)}
 		if row, ok := stored[d.Name]; ok {
 			p.Enabled = row.Enabled
 			p.UpdatedAt = row.UpdatedAt
@@ -637,7 +662,7 @@ func (s *Store) DocsForAgent(ctx context.Context, orgID, agentID uuid.UUID) ([]S
 	// Built-ins only with explicit activation (opt-in, fail-closed) — and only
 	// with the part of their doc the agent's scopes cover (scopedDoc).
 	for _, d := range target.All() {
-		if enabledBuiltin[d.Name] && granted[d.Name] && d.System != nil {
+		if enabledBuiltin[d.Name] && granted[d.Name] && d.System != nil && !connect.IsSystem(d.Name) {
 			docs = append(docs, SystemDoc{System: d.Name, Doc: scopedDoc(d.System, grantedScopes[d.Name])})
 		}
 	}

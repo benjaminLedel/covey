@@ -60,7 +60,7 @@ func (s *Server) wantsFollowups(msgs []chat.Message, agentID uuid.UUID) bool {
 	if !last.By(chat.Agent(agentID)) || chat.Suggested(last) {
 		return false
 	}
-	if last.Meta[chat.MetaBrowser] != "" || last.Meta[chat.MetaLogin] != "" || last.Meta[chat.MetaDetails] != "" {
+	if last.Meta[chat.MetaBrowser] != "" || last.Meta[chat.MetaLogin] != "" || last.Meta[chat.MetaDetails] != "" || last.Meta[chat.MetaConnect] != "" {
 		return false // the way on is a step to do, not a sentence to send
 	}
 	switch last.Kind {

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/backlog"
+	"covey/internal/connect"
 	"covey/internal/details"
 	"covey/internal/secrets"
 )
@@ -153,6 +154,8 @@ type Question struct {
 	// details.Wish in its written form, and For the person: only they answer.
 	Details string
 	For     *uuid.UUID
+	// Connect is the provider of an account it asks the person for (#985).
+	Connect string
 }
 
 // MetaBrowser marks such a question on its message.
@@ -168,6 +171,13 @@ const (
 	MetaDetailsFor = "details_for"
 )
 
+// MetaConnect holds the provider on a question for an account of the person,
+// MetaConnectFor the seat it is put to.
+const (
+	MetaConnect    = "connect"
+	MetaConnectFor = "connect_for"
+)
+
 // DueQuestions reads the questions of the window that have somewhere to go
 // and have not gone there: from a task of a conversation, or from any other
 // task of an agent with a human supervisor. Questions from before the
@@ -180,7 +190,8 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		       CASE WHEN t.conversation_id IS NULL THEN h.id END,
 		       tr.created_at, t.question_suggestions, coalesce(t.correlation_key, '') = $3,
 		       CASE WHEN starts_with(t.correlation_key, $4) THEN substr(t.correlation_key, length($4) + 1) ELSE '' END,
-		       CASE WHEN starts_with(t.correlation_key, $5) THEN substr(t.correlation_key, length($5) + 1) ELSE '' END, t.requested_by
+		       CASE WHEN starts_with(t.correlation_key, $5) THEN substr(t.correlation_key, length($5) + 1) ELSE '' END, t.requested_by,
+		       CASE WHEN starts_with(t.correlation_key, $6) THEN substr(t.correlation_key, length($6) + 1) ELSE '' END
 		  FROM task_transitions tr
 		  JOIN backlog_tasks t ON t.id = tr.task_id
 		  JOIN organizations o ON o.id = t.org_id
@@ -195,7 +206,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 		   AND NOT EXISTS (SELECT 1 FROM conversation_messages m
 		                    WHERE m.task_id = t.id AND m.kind = 'question' AND m.meta->>'transition' = tr.id::text)
 		 ORDER BY tr.created_at
-		 LIMIT $2`, window.Seconds(), limit, backlog.BrowserKey, secrets.LoginWait, details.Wait)
+		 LIMIT $2`, window.Seconds(), limit, backlog.BrowserKey, secrets.LoginWait, details.Wait, connect.Wait)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +215,7 @@ func (s *Store) DueQuestions(ctx context.Context, window time.Duration, limit in
 	for rows.Next() {
 		var q Question
 		if err := rows.Scan(&q.TransitionID, &q.TaskID, &q.OrgID, &q.AgentID, &q.Text,
-			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions, &q.Browser, &q.Login, &q.Details, &q.For); err != nil {
+			&q.ConversationID, &q.Supervisor, &q.At, &q.Suggestions, &q.Browser, &q.Login, &q.Details, &q.For, &q.Connect); err != nil {
 			return nil, err
 		}
 		out = append(out, q)

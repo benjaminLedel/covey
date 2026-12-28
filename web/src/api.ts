@@ -284,6 +284,9 @@ export type ChatEntry = {
   /** The question asks for details of this person: "site/field,field" (#962). */
   details?: string;
   details_for?: string;
+  /** The question asks for an account of this person at this provider (#985). */
+  connect?: string;
+  connect_for?: string;
 };
 /** A login an agent signs in with; the password is never given back. */
 /** A person's own details, and where agents may use them without asking (#962). */
@@ -292,6 +295,19 @@ export type MyDetails = {
   details: Record<string, string>;
   consents: { id: string; agent_id: string; agent: string; site: string; fields: string[] }[];
 };
+
+/** A person's own account at Google or Microsoft, and who works in it (#985). */
+export type Connection = {
+  provider: string;
+  email: string;
+  capabilities: string[];
+  connected_at: string;
+  used_at?: string;
+  /** The provider no longer takes the sign-in. */
+  ended: boolean;
+  agents: { id: string; name: string; org: string; org_id: string }[];
+};
+export type MyConnections = { offered: string[]; capabilities: string[]; connections: Connection[]; callback?: string };
 
 /** Where an agent is signed in (#980); by is the person who did it for it. */
 export type AgentSession = { site: string; since: string; by?: string };
@@ -1324,6 +1340,9 @@ export type TargetPlugin = {
   // exactly these, instead of letting someone type a word that is then quietly
   // ignored. Empty for manifest/MCP plugins.
   scopes?: string[];
+  // It works in the account of the person who gave the task (#985): nothing to
+  // set up here, and nothing to grant an agent.
+  personal?: boolean;
   // Where the plugin came from when it was installed from a catalogue
   // (spec/22). Empty = uploaded by hand or shipped.
   source?: string;

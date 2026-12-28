@@ -236,7 +236,7 @@ func (s *Server) briefBody(ctx context.Context, p identity.Principal, lang, desc
 
 	var enabled []string
 	if s.Targets != nil {
-		if plugins, err := s.Targets.List(ctx, p.OrgID); err == nil {
+		if plugins, err := s.Targets.ListForAgents(ctx, p.OrgID); err == nil {
 			for _, pl := range plugins {
 				if pl.Enabled {
 					enabled = append(enabled, pl.Name)
