@@ -13,6 +13,7 @@ import (
 
 // ServerSecret is the organisation secret a mail server is kept under, as one
 // sealed document. It never reaches an agent: nothing brokers it.
+// #nosec G101 — the key the document is stored under, not the document.
 const ServerSecret = "mail_server_admin"
 
 // Kinds of mail server covey can create accounts on.

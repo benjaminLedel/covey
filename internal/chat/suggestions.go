@@ -56,7 +56,7 @@ func WithSuggestions(meta map[string]string, suggestions []string) map[string]st
 	if err != nil {
 		return meta
 	}
-	out := make(map[string]string, len(meta)+1)
+	out := make(map[string]string, len(meta))
 	for k, v := range meta {
 		out[k] = v
 	}

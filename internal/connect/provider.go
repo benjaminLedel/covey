@@ -64,6 +64,7 @@ const google = "https://www.googleapis.com/auth/"
 // Providers returns a fresh description of each, for a store to work with.
 func Providers() map[string]*Provider {
 	return map[string]*Provider{
+		// #nosec G101 — public addresses and names of permissions, no credentials.
 		"google": {
 			Name: "google", Label: "Google",
 			Hosts:  []string{"gmail.googleapis.com", "www.googleapis.com"},
@@ -81,6 +82,7 @@ func Providers() map[string]*Provider {
 			// Without consent there is a refresh token only the first time.
 			params: []oauth2.AuthCodeOption{oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent select_account")},
 		},
+		// #nosec G101 — public addresses and names of permissions, no credentials.
 		"microsoft": {
 			Name: "microsoft", Label: "Microsoft",
 			Hosts: []string{"graph.microsoft.com", "*.sharepoint.com", "*.1drv.com"},
