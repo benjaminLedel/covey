@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:path_provider/path_provider.dart';
 
 import 'api.dart';
@@ -70,6 +71,18 @@ class PushNotices {
   Map<String, Agent> _agents = {};
   DateTime _namesAt = DateTime(0);
   bool _listening = false;
+
+  /// The threads and conversations open in a window, by what a notification
+  /// of them would open. One and the same can be open twice.
+  final _open = <String>[];
+
+  void shown(String target) => _open.add(target);
+  void hidden(String target) => _open.remove(target);
+
+  /// Whether the person has [target] in front of them: open, in an app that
+  /// has the focus.
+  bool _lookedAt(String target) =>
+      _open.contains(target) && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   /// Whether a call is on (#525): the Mac's look shows nothing meanwhile.
   bool _hushed = false;
@@ -258,24 +271,56 @@ class PushNotices {
     if (api == null) return;
     try {
       final asked = DateTime.now();
-      final now = await api.threads();
-      await badge(now.values.fold<int>(0, (n, t) => n + t.unread));
+      // An instance without conversations answers none; one that fails to
+      // answer costs their notifications, not the agents'.
+      final conversations = await api.conversations(delta: true).catchError((Object _) => null);
+      final others = {
+        for (final c in conversations ?? const <Conversation>[])
+          if (c.directAgent == null) targetOf(c): c,
+      };
+      final muted = {
+        for (final c in conversations ?? const <Conversation>[])
+          if (c.muted) c.directAgent?.id ?? targetOf(c),
+      };
+      final now = [...(await api.threads()).values, for (final c in others.values) _stateOf(c)];
+      await badge(now.fold<int>(0, (n, t) => n + t.unread));
       await settle([
-        for (final t in now.values)
+        for (final t in now)
           if (t.unread == 0) t.agentId,
       ], asked);
       if (_hushed) return;
-      final seen = _seen ?? await _loadSeen(api);
-      _seen = {for (final t in now.values) t.agentId: t.lastAt};
+      final before = _seen ?? await _loadSeen(api);
+      _seen = {
+        // Not read this time: what was known of them stays known.
+        if (conversations == null)
+          for (final e in (before ?? const <String, DateTime?>{}).entries)
+            if (e.key.startsWith(_conversation)) e.key: e.value,
+        for (final t in now) t.agentId: t.lastAt,
+        if (conversations != null) _conversation: null,
+      };
       await _saveSeen(api, _seen!);
-      final announce = toAnnounce(seen, now.values);
-      if (namesStale(_namesAt, DateTime.now(), _agents, announce.map((t) => t.agentId))) {
+      // The first look that knows conversations takes stock of them, as the
+      // very first one does of everything.
+      final fresh = before != null && !before.containsKey(_conversation);
+      final announce = [
+        for (final t in toAnnounce(before, now))
+          if (!muted.contains(t.agentId) && !_lookedAt(t.agentId) && !(fresh && others.containsKey(t.agentId))) t,
+      ];
+      // Whose face and name it takes: the agent's, or the author's if the
+      // newest line of a conversation is an agent's.
+      String? speaker(ThreadState t) {
+        final last = others[t.agentId]?.last;
+        return !others.containsKey(t.agentId) ? t.agentId : (last?.authorKind == 'agent' ? last?.authorId : null);
+      }
+
+      if (namesStale(_namesAt, DateTime.now(), _agents, announce.map(speaker).nonNulls)) {
         _agents = {for (final a in await api.agents()) a.id: a};
         _namesAt = DateTime.now();
       }
       for (final t in announce) {
-        final agent = _agents[t.agentId];
-        final name = agent?.displayName ?? '';
+        final agent = _agents[speaker(t)];
+        final conversation = others[t.agentId];
+        final name = conversation == null ? agent?.displayName ?? '' : titleOf(conversation);
         final kind = t.lastKind == 'note' ? 'answer' : t.lastKind;
         final failed = await _channel.invokeMethod<String?>('notify', {
           'sound': fileFor(await sound, kind),
@@ -295,6 +340,24 @@ class PushNotices {
       diag('push', 'look failed: $e');
     }
   }
+
+  static const _conversation = 'conversation:';
+
+  /// What a notification of [c] opens, where it is no agent's thread.
+  static String targetOf(Conversation c) => '$_conversation${c.id}';
+
+  static ThreadState _stateOf(Conversation c) => ThreadState(
+    agentId: targetOf(c),
+    unread: c.unread,
+    lastAt: c.last?.createdAt ?? c.lastMessageAt,
+    lastText: c.last?.text ?? '',
+    lastKind: c.last?.kind ?? '',
+  );
+
+  /// Who wrote, and in a group also where.
+  @visibleForTesting
+  static String titleOf(Conversation c) =>
+      [c.last?.authorName ?? '', if (c.group) c.title].where((s) => s.isNotEmpty).join(' · ');
 
   /// What a look announces: the conversations with something unread that is
   /// newer than what was last seen of them. Nothing on the very first look of

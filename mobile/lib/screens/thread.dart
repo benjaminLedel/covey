@@ -21,6 +21,7 @@ import '../icons.dart';
 import '../level.dart';
 import '../mention.dart';
 import '../models.dart';
+import '../push.dart';
 import '../photo.dart';
 import '../roster.dart';
 import '../theme.dart';
@@ -177,9 +178,13 @@ class _ThreadScreenState extends State<ThreadScreen> {
   Timer? _poll;
   StreamSubscription<void>? _live;
 
+  /// What a notification of this thread would open (#481).
+  late final String _target = _isConversation ? PushNotices.targetOf(widget.conversation!) : widget.agentId;
+
   @override
   void initState() {
     super.initState();
+    PushNotices.instance.shown(_target);
     _text.addListener(_keepDraft);
     _load();
     // No event stream yet: while the thread is open it asks again. The web
@@ -346,6 +351,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
 
   @override
   void dispose() {
+    PushNotices.instance.hidden(_target);
     CallSettings.enabled.removeListener(_callSettingChanged);
     PanelPref.open.removeListener(_callSettingChanged);
     LevelPref.changes.removeListener(_levelChanged);
