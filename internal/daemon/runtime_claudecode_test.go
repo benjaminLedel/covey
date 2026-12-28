@@ -126,15 +126,20 @@ EOF`)
 }
 
 func TestClaudeCodeAdapterExitError(t *testing.T) {
-	bin, dir := fakeClaude(t, "exit 7")
+	bin, dir := fakeClaude(t, "yes warning | head -c 5000 >&2; echo \"no session for $CLAUDE_CODE_OAUTH_TOKEN\" >&2; exit 7")
 	adapter := &ClaudeCode{Binary: bin}
-	res, err := adapter.Run(context.Background(), RunSpec{TaskID: "t", Title: "x", HomeDir: dir},
+	res, err := adapter.Run(context.Background(), RunSpec{TaskID: "t", Title: "x", HomeDir: dir,
+		Env: []string{"CLAUDE_CODE_OAUTH_TOKEN=made-up-token-value"}},
 		func(string, json.RawMessage) {})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Status != "failed" || !strings.Contains(res.Error, "exit") {
+	if res.Status != "failed" || !strings.Contains(res.Error, "exit status 7") {
 		t.Fatalf("exit ≠ 0 must yield failed: %+v", res)
+	}
+	// It says why (#994), and gives no credential away.
+	if !strings.Contains(res.Error, "no session for") || strings.Contains(res.Error, "made-up-token-value") || len(res.Error) > 1200 {
+		t.Errorf("the reason: %d characters, %q", len(res.Error), res.Error[max(0, len(res.Error)-120):])
 	}
 }
 

@@ -233,6 +233,9 @@ func (o *Orchestrator) hiring(ctx context.Context, agent agents.Agent, taskID uu
 		return fail("%s", "this agent has no access to the platform's own system "+
 			"(`- system: "+hiringSystem+" scope: "+strings.Join(def.Scopes, "` or `")+"` in ACCESS.md)")
 	}
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, def.Subject, ""); reason != "" {
+		return fail("%s", reason)
+	}
 	// What a repository describes (#915) no agent changes either. Before the
 	// guard rails: nobody should be asked to approve what is refused anyway.
 	switch op {
@@ -241,7 +244,7 @@ func (o *Orchestrator) hiring(ctx context.Context, agent agents.Agent, taskID uu
 		if err != nil {
 			return fail("it cannot be checked where the configuration comes from — nothing was changed")
 		}
-		if src.ClosedTo(uuid.Nil) {
+		if src.ClosedTo(uuid.Nil, false) {
 			return fail("%s. Write down what you would have changed as the result of this task, so that a person can put it into the repository", src.Reason())
 		}
 	}
@@ -380,7 +383,7 @@ func (o *Orchestrator) hiringTargets(ctx context.Context, agent agents.Agent) ma
 		}
 	}
 	provisioning, _ := o.AccessProvisioningEnabled(ctx, agent.OrgID)
-	plugins, err := o.Targets.List(ctx, agent.OrgID)
+	plugins, err := o.Targets.ListForAgents(ctx, agent.OrgID)
 	if err == nil {
 		for _, p := range plugins {
 			t := hiringTarget{

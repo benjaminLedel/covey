@@ -1,12 +1,15 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"covey/internal/access"
 	"covey/internal/identity"
+	"covey/internal/orchestrator"
 	"covey/internal/secrets"
 )
 
@@ -22,7 +25,9 @@ type loginAnswer struct {
 	Site     string `json:"site"`
 	Username string `json:"username"`
 	// Code: one-time codes are made as well.
-	Code      bool      `json:"code"`
+	Code bool `json:"code"`
+	// Own: the agent opened the account itself (#993).
+	Own       bool      `json:"own,omitempty"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -46,7 +51,7 @@ func (s *Server) handleListLogins(w http.ResponseWriter, r *http.Request) {
 		// replaced or removed.
 		if v, err := s.Secrets.Resolve(r.Context(), agent.OrgID, agent.ID, p.Key); err == nil {
 			if l, err := secrets.OpenLogin(v); err == nil {
-				a.Username, a.Code = l.Username, l.CodeKey != ""
+				a.Username, a.Code, a.Own = l.Username, l.CodeKey != "", l.Own
 			}
 		}
 		out = append(out, a)
@@ -112,6 +117,53 @@ func (s *Server) handleDeleteLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.Secrets.DeleteAgent(r.Context(), agent.OrgID, agent.ID, secrets.LoginKey(site)); err != nil {
+		mapErr(w, err)
+		return
+	}
+	// Without the login the agent is not to go on where it signed in with it.
+	err = s.Orch.SignOut(r.Context(), agent, secrets.SiteOf(site), principalFrom(r).DisplayName)
+	if err != nil && !errors.Is(err, secrets.ErrNotFound) {
+		writeErr(w, http.StatusBadGateway, "the login is removed, but the agent may still be signed in: "+err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type sessionAnswer struct {
+	Site  string    `json:"site"`
+	Since time.Time `json:"since"`
+	// By is the person who signed in; empty where covey did, with a login.
+	By string `json:"by,omitempty"`
+}
+
+// handleListSignedIn says where the agent is signed in (#980).
+func (s *Server) handleListSignedIn(w http.ResponseWriter, r *http.Request) {
+	list, err := s.Orch.Sessions(r.Context(), agentFrom(r))
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	out := []sessionAnswer{}
+	for site, l := range list {
+		out = append(out, sessionAnswer{Site: site, Since: l.Since, By: l.By})
+	}
+	slices.SortFunc(out, func(a, b sessionAnswer) int { return strings.Compare(a.Site, b.Site) })
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+}
+
+// handleSignOut signs the agent out of a site.
+func (s *Server) handleSignOut(w http.ResponseWriter, r *http.Request) {
+	site := r.URL.Query().Get("site")
+	if site == "" {
+		writeErr(w, http.StatusBadRequest, "site missing")
+		return
+	}
+	switch err := s.Orch.SignOut(r.Context(), agentFrom(r), site, principalFrom(r).DisplayName); {
+	case errors.Is(err, orchestrator.ErrStillSignedIn):
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	case err != nil:
 		mapErr(w, err)
 		return
 	}

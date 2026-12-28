@@ -4,6 +4,7 @@ import '../format.dart';
 import '../i18n.dart';
 import '../screens/agent_parts.dart';
 import 'kit.dart';
+import 'mail_server.dart';
 import 'members_parts.dart';
 import 'platform_access.dart';
 
@@ -18,11 +19,19 @@ class Workspaces extends StatelessWidget {
   static const on = 'personal.workspaces', limit = 'personal.limit_usd';
 
   @override
-  Widget build(BuildContext context) => Loaded<(List<Map<String, dynamic>>, List<Map<String, dynamic>>)>(
-    read: () async =>
-        (rows(await admin.api.get('/platform/settings')), rows(await admin.api.get('/platform/workspaces'))),
+  Widget build(
+    BuildContext context,
+  ) => Loaded<(List<Map<String, dynamic>>, List<Map<String, dynamic>>, Map<String, dynamic>?)>(
+    read: () async {
+      final mail = await optional(() => admin.api.get(MailServerCard.path(true)));
+      return (
+        rows(await admin.api.get('/platform/settings')),
+        rows(await admin.api.get('/platform/workspaces')),
+        mail is Map ? object(mail) : null,
+      );
+    },
     builder: (context, data, reload) {
-      final (settings, people) = data;
+      final (settings, people, mail) = data;
       Map<String, dynamic> setting(String key) => settings.where((s) => s['key'] == key).firstOrNull ?? const {};
       Future<void> save(String key, String value) => admin.api.put('/platform/settings/$key', {'value': value});
       final offered = str(setting(on)['value']) != 'off';
@@ -61,6 +70,7 @@ class Workspaces extends StatelessWidget {
                 ),
               ],
             ),
+            if (mail != null) MailServerCard(admin, server: mail, reload: reload, platform: true),
             SheetCard(
               title: context.t('personal.adminList'),
               children: [

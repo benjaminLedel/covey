@@ -210,7 +210,7 @@ func (s *Server) dumpSecretKeys(ctx context.Context, orgID, agentID uuid.UUID) *
 	}
 	if agentPrev, err := s.Secrets.AgentPreviews(ctx, orgID, agentID); err == nil {
 		for _, kp := range agentPrev {
-			if !secrets.IsLogin(kp.Key) {
+			if !secrets.IsSignIn(kp.Key) {
 				out.AgentKeys = append(out.AgentKeys, kp.Key)
 			}
 		}

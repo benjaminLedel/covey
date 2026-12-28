@@ -2416,6 +2416,43 @@ nav.tm-liste {
 .lg-form { display: flex; flex-direction: column; gap: 12px; }
 .lg-form label { display: flex; flex-direction: column; gap: 4px; }
 .lg-form p { margin: 0; }
+.lg-form label.wa-fragen { flex-direction: row; align-items: center; gap: 8px; }
+.pf-server { display: grid; grid-template-columns: 1fr 72px 112px; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pf-server input, .pf-server select { width: 100%; min-width: 0; }
+.pf-wahl { align-self: flex-start; }
+.pf-adresse { display: flex; align-items: center; gap: 6px; }
+.pf-adresse input { flex: 1; min-width: 0; }
+.pf-adresse span { color: var(--text-muted); overflow-wrap: anywhere; }
+.kt-agenten { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0 0 12px; border: 0; min-width: 0; }
+.kt-agenten legend { padding: 0 0 6px; }
+.kt-agenten label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.kt-agenten input { accent-color: var(--text-primary); }
+.kt-anbieter { margin-top: 16px; }
+.hw-wahl { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.hw-wahl legend { padding: 0 0 8px; font-weight: 600; }
+.lg-form .hw-wahl label { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+.hw-wahl input { accent-color: var(--text-primary); }
+.hw-ruhe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hw-liste { margin-top: 10px; font-size: 14px; text-align: left; }
+.hw-liste h4, .hw-liste summary { margin: 0; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.hw-liste ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.hw-liste li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; overflow-wrap: anywhere; }
+.hw-liste small { flex: none; color: var(--text-secondary); }
+.hw-stumm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.hw-stumm small { font-size: 12px; color: var(--text-secondary); }
+.kt-adresse { overflow-wrap: anywhere; user-select: all; }
+.kt-zurueck { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 520px; margin: 12vh auto 0; }
+.tm-sekt-zeile.pf-wecken { flex-direction: column; align-items: stretch; gap: 4px; }
+.pf-mail { overflow-wrap: anywhere; user-select: text; }
+.tm-sekt-zeile small.pf-fehler { color: var(--text-danger); }
+.wa-stand { appearance: none; display: block; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
+.wa-stand::-webkit-progress-bar { background: transparent; }
+.wa-stand::-webkit-progress-value { background: currentColor; border-radius: 2px; }
+.wa-stand::-moz-progress-bar { background: currentColor; border-radius: 2px; }
+.wa-betrag { flex: none; font-variant-numeric: tabular-nums; }
+.wa-kauf { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 8px; }
+.wa-kauf dt { color: var(--text-muted); }
+.wa-kauf dd { margin: 0; overflow-wrap: anywhere; }
 .lg-knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .tm-antwort-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The answers an agent offers: one tap sends one (#903). */
@@ -4833,6 +4870,9 @@ div.tm-entschieden { background: none; border: 0; color: var(--text-secondary); 
 .lb-bitte { flex: none; padding: 10px 14px; background: var(--bg-wait); font-size: 13.5px; line-height: 1.35; }
 .lb-bitte b { font-weight: 600; color: var(--text-wait); }
 .lb-bitte p { margin: 2px 0 0; max-height: 5.4em; overflow: auto; overflow-wrap: anywhere; }
+.lb-bleiben { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 0; font-size: 13.5px; cursor: pointer; }
+.lb-bleiben span { min-width: 0; overflow-wrap: anywhere; }
+.lg-bei { margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
 .lb-stand { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .lb-stand:not(.lb-tippen + .lb-stand) { border-top: 0.5px solid var(--border); }
 .lb-stand > div { flex: 1; min-width: 0; line-height: 1.3; }

@@ -31,6 +31,10 @@ class _Instance {
 
   /// What the agent waits for somebody at the page for (#959).
   String asks = '';
+
+  /// The person may let the agent stay signed in (#980).
+  bool mayKeep = false;
+  String? notKept;
   final sent = <Map<String, dynamic>>[];
   List<Map<String, Object>> trail = [];
   Map<String, String> asked = {};
@@ -64,7 +68,7 @@ class _Instance {
         if (req.url.path.endsWith('/control')) {
           mode = body['mode'] as String;
           mine = mode != 'agent';
-          return json({'mode': mode});
+          return json({'mode': mode, if (body['keep'] == true) 'not_kept': ?notKept});
         }
         return http.Response('', 204);
       }
@@ -97,6 +101,7 @@ class _Instance {
         'mine': mine,
         'may_act': mayAct,
         if (asks.isNotEmpty) 'asks': asks,
+        if (mayKeep) 'may_keep': true,
       });
     }),
   );
@@ -161,6 +166,40 @@ void main() {
     await _settle(tester);
     expect(i.sent, [
       {'mode': 'taken'},
+      {'mode': 'agent', 'done': true},
+    ]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('whoever signed in decides whether the agent stays signed in (#980)', (tester) async {
+    final i = _Instance()..mayKeep = true;
+    await _show(tester, i);
+    expect(find.byKey(const ValueKey('browser-stay')), findsNothing);
+    Future<void> round(String button, {bool tick = false}) async {
+      await tester.tap(find.text('Übernehmen'));
+      await _settle(tester);
+      expect(find.textContaining('angemeldet lassen'), findsOneWidget);
+      if (tick) await tester.tap(find.byKey(const ValueKey('browser-stay')));
+      await _settle(tester);
+      await tester.tap(find.text(button));
+      await _settle(tester);
+    }
+
+    // By themselves: only when they say so. Asked by the agent: unless they say no.
+    await round('Zurückgeben');
+    i.notKept = 'nothing to keep';
+    await round('Zurückgeben', tick: true);
+    expect(find.textContaining('nothing to keep'), findsOneWidget);
+    i
+      ..notKept = null
+      ..asks = 'Bitte melde dich an.';
+    await _settle(tester);
+    await round('Erledigt, weiter');
+    await round('Erledigt, weiter', tick: true);
+    expect(i.sent.where((s) => s['mode'] == 'agent').toList(), [
+      {'mode': 'agent'},
+      {'mode': 'agent', 'keep': true},
+      {'mode': 'agent', 'done': true, 'keep': true},
       {'mode': 'agent', 'done': true},
     ]);
     await tester.pumpWidget(const SizedBox());

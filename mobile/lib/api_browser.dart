@@ -64,6 +64,7 @@ class LiveBrowser {
       mine = j['mine'] as bool? ?? false,
       mayAct = j['may_act'] as bool? ?? false,
       opening = j['opening'] as bool? ?? false,
+      mayKeep = j['may_keep'] as bool? ?? false,
       asks = j['asks'] as String? ?? '';
 
   /// open, none, busy, asleep, unsupported, withheld or unequipped.
@@ -90,6 +91,9 @@ class LiveBrowser {
 
   /// Asked for while the agent slept; its sandbox is starting.
   final bool opening;
+
+  /// The person may let the agent stay signed in on the open page (#980).
+  final bool mayKeep;
 
   /// What the agent waits for a person at its browser for (#959).
   final String asks;
@@ -128,9 +132,16 @@ extension BrowserApi on CoveyApi {
 
   /// Hands the browser to the agent, pauses it, or takes it over.
   /// With [done] the step the agent asked for is done, and its task goes on
-  /// (#959).
-  Future<void> controlBrowser(String agentId, String mode, {bool done = false}) =>
-      post('/agents/$agentId/browser/control', {'mode': mode, if (done) 'done': true});
+  /// (#959). With [keep] the agent stays signed in on the open page (#980); the
+  /// answer is why that did not work, or null.
+  Future<String?> controlBrowser(String agentId, String mode, {bool done = false, bool keep = false}) async {
+    final r = await post('/agents/$agentId/browser/control', {
+      'mode': mode,
+      if (done) 'done': true,
+      if (keep) 'keep': true,
+    });
+    return r is Map ? r['not_kept'] as String? : null;
+  }
 
   /// One act of the person on the page they have taken over.
   Future<void> browserInput(String agentId, Map<String, Object?> event) =>

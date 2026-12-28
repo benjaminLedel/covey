@@ -15,6 +15,35 @@ password, Office 365 with app-password auth, …).
 
 ---
 
+## The short way: "E-mail" in the profile
+
+Since the profile has a section of its own for it, the steps below are only
+needed when you want to set the secrets yourself.
+
+- **covey creates the address.** An administrator connects the mail server once
+  under **Administration → Mail server**: *mailcow* (web address, an API key
+  with write access, the domain) or *Microsoft 365*
+  ([what it needs](m365.md)). After that, "Set up an address" in an agent's
+  profile asks only for the name before the @. In personal workspaces the
+  operator connects one server for all, on the platform page.
+- **You have a mailbox.** Enter address and password; covey finds the servers,
+  signs in to both to try them, and stores the access. A Microsoft 365 mailbox
+  does not open with a password any more and needs the first way.
+
+covey then looks for new mail itself, about once a minute. No heartbeat is
+needed. "Mail that becomes a task" decides whose mail counts: that of your
+members and answers to the agent (the default), all, or none. A sender only
+counts as a member when the mail server confirmed them. For a mailbox entered
+by hand, switch on "This mail server checks senders" if it does: it has to
+write `Authentication-Results` itself and remove those that come from outside.
+
+covey puts the mail server's hosts on the agent's egress allowlist as well.
+
+Removing the address switches off a mailbox covey created. The mail stays on
+the server, and the address is not given out again.
+
+---
+
 ## 1. Overview of the data flow
 
 ```

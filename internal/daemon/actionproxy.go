@@ -38,6 +38,8 @@ type actionProxy struct {
 	fetchLogin func(ctx context.Context, req RequestLogin) (InjectLogin, error)
 	// fetchDetails is the same for browser/fill_person (#962).
 	fetchDetails func(ctx context.Context, req RequestDetails) (map[string]string, error)
+	// fetchCard is the same for browser/pay (#983).
+	fetchCard func(ctx context.Context, req RequestPurchase) (InjectCard, error)
 }
 
 func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []ActionTool) (*actionProxy, error) {
@@ -45,7 +47,7 @@ func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []Ac
 	if err != nil {
 		return nil, err
 	}
-	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret, fetchLogin: c.login, fetchDetails: c.details}
+	p := &actionProxy{client: c, taskID: taskID, ln: ln, tools: tools, fetchSecret: c.secret, fetchLogin: c.login, fetchDetails: c.details, fetchCard: c.card}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /actions/{system}/{action}", p.handle)
 	// The same actions once more as MCP tools — one door onto the same room
@@ -118,6 +120,11 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 			"or say in your result what is left. When you get the browser back, look at the page first: it may have changed."}
 	}
 
+	if system == "browser" && action == "pay" {
+		p.client.followSignIn(ctx)
+		return p.pay(ctx, params)
+	}
+
 	subject := p.actionSubject(ctx, system, action, params)
 
 	dec, err := p.client.checkPluginAction(ctx, p.taskID, subject, action, params)
@@ -152,6 +159,7 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 
 	stepDone := func(bool) {}
 	if system == "browser" {
+		p.client.followSignIn(ctx)
 		stepDone = p.client.browser.begin(action, params)
 	}
 	var (
@@ -161,6 +169,8 @@ func (p *actionProxy) run(ctx context.Context, system, action string, params jso
 	switch system + "/" + action {
 	case "browser/login":
 		data, substituted, err = p.signIn(ctx, params)
+	case "browser/sign_up":
+		data, substituted, err = p.signUp(ctx)
 	case "browser/fill_person":
 		data, err = p.fillPerson(ctx)
 	default:

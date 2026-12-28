@@ -20,6 +20,10 @@ class TargetPlugin {
   String get category => str(raw['category']);
   String get setupDoc => str(raw['setup_doc']);
   bool get enabled => flag(raw['enabled']);
+
+  /// It works in the account of whoever gave the task (#985): nothing to set
+  /// up here.
+  bool get personal => flag(raw['personal']);
   String get url => str(obj(raw['manifest'])['url']);
   String get host => Uri.tryParse(url)?.host ?? '';
   List<Map<String, dynamic>> get tools => objs(obj(raw['manifest'])['tools']);
@@ -111,6 +115,7 @@ class _TargetDetailPageState extends State<TargetDetailPage> with AdminReads {
               SheetHint('${p.name} · ${context.t(kindLabel(p.kind))}'),
               if (p.url.isNotEmpty) SheetCode(p.url),
               if (p.description.isNotEmpty) ...[const SizedBox(height: 6), SheetHint(p.description)],
+              if (p.personal) ...[const SizedBox(height: 6), SheetHint(context.t('connect.targetsHint'))],
               if (canEdit) ...[
                 const SizedBox(height: 10),
                 Wrap(
@@ -123,15 +128,16 @@ class _TargetDetailPageState extends State<TargetDetailPage> with AdminReads {
                       onPressed: busy ? null : () => run(() => widget.admin.api.patch(_path, {'enabled': !p.enabled})),
                       child: Text(context.t(p.enabled ? 'targets.deactivate' : 'targets.activate')),
                     ),
-                    SheetLink(
-                      key: const ValueKey('target-wizard'),
-                      label: context.t('targets.wizard.open'),
-                      quiet: true,
-                      onTap: () async {
-                        await openAdminPage<void>(context, TargetSetupPage(widget.admin, p.name));
-                        if (mounted) await reload();
-                      },
-                    ),
+                    if (!p.personal)
+                      SheetLink(
+                        key: const ValueKey('target-wizard'),
+                        label: context.t('targets.wizard.open'),
+                        quiet: true,
+                        onTap: () async {
+                          await openAdminPage<void>(context, TargetSetupPage(widget.admin, p.name));
+                          if (mounted) await reload();
+                        },
+                      ),
                     if (p.deletable)
                       SheetLink(
                         key: const ValueKey('target-delete'),

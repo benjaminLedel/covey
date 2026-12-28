@@ -36,6 +36,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/config"
+	"covey/internal/connect"
 	"covey/internal/details"
 	"covey/internal/dream"
 	"covey/internal/egress"
@@ -45,13 +46,17 @@ import (
 	"covey/internal/identity"
 	"covey/internal/llm"
 	"covey/internal/mail"
+	"covey/internal/mailbox"
 	"covey/internal/marketplace"
 	"covey/internal/mediastore"
 	"covey/internal/memory"
+	"covey/internal/messenger"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/org"
+	"covey/internal/orgrepo"
 	"covey/internal/push"
 	reqlogstore "covey/internal/reqlog/store"
 	"covey/internal/runner"
@@ -67,6 +72,7 @@ import (
 	"covey/internal/templates"
 	"covey/internal/voice"
 	"covey/internal/waitlist"
+	"covey/internal/wallet"
 	"covey/internal/workflowhost"
 	"covey/internal/workplaces"
 )
@@ -99,11 +105,18 @@ type Server struct {
 	Push *push.Provider
 	// Speech is the models the app recognises speech with (#348,
 	// #351, speech.go). Nil: speech is off on this instance.
-	Speech   *speech.Set
-	Obs      *observability.Store
-	Rails    *guardrails.Store
-	Secrets  secrets.Store
-	Details  *details.Store
+	Speech  *speech.Set
+	Obs     *observability.Store
+	Rails   *guardrails.Store
+	Secrets secrets.Store
+	Details *details.Store
+	// Connect holds the accounts people connected (#985); nil: not offered.
+	Connect *connect.Store
+	Wallets *wallet.Store
+	// Mailboxes are the agents' mail addresses (#984).
+	Mailboxes *mailbox.Store
+	// Notices is what agents look at by themselves (#986).
+	Notices  *notice.Store
 	Runtimes *runtimes.Store
 	Identity identity.Provider
 	Memory   *memory.Store
@@ -223,6 +236,9 @@ type Server struct {
 	UnsignedWebhooks map[string]bool
 	// TeamsApp is the installation's own Teams app (#710); nil = none.
 	TeamsApp *teamsapp.Service
+	// Messengers takes people's messages from Telegram and the like (#987);
+	// nil = none.
+	Messengers *messenger.Service
 	// TeamsUser is "Teams as a person" (#712); nil = not offered.
 	TeamsUser *teamsuser.Service
 	// GitHubApp connects organisations to GitHub through a GitHub App (the
@@ -274,6 +290,13 @@ type Server struct {
 	// without anyone waiting for it or being able to cancel it.
 	// nil = no lifecycle known (tests); context.Background() then applies.
 	BaseCtx context.Context
+
+	// Repos keeps the repository an organisation is connected to (#982), nil
+	// without a master key. RepoFetch reads it.
+	Repos     *orgrepo.Store
+	RepoFetch orgrepo.Fetcher
+	// inside is the API as covey calls it itself, see insideTransport.
+	inside http.Handler
 
 	// loginLimiter slows brute force on /auth/login, webhookLimiter the
 	// unauthenticated webhook endpoints (both initialized lazily in Handler).
@@ -371,6 +394,16 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/me/details", s.auth(s.handleMyDetails))
 	mux.Handle("PUT /api/v1/me/details", s.auth(s.handleSetMyDetails))
 	mux.Handle("DELETE /api/v1/me/details/consents/{id}", s.auth(s.handleWithdrawDetails))
+	mux.Handle("GET /api/v1/me/connections", s.auth(s.handleMyConnections))
+	mux.Handle("POST /api/v1/me/connections/finish", s.auth(s.handleFinishConnection))
+	mux.Handle("POST /api/v1/me/connections/{provider}", s.auth(s.handleStartConnection))
+	mux.Handle("DELETE /api/v1/me/connections/{provider}", s.auth(s.handleDisconnect))
+	mux.Handle("GET /api/v1/me/messengers", s.auth(s.handleMyMessengers))
+	mux.Handle("POST /api/v1/me/messengers/{channel}", s.auth(s.sessionOnly(s.handleLinkMessenger)))
+	mux.Handle("PATCH /api/v1/me/messengers/{channel}", s.auth(s.handleSetMessenger))
+	mux.Handle("DELETE /api/v1/me/messengers/{channel}", s.auth(s.handleSetMessenger))
+	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
+	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
 	mux.Handle("GET /api/v1/me/computers", s.auth(s.handleMyComputers))
 	mux.Handle("POST /api/v1/me/computers", s.auth(s.handleAddComputer))
@@ -472,6 +505,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/agents/{id}/break-glass", s.agentAccess(breakGlassRoles, rolesOnly(breakGlassRoles, false), s.handleBreakGlass))
 	mux.Handle("GET /api/v1/org/access", s.rbac(anyRole, s.handleGetOrgAccess))
 	mux.Handle("PUT /api/v1/org/access", s.rbac([]string{identity.RoleOrgAdmin}, s.handlePutOrgAccess))
+	mux.Handle("GET /api/v1/org/messengers", s.rbac(anyRole, s.handleGetOrgMessengers))
+	mux.Handle("PUT /api/v1/org/messengers", s.rbac(securityRoles, s.handleSetOrgMessengers))
 	mux.Handle("GET /api/v1/org/access/preview", s.rbac([]string{identity.RoleOrgAdmin}, s.handleOrgAccessPreview))
 	mux.Handle("GET /api/v1/agents/{id}", s.agentAccess(anyRole, level(access.Meta), s.handleGetAgent))
 	mux.Handle("DELETE /api/v1/agents/{id}", s.agentAccess(anyRole, levelOr(access.Own, []string{identity.RoleOrgAdmin}, access.Meta), s.roster(orchestrator.RosterDeleted, s.handleDeleteAgent)))
@@ -711,6 +746,11 @@ func (s *Server) Handler() http.Handler {
 	// security — it lets covey create and revoke accounts in foreign systems.
 	mux.Handle("GET /api/v1/org/access-provisioning", s.rbac(anyRole, s.handleGetAccessProvisioning))
 	mux.Handle("PATCH /api/v1/org/access-provisioning", s.rbac(securityRoles, s.handleSetAccessProvisioning))
+	mailAdmins := []string{identity.RoleOrgAdmin}
+	getMail, putMail, delMail := s.mailServerHandlers(false)
+	mux.Handle("GET /api/v1/org/mail-server", s.rbac(mailAdmins, getMail))
+	mux.Handle("PUT /api/v1/org/mail-server", s.rbac(mailAdmins, putMail))
+	mux.Handle("DELETE /api/v1/org/mail-server", s.rbac(mailAdmins, delMail))
 	mux.Handle("GET /api/v1/org/recording-level", s.rbac(anyRole, s.handleGetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-level", s.rbac(securityRoles, s.handleSetOrgRecording))
 	mux.Handle("PATCH /api/v1/org/recording-retention", s.rbac(securityRoles, s.handleSetOrgRecordingRetention))
@@ -735,6 +775,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/org/config-source", s.rbac(anyRole, s.handleGetConfigSource))
 	mux.Handle("PUT /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleCloseConfig))
 	mux.Handle("DELETE /api/v1/org/config-source", s.rbac(configSourceRoles, s.handleOpenConfig))
+	mux.Handle("GET /api/v1/org/repository", s.rbac(configSourceRoles, s.handleGetOrgRepo))
+	mux.Handle("PUT /api/v1/org/repository", s.rbac(configSourceRoles, s.handleConnectOrgRepo))
+	mux.Handle("DELETE /api/v1/org/repository", s.rbac(configSourceRoles, s.handleDisconnectOrgRepo))
+	mux.Handle("POST /api/v1/org/repository/plan", s.rbac(configSourceRoles, s.handlePlanOrgRepo))
+	mux.Handle("POST /api/v1/org/repository/commits/{commit}/apply", s.rbac(configSourceRoles, s.handleApplyOrgRepo))
 	mux.Handle("PATCH /api/v1/org/description", s.rbac(manage, s.handleSetOwnOrgDescription))
 	// Where the source code of this platform lies (spec/21). Master data like the
 	// company description — whoever maintains it maintains this too.
@@ -890,6 +935,21 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handleListLogins))
 	mux.Handle("PUT /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handlePutLogin))
 	mux.Handle("DELETE /api/v1/agents/{id}/logins", s.agentAccess(anyRole, loginRule(), s.handleDeleteLogin))
+	mux.Handle("GET /api/v1/agents/{id}/sessions", s.agentAccess(anyRole, loginRule(), s.handleListSignedIn))
+	mux.Handle("DELETE /api/v1/agents/{id}/sessions", s.agentAccess(anyRole, loginRule(), s.handleSignOut))
+	mux.Handle("GET /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletRule(), s.handleGetWallet))
+	mux.Handle("PUT /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletChangeRule(), s.handlePutWallet))
+	mux.Handle("DELETE /api/v1/agents/{id}/wallet", s.agentAccess(anyRole, walletChangeRule(), s.handleDeleteWallet))
+	mux.Handle("GET /api/v1/agents/{id}/notices", s.agentAccess(anyRole, level(access.View), s.handleGetNotices))
+	mux.Handle("PUT /api/v1/agents/{id}/notices", s.agentAccess(anyRole, level(access.View), s.handlePutNotices))
+	mux.Handle("POST /api/v1/agents/{id}/notices/{notice}/mute", s.agentAccess(anyRole, level(access.View), s.handleMuteNotice))
+	mux.Handle("DELETE /api/v1/agents/{id}/notices/muted/{mute}", s.agentAccess(anyRole, level(access.View), s.handleUnmuteNotice))
+	mux.Handle("GET /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, accessRule{need: access.Meta}, s.handleGetMailbox))
+	mux.Handle("POST /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handleGiveMailbox))
+	mux.Handle("PUT /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handlePutMailbox))
+	mux.Handle("PATCH /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handlePatchMailbox))
+	mux.Handle("DELETE /api/v1/agents/{id}/mailbox", s.agentAccess(anyRole, walletChangeRule(), s.handleDeleteMailbox))
+	mux.Handle("POST /api/v1/agents/{id}/mailbox/find", s.agentAccess(anyRole, walletChangeRule(), s.handleFindMailServer))
 	mux.Handle("GET /api/v1/agents/{id}/secrets", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handleListAgentSecrets))
 	mux.Handle("PUT /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePutAgentSecret))
 	mux.Handle("PATCH /api/v1/agents/{id}/secrets/{key}", s.agentAccess(anyRole, rolesOnly(securityRoles, true), s.handlePatchAgentSecret))
@@ -1017,7 +1077,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.handleLeaveWorkspace))
 	mux.Handle("GET /api/v1/platform/settings", s.platformAdmin(s.handleListSettings))
 	mux.Handle("PUT /api/v1/platform/settings/{key}", s.platformAdmin(s.handleSetSetting))
+	mux.Handle("GET /api/v1/platform/messengers", s.platformAdmin(s.handlePlatformMessengers))
 	mux.Handle("POST /api/v1/platform/mail/test", s.platformAdmin(s.handleTestMail))
+	getMailP, putMailP, delMailP := s.mailServerHandlers(true)
+	mux.Handle("GET /api/v1/platform/mail-server", s.platformAdmin(getMailP))
+	mux.Handle("PUT /api/v1/platform/mail-server", s.platformAdmin(putMailP))
+	mux.Handle("DELETE /api/v1/platform/mail-server", s.platformAdmin(delMailP))
 	mux.Handle("GET /api/v1/platform/push", s.platformAdmin(s.handleGetPlatformPush))
 	mux.Handle("PATCH /api/v1/platform/push", s.platformAdmin(s.handleSetPlatformPush))
 	mux.Handle("PUT /api/v1/platform/push/credentials", s.platformAdmin(s.handleSetPushCredentials))
@@ -1043,6 +1108,7 @@ func (s *Server) Handler() http.Handler {
 	// An organisation's Teams bot (#710, #715): one messaging endpoint per
 	// bot.
 	mux.HandleFunc("POST /api/webhooks/teamsapp/{bot}", s.logIncoming(s.handleTeamsAppWebhook))
+	mux.HandleFunc("GET "+connectCallback, s.handleConnectCallback)
 	mux.HandleFunc("GET /api/teamsuser/callback", s.handleTeamsUserCallback)
 	// GitHub App flows come back here (public; bound by sealed state + flow
 	// cookie), and every organisation's App webhooks arrive at one address.
@@ -1104,7 +1170,8 @@ func (s *Server) Handler() http.Handler {
 	// that forgets them is exactly the gap nobody goes looking for. Handlers
 	// with ideas of their own (the file preview sets a stricter CSP) simply
 	// override them afterwards.
-	return s.mitSchutzHeadern(mitKompression(s.mitAuditSpur(mux)))
+	s.inside = s.mitAuditSpur(mux)
+	return s.mitSchutzHeadern(mitKompression(s.inside))
 }
 
 // mitSchutzHeadern sets the security headers before every response.
@@ -1233,6 +1300,13 @@ func (s *Server) authUnavailable(w http.ResponseWriter, r *http.Request, err err
 
 func (s *Server) auth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p, ok := r.Context().Value(insideKey).(identity.Principal); ok {
+			if h, ok := r.Context().Value(akteurKey).(*akteurHalter); ok {
+				h.p = p
+			}
+			next(w, r.WithContext(context.WithValue(r.Context(), principalKey, p)))
+			return
+		}
 		// An API key comes first: whoever sends one means it, and a stale
 		// cookie in the same client must not quietly take its place.
 		if token, ok := bearerToken(r); ok {

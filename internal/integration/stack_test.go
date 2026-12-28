@@ -10,12 +10,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,6 +30,7 @@ import (
 	"covey/internal/audit"
 	"covey/internal/backlog"
 	"covey/internal/chat"
+	"covey/internal/connect"
 	"covey/internal/daemon"
 	"covey/internal/db"
 	"covey/internal/details"
@@ -38,13 +41,17 @@ import (
 	"covey/internal/homestore"
 	"covey/internal/httpapi"
 	identbuiltin "covey/internal/identity/builtin"
+	"covey/internal/llm"
 	"covey/internal/mail"
+	"covey/internal/mailbox"
 	"covey/internal/memory"
 	"covey/internal/netguard"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/org"
+	"covey/internal/orgrepo"
 	"covey/internal/push"
 	reqlogstore "covey/internal/reqlog/store"
 	"covey/internal/runner"
@@ -59,6 +66,7 @@ import (
 	"covey/internal/templates"
 	"covey/internal/voice"
 	"covey/internal/waitlist"
+	"covey/internal/wallet"
 	"covey/internal/workflow"
 	"covey/internal/workflowhost"
 	"covey/internal/workplaces"
@@ -75,6 +83,7 @@ import (
 	_ "covey/internal/target/mcp"
 	"covey/migrations"
 	_ "github.com/benjaminLedel/covey-plugin-pack/gitlab"
+	_ "github.com/benjaminLedel/covey-plugin-pack/google"
 	_ "github.com/benjaminLedel/covey-plugin-pack/jira"
 	_ "github.com/benjaminLedel/covey-plugin-pack/nextcloud"
 	_ "github.com/benjaminLedel/covey-plugin-pack/sharepoint"
@@ -167,6 +176,12 @@ func (s *inprocSandbox) Stop(ctx context.Context) error {
 }
 
 type stack struct {
+	wallets   *wallet.Store
+	mailboxes *mailbox.Store
+	notices   *notice.Store
+	// looks answers for the model an agent looks with (#986); nil: there is none.
+	looks    atomic.Pointer[llm.Provider]
+	connect  *connect.Store
 	t        *testing.T
 	pool     *pgxpool.Pool
 	registry *agents.Registry
@@ -236,6 +251,8 @@ const webhookSecret = "test-webhook-secret"
 // stackOpts lets a test replace the pieces of the data plane. Empty = the
 // normal stack: in-process daemon, mock runtime.
 type stackOpts struct {
+	// cards issues what agents pay with; nil: nothing is bought.
+	cards wallet.Provider
 	// provider replaces the sandbox provider. Used by the runner tests, which
 	// want the real pool in front of a fake docker instead of the shortcut.
 	provider func(homeBase string, log *slog.Logger) orchestrator.SandboxProvider
@@ -248,6 +265,11 @@ type stackOpts struct {
 	// staleAfter shortens the patience with a busy status nothing backs. Five
 	// minutes is right in production and is not a test.
 	staleAfter time.Duration
+	// servicesGrace shortens the wait before services are reported as still
+	// coming up.
+	servicesGrace time.Duration
+	// repoHTTP reaches the test's own git host.
+	repoHTTP *http.Client
 	// platform builds the control-plane target systems (#710) once the
 	// stores exist, before the orchestrator does.
 	platform func(*stack) map[string]orchestrator.PlatformSystem
@@ -387,6 +409,13 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.settings = settings.New(pool, box)
 	s.githubApp = &githubapp.Service{Pool: pool, Box: box, Client: githubapp.NewClient()}
 	s.dreams = dream.NewStore(pool, s.mem, log)
+	s.wallets = wallet.New(pool, opts.cards)
+	s.mailboxes = mailbox.New(pool)
+	s.notices = notice.New(pool)
+	s.connect = connect.New(pool, box, func(ctx context.Context, provider string) (connect.Client, error) {
+		id, secret, tenant, err := settings.New(pool, box).ConnectClient(ctx, provider)
+		return connect.Client{ID: id, Secret: secret, Tenant: tenant}, err
+	})
 	s.homeBase = t.TempDir()
 
 	var provider orchestrator.SandboxProvider = &inprocProvider{homeBase: s.homeBase, log: log}
@@ -407,7 +436,7 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Workspaces: s.workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Connect: s.connect, Wallets: s.wallets, Mailboxes: s.mailboxes, Notices: s.notices, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		GitHubApp: s.githubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Targets:        s.targets,
@@ -420,9 +449,18 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 		Provider:       provider,
 		DaemonTokenTTL: 5 * time.Minute,
 		TickInterval:   300 * time.Millisecond,
-		ReadyTimeout:   readyTimeout,
-		StaleAfter:     opts.staleAfter,
-		Log:            log,
+		MailEvery:      300 * time.Millisecond,
+		NoticeEvery:    100 * time.Millisecond,
+		OrgLLM: func(context.Context, uuid.UUID) (llm.Provider, error) {
+			if p := s.looks.Load(); p != nil {
+				return *p, nil
+			}
+			return nil, llm.ErrNoCredential
+		},
+		ReadyTimeout:  readyTimeout,
+		StaleAfter:    opts.staleAfter,
+		Log:           log,
+		ServicesGrace: opts.servicesGrace,
 	})
 	if opts.afterOrch != nil {
 		opts.afterOrch(s.orch)
@@ -438,13 +476,15 @@ func newStackWith(t *testing.T, opts stackOpts) *stack {
 	s.backlog.OnComplete = s.workflows.TaskEnded
 
 	srv := &httpapi.Server{
+		Repos:      &orgrepo.Store{Pool: pool, Box: box},
+		RepoFetch:  orgrepo.Fetcher{HTTP: opts.repoHTTP},
 		Workspaces: s.workspaces,
 		GitHubApp:  s.githubApp,
 		Pool:       pool, Registry: s.registry, Backlog: s.backlog, Obs: s.obs,
 		/* Das Gespräch. Ohne ihn läuft der Chat-Endpunkt in ein nil, und der
 		   Test bekommt ein EOF statt einer Antwort. */
 		Chat:  chat.New(pool),
-		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
+		Rails: s.rails, Secrets: secretStore, Details: details.New(pool, box), Connect: s.connect, Wallets: s.wallets, Mailboxes: s.mailboxes, Notices: s.notices, Runtimes: s.runtimes, Identity: idp, Memory: s.mem,
 		Org: org.NewStore(pool), Targets: s.targets,
 		// Self-registration (FR-002): the public endpoints answer 404 without
 		// these, so a stack that lacks them would test the wrong thing.

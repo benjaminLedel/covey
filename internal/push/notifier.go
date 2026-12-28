@@ -271,13 +271,20 @@ func (n *Notifier) claim(ctx context.Context) ([]event, error) {
 
 // recipients are the people a message concerns (#440): the conversation's
 // human members, except its author, except who muted the conversation, and
-// except who has read past it — with a device to send to.
+// except who has read past it — with a device to send to. Who last wrote from
+// a messenger (#987) gets the answer there, and not a second time here.
 func (n *Notifier) recipients(ctx context.Context, ev event) ([]uuid.UUID, error) {
 	rows, err := n.Pool.Query(ctx, `SELECT cm.member_id FROM conversation_members cm
 		 WHERE cm.conversation_id = $1 AND cm.member_kind = 'human' AND cm.left_at IS NULL AND NOT cm.muted
 		   AND NOT ($2 = 'human' AND cm.member_id = $3::uuid)
 		   AND (cm.last_read_at IS NULL OR cm.last_read_at < $4)
-		   AND EXISTS (SELECT 1 FROM push_devices d WHERE d.human_id = cm.member_id)`,
+		   AND EXISTS (SELECT 1 FROM push_devices d WHERE d.human_id = cm.member_id)
+		   AND NOT EXISTS (SELECT 1 FROM humans h JOIN organizations o ON o.id = h.org_id
+		        JOIN messenger_links l ON l.account_id = h.account_id
+		             AND (o.personal_account_id IS NOT NULL OR l.channel = ANY(o.messengers))
+		        WHERE h.id = cm.member_id AND l.channel = (SELECT p.meta->>'via' FROM conversation_messages p
+		             WHERE p.conversation_id = $1 AND p.author_kind = 'human' ORDER BY p.created_at DESC LIMIT 1)
+		          AND EXISTS (SELECT 1 FROM conversations c WHERE c.id = $1 AND c.kind = 'direct'))`,
 		ev.conversationID, ev.authorKind, ev.authorID, ev.at)
 	if err != nil {
 		return nil, err

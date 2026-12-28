@@ -40,6 +40,9 @@ const (
 	PersonalEndpointModel    = "personal.endpoint_model"
 	PersonalEndpointPriceIn  = "personal.endpoint_price_in"
 	PersonalEndpointPriceOut = "personal.endpoint_price_out"
+	// PersonalMailServer is the server the agents of the workspaces get their
+	// mail addresses on (#984), key included, as one sealed document.
+	PersonalMailServer = "personal.mail_server"
 )
 
 // The values of PersonalAccess.
@@ -64,7 +67,7 @@ func init() {
 	// dollars needs a price. "0" is an answer, for a model server of one's own.
 	Defaults[PersonalEndpointPriceIn] = ""
 	Defaults[PersonalEndpointPriceOut] = ""
-	for _, k := range []string{PersonalSubscription, PersonalEndpointToken} {
+	for _, k := range []string{PersonalSubscription, PersonalEndpointToken, PersonalMailServer} {
 		Defaults[k] = ""
 		Secrets[k] = true
 	}

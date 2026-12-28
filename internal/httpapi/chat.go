@@ -95,6 +95,12 @@ type chatEntry struct {
 	// (#962).
 	Details    string `json:"details,omitempty"`
 	DetailsFor string `json:"details_for,omitempty"`
+	// Connect: it asks for an account of this person at the named provider
+	// (#985).
+	Connect    string `json:"connect,omitempty"`
+	ConnectFor string `json:"connect_for,omitempty"`
+	// Notices: the agent wrote this because it noticed these (#986).
+	Notices []chat.NoticeRef `json:"notices,omitempty"`
 }
 
 // entwurfKurz is a drafted colleague as the thread shows it: enough to
@@ -294,7 +300,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 	e := chatEntry{
 		ID: m.ID, TaskID: m.TaskID, TaskTitle: m.TaskTitle, TaskState: m.TaskState,
 		Text: m.Text, At: m.CreatedAt, Author: "agent", Kind: "answer",
-		Attachments: m.Attachments, Suggestions: m.Suggestions,
+		Attachments: m.Attachments, Suggestions: m.Suggestions, Notices: chat.NoticesIn(m.Meta),
 	}
 	if m.TaskID != nil {
 		e.ID = *m.TaskID
@@ -310,6 +316,7 @@ func alsEintrag(m chat.Message, email string) chatEntry {
 	case m.Kind == chat.MessageQuestion:
 		e.Kind, e.Browser, e.Login = "question", m.Meta[chat.MetaBrowser] != "", m.Meta[chat.MetaLogin]
 		e.Details, e.DetailsFor = m.Meta[chat.MetaDetails], m.Meta[chat.MetaDetailsFor]
+		e.Connect, e.ConnectFor = m.Meta[chat.MetaConnect], m.Meta[chat.MetaConnectFor]
 	case m.Kind == chat.MessageConfigProposal:
 		// A client that does not know the kind shows Text, the proposal's
 		// title and rationale (#491).
@@ -795,6 +802,9 @@ type offeneFrageRef struct {
 // notes them on it. Nil without an error: somebody else answered a moment ago,
 // and the note stands.
 func (s *Server) frageBeantworten(ctx context.Context, f offeneFrageRef, msg chat.Message, email string) (*backlog.Task, error) {
+	if err := s.Backlog.Spoke(ctx, f.task, writer(msg)); err != nil {
+		return nil, err
+	}
 	if _, err := s.Backlog.AddNote(ctx, f.task, "human:"+email, msg.Text); err != nil {
 		return nil, err
 	}
@@ -1026,6 +1036,9 @@ func (s *Server) entscheidungAnwenden(
 			   der Nachricht gemacht hat, damit der Lauf sie versteht — nicht
 			   das, was jemand gesagt hat. Das Gesagte steht schon als
 			   Nachricht im Gespräch. */
+			if err := s.Backlog.Spoke(ctx, ziel, writer(msg)); err != nil {
+				return "", nil, err
+			}
 			if _, err := s.Backlog.AddNote(ctx, ziel, "triage:"+email, entscheidung.Text); err != nil {
 				return "", nil, err
 			}
@@ -1906,6 +1919,10 @@ func (s *Server) handleTaskReply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := s.Backlog.Spoke(r.Context(), id, &p.ID); err != nil {
+		mapErr(w, err)
+		return
+	}
 	note, err := s.Backlog.AddNote(r.Context(), id, "human:"+p.Email, text)
 	if err != nil {
 		mapErr(w, err)

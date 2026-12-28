@@ -270,6 +270,22 @@ When its time comes, the tick sets the next time and creates an ordinary task wi
 - **Whose it is:** a run sees and ends only the routines of its own conversation.
 - **People keep the say:** routines stand among the agent's tasks with their rhythm and next time. Whoever may work with the agent runs one now (`POST /agents/{id}/routines/{routine}/run`) or ends it (`DELETE /agents/{id}/routines/{routine}`). Who is not in the conversation sees that something repeats and when, not what.
 
+### Noticing what needs doing
+
+Every trigger above waits for somebody. An agent can also look by itself (#986), for one person at a time: it is off until that person switches it on in the agent's profile, and nobody else sees or sets it. `agent_watches` holds one row per agent and person with what is watched (`mail`, `calendar`, `conversation`, `work`), what may be begun, the quiet hours, the messages per day and the time zone.
+
+A look, every ten minutes per row, has three steps that are kept apart because what it reads was written by strangers:
+
+1. **Collect.** The control plane reads unread mail and the events of the next two days through the account the person shared with this agent ([`04-identity-secrets.md`](04-identity-secrets.md)), under the same guard rails as an action in a run, plus questions of theirs left unanswered and tasks waiting for days. What was seen before is dropped. If nothing is new, no model is asked and nothing is recorded.
+2. **Judge.** The small model of the organisation says for each new thing whether to leave it, tell it or begin it. It has no tools, and an outcome that was not offered to it counts as none. Its cost is booked to the agent, and an agent without budget does not look.
+3. **Act.** What is told goes into the direct conversation, without links. What can wait comes together, after the quiet hours and in the afternoon; what is urgent comes at once outside the quiet hours. The number per day is a limit for both.
+
+**Self-started work.** What is begun becomes a task with `self_started` set, only for the kinds the person allowed. Such a task reads and prepares; whatever sends, changes, signs in or pays is refused at the enforcement points, whatever `ACCESS.md` and the guard rails would allow, and a draft in the person's mailbox is the furthest it goes. Subtasks inherit the mark. An answer of the person it is for lifts it, and nobody else's does. An action whose plugin names no scope is judged by its name, and one that does not read as reading is refused.
+
+- **People keep the say:** a message carries what it is about, and *not again* silences that matter until it is taken back in the profile.
+- **An end to every finding:** what is not told within three days is dropped, and a look that fails is tried again after an hour and says so in the profile.
+- **Open:** self-started work may still open pages and run programs in its sandbox, so an address called there could carry something out. The egress list is what limits that.
+
 ### Irony/opportunity: the backlog = a ticket system for agents
 
 The backlog basically *is* a ticket system — for the agents themselves. Two options:

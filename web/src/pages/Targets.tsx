@@ -370,7 +370,7 @@ function TargetCard({
         <button className="btn sm" onClick={onDetails}>
           {t("targets.details")}
         </button>
-        {canEdit && (
+        {canEdit && !p.personal && (
           <button className={`btn sm${p.enabled ? "" : " cta"}`} onClick={onSetup}>
             {t("targets.wizard.open")}
           </button>
@@ -460,6 +460,7 @@ function TargetDetail({
         </p>
       </section>
 
+      {p.personal && <p className="text-xs secondary" style={{ lineHeight: 1.65 }}>{t("connect.targetsHint")}</p>}
       {p.setup_doc && (
         <section className="tgt-sec">
           <h3 className="tgt-sec-h">{t("targets.setup")}</h3>

@@ -29,6 +29,7 @@ import (
 	"covey/internal/backlog"
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
+	"covey/internal/connect"
 	"covey/internal/daemon"
 	"covey/internal/details"
 	"covey/internal/egress"
@@ -37,7 +38,10 @@ import (
 	"covey/internal/guardrails"
 	"covey/internal/homestore"
 	"covey/internal/identity"
+	"covey/internal/llm"
+	"covey/internal/mailbox"
 	"covey/internal/memory"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/org"
@@ -49,6 +53,7 @@ import (
 	"covey/internal/skills"
 	targetstore "covey/internal/target/store"
 	"covey/internal/voice"
+	"covey/internal/wallet"
 	"covey/internal/workplaces"
 	"covey/internal/workspace"
 	"github.com/benjaminLedel/covey-plugin-sdk/target"
@@ -71,6 +76,20 @@ type Options struct {
 	Secrets  secrets.Store
 	// Details of the people tasks are for (#962); nil hands out none.
 	Details *details.Store
+	// Connect holds the accounts people share with agents (#985); nil: none.
+	Connect *connect.Store
+	// Wallets hold what agents may spend (#983); nil: nothing is bought.
+	Wallets *wallet.Store
+	// Mailboxes are the agents' mail addresses (#984); nil: none has one.
+	Mailboxes *mailbox.Store
+	// MailEvery paces the look into them. 0 → the defaults in mailbox.go.
+	MailEvery time.Duration
+	// Notices is what agents look at by themselves (#986); nil: nothing.
+	Notices *notice.Store
+	// NoticeEvery paces the looks. 0 → the defaults in notices.go.
+	NoticeEvery time.Duration
+	// OrgLLM replaces the model access of the control plane in tests.
+	OrgLLM func(context.Context, uuid.UUID) (llm.Provider, error)
 	// GitHubApp mints installation tokens for organisations connected through
 	// a GitHub App (shared or their own). nil = token-only, as before.
 	GitHubApp *githubapp.Service
@@ -134,6 +153,9 @@ type Options struct {
 	// state has stood still (see standstillNote). 0 → default
 	// (defaultStandstillAfter); negative = never.
 	StandstillAfter time.Duration
+	// ServicesGrace is how long covey/start_services waits before it answers
+	// that the services are still coming up. 0 = servicesGrace.
+	ServicesGrace time.Duration
 	// Notify records what a person should be told about (#169). nil = the
 	// platform keeps its news to itself, which is what every installation did
 	// before this existed and what a test stack does.
@@ -192,6 +214,9 @@ type Orchestrator struct {
 	webTool bool
 
 	mu sync.Mutex
+	// decided are approvals decided while the task that asked was still running
+	// (#989).
+	decided map[uuid.UUID]earlyDecision
 	// laufend counts what the orchestrator started of its own concurrency: the
 	// sessions of the agents and his endless loops. Without them "cancelled"
 	// only means that the signal is set — and whoever tidies up afterwards
@@ -489,6 +514,8 @@ type session struct {
 	// run worked against were often brought up in a waking phase that is no
 	// longer on screen. Each job records them again from here.
 	services []sandbox.ServiceRun
+	// What is still coming up beside it, asked for during a run (#603).
+	provision *provision
 }
 
 // Run starts the dispatch loop: cheap, permanent, no LLM (spec/03).
@@ -523,6 +550,8 @@ func (o *Orchestrator) Run(ctx context.Context) error {
 	o.nebenlaeufig(func() { o.boardJanitorLoop(ctx) })
 	o.nebenlaeufig(func() { o.homeJanitorLoop(ctx) })
 	o.nebenlaeufig(func() { o.credentialLoop(ctx) })
+	o.nebenlaeufig(func() { o.mailLoop(ctx) })
+	o.nebenlaeufig(func() { o.noticeLoop(ctx) })
 	ticker := time.NewTicker(o.TickInterval)
 	defer ticker.Stop()
 	o.tick(ctx)
@@ -1284,6 +1313,9 @@ func (o *Orchestrator) AttachDaemon(agentID uuid.UUID, link DaemonLink) error {
 		return fmt.Errorf("no session is waiting for agent %s", agentID)
 	}
 	tap := newBrowserTap(link)
+	tap.kept = func(ctx context.Context, link DaemonLink, msg daemon.Message) {
+		o.sessionMessage(ctx, link, agentID, msg)
+	}
 	select {
 	case ch <- tap:
 		o.browsers.attach(agentID, tap)
@@ -2756,6 +2788,19 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 			compiled += "\n\n" + tone
 		}
 	}
+	if section := o.mailSection(ctx, agent); section != "" {
+		compiled += "\n\n" + section
+	}
+	if section := o.walletSection(ctx, agent); section != "" {
+		compiled += "\n\n" + section
+	}
+	if section, tools := o.personSection(ctx, agent, task); section != "" {
+		compiled += "\n\n" + section
+		actionTools = append(actionTools, tools...)
+	}
+	if section := selfStartedSection(task); section != "" {
+		compiled += "\n\n" + section
+	}
 	if audience != "" {
 		compiled += "\n\n" + audience
 	}
@@ -2897,7 +2942,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 			// The hard signal: the target system refused the credential
 			// itself. Marked on the secret before the event is filed under
 			// the action, where it would read as a permission problem.
-			o.noteTargetRejection(ctx, agent, payload)
+			o.noteTargetRejection(ctx, agent, taskID, payload)
 			o.browserActed(agent, payload)
 		}
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, kind, payload)
@@ -2937,7 +2982,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if err != nil {
 			return false, nil
 		}
-		resp := o.brokerCredential(ctx, agent, req)
+		resp := o.brokerCredential(ctx, agent, taskID, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectCredentials, resp)
 
 	case daemon.TypeRequestSecret:
@@ -2961,6 +3006,19 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 			return false, nil
 		}
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectDetails, o.brokerDetails(ctx, agent, taskID, req))
+
+	case daemon.TypeRequestPurchase:
+		req, err := daemon.DecodePayload[daemon.RequestPurchase](msg)
+		if err != nil {
+			return false, nil
+		}
+		return false, o.sendMsg(ctx, link, daemon.TypeInjectCard, o.brokerPurchase(ctx, agent, taskID, req))
+
+	case daemon.TypePurchaseDone:
+		if d, err := daemon.DecodePayload[daemon.PurchaseDone](msg); err == nil {
+			o.purchaseDone(ctx, agent, d)
+		}
+		return false, nil
 
 	case daemon.TypeRequestApproval:
 		req, err := daemon.DecodePayload[daemon.RequestApproval](msg)
@@ -3045,6 +3103,16 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		if err != nil {
 			return false, nil
 		}
+		if req.Op == "start_services" {
+			// Waits for the host, so not in the loop everything else of this
+			// run goes through (#603).
+			go func() {
+				if err := o.sendMsg(ctx, link, daemon.TypeInjectHiring, o.hiring(ctx, agent, taskID, req)); err != nil {
+					o.Log.Warn("answer about services not delivered", "agent", agent.ID, "err", err)
+				}
+			}()
+			return false, nil
+		}
 		resp := o.hiring(ctx, agent, taskID, req)
 		return false, o.sendMsg(ctx, link, daemon.TypeInjectHiring, resp)
 
@@ -3088,12 +3156,33 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 				}
 			}
 		}
+		if strings.HasPrefix(b.CorrelationKey, connect.Wait) {
+			// And for an account of theirs (#985).
+			if key, err := o.connectKey(ctx, taskID, b.CorrelationKey); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey, b.Suggestions = key, nil
+				if strings.TrimSpace(b.Question) != "" {
+					question = b.Question
+				}
+			}
+		}
+		if strings.HasPrefix(b.CorrelationKey, mailbox.Wait) {
+			// Waiting for mail (#984) takes a mailbox and somebody to wait for.
+			if key, err := o.mailKey(ctx, agent, b.CorrelationKey); err != nil {
+				b.CorrelationKey = "question:" + taskID.String()
+			} else {
+				b.CorrelationKey = key
+			}
+		}
 		if _, err := o.Backlog.Block(ctx, taskID, b.CorrelationKey, b.SessionID, question, chat.Suggestions(b.Suggestions)...); err != nil {
 			return true, err
 		}
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindLifecycle,
 			map[string]string{"status": "blocked", "correlation_key": b.CorrelationKey, "question": question})
 		o.publishTask(taskID, agent)
+		o.wakeDecided(ctx, agent.OrgID, b.CorrelationKey)
+		o.mailWasFaster(ctx, agent, taskID, b.CorrelationKey)
 		return true, nil
 
 	case daemon.TypeTaskDone:
@@ -3774,8 +3863,10 @@ func truncateRunes(s string, n int) string {
 
 // brokerCredential is the broker decision (spec/04): authorization per
 // ACCESS.md, guard rails, then short-lived pass-through from the SecretStore.
-func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent, req daemon.RequestCredential) daemon.InjectCredentials {
-	out := o.brokerCredentialFor(ctx, agent, req)
+// brokerCredential hands out what an action needs. taskID is the session's
+// running task, uuid.Nil outside of one.
+func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent, taskID uuid.UUID, req daemon.RequestCredential) daemon.InjectCredentials {
+	out := o.brokerCredentialFor(ctx, agent, taskID, req)
 	if out.Granted {
 		// Who acts travels with the credential: a plugin whose agents share one
 		// identity (a GitHub App) names the agent as author and signature, and
@@ -3785,15 +3876,19 @@ func (o *Orchestrator) brokerCredential(ctx context.Context, agent agents.Agent,
 	return out
 }
 
-func (o *Orchestrator) brokerCredentialFor(ctx context.Context, agent agents.Agent, req daemon.RequestCredential) daemon.InjectCredentials {
+func (o *Orchestrator) brokerCredentialFor(ctx context.Context, agent agents.Agent, taskID uuid.UUID, req daemon.RequestCredential) daemon.InjectCredentials {
 	deny := func(reason string) daemon.InjectCredentials {
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindCredential,
 			map[string]any{"system": req.System, "granted": false, "reason": reason})
 		return daemon.InjectCredentials{RequestID: req.RequestID, System: req.System, Granted: false, Reason: reason}
 	}
-	ok, err := o.Registry.HasAccess(ctx, agent.ID, req.System, "")
-	if err != nil || !ok {
-		return deny("no access per ACCESS.md")
+	// The account of a person is shared by that person, not by ACCESS.md.
+	personal := connect.IsSystem(req.System)
+	if !personal {
+		ok, err := o.Registry.HasAccess(ctx, agent.ID, req.System, "")
+		if err != nil || !ok {
+			return deny("no access per ACCESS.md")
+		}
 	}
 	// Plugin activation is a central enforcement point (fail-closed): a disabled
 	// or unknown target system gets no credentials.
@@ -3812,6 +3907,9 @@ func (o *Orchestrator) brokerCredentialFor(ctx context.Context, agent agents.Age
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindGuardrail,
 			map[string]any{"rule": "deny_system", "system": req.System, "pattern": v.Rule.Pattern})
 		return deny("forbidden by guard rail")
+	}
+	if personal {
+		return o.brokerPerson(ctx, agent, taskID, req)
 	}
 	// Local systems (NoCredentials, e.g. the dev plugin) need no secrets — the
 	// actions run entirely inside the sandbox. The checks above (ACCESS.md,
@@ -3917,8 +4015,11 @@ func (o *Orchestrator) brokerSecret(ctx context.Context, agent agents.Agent, req
 			map[string]any{"system": "secret:" + req.Key, "granted": false, "reason": reason})
 		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Granted: false, Reason: reason}
 	}
-	if secrets.IsLogin(req.Key) { // only browser/login, on the site itself (#961)
-		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder"}
+	if req.Key == mailbox.ServerSecret { // the key that creates accounts (#984)
+		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "the mail server's key stays in the control plane"}
+	}
+	if secrets.IsSignIn(req.Key) { // only browser/login, on the site itself (#961)
+		return daemon.InjectSecret{RequestID: req.RequestID, Key: req.Key, Reason: "a login is filled in by browser/login, not by a placeholder, and a session is the browser's"}
 	}
 	value, err := o.Secrets.Resolve(ctx, agent.OrgID, agent.ID, req.Key)
 	if err != nil {
@@ -4089,7 +4190,17 @@ func (o *Orchestrator) decideAction(ctx context.Context, agent agents.Agent, tas
 			}
 		}
 	}
-	if system, _, ok := strings.Cut(req.Action, ":"); ok && req.Do != "" {
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, req.Action, req.Do); reason != "" {
+		return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied", Reason: reason}
+	}
+	if system, tool, ok := strings.Cut(req.Action, ":"); ok && connect.IsSystem(system) {
+		// These plugins ask with the action itself, so it need not be named twice.
+		if reason := o.personAllows(ctx, agent, taskID, system, tool); reason != "" {
+			_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindGuardrail,
+				map[string]any{"rule": "personal_account", "action": req.Action, "decision": "denied", "reason": reason})
+			return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied", Reason: reason}
+		}
+	} else if ok && req.Do != "" {
 		if need, allowed := o.scopeAllows(ctx, agent, system, req.Do); !allowed {
 			_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindGuardrail,
 				map[string]any{"rule": "access_scope", "action": req.Action, "scope": need, "decision": "denied"})
@@ -4237,6 +4348,82 @@ func (o *Orchestrator) OnApprovalDecided(ctx context.Context, appr observability
 // interpret ("take the reviewer's remarks into account") is how a rewritten
 // sentence turns back into the agent's own.
 func (o *Orchestrator) OnApprovalDecidedWithText(ctx context.Context, appr observability.Approval, corrected string) {
+	text := decisionText(appr, corrected)
+	// The approval left the waiting list: every client showing that list
+	// looks again (#619). Before, only the request was published, and a
+	// decision taken in the web stayed open in the app until something else
+	// moved.
+	o.events.Publish(Event{Type: "approval", AgentID: appr.AgentID.String(), OrgID: appr.OrgID,
+		Data: map[string]string{"approval_id": appr.ID.String(), "action": appr.Action, "status": appr.Status}})
+	// Kept before anybody is looked for: the task may be parked on this
+	// approval between the two (#989).
+	o.mu.Lock()
+	for id, d := range o.decided {
+		if time.Since(d.at) > time.Hour {
+			delete(o.decided, id)
+		}
+	}
+	if o.decided == nil {
+		o.decided = map[uuid.UUID]earlyDecision{}
+	}
+	o.decided[appr.ID] = earlyDecision{text: text, at: time.Now()}
+	o.mu.Unlock()
+	o.wakeApproved(ctx, appr.OrgID, appr.ID, text)
+}
+
+// earlyDecision is what the agent is told once its task waits for it.
+type earlyDecision struct {
+	text string
+	at   time.Time
+}
+
+// wakeApproved wakes the task that waits for the approval. Where none does
+// yet, the decision stays for wakeDecided.
+func (o *Orchestrator) wakeApproved(ctx context.Context, orgID, id uuid.UUID, text string) {
+	_, err := o.Backlog.CorrelateWake(ctx, orgID, "approval:"+id.String(), text)
+	switch {
+	case errors.Is(err, backlog.ErrNotFound):
+	case err != nil:
+		o.Log.Warn("approval correlation", "approval", id, "err", err)
+	default:
+		o.mu.Lock()
+		delete(o.decided, id)
+		o.mu.Unlock()
+	}
+}
+
+// wakeDecided is for a task that has just been parked on key: when that is an
+// approval somebody decided while the agent was still finishing its answer, no
+// event for it will come any more (#989).
+func (o *Orchestrator) wakeDecided(ctx context.Context, orgID uuid.UUID, key string) {
+	raw, ok := strings.CutPrefix(key, "approval:")
+	id, err := uuid.Parse(raw)
+	if !ok || err != nil {
+		return
+	}
+	o.mu.Lock()
+	d, kept := o.decided[id]
+	o.mu.Unlock()
+	if !kept {
+		appr, err := o.Obs.GetApproval(ctx, orgID, id)
+		if err != nil {
+			if !errors.Is(err, observability.ErrNotFound) {
+				o.Log.Warn("approval of a parked task not readable", "approval", id, "err", err)
+			}
+			return
+		}
+		// Decided a moment ago, its own event is under way and carries what a
+		// reviewer corrected. Decided long ago, it was before a restart.
+		if appr.DecidedAt == nil || time.Since(*appr.DecidedAt) < 10*time.Second {
+			return
+		}
+		d.text = decisionText(appr, "")
+	}
+	o.wakeApproved(ctx, orgID, id, d.text)
+}
+
+// decisionText is what the agent is told about a decision.
+func decisionText(appr observability.Approval, corrected string) string {
 	text := fmt.Sprintf("The approval for %q was granted. Perform the action again through the action proxy now, with exactly the same parameters — the approval holds for those and no others — and finish the task.", appr.Action)
 	if corrected != "" {
 		text = fmt.Sprintf("The approval for %q was granted, and the text was CHANGED by the reviewer. "+
@@ -4246,16 +4433,7 @@ func (o *Orchestrator) OnApprovalDecidedWithText(ctx context.Context, appr obser
 	if appr.Status == "denied" {
 		text = fmt.Sprintf("The approval for %q was DENIED. Do not perform the action; choose another way or escalate.", appr.Action)
 	}
-	// The approval left the waiting list: every client showing that list
-	// looks again (#619). Before, only the request was published, and a
-	// decision taken in the web stayed open in the app until something else
-	// moved.
-	o.events.Publish(Event{Type: "approval", AgentID: appr.AgentID.String(), OrgID: appr.OrgID,
-		Data: map[string]string{"approval_id": appr.ID.String(), "action": appr.Action, "status": appr.Status}})
-	if _, err := o.Backlog.CorrelateWake(ctx, appr.OrgID, "approval:"+appr.ID.String(), text); err != nil &&
-		!errors.Is(err, backlog.ErrNotFound) {
-		o.Log.Warn("approval correlation", "approval", appr.ID, "err", err)
-	}
+	return text
 }
 
 // Kill is the kill switch for one agent: set the flag, abort the running

@@ -25,13 +25,23 @@ type Source struct {
 	Repository string
 	// KeyID is the key that applies it, uuid.Nil when that key is gone.
 	KeyID uuid.UUID
-	Since time.Time
+	// Connection: no key applies it but the connection covey keeps itself
+	// (#982).
+	Connection bool
+	Since      time.Time
 }
 
 // ClosedTo reports whether a caller may not change the configuration. keyID is
-// uuid.Nil for a browser session and for an agent.
-func (s *Source) ClosedTo(keyID uuid.UUID) bool {
-	return s != nil && (keyID == uuid.Nil || keyID != s.KeyID)
+// uuid.Nil for a browser session and for an agent; connection says that the
+// change is part of applying the connected repository.
+func (s *Source) ClosedTo(keyID uuid.UUID, connection bool) bool {
+	switch {
+	case s == nil:
+		return false
+	case s.Connection:
+		return !connection
+	}
+	return keyID == uuid.Nil || keyID != s.KeyID
 }
 
 // Reason is what somebody reads who tried to change it.
@@ -56,8 +66,8 @@ func Validate(repository string) (string, error) {
 func Get(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID) (*Source, error) {
 	var s Source
 	var key *uuid.UUID
-	err := pool.QueryRow(ctx, "SELECT repository, key_id, since FROM org_config_source WHERE org_id=$1", orgID).
-		Scan(&s.Repository, &key, &s.Since)
+	err := pool.QueryRow(ctx, "SELECT repository, key_id, since, connection FROM org_config_source WHERE org_id=$1", orgID).
+		Scan(&s.Repository, &key, &s.Since, &s.Connection)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -76,6 +86,17 @@ func Close(ctx context.Context, pool *pgxpool.Pool, orgID, keyID uuid.UUID, repo
 	tag, err := pool.Exec(ctx, `INSERT INTO org_config_source (org_id, repository, key_id) VALUES ($1, $2, $3)
 		ON CONFLICT (org_id) DO UPDATE SET repository = EXCLUDED.repository
 		WHERE org_config_source.key_id = EXCLUDED.key_id`, orgID, repository, keyID)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrHeld
+	}
+	return err
+}
+
+// CloseByConnection hands the configuration to the connected repository.
+func CloseByConnection(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, repository string) error {
+	tag, err := pool.Exec(ctx, `INSERT INTO org_config_source (org_id, repository, connection) VALUES ($1, $2, true)
+		ON CONFLICT (org_id) DO UPDATE SET repository = EXCLUDED.repository
+		WHERE org_config_source.connection`, orgID, repository)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrHeld
 	}

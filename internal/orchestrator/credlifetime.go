@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/agents"
+	"covey/internal/connect"
 	"covey/internal/daemon"
 	"covey/internal/notify"
 	"covey/internal/observability"
@@ -279,7 +280,7 @@ func (o *Orchestrator) rotateStored(ctx context.Context, st secrets.Stored, syst
 // the credential. The secret the run was given is marked — the agent's own
 // before the assigned org-wide one, as Resolve chose it — and a person hears
 // about it once.
-func (o *Orchestrator) noteTargetRejection(ctx context.Context, agent agents.Agent, payload json.RawMessage) {
+func (o *Orchestrator) noteTargetRejection(ctx context.Context, agent agents.Agent, taskID uuid.UUID, payload json.RawMessage) {
 	var ev struct {
 		Action   string `json:"action"`
 		Rejected bool   `json:"credential_rejected"`
@@ -289,6 +290,14 @@ func (o *Orchestrator) noteTargetRejection(ctx context.Context, agent agents.Age
 		return
 	}
 	system, _, _ := strings.Cut(ev.Action, ":")
+	if connect.IsSystem(system) {
+		// A person's sign-in: the next action fetches a new token and learns
+		// whether it still holds.
+		if account, _, reason, _ := o.personAccount(ctx, agent, taskID, system); reason == "" {
+			o.Connect.Rejected(account, system)
+		}
+		return
+	}
 	if system == "" || o.Secrets == nil {
 		return
 	}

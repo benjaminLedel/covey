@@ -59,6 +59,9 @@ type Options struct {
 	// Prune removes what a section of the directory no longer names. Without
 	// it nothing is ever taken away.
 	Prune bool
+	// Connected: the instance applies the directory itself and closes the
+	// configuration in its own name. managed_by then says nothing.
+	Connected bool
 }
 
 // planner collects the steps. The ids map holds everything that exists by the
@@ -175,6 +178,9 @@ func (p *planner) source() {
 	cur, want := p.live.source, p.cfg.Org.ManagedBy
 	if cur.Managed && !cur.Mine {
 		p.warn("the configuration is closed to this key: another one applies %s, and an apply with this one is refused", cur.Repository)
+		return
+	}
+	if p.opt.Connected {
 		return
 	}
 	switch {

@@ -183,3 +183,24 @@ overwrites what it finds different.
 
 How a company sets that up, with pipelines for GitHub and GitLab:
 [Run covey from a repository](agents-repository.md).
+
+## 7. Let the instance read the repository
+
+Instead of running the commands you can connect the repository in the interface.
+Under **Organization → General**, at the *Technical* level, an `org_admin` enters
+its address, the branch, the directory if it is not the root, and an access token.
+
+- **The token** needs to read this one repository: on GitHub a fine-grained token
+  with *Contents: read*, on GitLab a project access token with `read_api` and
+  `read_repository`. A public repository needs none.
+- **Look at changes** shows what `covey config plan` would show for the newest
+  commit. Nothing is changed.
+- **Apply** carries out exactly what was shown. If somebody pushed in the
+  meantime, or the organisation changed, look at the new plan first.
+
+The first apply closes the configuration in the interface, as `managed_by` does;
+that key has no meaning here. **Disconnect** opens it again and leaves everything
+that was applied. Nothing is removed that the repository does not name; for that
+the command with `-prune` stays.
+
+The instance does not follow the repository by itself yet. A pipeline does.

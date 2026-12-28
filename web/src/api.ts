@@ -284,6 +284,29 @@ export type ChatEntry = {
   /** The question asks for details of this person: "site/field,field" (#962). */
   details?: string;
   details_for?: string;
+  /** The question asks for an account of this person at this provider (#985). */
+  connect?: string;
+  connect_for?: string;
+  /** The agent wrote this because it noticed these (#986). */
+  notices?: NoticeRef[];
+};
+/** Something an agent noticed by itself (#986). */
+export type NoticeRef = { id: string; about: string };
+export type NoticeSettings = {
+  on: boolean;
+  look_at: string[];
+  begins: string[];
+  quiet_from: number;
+  quiet_until: number;
+  per_day: number;
+};
+export type AgentNotices = NoticeSettings & {
+  /** An account of the reader is shared with the agent. */
+  mail: boolean;
+  calendar: boolean;
+  error?: string;
+  muted: { id: string; about: string; created_at: string }[];
+  lately: { id: string; about: string; state: "said" | "begun"; task_id?: string; created_at: string }[];
 };
 /** A login an agent signs in with; the password is never given back. */
 /** A person's own details, and where agents may use them without asking (#962). */
@@ -293,7 +316,26 @@ export type MyDetails = {
   consents: { id: string; agent_id: string; agent: string; site: string; fields: string[] }[];
 };
 
-export type AgentLogin = { site: string; username: string; code: boolean; updated_at: string };
+/** A person's own account at Google or Microsoft, and who works in it (#985). */
+export type Connection = {
+  provider: string;
+  email: string;
+  capabilities: string[];
+  connected_at: string;
+  used_at?: string;
+  /** The provider no longer takes the sign-in. */
+  ended: boolean;
+  agents: { id: string; name: string; org: string; org_id: string }[];
+};
+export type MyConnections = { offered: string[]; capabilities: string[]; connections: Connection[]; callback?: string };
+
+/** A messenger one can write to the agents from (#987). */
+export type MyMessenger = { channel: string; available: boolean; link?: { name: string; everything: boolean; linked_at: string } };
+
+/** Where an agent is signed in (#980); by is the person who did it for it. */
+export type AgentSession = { site: string; since: string; by?: string };
+
+export type AgentLogin = { site: string; username: string; code: boolean; own?: boolean; updated_at: string };
 
 /** A file a chat message carries (#586): handed over by an agent, or
  *  attached by a person — then `home_path` says where it lies in the
@@ -559,6 +601,52 @@ export type RecordingEvent = {
 // recordingBlobURL points at a recording artifact (e.g. a screenshot). Same-
 // origin, which is why an <img> carries the session cookie along.
 export const recordingBlobURL = (id: string) => `/api/v1/recordings/blobs/${id}`;
+
+/** One side of a mail server (#984). */
+export type MailEndpoint = { host: string; port: number; security: "tls" | "starttls" };
+
+/** Where an address is served, as far as its domain says. */
+export type MailFound = { imap?: MailEndpoint; smtp?: MailEndpoint; user?: string; microsoft?: boolean };
+
+/** The mail address of an agent. domain: where covey can create one itself. */
+export type AgentMailbox = {
+  domain: string;
+  may_change: boolean;
+  mailbox: { address: string; system: string; automatic: boolean; wake: "known" | "all" | "off"; seen_at?: string; error?: string } | null;
+};
+
+/** The server addresses are created on. key and app are only ever sent. */
+export type MailServer = {
+  kind: "mailcow" | "microsoft";
+  domain: string;
+  key?: string;
+  api?: string;
+  host?: string;
+  app?: string;
+  licence?: string;
+  country?: string;
+};
+
+/** What an agent may spend and what it spent (#983). Amounts in cents. */
+export type AgentWallet = {
+  /** Who issues the cards; empty: nothing can be bought on this server. */
+  provider: string;
+  trial?: boolean;
+  may_change: boolean;
+  wallet: { currency: string; per_purchase: number; per_month: number; ask: boolean; merchants: string[] } | null;
+  used: number;
+  purchases: {
+    id: string;
+    site: string;
+    amount: number;
+    currency: string;
+    purpose: string;
+    status: string;
+    last4?: string;
+    decided_by?: string;
+    at: string;
+  }[];
+};
 
 export type Approval = {
   id: string;
@@ -1275,6 +1363,9 @@ export type TargetPlugin = {
   // exactly these, instead of letting someone type a word that is then quietly
   // ignored. Empty for manifest/MCP plugins.
   scopes?: string[];
+  // It works in the account of the person who gave the task (#985): nothing to
+  // set up here, and nothing to grant an agent.
+  personal?: boolean;
   // Where the plugin came from when it was installed from a catalogue
   // (spec/22). Empty = uploaded by hand or shipped.
   source?: string;
@@ -1765,6 +1856,8 @@ export interface ConfigSource {
   mine: boolean;
   /** That key was deleted; nothing can be applied until the way is opened. */
   key_gone: boolean;
+  /** covey applies the repository itself (#982). */
+  connection?: boolean;
 }
 
 /** A 404 from the API. On a detail page it means: not in the organisation this

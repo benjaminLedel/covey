@@ -1,3 +1,4 @@
+import 'package:covey_mobile/api_mailbox.dart';
 import 'package:covey_mobile/face.dart';
 import 'package:covey_mobile/level.dart';
 import 'package:covey_mobile/models.dart';
@@ -232,6 +233,7 @@ void main() {
     on.fail.clear();
     on.reads['/agents/a1/logins'] = [
       {'site': 'shop.example.org', 'username': 'ada', 'code': true},
+      {'site': 'termine.example.org', 'username': 'mia@agents.test', 'own': true},
     ];
     await tapOn(tester, key('login-save'));
     expect(on.writes.last.$2, {
@@ -241,6 +243,7 @@ void main() {
       'code_key': 'JBSW',
     }, reason: 'a password is not trimmed');
     expect(there('login:shop.example.org'), isTrue, reason: 'the list was read again');
+    expect(find.textContaining('mia@agents.test · von '), findsOneWidget, reason: 'the agent opened this one itself');
     expect(find.text('geheim'), findsNothing);
   });
 
@@ -252,5 +255,218 @@ void main() {
     await tapOn(tester, find.text('Abbrechen'));
     expect(on.writes, isEmpty);
     expect(there('login-password'), isFalse);
+  });
+
+  testWidgets('a wallet: amounts are needed, without shops it always asks, a refusal keeps the form (#983)', (
+    tester,
+  ) async {
+    final on = _instance()..fail['PUT /agents/a1/wallet'] = (400, 'Kein Shop');
+    on.reads['/agents/a1/wallet'] = {'provider': 'trial', 'trial': true, 'may_change': true, 'wallet': null};
+    await open(tester, on);
+    await tapOn(tester, key('wallet-add'));
+    bool ready() => tester.widget<TextButton>(key('wallet-save')).onPressed != null;
+    Switch ask() => tester.widget<Switch>(find.descendant(of: key('wallet-ask'), matching: find.byType(Switch)));
+    expect(ask().value, isTrue);
+    expect(ask().onChanged, isNull);
+    await tester.enterText(key('wallet-purchase'), 'viel');
+    await tester.enterText(key('wallet-month'), '200');
+    await tester.pump();
+    expect(ready(), isFalse);
+    expect(find.textContaining('49,90'), findsOneWidget);
+    await tester.enterText(key('wallet-purchase'), '49,90');
+    await tester.enterText(key('wallet-shops'), 'shop.example.org\n\n example.com ');
+    await tester.pump();
+    await tapOn(tester, key('wallet-ask'));
+    await tapOn(tester, key('wallet-save'));
+    expect(find.text('Kein Shop'), findsOneWidget);
+    on.fail.clear();
+    on.reads['/agents/a1/wallet'] = {
+      'provider': 'trial',
+      'trial': true,
+      'may_change': true,
+      'used': 1250,
+      'wallet': {
+        'currency': 'EUR',
+        'per_purchase': 4990,
+        'per_month': 20000,
+        'ask': false,
+        'merchants': ['shop.example.org'],
+      },
+      'purchases': [
+        for (final (i, st) in ['sent', 'open', 'asked', 'approved', 'refused', 'failed'].indexed)
+          {
+            'id': '$i',
+            'site': 'shop.example.org',
+            'amount': 1250,
+            'currency': 'EUR',
+            'purpose': 'Papier $i',
+            'status': st,
+            'last4': '5556',
+            'at': '2026-12-20T10:00:00Z',
+          },
+      ],
+    };
+    await tapOn(tester, key('wallet-save'));
+    expect(on.writes.last.$2, {
+      'currency': 'EUR',
+      'per_purchase': 4990,
+      'per_month': 20000,
+      'ask': false,
+      'merchants': ['shop.example.org', 'example.com'],
+    });
+    expect(find.textContaining(RegExp(r'12,50\s€ von 200,00\s€')), findsOneWidget);
+    expect(find.textContaining('kauft ohne Rückfrage'), findsOneWidget);
+    expect(there('purchase:5'), isFalse);
+    await tapOn(tester, find.text('Alle zeigen'));
+    expect(there('purchase:5'), isTrue);
+    await tapOn(tester, find.descendant(of: key('wallet'), matching: find.byType(SheetIcon)));
+    expect(on.writes.last.$1, startsWith('PUT'), reason: 'it asks first');
+    await tapOn(tester, find.descendant(of: key('wallet'), matching: find.byType(SheetLink)));
+    expect(on.writes.last.$1, 'DELETE /agents/a1/wallet');
+  });
+
+  testWidgets('a wallet somebody else keeps is only shown, and none where nothing can be bought', (tester) async {
+    final on = _instance();
+    on.reads['/agents/a1/wallet'] = {
+      'provider': 'trial',
+      'wallet': {'currency': 'CHF', 'per_purchase': 100, 'per_month': 200, 'ask': true, 'merchants': <String>[]},
+    };
+    await open(tester, on);
+    expect(find.textContaining('fragt vor jedem Kauf'), findsOneWidget);
+    expect(find.descendant(of: key('wallet'), matching: find.byType(SheetIcon)), findsNothing);
+    final none = _instance();
+    none.reads['/agents/a1/wallet'] = {'provider': '', 'may_change': true, 'wallet': null, 'purchases': <Object>[]};
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, none);
+    expect(find.text('Wallet'), findsNothing);
+  });
+
+  testWidgets('an address of its own: created in one step, whose mail counts, taken away again (#984)', (tester) async {
+    final on = _instance()..fail['POST /agents/a1/mailbox'] = (409, 'Schon vergeben');
+    on.reads['/agents/a1/mailbox'] = {'domain': 'agents.example', 'may_change': true, 'mailbox': null};
+    await open(tester, on);
+    await tapOn(tester, key('mailbox-add'));
+    expect(tester.widget<TextField>(key('mail-name')).controller!.text, 'bea');
+    expect(find.text('@agents.example'), findsOneWidget);
+    await tapOn(tester, key('mail-save'));
+    expect(find.text('Schon vergeben'), findsOneWidget);
+    on.fail.clear();
+    await tester.enterText(key('mail-name'), 'bea.buero');
+    on.reads['/agents/a1/mailbox'] = {
+      'domain': 'agents.example',
+      'may_change': true,
+      'mailbox': {'address': 'bea.buero@agents.example', 'automatic': true, 'wake': 'known', 'error': 'login refused'},
+    };
+    await tapOn(tester, key('mail-save'));
+    expect(on.writes.last, wrote('POST /agents/a1/mailbox', {'name': 'bea.buero'}));
+    expect(find.text('bea.buero@agents.example'), findsOneWidget);
+    expect(find.textContaining('nicht erreichbar: login refused'), findsOneWidget);
+    await tapOn(tester, key('mailbox-wake-known'));
+    await tapOn(tester, find.text('Alle').last);
+    expect(on.writes.last, wrote('PATCH /agents/a1/mailbox', {'wake': 'all'}));
+    await tapOn(tester, find.descendant(of: key('mailbox'), matching: find.byType(SheetIcon)));
+    expect(on.writes.last.$1, startsWith('PATCH'), reason: 'it asks first');
+    await tapOn(tester, find.descendant(of: key('mailbox'), matching: find.byType(SheetLink)));
+    expect(on.writes.last.$1, 'DELETE /agents/a1/mailbox');
+  });
+
+  testWidgets('a mailbox somebody has: its servers are found, or typed, and Microsoft is explained', (tester) async {
+    final on = _instance();
+    on.reads['/agents/a1/mailbox'] = {'domain': '', 'may_change': true, 'mailbox': null};
+    on.answers['POST /agents/a1/mailbox/find'] = {'microsoft': true};
+    await open(tester, on);
+    await tapOn(tester, key('mailbox-add'));
+    expect(there('mail-kind'), isFalse, reason: 'nothing to choose from');
+    await tester.enterText(key('mail-address'), 'bea@example.org');
+    await tester.pump();
+    await tapOn(tester, key('mail-find'));
+    expect(find.textContaining('Microsoft 365'), findsOneWidget);
+    expect(there('mail-password'), isFalse);
+    on.answers['POST /agents/a1/mailbox/find'] = {
+      'imap': {'host': 'imap.example.net', 'port': 993, 'security': 'tls'},
+    };
+    await tester.enterText(key('mail-address'), 'bea@example.net');
+    await tester.pump();
+    await tapOn(tester, key('mail-find'));
+    expect(find.textContaining('Trag die Server bitte selbst ein'), findsOneWidget);
+    await tester.enterText(key('mail-password'), 'geheim');
+    await tester.pump();
+    expect(tester.widget<TextButton>(key('mail-save')).onPressed, isNull, reason: 'one server is missing');
+    await tester.enterText(key('mail-smtp-host'), 'smtp.example.net');
+    await tapOn(tester, key('mail-checked'));
+    await tapOn(tester, key('mail-save'));
+    expect(
+      on.writes.last,
+      wrote('PUT /agents/a1/mailbox', {
+        'address': 'bea@example.net',
+        'user': '',
+        'password': 'geheim',
+        'imap': {'host': 'imap.example.net', 'port': 993, 'security': 'tls'},
+        'smtp': {'host': 'smtp.example.net', 'port': 587, 'security': 'starttls'},
+        'checked': true,
+      }),
+    );
+  });
+
+  testWidgets('what it looks at by itself: switched on, muted matters taken back, off again (#986)', (tester) async {
+    Map<String, Object?> notices({bool on = true, List<Object> muted = const []}) => {
+      'on': on,
+      'look_at': ['mail', 'calendar', 'conversation', 'work'],
+      'begins': <String>[],
+      'quiet_from': 20,
+      'quiet_until': 8,
+      'per_day': 3,
+      'mail': false,
+      'calendar': true,
+      'error': on ? 'budget' : '',
+      'muted': muted,
+      'lately': [
+        if (on) {'id': 'n1', 'about': 'Angebot', 'state': 'begun', 'created_at': '2030-01-02T10:00:00Z'},
+      ],
+    };
+    final on = _instance();
+    on.reads['/agents/a1/notices'] = notices(on: false);
+    on.reads['/me/connections'] = {
+      'offered': ['google'],
+      'connections': <Object>[],
+    };
+    on.answers['PUT /agents/a1/notices'] = notices(
+      muted: [
+        {'id': 'm1', 'about': 'Newsletter'},
+      ],
+    );
+    await open(tester, on);
+    expect(find.textContaining('nur, wenn etwas deine Aufmerksamkeit braucht'), findsOneWidget);
+    await tapOn(tester, key('notices-change'));
+    await tapOn(tester, key('notices-look-calendar'));
+    await tapOn(tester, key('notices-begin-reply'));
+    await tapOn(tester, key('notices-save'));
+    expect(
+      on.writes.last,
+      wrote('PUT /agents/a1/notices', {
+        'on': true,
+        'look_at': ['mail', 'conversation', 'work'],
+        'begins': ['reply'],
+        'quiet_from': 20,
+        'quiet_until': 8,
+        'per_day': 3,
+      }),
+    );
+    expect(find.textContaining('Ruhe von 20 bis 8 Uhr'), findsOneWidget);
+    expect(find.textContaining('ist aufgebraucht'), findsOneWidget);
+    expect(find.textContaining('vorbereitet'), findsOneWidget);
+    expect(there('notices-connect-google'), isTrue, reason: 'its mail is watched and no account is shared');
+    on.answers['DELETE /agents/a1/notices/muted/m1'] = notices();
+    await tapOn(tester, key('unmute-m1'));
+    expect(on.writes.last.$1, 'DELETE /agents/a1/notices/muted/m1');
+    expect(there('unmute-m1'), isFalse);
+    on.answers['PUT /agents/a1/notices'] = notices(on: false);
+    await tapOn(tester, key('notices-off'));
+    expect((on.writes.last.$2! as Map)['on'], isFalse);
+    expect(there('notices-off'), isFalse);
+  });
+
+  test('the part before the @ out of a name', () {
+    expect(['Mira Jäger', 'Größe 7', ' Bo-Smith ', '美咲'].map(mailName), ['mira.jaeger', 'groesse.7', 'bo.smith', '']);
   });
 }

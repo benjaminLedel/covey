@@ -71,6 +71,9 @@ type browserAnswer struct {
 	MayAct bool   `json:"may_act"`
 	// Opening: the browser was asked for, its sandbox is starting.
 	Opening bool `json:"opening,omitempty"`
+	// MayKeep: the caller may let the agent stay signed in on the open page
+	// when giving the browser back (#980).
+	MayKeep bool `json:"may_keep,omitempty"`
 	// Asks is what the agent waits for a person at its browser for (#959).
 	Asks string `json:"asks,omitempty"`
 }
@@ -111,6 +114,10 @@ func (s *Server) handleBrowser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out.State, out.Mode, out.Opening = v.State, v.Mode, v.Opening
+	if v.State == daemon.BrowserOpen && v.By != nil && v.By.ID == who.ID {
+		acc, m := accessFrom(r)
+		out.MayKeep = loginRule().allows(acc, m, principalFrom(r), agent) && s.Orch.MayStaySignedIn(r.Context(), agent)
+	}
 	switch at, err := s.Backlog.WaitingAtBrowser(r.Context(), agent.ID); {
 	case err == nil:
 		out.Asks = at.Question
@@ -210,6 +217,9 @@ func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {
 		// Done, with the mode agent: the step the agent asked for is done, and
 		// its task goes on (#959).
 		Done bool `json:"done"`
+		// Keep, with the mode agent: the person signed in on the open page and
+		// lets the agent stay (#980).
+		Keep bool `json:"keep"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
@@ -225,10 +235,23 @@ func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "mode must be agent, paused or taken")
 		return
 	}
+	out := map[string]string{"mode": in.Mode}
+	if in.Keep && in.Mode == orchestrator.BrowserAgent {
+		acc, m := accessFrom(r)
+		if !loginRule().allows(acc, m, principalFrom(r), agentFrom(r)) {
+			writeErr(w, http.StatusForbidden, "whoever may store this agent's logins may keep it signed in")
+			return
+		}
+		site, err := s.Orch.KeepSession(r.Context(), agentFrom(r), watcher(r))
+		// The browser goes back all the same; the person is told.
+		if out["kept"] = site; err != nil {
+			out["kept"], out["not_kept"] = "", err.Error()
+		}
+	}
 	if in.Done && in.Mode == orchestrator.BrowserAgent {
 		err := s.Orch.BrowserDone(r.Context(), agentFrom(r), watcher(r))
 		if err == nil {
-			writeJSON(w, http.StatusOK, map[string]string{"mode": in.Mode})
+			writeJSON(w, http.StatusOK, out)
 			return
 		}
 		// Answered in the chat meanwhile: then it is only given back.
@@ -241,7 +264,7 @@ func (s *Server) handleBrowserControl(w http.ResponseWriter, r *http.Request) {
 		browserErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"mode": in.Mode})
+	writeJSON(w, http.StatusOK, out)
 }
 
 // handleBrowserOpen brings the browser up for a person while the agent sleeps

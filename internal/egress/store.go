@@ -14,6 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"covey/internal/connect"
 )
 
 // ErrInvalidPattern reports a syntactically unusable allowlist pattern.
@@ -440,16 +442,40 @@ func (s *Store) EffectiveAllowlist(ctx context.Context, agentID uuid.UUID) ([]st
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var p string
-		if err := rows.Scan(&p); err != nil {
-			return nil, err
-		}
-		out = append(out, p)
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
 	}
-	return out, rows.Err()
+	shared, err := s.sharedAccounts(ctx, agentID)
+	if err != nil {
+		return nil, err
+	}
+	return append(out, shared...), nil
+}
+
+// sharedAccounts are the hosts behind the accounts people share with an agent
+// (#985). They are open for as long as somebody does and the organisation has
+// not switched the system off.
+func (s *Store) sharedAccounts(ctx context.Context, agentID uuid.UUID) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT g.provider FROM account_connection_agents g
+		JOIN agents a ON a.id=g.agent_id
+		JOIN humans h ON h.account_id=g.account_id AND h.org_id=a.org_id AND (h.expires_at IS NULL OR h.expires_at > now())
+		WHERE g.agent_id=$1 AND NOT EXISTS (SELECT 1 FROM target_plugins t WHERE t.org_id=a.org_id AND t.name=g.provider AND NOT t.enabled)`, agentID)
+	if err != nil {
+		return nil, err
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	providers := connect.Providers()
+	for _, n := range names {
+		if p := providers[n]; p != nil {
+			out = append(out, p.Hosts...)
+		}
+	}
+	return out, nil
 }
 
 // MatchAll is the pattern an open organisation's allowlist consists of. It can

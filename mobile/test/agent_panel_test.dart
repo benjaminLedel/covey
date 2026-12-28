@@ -88,7 +88,13 @@ const _files = {
 };
 
 /// A fake instance for one agent. [sent] collects what was written.
-CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', Object? thread, List<Object>? logins}) {
+CoveyApi _api({
+  List<(String, Object?)>? sent,
+  String access = 'own',
+  Object? thread,
+  List<Object>? logins,
+  List<Object>? sessions,
+}) {
   var files = Map<String, String>.of(_files);
   var version = 3;
   final tasks = <Map<String, Object?>>[
@@ -116,12 +122,17 @@ CoveyApi _api({List<(String, Object?)>? sent, String access = 'own', Object? thr
       }
       return switch (p) {
         '/agents/a1/thread' => _json(thread ?? _thread),
+        '/me/connections' => _json({
+          'offered': ['google'],
+          'connections': const <Object>[],
+        }),
         '/me/details' => _json({
           'fields': ['first_name', 'street', 'email'],
           'details': {'first_name': 'Ada', 'email': 'ada@example.org'},
           'consents': const <Object>[],
         }),
         '/agents/a1/logins' when logins != null => _json(logins),
+        '/agents/a1/sessions' when sessions != null => _json(sessions),
         '/agents/a1' => _json({
           'id': 'a1',
           'slug': 'bea',
@@ -447,6 +458,69 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('only the person the work is for connects their account (#985)', (tester) async {
+    Map<String, Object?> ask(String whom) => {
+      ..._thread,
+      'entries': [
+        {
+          'kind': 'question',
+          'id': 'q1',
+          'task_id': 't1',
+          'author': 'agent',
+          'text': 'Für deinen Kalender.',
+          'task_state': 'blocked',
+          'connect': 'google',
+          'connect_for': whom,
+          'at': '2026-03-02T09:30:00Z',
+        },
+      ],
+    };
+    await _pumpThread(tester, _api(thread: ask('somebody-else')), _phone);
+    expect(find.byKey(const ValueKey('answer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('connect-account')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _pumpThread(tester, _api(thread: ask(_me.id)), _phone);
+    await tester.tap(find.byKey(const ValueKey('connect-account')));
+    await _settle(tester);
+    expect(find.text('Google verbinden'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('what the agent said unasked can be muted, one matter at a time (#986)', (tester) async {
+    final sent = <(String, Object?)>[];
+    await _pumpThread(
+      tester,
+      _api(
+        sent: sent,
+        thread: {
+          ..._thread,
+          'entries': [
+            {
+              'kind': 'answer',
+              'id': 'm1',
+              'author': 'agent',
+              'text': 'Zwei Dinge.',
+              'at': '2026-03-02T09:30:00Z',
+              'notices': [
+                {'id': 'n1', 'about': 'Angebot'},
+                {'id': 'n2', 'about': 'Termin'},
+              ],
+            },
+          ],
+        },
+      ),
+      _phone,
+    );
+    await tester.tap(find.byKey(const ValueKey('mute-n1')));
+    await _settle(tester);
+    expect(sent.map((s) => s.$1), contains('POST /agents/a1/notices/n1/mute'));
+    expect(find.byKey(const ValueKey('mute-n1')), findsNothing);
+    expect(find.byKey(const ValueKey('mute-n2')), findsOneWidget);
+    expect(find.textContaining('meldet sich'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('only the person the work is for shares their details, once or always (#962)', (tester) async {
     final sent = <(String, Object?)>[];
     Map<String, Object?> ask(String whom) => {
@@ -510,6 +584,30 @@ void main() {
     await tester.tap(find.descendant(of: line, matching: find.byType(SheetLink)));
     await _settle(tester);
     expect(sent.where(removed), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the profile lists where the agent is signed in, and signs it out (#980)', (tester) async {
+    final sent = <(String, Object?)>[];
+    final sessions = [
+      {'site': 'example.com', 'since': '2026-12-20T10:00:00Z', 'by': 'Ada'},
+      {'site': 'example.org', 'since': '2026-12-21T10:00:00Z'},
+    ];
+    await _pumpThread(tester, _api(sent: sent, logins: const [], sessions: sessions), _wide);
+    await tester.tap(find.byKey(const ValueKey('panel-toggle')));
+    await _settle(tester);
+    final line = find.byKey(const ValueKey('session:example.com'));
+    await tester.ensureVisible(line);
+    await tester.pump();
+    expect(find.text('Angemeldet bei'), findsOneWidget);
+    expect(find.descendant(of: line, matching: find.textContaining('durch Ada')), findsOneWidget);
+    await tester.tap(find.descendant(of: line, matching: find.byType(SheetIcon)));
+    await _settle(tester);
+    bool out((String, Object?) s) => s.$1 == 'DELETE /agents/a1/sessions';
+    expect(sent.where(out), isEmpty, reason: 'it asks first');
+    await tester.tap(find.descendant(of: line, matching: find.byType(SheetLink)));
+    await _settle(tester);
+    expect(sent.where(out), hasLength(1));
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -341,7 +341,7 @@ func (s *Server) buildBundle(ctx context.Context, orgID, agentID uuid.UUID, incl
 			return agentBundle{}, err
 		}
 		for _, kp := range agentPrev {
-			if !secrets.IsLogin(kp.Key) { // whoever takes the bundle over has other logins
+			if !secrets.IsSignIn(kp.Key) { // whoever takes the bundle over has other logins
 				sec.AgentKeys = append(sec.AgentKeys, kp.Key)
 			}
 		}

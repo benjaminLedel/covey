@@ -130,6 +130,7 @@ type streamEvent struct {
 // outcome is the raw result of a single `claude` process, before it is mapped
 // onto a RunResult.
 type outcome struct {
+	said                *endWriter // the end of the error output
 	sessionID           string
 	resultText          string
 	subtype             string
@@ -326,7 +327,8 @@ func (c *ClaudeCode) stream(ctx context.Context, spec RunSpec, args []string, on
 	if err != nil {
 		return outcome{}, err
 	}
-	cmd.Stderr = os.Stderr
+	var said *endWriter
+	cmd.Stderr, said = engineStderr()
 	if err := cmd.Start(); err != nil {
 		return outcome{}, fmt.Errorf("starting claude: %w", err)
 	}
@@ -371,7 +373,7 @@ func (c *ClaudeCode) stream(ctx context.Context, spec RunSpec, args []string, on
 			out.cacheCreationTokens = ev.Usage.CacheCreationTokens
 		}
 	}
-	out.waitErr = cmd.Wait()
+	out.waitErr, out.said = cmd.Wait(), said
 	if scanErr := scanner.Err(); scanErr != nil && out.waitErr == nil {
 		out.waitErr = scanErr
 	}
@@ -419,7 +421,7 @@ func (c *ClaudeCode) Run(ctx context.Context, spec RunSpec, onEvent func(kind st
 	if out.waitErr != nil && !out.sawResult {
 		// Exit ≠ 0 without a result event: the hard failure path (spec/12).
 		res.Status = "failed"
-		res.Error = fmt.Sprintf("claude exit: %v", out.waitErr)
+		res.Error = engineExit("claude", out.waitErr, out.said, spec.Env)
 		return res, nil
 	}
 	if res.Status == "failed" {

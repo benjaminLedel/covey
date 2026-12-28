@@ -98,6 +98,16 @@ const (
 	// is for, for the form that is open (#962).
 	TypeRequestDetails = "request_details"
 	TypeInjectDetails  = "inject_details"
+	// TypeRequestSessions/TypeInjectSessions: what keeps the agent signed in,
+	// for a browser that starts. TypeKeepSessions: what has changed of it (#980).
+	TypeRequestSessions = "request_sessions"
+	TypeInjectSessions  = "inject_sessions"
+	TypeKeepSessions    = "keep_sessions"
+	// TypeRequestPurchase/TypeInjectCard: a card for the purchase at the
+	// checkout the browser is on. TypePurchaseDone: how it went (#983).
+	TypeRequestPurchase = "request_purchase"
+	TypeInjectCard      = "inject_card"
+	TypePurchaseDone    = "purchase_done"
 )
 
 // Control plane → daemon (answers to request_create_task / request_hiring).
@@ -775,6 +785,10 @@ const (
 	BrowserOpHold  = "hold"
 	BrowserOpFree  = "free"
 	BrowserOpInput = "input"
+	// BrowserOpKeep: the person who holds the browser signed in on the open
+	// page and lets the agent stay. BrowserOpDrop signs it out of Site (#980).
+	BrowserOpKeep = "keep"
+	BrowserOpDrop = "drop"
 )
 
 // What a BrowserReply finds.
@@ -803,6 +817,8 @@ type RequestBrowser struct {
 	// Input is one act of a person on the page (op input). It may contain what
 	// they typed: it is carried out and neither logged nor recorded.
 	Input map[string]any `json:"input,omitempty"`
+	// Site is what op drop signs out of.
+	Site string `json:"site,omitempty"`
 }
 
 type BrowserReply struct {
@@ -812,6 +828,10 @@ type BrowserReply struct {
 	Image     []byte         `json:"image,omitempty"` // JPEG; passed on, never stored
 	Page      map[string]any `json:"page,omitempty"`
 	Steps     []LiveStep     `json:"steps,omitempty"`
+	// Sessions is what op free found changed and op keep keeps, Site the site
+	// of op keep.
+	Sessions Sessions `json:"sessions,omitempty"`
+	Site     string   `json:"site,omitempty"`
 }
 
 // LiveStep is one browser action of the agent on the open page: what and

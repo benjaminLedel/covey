@@ -125,7 +125,7 @@ function Editor({ me }: { me: Principal }) {
   const agentsQ = useQuery({ queryKey: ["agents"], queryFn: () => api<Agent[] | null>("/agents"), staleTime: 60_000 });
   const agents = useMemo(() => agentsQ.data ?? [], [agentsQ.data]);
   const targetsQ = useQuery({ queryKey: ["targets"], queryFn: () => api<TargetPlugin[] | null>("/targets"), staleTime: 60_000 });
-  const systems = useMemo(() => (targetsQ.data ?? []).filter((p) => p.enabled).map((p) => p.name).sort(), [targetsQ.data]);
+  const systems = useMemo(() => (targetsQ.data ?? []).filter((p) => p.enabled && !p.personal).map((p) => p.name).sort(), [targetsQ.data]);
 
   const [doc, setDoc] = useState<Doc | null>(null);
   const [nodes, setNodes] = useState<Node[]>([]);

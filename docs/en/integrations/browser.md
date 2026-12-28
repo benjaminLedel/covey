@@ -84,10 +84,11 @@ own is taken as it is ([Deployment](../operations/deployment.md)).
 ## 4. Security model
 
 - **No long-lived secret in the sandbox:** the browser gets no brokered
-  credentials automatically. If the agent has to log into a web app, the
-  credentials come short-lived and scoped through the broker (e.g. as a
-  deposited login the agent types into a form) — never permanently in the
-  browser profile.
+  credentials automatically. If the agent has to sign in on a site, covey fills
+  in the login stored for exactly that site (`browser:login`). If it needs an
+  account there first, covey makes up the password, keeps it and sends the
+  registration form (`browser:sign_up`), only in a task a person gave. The
+  agent sees neither password.
 - **Egress is the hard limit:** the browser is the most powerful egress tool
   there is; the sandbox's network barrier gates every request.
 - **Guard rails per action:** one subject per action — `browser:navigate`,

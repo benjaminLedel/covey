@@ -136,7 +136,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
 
   void _letGo(String id) {
     if (!_mine) return;
-    unawaited(widget.api.controlBrowser(id, 'agent').catchError((_) {}));
+    unawaited(widget.api.controlBrowser(id, 'agent').catchError((_) => null));
   }
 
   Future<void> _ask() async {
@@ -304,8 +304,48 @@ class _AgentBrowserState extends State<AgentBrowser> {
     });
   }
 
-  void _control(String mode, {bool done = false}) => _send(() => widget.api.controlBrowser(_id, mode, done: done));
+  void _control(String mode, {bool done = false, bool keep = false}) {
+    setState(() {
+      _stay = null;
+      _notKept = null;
+    });
+    _send(() async {
+      final why = await widget.api.controlBrowser(_id, mode, done: done, keep: keep);
+      if (mounted && why != null) setState(() => _notKept = why);
+    });
+  }
+
   void _act(Map<String, Object?> event) => _send(() => widget.api.browserInput(_id, event));
+
+  /// Why the agent did not stay signed in; stands until the browser changes
+  /// hands again.
+  String? _notKept;
+
+  /// Whoever signed in decides whether the agent stays signed in (#980); null
+  /// until they did. It is suggested where the agent had asked for the step.
+  bool? _stay;
+
+  /// The site it is about; empty where there is nothing to decide.
+  String _stayOn(LiveBrowser? now) {
+    final at = Uri.tryParse(now?.page?.url ?? '');
+    if (!_mine || !now!.mayKeep || at == null || !at.isScheme('https')) return '';
+    return at.host.replaceFirst(RegExp(r'^www\.'), '');
+  }
+
+  bool _stays(LiveBrowser now) => _stayOn(now).isNotEmpty && (_stay ?? now.asks.isNotEmpty);
+
+  Widget _staying(BuildContext context, LiveBrowser now, String site) => CheckboxListTile(
+    key: const ValueKey('browser-stay'),
+    value: _stays(now),
+    onChanged: (v) => setState(() => _stay = v),
+    controlAffinity: ListTileControlAffinity.leading,
+    dense: true,
+    visualDensity: VisualDensity.compact,
+    title: Text(
+      context.t('liveBrowser.stay', args: {'name': widget.agent.displayName, 'site': site}),
+      style: context.type.bodyMedium,
+    ),
+  );
 
   void _navigate(String to) {
     final u = to.trim();
@@ -546,6 +586,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
         Expanded(child: _canvas(context, now, page, image)),
         line,
         if (_mine) _typing(context),
+        if (_stayOn(now) case final site when site.isNotEmpty) _staying(context, now, site),
         _status(context, now),
         if (now.steps.isNotEmpty) ...[line, _steps(context, now.steps)],
       ],
@@ -826,7 +867,10 @@ class _AgentBrowserState extends State<AgentBrowser> {
                 children: [
                   Text(who, style: context.type.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                   Text(what, style: context.type.bodySmall?.copyWith(color: c.textSecondary)),
-                  if (_error != null) Text(_error!, style: context.type.bodySmall?.copyWith(color: c.textDanger)),
+                  if (_error ??
+                          (_notKept == null ? null : context.t('liveBrowser.notKept', args: {'reason': _notKept!}))
+                      case final wrong?)
+                    Text(wrong, style: context.type.bodySmall?.copyWith(color: c.textDanger)),
                 ],
               ),
             ),
@@ -850,7 +894,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
             if (now.asks.isEmpty)
               FilledButton(
                 style: small,
-                onPressed: () => _control('agent'),
+                onPressed: () => _control('agent', keep: _stays(now)),
                 child: Text(context.t('liveBrowser.giveBack')),
               )
             else
@@ -858,7 +902,7 @@ class _AgentBrowserState extends State<AgentBrowser> {
               FilledButton(
                 key: const ValueKey('browser-done'),
                 style: small,
-                onPressed: () => _control('agent', done: true),
+                onPressed: () => _control('agent', done: true, keep: _stays(now)),
                 child: Text(context.t('liveBrowser.done')),
               ),
           ],

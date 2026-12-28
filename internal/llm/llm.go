@@ -25,6 +25,7 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 )
 
@@ -66,6 +67,9 @@ type Request struct {
 	NoThinking bool
 	System     string
 	Messages   []Message
+	// OnUsage gets the usage of the call as the provider reports it, for a
+	// caller that books it to somebody (#986).
+	OnUsage func(model string, usage json.RawMessage)
 }
 
 // Provider is one configured path to a model, credential included. Created by

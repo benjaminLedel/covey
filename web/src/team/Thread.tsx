@@ -18,7 +18,10 @@ import Einstiege, { einstiege } from "./Einstiege";
 import Antwortvorschlaege, { offeneFragen } from "./Antwortvorschlaege";
 import Schritte, { useSchritte } from "./Schritte";
 import { AnmeldungDialog } from "./Anmeldungen";
+import { EintragTitel } from "../pages/Inbox";
 import { AngabenDialog } from "./Angaben";
+import { KontoDialog } from "./Konten";
+import { NichtMehrMelden } from "./Hinweise";
 import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
@@ -111,6 +114,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const [antwortAuf, setAntwortAuf] = useState<string | null>(null);
   const [antwort, setAntwort] = useState("");
   const [anmeldung, setAnmeldung] = useState<string | null>(null);
+  const [konto, setKonto] = useState<string | null>(null);
   const [angaben, setAngaben] = useState<{ task: string; wish: string } | null>(null);
   const level = useChatLevel();
   const sucheOeffnen = useSucheOeffnen();
@@ -706,6 +710,8 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                     </ul>
                   )}
 
+                  {!!e.notices?.length && darfSchreiben && <NichtMehrMelden agentId={agentId} name={agent.data?.display_name ?? ""} liste={e.notices} />}
+
                   {/* Die offene Frage trägt ihre Antwort selbst. */}
                   {["answer", "result", "error"].includes(e.kind) && i === entries.length - 1 && darfSchreiben && (
                     <Antwortvorschlaege
@@ -769,6 +775,12 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                           {e.details && e.task_id && e.details_for === me.ID && (
                             <button className="btn primary sm" onClick={() => setAngaben({ task: e.task_id!, wish: e.details! })}>
                               {t("details.enter")}
+                            </button>
+                          )}
+                          {/* An account of this person: they sign in, nobody else can (#985). */}
+                          {e.connect && e.connect_for === me.ID && (
+                            <button className="btn primary sm" onClick={() => setKonto(e.connect!)}>
+                              {t("connect.button")}
                             </button>
                           )}
                           <button className="btn sm" onClick={() => setAntwortAuf(e.task_id!)}>
@@ -951,6 +963,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
           <p className="tm-fehler">{String(neu.error ?? beantworten.error)}</p>
         )}
       </div>
+      {konto && <KontoDialog provider={konto} agent={{ id: agentId, name: agent.data?.display_name ?? "" }} onClose={() => setKonto(null)} />}
       {angaben && (
         <AngabenDialog agentId={agentId} name={agent.data?.display_name ?? ""} taskId={angaben.task} wish={angaben.wish} onClose={() => setAngaben(null)} />
       )}
@@ -1058,7 +1071,7 @@ function Entschieden({ entry }: { entry: InboxEntry }) {
   return (
     <div className={`tm-entschieden st-${entry.status}`}>
       <span className="tm-entschieden-art">{t(`inbox.type.${entry.type}`)}</span>
-      <span className="tm-entschieden-titel">{entry.title}</span>
+      <span className="tm-entschieden-titel"><EintragTitel entry={entry} /></span>
       <span className="tm-entschieden-wie">{t(`inbox.status.${entry.status}`, entry.status)}</span>
       <time dateTime={entry.decided_at}>{uhr(entry.decided_at!, i18n.language)}</time>
     </div>

@@ -29,6 +29,8 @@ var responseTypes = []string{
 	TypeInjectSecret,
 	TypeInjectLogin,
 	TypeInjectDetails,
+	TypeInjectSessions,
+	TypeInjectCard,
 	TypeInjectTool,
 	TypeInjectRoutine,
 	TypeInjectPlatformAction,

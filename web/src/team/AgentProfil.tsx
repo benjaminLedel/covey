@@ -27,6 +27,9 @@ import { atLevel, useLevel } from "../level";
 import type { Look } from "../look";
 import { AufRechner, useHost } from "./Rechner";
 import { AnmeldungenListe } from "./Anmeldungen";
+import { PostfachInhalt, usePostfach } from "./Postfach";
+import { WalletInhalt, useWallet } from "./Wallet";
+import { HinweiseInhalt, useHinweise } from "./Hinweise";
 import { atLeast, canLogins, canManage, canSecrets } from "../pages/agent/roles";
 import { AgentActions, AgentState, DraftBanner } from "../pages/agent/Head";
 import { CostBar } from "../pages/agent/CostBar";
@@ -474,6 +477,12 @@ function Blatt({
   const [fort, setFort] = useState<string | null>(null);
   const [ganz, setGanz] = useState(false);
   const [neueAnmeldung, setNeueAnmeldung] = useState(false);
+  const [walletOffen, setWalletOffen] = useState(false);
+  const geld = useWallet(a.id).data;
+  const [postOffen, setPostOffen] = useState(false);
+  const post = usePostfach(a.id).data;
+  const [hinweiseOffen, setHinweiseOffen] = useState(false);
+  const hinweise = useHinweise(a.id).data;
   const [roh, setRoh] = useState(false);
   const oeffne = (was: typeof offen, anfang = "", name = "") => {
     speichern.reset();
@@ -730,6 +739,49 @@ function Blatt({
               }
             >
               <AnmeldungenListe agentId={a.id} name={name} neu={neueAnmeldung} onNeu={setNeueAnmeldung} entfernen={entfernen} />
+            </Sektion>
+          )}
+
+          {hinweise && (
+            <Sektion
+              titel={t("notices.title")}
+              aktion={
+                <button className="tm-prof-link" onClick={() => setHinweiseOffen(true)}>
+                  {t(hinweise.on ? "notices.change" : "notices.turnOn")}
+                </button>
+              }
+            >
+              <HinweiseInhalt agentId={a.id} name={name} daten={hinweise} offen={hinweiseOffen} onOffen={setHinweiseOffen} />
+            </Sektion>
+          )}
+
+          {post && (
+            <Sektion
+              titel={t("mailbox.title")}
+              aktion={
+                post.may_change && !post.mailbox ? (
+                  <button className="tm-prof-link" onClick={() => setPostOffen(true)}>
+                    {t("mailbox.set")}
+                  </button>
+                ) : null
+              }
+            >
+              <PostfachInhalt agentId={a.id} name={name} daten={post} offen={postOffen} onOffen={setPostOffen} entfernen={entfernen} />
+            </Sektion>
+          )}
+
+          {geld && (geld.provider || geld.wallet || geld.purchases.length > 0) && (
+            <Sektion
+              titel={t("wallet.title")}
+              aktion={
+                geld.may_change && geld.provider && !geld.wallet ? (
+                  <button className="tm-prof-link" onClick={() => setWalletOffen(true)}>
+                    {t("wallet.set")}
+                  </button>
+                ) : null
+              }
+            >
+              <WalletInhalt agentId={a.id} name={name} daten={geld} offen={walletOffen} onOffen={setWalletOffen} entfernen={entfernen} />
             </Sektion>
           )}
 

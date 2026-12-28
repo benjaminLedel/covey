@@ -75,6 +75,22 @@ Drei Grenzen:
 - **Die Ausgabe wird nicht maskiert.** Was der Befehl ausgibt, geht an das Modell zurück. Ein Werkzeug, das seinen Zugang wiederholt, etwa eine Fehlermeldung mit der URL, trägt den Wert in den Kontext des Modells.
 - **Der Prozess kann ihn lesen.** Die Install-Skripte des Repositorys laufen in derselben Umgebung und können den Token lesen. Einen Token nehmen, der nur Pakete lesen darf.
 
+## Eine Wallet, aber keine Karte
+
+Ein Agent kann etwas kaufen, sobald ihm die Verwaltung im Profil eine **Wallet** gibt: eine Grenze pro Kauf und pro Monat und die Shops, in denen er kaufen darf. Er fragt vor jedem Kauf, außer es sind Shops eingetragen und das Fragen ist abgeschaltet. covey lässt für diesen einen Kauf eine Karte ausstellen, füllt sie aus und drückt den Knopf; der Agent sieht sie nie. Jeder Kauf steht im Profil.
+
+Wer die Karten ausstellt, legt der Betreiber mit `COVEY_CARD_PROVIDER` fest. Ab Werk niemand, dann gibt es keine Wallet. `trial` gibt Testkarten aus, die nichts bezahlen, um Regeln und Freigaben auszuprobieren. Echte Karten sind noch nicht angebunden.
+
+## Eine eigene E-Mail-Adresse
+
+Im Profil eines Agenten gibt es den Abschnitt **E-Mail**. Hat die Verwaltung unter **Administration → Mailserver** einen Server verbunden (mailcow oder Microsoft 365), legt covey die Adresse selbst an, und du wählst nur den Namen vor dem @. Sonst trägst du ein vorhandenes Postfach mit Adresse und Passwort ein; covey sucht die Server für IMAP und SMTP und probiert sie aus.
+
+covey sieht selbst nach neuer Post. Zu einer Aufgabe wird ab Werk nur, was von Mitgliedern kommt oder auf eine Mail des Agenten antwortet. Wer der Absender ist, entscheidet die Prüfung des Mailservers, nicht die Zeile „Von“. Entfernst du die Adresse, schaltet covey ein selbst angelegtes Postfach ab und vergibt die Adresse nicht wieder.
+
+## Dein eigenes Google- oder Microsoft-Konto
+
+Du kannst in deinem Profil dein eigenes Konto verbinden, damit ein Agent deine Mails, Termine und Dateien erledigt. Du meldest dich beim Anbieter an und wählst, was erlaubt ist und welche Agenten es nutzen. Ein Agent kommt nur in Aufgaben an das Konto, die du ihm selbst gegeben hast, und nicht mehr, sobald dort jemand anderes geantwortet hat. Die Anmeldung bleibt in der Control Plane; die Sandbox bekommt den Zugang immer nur für eine Aktion. Der Betreiber muss covey vorher beim Anbieter registrieren. Mehr unter [Google- und Microsoft-Konten der Nutzer](../integrations/personal-accounts.md).
+
 ## Kapazität statt Passwort-Zettel
 
 Mehrere Zugänge zur selben Engine — drei Abo-Sitze und ein API-Schlüssel — sind keine Sicherheitsfrage, sondern eine kaufmäntische. covey bildet sie als [Arbeitsplatz mit Merit Order](../introduction/core-concepts.md) ab: bezahltes Kontingent zuerst, Verbrauchsabrechnung als Spitzenlast.

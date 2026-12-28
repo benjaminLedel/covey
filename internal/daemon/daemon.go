@@ -46,6 +46,7 @@ type Client struct {
 	// browser keeps the agent's browser actions back while a person has the
 	// browser (livebrowser.go).
 	browser browserHold
+	kept    keptSessions
 
 	mu           sync.Mutex
 	cfg          InjectConfig
@@ -146,6 +147,10 @@ func (c *Client) Run(ctx context.Context) error {
 
 	if err := c.send(TypeReady, Ready{AgentID: c.agentID}); err != nil {
 		return err
+	}
+
+	if b, ok := sessionBrowser(); ok {
+		b.SessionsFrom(c.loadSessions)
 	}
 
 	// Heartbeat: sign of life every 20s.
@@ -281,6 +286,8 @@ var routedInjectTypes = map[string]bool{
 	TypeInjectSecret:         true,
 	TypeInjectLogin:          true,
 	TypeInjectDetails:        true,
+	TypeInjectSessions:       true,
+	TypeInjectCard:           true,
 }
 
 // deliverIfResponse hands an answer to one of our own requests to its waiting
@@ -752,6 +759,7 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 	}
 	// Directly edited/newly created pages go back into the control plane.
 	c.syncWikiBack(runCtx, wikiSnap)
+	c.saveSessions(runCtx)
 	if err != nil {
 		res.Status = "failed"
 		res.Error = err.Error()

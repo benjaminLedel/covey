@@ -31,6 +31,7 @@ import (
 	"covey/internal/buildinfo"
 	"covey/internal/chat"
 	"covey/internal/config"
+	"covey/internal/connect"
 	"covey/internal/db"
 	"covey/internal/details"
 	"covey/internal/dream"
@@ -42,16 +43,21 @@ import (
 	identbuiltin "covey/internal/identity/builtin"
 	"covey/internal/llm"
 	"covey/internal/mail"
+	"covey/internal/mailbox"
 	"covey/internal/marketplace"
 	"covey/internal/memory"
+	"covey/internal/messenger"
 	"covey/internal/netguard"
+	"covey/internal/notice"
 	"covey/internal/notify"
 	"covey/internal/observability"
 	"covey/internal/orchestrator"
 	"covey/internal/org"
+	"covey/internal/orgrepo"
 	"covey/internal/push"
 	"covey/internal/reqlog"
 	"covey/internal/speech"
+	"covey/internal/wallet"
 	"covey/internal/workspace"
 
 	"covey/installer"
@@ -950,6 +956,21 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	settingsStore := settings.New(pool, box)
 	// What people keep about themselves for the agents that work for them (#962).
 	detailStore := details.New(pool, box)
+	// The Google and Microsoft accounts they connected (#985).
+	connections := connect.New(pool, box, func(ctx context.Context, provider string) (connect.Client, error) {
+		id, secret, tenant, err := settingsStore.ConnectClient(ctx, provider)
+		return connect.Client{ID: id, Secret: secret, Tenant: tenant}, err
+	})
+	// What agents may spend, and the cards for it (#983).
+	cards, err := wallet.NewProvider(cfg.CardProvider)
+	if err != nil {
+		return err
+	}
+	if cards != nil && cards.Name() == "trial" {
+		log.Warn("card provider: trial — agents get test cards that pay nowhere")
+	}
+	wallets := wallet.New(pool, cards)
+	mailboxes := mailbox.New(pool)
 	// What the platform tells a person who is not looking at the tab (#169).
 	notifyStore := notify.New(pool).WithSettings(settingsStore)
 
@@ -1448,7 +1469,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Workspaces: workspaces,
 		Platform:   platform,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
-		Rails: rails, Secrets: secretStore, Details: detailStore, Identity: idp, Memory: mem,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Notices: notice.New(pool), Identity: idp, Memory: mem,
 		GitHubApp: gitHubApp,
 		Chat:      chat.New(pool), Org: org.NewStore(pool),
 		Runtimes:   runtimeStore,
@@ -1556,7 +1577,9 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		pushEnv.Credentials = string(raw)
 	}
 	pushes := &push.Provider{Settings: settingsStore, Env: pushEnv, Log: log}
+	messengers := messenger.New(pool, settingsStore.TelegramToken, log)
 	srv := &httpapi.Server{
+		Repos:      &orgrepo.Store{Pool: pool, Box: box},
 		BaseCtx:    ctx,
 		Workspaces: workspaces,
 		Speech:     speechSet,
@@ -1564,7 +1587,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Audit:      auditStore,
 		Pool:       pool, Registry: registry, Backlog: backlogStore, Obs: obs,
 		Chat:  chat.New(pool),
-		Rails: rails, Secrets: secretStore, Details: detailStore, Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
+		Rails: rails, Secrets: secretStore, Details: detailStore, Connect: connections, Wallets: wallets, Mailboxes: mailboxes, Notices: notice.New(pool), Runtimes: runtimeStore, Identity: idp, Memory: mem, Dreams: dreams,
 		Org: org.NewStore(pool), Targets: targets, Templates: templateStore,
 		Marketplace: func() *marketplace.Client {
 			m := marketplace.New(cfg.MarketplaceURL)
@@ -1585,6 +1608,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		WebhookSecrets:   cfg.WebhookSecrets,
 		UnsignedWebhooks: cfg.UnsignedWebhooks,
 		TeamsApp:         teamsApp,
+		Messengers:       messengers,
 		TeamsUser:        teamsUser,
 		GitHubApp:        gitHubApp,
 		// Single sign-on per organisation (#723): configured by each
@@ -1634,6 +1658,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}()
 	// The workflows' clock: limits, waits, steps that found someone.
 	go workflows.Run(ctx, 30*time.Second)
+	go orch.CloseCards(ctx)
 
 	// The agents' night rest: once a night each of them tidies up its wiki. The
 	// credential comes per agent from the organization — without one there is
@@ -1677,6 +1702,9 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	// Push notifications (#379): through FCM with the app's account, or
 	// through the relay that holds one. The notifier asks each round.
 	go (&push.Notifier{Pool: pool, Source: pushes, Log: log}).Run(ctx)
+	// Telegram (#987): what people write there, and what agents answer.
+	messengers.Host = srv.MessengerHost()
+	go messengers.Run(ctx)
 	// Was ein Neustart mitten in einer Triage unterbrochen hat: Eine
 	// angenommene Chat-Nachricht ohne Entscheidung bekommt sie jetzt nach.
 	// Einmal beim Hochfahren, nicht in einer Schleife — der gewöhnliche Weg

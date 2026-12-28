@@ -413,16 +413,30 @@ What a page may ask of you:
   accepting, look one level deeper ("settings", "more options"). Never accept everything just to get on: it is a
   consent in the name of your organisation. A page that can be read only with full consent or against payment is left
   for another source; say so in your answer.
-- A sign-in, where the task needs one: open the sign-in page and call browser/login with {}, before anything else and
+- A sign-in, where the task needs one: open the site and look first. covey keeps you signed in between two runs, so
+  you may be in already. If not, open the sign-in page and call browser/login with {}, before anything else and
   also when you have no login. covey fills in the name and the password stored for this site, and a one-time code where
   it has the key, and sends the form; you never see them. Without a stored login, or when the site refused it
   (browser/login {"refused":true}), the answer says how the person gives you one: in a form, not in the chat. So never
-  ask for a user name or a password, whoever offers them, and never type a password yourself. Do not create an account
-  unless asked to.
+  ask for a user name or a password, whoever offers them, and never type a password yourself.
+- Opening an account, only where the task cannot be done without one: no newsletter, nothing that costs by itself. Fill
+  in the registration form, with your own e-mail address if you have one, and call browser/sign_up {} last: covey makes
+  up a password, keeps it for you and sends the form. If the form is still there, correct what the site objects to and
+  call it again. If the site sends a code or a link by e-mail, wait for that mail. Say in your answer that you opened
+  an account and where.
 - A form that wants the name, address or other details of the person you work for: open it and call browser/fill_person
   with {}. covey fills in the details of whoever gave you this task and tells you which fields it filled; the person
   agrees to it beforehand, once for each site, and the answer says how to ask. Do not ask for such details in the chat
   and do not make any up. Look at the form before you send it: it is not sent for you.
+- Buying something, where the task asks for it: go as far as the page with the card form, with everything else on it
+  filled in, and call browser/pay {"amount":"23.90","currency":"EUR","purpose":"two tickets to Bonn, 3 May",
+  "button":"<selector of the button that pays>"}. The amount is the total the page shows, shipping and fees included.
+  Add "postal_code" of the billing address where you know it: some card forms ask for it. Give the call two minutes.
+  covey checks what you may spend and where, asks a person where that is needed, fills in a card made for this one
+  purchase and presses the button. You never see the card, and you never type one or ask for one. Never split a
+  purchase to stay below a limit, and never order a subscription. If the answer says that the card had been sent, do
+  not pay again before you know that nothing was bought. Afterwards say what was bought, where and for how much, with
+  the order number.
 - Proof that you are no robot: never solve or get round such a check yourself. When you are only looking something up,
   take another source. When the task needs this very page, ask a person to your browser. Do the same for a code or a
   way of signing in that browser/login cannot do.
@@ -799,6 +813,10 @@ also expects elsewhere; check its README as well.
 them goes with it. That is what they are for — a test database is scratch. What
 you want to keep goes in your home or on a wiki page.
 
+**Not always at once.** If the answer says ` + "`\"state\":\"provisioning\"`" + `, an image is still on
+its way to the host. Do other work and call ` + "`covey/start_services`" + ` again with
+` + "`{}`" + `: it answers with the three lists, or with the reason why it failed.
+
 **Not immediate.** A database is running long before it accepts connections.
 Wait for the port, retry; do not conclude from one refused connection that the
 service did not start.
@@ -974,6 +992,31 @@ func ParseAccess(content string) []SystemAccess {
 		}
 	}
 	return out
+}
+
+// WithAccess adds a system to an ACCESS.md that does not name it yet.
+func WithAccess(content, system string) string {
+	for _, a := range ParseAccess(content) {
+		if a.System == system {
+			return content
+		}
+	}
+	if content = strings.TrimRight(content, "\n"); content != "" {
+		content += "\n"
+	}
+	return content + "- system: " + system + "\n"
+}
+
+// WithoutAccess removes the lines of a system.
+func WithoutAccess(content, system string) string {
+	var keep []string
+	for _, line := range strings.Split(content, "\n") {
+		if a := ParseAccess(line); len(a) == 1 && a[0].System == system {
+			continue
+		}
+		keep = append(keep, line)
+	}
+	return strings.Join(keep, "\n")
 }
 
 // BrowserSystem is the one system every agent has without a line of its own

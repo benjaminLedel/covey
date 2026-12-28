@@ -3,6 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../api.dart';
 import '../api_logins.dart';
+import '../api_mailbox.dart';
+import '../api_notices.dart';
+import '../api_wallet.dart';
 import '../chat_text.dart';
 import '../face.dart';
 import '../format.dart';
@@ -16,6 +19,9 @@ import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
 import 'login_dialog.dart';
+import 'mailbox_dialog.dart';
+import 'notices.dart';
+import 'wallet_dialog.dart';
 
 // --- PLAYBOOKS.md as a list of ways of working ------------------------------
 // A way of working is a section under a second-level heading. Fenced code is
@@ -170,6 +176,19 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   /// without them.
   List<AgentLogin>? _logins;
 
+  /// Where it is signed in (#980).
+  List<AgentSession> _sessions = const [];
+
+  /// What it may spend (#983); null until read, and on an instance without it.
+  AgentWallet? _wallet;
+  bool _allPurchases = false;
+
+  /// Its mail address (#984); null until read, and on an instance without it.
+  AgentMailbox? _mailbox;
+
+  /// What it looks at by itself for this person (#986); null likewise.
+  AgentNotices? _notices;
+
   @override
   void initState() {
     super.initState();
@@ -228,6 +247,9 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
     );
     into(api.agentSystems(_a.id), (s) => _systems = s);
     _readLogins();
+    into(api.wallet(_a.id), (w) => _wallet = w);
+    into(api.mailbox(_a.id), (m) => _mailbox = m);
+    into(api.notices(_a.id), (n) => _notices = n);
     into(api.agentHeartbeats(_a.id), (h) => _beats = h, (why) => _beatsFailed = why);
     into(api.guardrails(), (r) => _rules = r, (why) => _rulesFailed = why);
     _askPlacement();
@@ -240,6 +262,12 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
       if (mounted) setState(() => _logins = l);
     } on Exception catch (_) {
       // An instance from before them: no section.
+    }
+    try {
+      final s = await widget.api.sessions(_a.id);
+      if (mounted) setState(() => _sessions = s);
+    } on Exception catch (_) {
+      // Likewise.
     }
   }
 
@@ -258,6 +286,73 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
   Future<void> _removeLogin(String site) async {
     try {
       await widget.api.deleteLogin(_a.id, site);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readLogins();
+  }
+
+  Future<void> _readMailbox() async {
+    try {
+      final m = await widget.api.mailbox(_a.id);
+      if (mounted) setState(() => _mailbox = m);
+    } on Exception catch (_) {
+      // What was read before stays.
+    }
+  }
+
+  Future<void> _giveMailbox() async {
+    final given = await showMailboxDialog(
+      context,
+      api: widget.api,
+      agentId: _a.id,
+      name: _a.displayName,
+      domain: _mailbox?.domain ?? '',
+    );
+    if (given) await _readMailbox();
+  }
+
+  Future<void> _changeMailbox(Future<void> Function() change) async {
+    try {
+      await change();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readMailbox();
+  }
+
+  Future<void> _readWallet() async {
+    try {
+      final w = await widget.api.wallet(_a.id);
+      if (mounted) setState(() => _wallet = w);
+    } on Exception catch (_) {
+      // What was read before stays.
+    }
+  }
+
+  Future<void> _enterWallet() async {
+    final stored = await showWalletDialog(
+      context,
+      api: widget.api,
+      agentId: _a.id,
+      name: _a.displayName,
+      wallet: _wallet?.wallet,
+    );
+    if (stored) await _readWallet();
+  }
+
+  Future<void> _removeWallet() async {
+    try {
+      await widget.api.deleteWallet(_a.id);
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _readWallet();
+  }
+
+  Future<void> _signOut(String site) async {
+    try {
+      await widget.api.deleteSession(_a.id, site);
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -515,6 +610,16 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
             _ways(context, name),
             _access(context, level, name),
             if (_mayLogins) _loginList(context, name),
+            if (_notices case final n?)
+              NoticesCard(
+                api: widget.api,
+                agentId: _a.id,
+                name: name,
+                value: n,
+                onChanged: (v) => setState(() => _notices = v),
+              ),
+            if (_mailbox case final m?) _mailCard(context, name, m),
+            if (_wallet case final w? when w.shown) _walletCard(context, name, w),
             _regular(context, name),
             if (widget.onOpen case final open?)
               SheetCard(
@@ -986,7 +1091,11 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
               SheetLine(
                 key: ValueKey('login:${l.site}'),
                 title: l.site,
-                small: [l.username, if (l.code) context.t('logins.withCode')].where((s) => s.isNotEmpty).join(' · '),
+                small: [
+                  l.username,
+                  if (l.code) context.t('logins.withCode'),
+                  if (l.own) context.t('logins.own', args: {'name': name}),
+                ].where((s) => s.isNotEmpty).join(' · '),
                 onTap: () => _enterLogin(l),
                 trailing: _remove(context, 'login:${l.site}', () => _removeLogin(l.site)),
               ),
@@ -998,6 +1107,148 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
               ? context.t('logins.empty', args: {'name': name})
               : context.t('logins.hint', args: {'name': name}),
         ),
+        if (_sessions.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(
+            context.t('logins.signedIn'),
+            style: context.type.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: context.colors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          SheetRows([
+            for (final s in _sessions)
+              SheetLine(
+                key: ValueKey('session:${s.site}'),
+                title: s.site,
+                small: [
+                  if (s.since != null)
+                    context.t(
+                      'logins.since',
+                      args: {'date': DateFormat.yMMMd(Strings.of(context).language).format(s.since!)},
+                    ),
+                  if (s.by.isNotEmpty) context.t('logins.byPerson', args: {'person': s.by}),
+                ].join(' · '),
+                trailing: _remove(context, 'session:${s.site}', () => _signOut(s.site)),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          SheetHint(context.t('logins.signedInHint', args: {'name': name})),
+        ],
+      ],
+    );
+  }
+
+  Widget _mailCard(BuildContext context, String name, AgentMailbox of) {
+    final language = Strings.of(context).language;
+    final m = of.mailbox;
+    final seen = m?.seenAt;
+    return SheetCard(
+      title: context.t('mailbox.title'),
+      action: of.mayChange && m == null
+          ? SheetIcon(
+              key: const ValueKey('mailbox-add'),
+              icon: AppIcons.add,
+              label: context.t('mailbox.set'),
+              onTap: _giveMailbox,
+            )
+          : null,
+      children: [
+        if (m == null)
+          SheetHint(context.t(of.mayChange ? 'mailbox.empty' : 'mailbox.emptyOther', args: {'name': name}))
+        else ...[
+          SheetRows([
+            SheetLine(
+              key: const ValueKey('mailbox'),
+              title: m.address,
+              small: m.error.isNotEmpty
+                  ? context.t('mailbox.failed', args: {'reason': m.error})
+                  : seen == null
+                  ? null
+                  : context.t('mailbox.seen', args: {'time': DateFormat.yMd(language).add_Hm().format(seen)}),
+              trailing: of.mayChange
+                  ? _remove(context, 'mailbox', () => _changeMailbox(() => widget.api.deleteMailbox(_a.id)))
+                  : null,
+            ),
+          ]),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            key: ValueKey('mailbox-wake-${m.wake}'),
+            initialValue: m.wake,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: context.t('mailbox.wake')),
+            items: [
+              DropdownMenuItem(value: 'known', child: Text(context.t('mailbox.wakeKnown'))),
+              DropdownMenuItem(value: 'all', child: Text(context.t('mailbox.wakeAll'))),
+              DropdownMenuItem(value: 'off', child: Text(context.t('mailbox.wakeOff'))),
+            ],
+            onChanged: of.mayChange
+                ? (v) => v == null ? null : _changeMailbox(() => widget.api.wakeByMail(_a.id, v))
+                : null,
+          ),
+          if (m.automatic && of.mayChange) ...[const SizedBox(height: 8), SheetHint(context.t('mailbox.offHint'))],
+        ],
+      ],
+    );
+  }
+
+  Widget _walletCard(BuildContext context, String name, AgentWallet of) {
+    final language = Strings.of(context).language;
+    final w = of.wallet;
+    final shown = _allPurchases ? of.purchases : of.purchases.take(5);
+    return SheetCard(
+      title: context.t('wallet.title'),
+      action: of.mayChange && of.provider.isNotEmpty && w == null
+          ? SheetIcon(
+              key: const ValueKey('wallet-add'),
+              icon: AppIcons.add,
+              label: context.t('wallet.set'),
+              onTap: _enterWallet,
+            )
+          : null,
+      children: [
+        if (w == null)
+          SheetHint(context.t(of.mayChange ? 'wallet.empty' : 'wallet.emptyOther', args: {'name': name}))
+        else
+          SheetRows([
+            SheetLine(
+              key: const ValueKey('wallet'),
+              title: context.t(
+                'wallet.used',
+                args: {'used': money(of.used, w.currency, language), 'limit': money(w.perMonth, w.currency, language)},
+              ),
+              small: [
+                context.t('wallet.upTo', args: {'amount': money(w.perPurchase, w.currency, language)}),
+                context.t(w.ask ? 'wallet.asks' : 'wallet.asksNot'),
+                w.merchants.isEmpty ? context.t('wallet.anywhere') : w.merchants.join(', '),
+              ].join(' · '),
+              onTap: of.mayChange ? _enterWallet : null,
+              trailing: of.mayChange ? _remove(context, 'wallet', _removeWallet) : null,
+            ),
+          ]),
+        if (of.trial && w != null) ...[const SizedBox(height: 6), SheetHint(context.t('wallet.trial'))],
+        if (of.purchases.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(
+            context.t('wallet.statement'),
+            style: context.type.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: context.colors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          SheetRows([
+            for (final p in shown)
+              SheetLine(
+                key: ValueKey('purchase:${p.id}'),
+                title: p.purpose,
+                small: [
+                  p.site,
+                  if (p.at != null) DateFormat.yMMMd(language).format(p.at!),
+                  context.t('wallet.status.${p.status}'),
+                  if (p.last4.isNotEmpty) '…${p.last4}',
+                ].join(' · '),
+                trailing: Text(money(p.amount, p.currency, language), style: context.type.bodyMedium),
+              ),
+          ]),
+          if (shown.length < of.purchases.length)
+            SheetLink(label: context.t('wallet.all'), onTap: () => setState(() => _allPurchases = true)),
+        ],
       ],
     );
   }

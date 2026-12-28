@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'admin/targets_bits.dart' show openBrowser;
 import 'api.dart';
+import 'api_connections.dart';
 import 'call/call.dart';
 import 'chrome.dart';
 import 'computer.dart';
@@ -129,6 +130,28 @@ class _CoveyAppState extends State<CoveyApp> {
     if (ctx == null) return;
     final t = Strings.of(ctx).t;
     final messenger = ScaffoldMessenger.maybeOf(ctx);
+
+    // A provider's sign-in coming back (#985). The server takes it only from
+    // the login that began it, so a link somebody else sends connects nothing.
+    if (uri.scheme == 'covey' && uri.host == 'connect') {
+      final api = _api;
+      final code = uri.queryParameters['code'] ?? '';
+      if (api == null) return;
+      String said;
+      try {
+        if (code.isEmpty) {
+          said = '${t('connect.failed')}. ${t('connect.denied')}';
+        } else {
+          final c = await api.finishConnection(uri.queryParameters['state'] ?? '', code);
+          said = '${t('connect.done', args: {'email': c.email})}. ${t('connect.doneHint')}';
+          connectionsChanged.value++;
+        }
+      } on ApiException catch (e) {
+        said = '${t('connect.failed')}. ${e.message}';
+      }
+      messenger?.showSnackBar(SnackBar(content: Text(said)));
+      return;
+    }
 
     final PairingCode? pairing;
     try {

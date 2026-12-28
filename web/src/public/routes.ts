@@ -133,13 +133,14 @@ export function matchRoute(pathname: string): { route: PublicRoute; lang: Lang }
    (internal/httpapi/spa.go) needs them to tell apart two things that look the
    same: an app route that has to fall through to the SPA, and a typo that
    deserves an honest 404. Matching the routes in
-   App.tsx — App.test.tsx holds the two together. */
+   AppShell.tsx — appPrefixes.test.ts holds the two together. */
 export const APP_ROUTE_PREFIXES = [
   "/administration",
   "/agents",
   "/approvals",
   "/audit",
   "/team",
+  "/connect",
   "/costs",
   "/egress",
   "/guardrails",

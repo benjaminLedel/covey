@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../agent_work.dart';
 import '../api.dart';
+import '../api_wallet.dart';
 import '../chat_text.dart';
 import '../enter_sends.dart';
 import '../i18n.dart';
@@ -619,7 +620,8 @@ class ApprovalCard extends StatefulWidget {
 }
 
 class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
-  late final String _prose = loneProse(widget.entry.approval!.params);
+  late final _purchase = purchaseOf(widget.entry.approval!.action, widget.entry.approval!.params);
+  late final String _prose = _purchase == null ? loneProse(widget.entry.approval!.params) : '';
   TextEditingController? _edit;
 
   @override
@@ -646,7 +648,7 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
     final may = mayDecideEntry(widget.me, widget.entry) && !refused;
     final editing = _edit != null;
     return _Frame(
-      kind: context.t('inbox.type.approval'),
+      kind: context.t(_purchase == null ? 'inbox.type.approval' : 'wallet.purchase'),
       buttons: !may
           ? const []
           : [
@@ -666,7 +668,13 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
                   child: Text(context.t('mobile.textKorrigieren')),
                 ),
             ],
-      title: widget.entry.title.isNotEmpty ? widget.entry.title : a.action,
+      title: switch (_purchase) {
+        final p? => context.t(
+          'wallet.at',
+          args: {'amount': purchaseAmount(p, Strings.of(context).language), 'site': p.site},
+        ),
+        null => widget.entry.title.isNotEmpty ? widget.entry.title : a.action,
+      },
       children: [
         _Note(context.t('inbox.agentWaiting')),
         const SizedBox(height: 8),
@@ -680,6 +688,13 @@ class _ApprovalCardState extends State<ApprovalCard> with _Deciding {
             decoration: const InputDecoration(isDense: true),
           ),
           _Note(context.t('approvals.editHint')),
+        ] else if (_purchase case final p?) ...[
+          _Params({
+            context.t('wallet.amount'): purchaseAmount(p, Strings.of(context).language),
+            context.t('wallet.shop'): p.site,
+            context.t('wallet.purpose', args: {'name': widget.entry.agentName}): p.purpose,
+          }),
+          _Note(context.t('wallet.cardHint')),
         ] else
           _Params(a.params),
         if (!may && error == null) _Note(context.t('mobile.darfNichtEntscheiden')),

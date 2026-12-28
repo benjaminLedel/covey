@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'api_notices.dart' show NoticeRef, noticeRefs, noticesIn;
 import 'face.dart' show learnLook;
 
 // The shapes the app reads, as the instance writes them. Only the fields the
@@ -470,6 +471,9 @@ class ThreadEntry {
     this.login = '',
     this.details = '',
     this.detailsFor = '',
+    this.connect = '',
+    this.connectFor = '',
+    this.notices = const [],
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -500,6 +504,9 @@ class ThreadEntry {
       login: m.meta['login'] ?? '',
       details: m.meta['details'] ?? '',
       detailsFor: m.meta['details_for'] ?? '',
+      connect: m.meta['connect'] ?? '',
+      connectFor: m.meta['connect_for'] ?? '',
+      notices: noticesIn(m.meta),
     );
   }
 
@@ -520,6 +527,9 @@ class ThreadEntry {
     login: j['login'] as String? ?? '',
     details: j['details'] as String? ?? '',
     detailsFor: j['details_for'] as String? ?? '',
+    connect: j['connect'] as String? ?? '',
+    connectFor: j['connect_for'] as String? ?? '',
+    notices: noticeRefs(j['notices']),
   );
 
   final String kind;
@@ -567,6 +577,14 @@ class ThreadEntry {
   /// the seat of the only one who may say so.
   final String details;
   final String detailsFor;
+
+  /// The provider the question wants an account of the person at (#985), and
+  /// the seat of the only one who can connect it.
+  final String connect;
+  final String connectFor;
+
+  /// The agent wrote this because it noticed these (#986).
+  final List<NoticeRef> notices;
 
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`

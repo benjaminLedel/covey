@@ -37,6 +37,9 @@ func (o *Orchestrator) platformAction(ctx context.Context, agent agents.Agent, t
 		return fail(req.System + ":" + req.Action + " needs scope " + need + " in ACCESS.md")
 	}
 	subject := sys.ActionSubject(req.Action, req.Params)
+	if reason := o.selfStartedRefuses(ctx, agent, taskID, subject, req.Action); reason != "" {
+		return fail(reason)
+	}
 	if reason := o.enforceRails(ctx, agent, taskID, subject, req.ApprovalID); reason != "" {
 		return fail(reason)
 	}

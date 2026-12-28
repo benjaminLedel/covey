@@ -8,7 +8,10 @@ import { AccessProvisioningSettings, ChatToneSettings, CompanyDescription, Platf
 import { ProfileFieldsSettings } from "./Organizations";
 import { OrgVoiceDefaults } from "./voices/Slots";
 import { OrgAccessSettings } from "../components/AgentAccess";
+import { OrgMessengerSettings } from "../components/OrgMessengers";
+import OrgRepository from "./OrgRepository";
 import { ConfigSourceSettings } from "../components/ConfigSource";
+import MailServer from "./MailServer";
 import Users from "./Users";
 import SSOSettings from "../components/SSOSettings";
 import { fmtUSD } from "../format";
@@ -84,6 +87,7 @@ function Profile({ me }: { me: Principal }) {
         {t("administration.profileDesc")}
       </p>
       <ConfigSourceSettings />
+      {me?.Role === "org_admin" && <OrgRepository always={atLevel(level, "tech")} />}
       <h2 className="settings-group">{t("administration.groupCompany")}</h2>
       <div className="settings-grid">
         <CompanyDescription />
@@ -97,7 +101,9 @@ function Profile({ me }: { me: Principal }) {
       <ReachSettings me={me} />
       <PushSettings />
       <AccessProvisioningSettings />
+      {me?.Role === "org_admin" && <MailServer />}
       <OrgAccessSettings isAdmin={me?.Role === "org_admin"} />
+      <OrgMessengerSettings canEdit={me?.Role === "org_admin" || me?.Role === "security"} />
       </div>
       <h2 className="settings-group">{t("administration.groupVoice")}</h2>
       <div className="settings-grid">

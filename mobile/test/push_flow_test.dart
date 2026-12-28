@@ -5,7 +5,7 @@ import 'package:covey_mobile/i18n.dart';
 import 'package:covey_mobile/prefs.dart';
 import 'package:covey_mobile/push.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show AppLifecycleState, Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_instance.dart';
@@ -161,6 +161,113 @@ void main() {
       expect(n['sound'], 'covey-bot-question.caf');
       await look();
       expect(told('notify'), hasLength(1));
+    });
+
+    group('conversations', () {
+      Map<String, dynamic> talk(String id, int unread, String at, {bool muted = false, String by = 'human'}) => {
+        'id': id,
+        'kind': 'group',
+        'title': 'Umzug',
+        'muted': muted,
+        'unread': unread,
+        'last_message_at': at,
+        'members': [
+          {'kind': 'human', 'id': 'h2', 'name': 'Bo'},
+          {'kind': 'agent', 'id': 'a1', 'name': 'Kim'},
+        ],
+        'last': {
+          'id': 'm$at',
+          'conversation_id': id,
+          'author_kind': by,
+          'author_id': by == 'agent' ? 'a1' : 'h2',
+          'author_name': by == 'agent' ? 'Kim' : 'Bo',
+          'text': 'Kartons sind da',
+          'kind': 'text',
+          'created_at': at,
+        },
+      };
+      void talks(List<Map<String, dynamic>> of) => on!.reads['/conversations'] = {'conversations': of};
+      Future<void> begin() async {
+        unread({'a1': (1, '2026-03-02T09:00:00Z')});
+        await push.start(on!.api, strings);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+
+      test('a new line in a group is announced once, with who wrote and where, and counted', () async {
+        talks([talk('c1', 1, '2026-03-02T09:00:00Z')]);
+        await begin();
+        expect(told('badge').last, 2, reason: 'the thread and the group');
+        expect(told('notify'), isEmpty, reason: 'there before the first look');
+        talks([talk('c1', 2, '2026-03-02T10:00:00Z')]);
+        await look();
+        final n = told('notify').single! as Map;
+        expect(
+          (n['title'], n['body'], n['agent'], n['sound']),
+          ('Bo · Umzug', 'Kartons sind da', 'conversation:c1', 'covey-bot-answer.caf'),
+        );
+        expect(n.containsKey('face'), isFalse, reason: 'a person has no bird');
+        await look();
+        expect(told('notify'), hasLength(1));
+        talks([talk('c1', 1, '2026-03-02T11:00:00Z', by: 'agent')]);
+        await look();
+        expect(told('notify').last, containsPair('title', 'Kim · Umzug'));
+        expect(told('notify').last, contains('face'));
+        talks([talk('c1', 0, '2026-03-02T11:00:00Z')]);
+        await look();
+        expect((told('settle').last! as Map)['read'], ['conversation:c1']);
+      });
+
+      test('a muted one is counted and not announced, nor an agent whose thread is muted', () async {
+        talks([talk('c1', 0, '2026-03-02T09:00:00Z', muted: true)]);
+        await begin();
+        talks([
+          talk('c1', 1, '2026-03-02T10:00:00Z', muted: true),
+          {
+            'id': 'c2',
+            'kind': 'direct',
+            'muted': true,
+            'members': [
+              {'kind': 'agent', 'id': 'a1', 'name': 'Kim'},
+            ],
+          },
+        ]);
+        unread({'a1': (2, '2026-03-02T10:00:00Z')});
+        await look();
+        expect(told('badge').last, 3);
+        expect(told('notify'), isEmpty);
+      });
+
+      test('the first look that knows them takes stock; a list that fails is no news', () async {
+        await begin(); // an instance or an app that knew no conversations
+        talks([talk('c1', 3, '2026-03-02T08:00:00Z')]);
+        await look();
+        expect(told('notify'), isEmpty);
+        on!.fail['GET /conversations'] = (500, 'down');
+        await look();
+        on!.fail.clear();
+        await look();
+        expect(told('notify'), isEmpty);
+        talks([talk('c1', 3, '2026-03-02T08:00:00Z'), talk('c3', 1, '2026-03-02T10:00:00Z')]);
+        await look();
+        expect((told('notify').single! as Map)['agent'], 'conversation:c3');
+      });
+
+      test('what is open in front of the person is not announced; behind another app it is', () async {
+        final binding = TestWidgetsFlutterBinding.instance;
+        addTearDown(() => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        talks([talk('c1', 0, '2026-03-02T09:00:00Z')]);
+        await begin();
+        push.shown('conversation:c1');
+        talks([talk('c1', 1, '2026-03-02T10:00:00Z')]);
+        await look();
+        expect(told('notify'), isEmpty);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        talks([talk('c1', 1, '2026-03-02T11:00:00Z')]);
+        await look();
+        expect(told('notify'), hasLength(1));
+        push.hidden('conversation:c1');
+      });
     });
 
     test('during a call the badge is kept and nothing is shown; it is made up for afterwards', () async {
