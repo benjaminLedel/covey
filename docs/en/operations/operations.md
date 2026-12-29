@@ -104,6 +104,8 @@ Who gets in:
 - Whoever has an account connects Apple or Google in their profile and signs in with it from then on. Where the provider runs the mailbox itself (iCloud, Gmail, Google Workspace), an account with the same address is found without that step. System administrators always connect it themselves.
 - Nobody new gets in unless `signup.mode` is `open`. With `waitlist` the registration by code stays the only way.
 - An address whose organisation requires single sign-on keeps signing in there.
+- The app offers the same providers on its first screen, with nothing further to set up: it opens the instance's sign-in in a window of the system or in the browser and receives an API key of its own, listed under **Profile & Settings** and revocable there.
+- When somebody disconnects Apple or deletes their account, covey revokes the sign-in at Apple.
 
 ## HTTPS
 

@@ -28,6 +28,8 @@ import UserNotifications
   private var audioFiles: AudioFileDecoder?
   /// A PDF's pages as pictures (#874, mobile/darwin/PdfPages.swift).
   private var pdf: PdfPages?
+  /// Signing in with Apple or Google (#1019, mobile/darwin/SignInWindow.swift).
+  private var signIn: SignInWindow?
 
   override func application(
     _ application: UIApplication,
@@ -49,6 +51,9 @@ import UserNotifications
     }
     if let pages = engineBridge.pluginRegistry.registrar(forPlugin: "CoveyPdf") {
       pdf = PdfPages(messenger: pages.messenger())
+    }
+    if let window = engineBridge.pluginRegistry.registrar(forPlugin: "CoveySignIn") {
+      signIn = SignInWindow(messenger: window.messenger())
     }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CoveyPush") else { return }
     let channel = FlutterMethodChannel(name: "covey/push", binaryMessenger: registrar.messenger())

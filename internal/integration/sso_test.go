@@ -37,6 +37,8 @@ type fakeIdP struct {
 	clientID string
 	// checkSecret, when set, decides about the client secret.
 	checkSecret func(string) bool
+	// revoked: the tokens handed back, as Apple takes them.
+	revoked []string
 }
 
 type idpCode struct {
@@ -120,7 +122,17 @@ func newFakeIdP(t *testing.T) *fakeIdP {
 		jws, _ := signer.Sign(payload)
 		idt, _ := jws.CompactSerialize()
 		json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer",
-			"expires_in": 3600, "id_token": idt})
+			"expires_in": 3600, "id_token": idt, "refresh_token": "rt-" + f.clientID})
+	})
+	mux.HandleFunc("POST /auth/revoke", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		if f.checkSecret == nil || !f.checkSecret(r.PostForm.Get("client_secret")) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		f.mu.Lock()
+		f.revoked = append(f.revoked, r.PostForm.Get("token"))
+		f.mu.Unlock()
 	})
 	f.srv = httptest.NewServer(mux)
 	t.Cleanup(f.srv.Close)

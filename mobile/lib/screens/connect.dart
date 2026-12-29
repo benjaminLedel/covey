@@ -10,6 +10,7 @@ import '../i18n.dart';
 import '../icons.dart';
 import '../pairing.dart';
 import '../profile.dart';
+import '../provider_signin.dart';
 import '../theme.dart';
 import 'scan.dart';
 import 'sign_up.dart';
@@ -33,7 +34,8 @@ class ConnectScreen extends StatefulWidget {
     this.scan,
     this.redeem = redeemPairing,
     this.signIn = signInWithPassword,
-    this.askSignup = signupMode,
+    this.askOffer = instanceOffer,
+    this.signInWith = ProviderSignIn.start,
     bool? desktop,
   }) : desktop = desktop ?? isDesktop;
 
@@ -53,8 +55,10 @@ class ConnectScreen extends StatefulWidget {
   final Future<Paired> Function(PairingCode code) redeem;
   final Future<Paired> Function(Uri instance, String email, String password) signIn;
 
-  /// Whether the instance takes registrations (#1000).
-  final Future<SignupMode> Function(Uri instance) askSignup;
+  /// Whether the instance takes registrations (#1000), and which providers it
+  /// signs people in with (#1019).
+  final Future<Offer> Function(Uri instance) askOffer;
+  final Future<Paired?> Function(Uri instance, String provider, {String lang}) signInWith;
 
   static const defaultInstance = 'app.covey.work';
 
@@ -83,26 +87,28 @@ class _ConnectScreenState extends State<ConnectScreen> {
   // Where the browser helps on: single sign-on, or an account without an
   // organisation.
   Uri? _browser;
-  // What the instance in the address field said about registrations, and which
-  // one that was; nothing is offered before it has answered.
-  Uri? _open;
-  SignupMode _mode = SignupMode.off;
+  // What the instance in the address field offers, and which one that was;
+  // nothing is offered before it has answered.
+  Uri? _asked;
+  Offer _offer = nothingOffered;
+  // A sign-in goes on in the browser, and this screen waits for it.
+  bool _waiting = false;
   Timer? _ask;
 
   @override
   void initState() {
     super.initState();
     _address.addListener(_addressChanged);
-    unawaited(_askSignup());
+    unawaited(_askOffer());
   }
 
   void _addressChanged() {
-    if (_open != null) setState(() => _open = null);
+    if (_asked != null) setState(() => _asked = null);
     _ask?.cancel();
-    _ask = Timer(const Duration(milliseconds: 700), _askSignup);
+    _ask = Timer(const Duration(milliseconds: 700), _askOffer);
   }
 
-  Future<void> _askSignup() async {
+  Future<void> _askOffer() async {
     final typed = _address.text;
     final Uri base;
     try {
@@ -110,18 +116,18 @@ class _ConnectScreenState extends State<ConnectScreen> {
     } on FormatException {
       return;
     }
-    final mode = await widget.askSignup(base);
+    final offer = await widget.askOffer(base);
     if (!mounted || _address.text != typed) return;
     setState(() {
-      _mode = mode;
-      _open = mode == SignupMode.off ? null : base;
+      _offer = offer;
+      _asked = base;
     });
   }
 
   Future<void> _signUp(Uri instance) async {
     final email = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => SignUpScreen(instance: instance, mode: _mode),
+        builder: (_) => SignUpScreen(instance: instance, mode: _offer.mode),
       ),
     );
     if (email != null && mounted) setState(() => _email.text = email);
@@ -129,6 +135,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
 
   @override
   void dispose() {
+    if (_waiting) ProviderSignIn.cancel();
     _ask?.cancel();
     _address.dispose();
     _email.dispose();
@@ -217,6 +224,39 @@ class _ConnectScreenState extends State<ConnectScreen> {
     if (!mounted) return;
     TextInput.finishAutofillContext();
     _password.clear();
+    await widget.onOthers?.call(paired.others);
+    await widget.onConnected(base, paired.key);
+  }
+
+  Future<void> _signInWith(Uri base, String provider) async {
+    final t = Strings.of(context).t;
+    setState(() {
+      _busy = true;
+      _waiting = !ProviderSignIn.inWindow;
+      _error = null;
+      _browser = null;
+    });
+    String? error;
+    Paired? paired;
+    try {
+      paired = await widget.signInWith(base, provider, lang: Strings.of(context).language);
+    } on ProviderSignInException catch (e) {
+      final key = 'login.ssoError.${e.code}';
+      error = t(key);
+      if (error == key) error = t('login.ssoError.signin_failed');
+    } on ApiException catch (e) {
+      error = t(e.status == 0 ? 'mobile.nichtErreichbar' : 'login.ssoError.signin_failed');
+    }
+    if (!mounted) return;
+    if (paired == null) {
+      setState(() {
+        _busy = _waiting = false;
+        _error = error;
+        _errorFromForm = false;
+      });
+      return;
+    }
+    _waiting = false;
     await widget.onOthers?.call(paired.others);
     await widget.onConnected(base, paired.key);
   }
@@ -373,6 +413,32 @@ class _ConnectScreenState extends State<ConnectScreen> {
                               : context.t(_withKey ? 'mobile.verbinden' : 'login.submit'),
                         ),
                       ),
+                      if (_asked case final base? when !_withKey)
+                        for (final p in _offer.providers) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            key: ValueKey('signin-with-$p'),
+                            onPressed: _busy ? null : () => _signInWith(base, p),
+                            icon: ProviderMark(p),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              shape: const StadiumBorder(),
+                            ),
+                            label: Text(context.t('signin.with', args: {'provider': signInProviders[p]!})),
+                          ),
+                        ],
+                      if (_waiting) ...[
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(context.t('signin.browser'), textAlign: TextAlign.center),
+                        ),
+                        TextButton(
+                          key: const ValueKey('signin-cancel'),
+                          onPressed: ProviderSignIn.cancel,
+                          child: Text(context.t('modal.cancel')),
+                        ),
+                      ],
                       if (!widget.desktop) ...[
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
@@ -387,7 +453,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                       ],
                       if (error != null && !_errorFromForm) ...[const SizedBox(height: 12), error],
                       const SizedBox(height: 10),
-                      if (_open case final base? when !_withKey)
+                      if (_asked case final base? when !_withKey && _offer.mode != SignupMode.off)
                         TextButton(
                           key: const ValueKey('signin-signup'),
                           onPressed: _busy ? null : () => _signUp(base),

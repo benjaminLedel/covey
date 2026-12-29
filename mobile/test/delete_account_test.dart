@@ -16,6 +16,7 @@ void main() {
       Uri.parse('https://covey.example.org'),
       'covey_k',
       client: MockClient((r) async {
+        if (r.url.path == '/api/v1/me/signins') return FakeInstance.json({'password': true});
         expect(r.url.path, '/api/v1/me/account/delete');
         sent.add(jsonDecode(r.body));
         return sent.length == 1
@@ -46,5 +47,28 @@ void main() {
       {'password': 'wrong'},
       {'password': 'right'},
     ]);
+  });
+
+  testWidgets('an account without a password is not asked for one (#1019)', (tester) async {
+    bool? gone;
+    final api = CoveyApi(
+      Uri.parse('https://covey.example.org'),
+      'covey_k',
+      client: MockClient(
+        (r) async => FakeInstance.json(r.url.path == '/api/v1/me/signins' ? {'password': false} : {'ok': true}),
+      ),
+    );
+    await show(
+      tester,
+      Builder(
+        builder: (context) =>
+            TextButton(onPressed: () async => gone = await showDeleteAccount(context, api), child: const Text('open')),
+      ),
+    );
+    await tapOn(tester, find.text('open'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('delete-password')), findsNothing);
+    await tapOn(tester, find.byKey(const ValueKey('delete-go')));
+    expect(gone, isTrue);
   });
 }

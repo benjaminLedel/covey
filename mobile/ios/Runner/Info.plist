@@ -59,7 +59,8 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>covey_mobile</string>
+	<!-- What the system calls the app when it asks before a sign-in (#1019). -->
+	<string>covey</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
