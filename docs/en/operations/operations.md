@@ -96,7 +96,7 @@ Before you open it: set the limit per person and the limit for everybody togethe
 
 A reverse proxy in front, TLS terminated there, `COVEY_PUBLIC_URL` and `COVEY_SITE_URL` set accordingly. The secure cookie then switches itself on. For the database, `sslmode=require` or higher.
 
-URLs an organisation configures — a target system's base URL, an MCP server, the voice provider — are fetched by the control plane, and it refuses loopback, link-local and multicast destinations for them, checked at the moment of connecting. Private ranges stay reachable for a self-hosted target in the company network. A target that genuinely runs on the same host, such as a local demo double, is allowed with `COVEY_OUTBOUND_ALLOW` (addresses or CIDRs, comma-separated).
+URLs an organisation configures — a target system's base URL, an MCP server, the voice provider — are fetched by the control plane, and it refuses loopback, link-local and multicast destinations for them, checked at the moment of connecting. If the control plane goes out through an HTTP proxy of its own (`HTTPS_PROXY`), the destination is checked before the proxy is asked; a name only the proxy can resolve is left to the proxy. Private ranges stay reachable for a self-hosted target in the company network. A target that genuinely runs on the same host, such as a local demo double, is allowed with `COVEY_OUTBOUND_ALLOW` (addresses or CIDRs, comma-separated).
 
 ## Egress isolation
 

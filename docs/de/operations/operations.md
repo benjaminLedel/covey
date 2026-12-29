@@ -96,7 +96,7 @@ Setze vorher das Limit pro Person und das Limit für alle zusammen: Das erste da
 
 Ein Reverse-Proxy davor, TLS dort terminieren, `COVEY_PUBLIC_URL` beziehungsweise `COVEY_SITE_URL` passend setzen. Das sichere Cookie schaltet sich dann von selbst ein. Für die Datenbank `sslmode=require` oder höher.
 
-Adressen, die eine Organisation einträgt — die Basis-URL eines Zielsystems, ein MCP-Server, der Sprachanbieter —, ruft die Steuerungsebene selbst ab und verweigert dabei Loopback-, Link-Local- und Multicast-Ziele, geprüft im Moment des Verbindens. Private Netze bleiben erreichbar, für ein selbst betriebenes Zielsystem im Firmennetz. Ein Zielsystem, das wirklich auf demselben Host läuft, etwa ein lokales Demo-Double, wird mit `COVEY_OUTBOUND_ALLOW` erlaubt (Adressen oder CIDRs, durch Kommas getrennt).
+Adressen, die eine Organisation einträgt — die Basis-URL eines Zielsystems, ein MCP-Server, der Sprachanbieter —, ruft die Steuerungsebene selbst ab und verweigert dabei Loopback-, Link-Local- und Multicast-Ziele, geprüft im Moment des Verbindens. Geht die Steuerungsebene selbst über einen HTTP-Proxy hinaus (`HTTPS_PROXY`), wird das Ziel geprüft, bevor der Proxy gefragt wird; ein Name, den nur der Proxy auflösen kann, bleibt dem Proxy überlassen. Private Netze bleiben erreichbar, für ein selbst betriebenes Zielsystem im Firmennetz. Ein Zielsystem, das wirklich auf demselben Host läuft, etwa ein lokales Demo-Double, wird mit `COVEY_OUTBOUND_ALLOW` erlaubt (Adressen oder CIDRs, durch Kommas getrennt).
 
 ## Egress-Isolation
 

@@ -209,6 +209,10 @@ func checkHost(ctx context.Context, host string) error {
 	}
 	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil {
+		// "0xa9fea9fe" is an address to some proxies and to nothing here.
+		if numericHost(host) {
+			return ErrRefused
+		}
 		return nil // unreachable here or resolvable only by a proxy; let the request proceed
 	}
 	for _, a := range addrs {
@@ -288,6 +292,21 @@ func TransportTLS(cfg *tls.Config) http.RoundTripper {
 	return splitPool{plain: base, guarded: base.Clone(), public: base.Clone()}
 }
 
+// numericHost says whether the last label of host is a number, decimal or hex.
+// No top-level domain is one, so such a host can only be meant as an address.
+func numericHost(host string) bool {
+	host = strings.TrimSuffix(host, ".")
+	last := strings.ToLower(host[strings.LastIndexByte(host, '.')+1:])
+	digits := "0123456789"
+	if strings.HasPrefix(last, "0x") {
+		last, digits = last[2:], "0123456789abcdef"
+		if last == "" {
+			return true
+		}
+	}
+	return last != "" && strings.Trim(last, digits) == ""
+}
+
 type splitPool struct {
 	plain, guarded, public http.RoundTripper
 }
@@ -297,6 +316,9 @@ func (s splitPool) RoundTrip(req *http.Request) (*http.Response, error) {
 		// Check the destination before handing the request to an HTTP proxy,
 		// because dialContext only sees the proxy's address when proxying.
 		if err := checkHost(req.Context(), req.URL.Hostname()); err != nil {
+			if req.Body != nil {
+				_ = req.Body.Close() // a RoundTripper closes it, on errors too
+			}
 			return nil, err
 		}
 	}
