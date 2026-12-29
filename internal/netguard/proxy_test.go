@@ -3,9 +3,9 @@ package netguard
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"os/exec"
 	"testing"
@@ -13,9 +13,10 @@ import (
 
 // Behind a proxy the socket connects to the proxy, so the destination has to be
 // checked before the request is handed over (#1008).
-func TestGuardProxyChecksTheDestination(t *testing.T) {
-	proxy, _ := url.Parse("http://proxy.example.org:3128")
-	hand := guardProxy(http.ProxyURL(proxy))
+func TestDestinationsBehindAProxy(t *testing.T) {
+	proxied := errors.New("handed to the proxy")
+	next := roundTripper(func(*http.Request) (*http.Response, error) { return nil, proxied })
+	pool := splitPool{plain: next, guarded: next, public: next}
 	plain, own, public := context.Background(), Guard(context.Background()), GuardPublic(context.Background())
 	for _, tc := range []struct {
 		name    string
@@ -38,19 +39,20 @@ func TestGuardProxyChecksTheDestination(t *testing.T) {
 		{"not guarded", plain, "http://169.254.169.254/", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req, err := http.NewRequestWithContext(tc.ctx, http.MethodGet, tc.target, nil)
+			body := &closeNote{}
+			req, err := http.NewRequestWithContext(tc.ctx, http.MethodPost, tc.target, body)
 			if err != nil {
 				t.Fatal(err)
 			}
-			via, err := hand(req)
+			want := proxied
 			if tc.refused {
-				if !errors.Is(err, ErrRefused) || via != nil {
-					t.Errorf("handed over: via=%v err=%v", via, err)
-				}
-				return
+				want = ErrRefused
 			}
-			if err != nil || via == nil {
-				t.Errorf("kept from the proxy: via=%v err=%v", via, err)
+			if _, err = pool.RoundTrip(req); !errors.Is(err, want) {
+				t.Errorf("got %v, want %v", err, want)
+			}
+			if tc.refused && !body.closed {
+				t.Error("the body of a refused request stays open")
 			}
 		})
 	}
@@ -90,3 +92,12 @@ func TestTransportsRefuseBeforeTheProxyIsAsked(t *testing.T) {
 		t.Errorf("child: %v\n%s", err, out)
 	}
 }
+
+type roundTripper func(*http.Request) (*http.Response, error)
+
+func (f roundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+type closeNote struct{ closed bool }
+
+func (*closeNote) Read([]byte) (int, error) { return 0, io.EOF }
+func (c *closeNote) Close() error           { c.closed = true; return nil }

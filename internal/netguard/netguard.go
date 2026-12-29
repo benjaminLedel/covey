@@ -194,6 +194,13 @@ func checkURL(ctx context.Context, raw string) error {
 		return nil // not a URL; the plugin says what is wrong with it
 	}
 	host := u.Hostname()
+	return checkHost(ctx, host)
+}
+
+func checkHost(ctx context.Context, host string) error {
+	if host == "" {
+		return nil
+	}
 	if ip := net.ParseIP(host); ip != nil {
 		if refused(ctx, ip) {
 			return ErrRefused
@@ -202,7 +209,11 @@ func checkURL(ctx context.Context, raw string) error {
 	}
 	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil {
-		return nil // unreachable anyway; the request reports it
+		// "0xa9fea9fe" is an address to some proxies and to nothing here.
+		if numericHost(host) {
+			return ErrRefused
+		}
+		return nil // unreachable here or resolvable only by a proxy; let the request proceed
 	}
 	for _, a := range addrs {
 		if refused(ctx, a.IP) {
@@ -264,7 +275,6 @@ func Transport() http.RoundTripper {
 	transportOnce.Do(func() {
 		base := http.DefaultTransport.(*http.Transport).Clone()
 		base.DialContext = dialContext
-		base.Proxy = guardProxy(base.Proxy)
 		transport = base
 		transportPub = base.Clone()
 	})
@@ -279,36 +289,7 @@ func TransportTLS(cfg *tls.Config) http.RoundTripper {
 	base := http.DefaultTransport.(*http.Transport).Clone()
 	base.TLSClientConfig = cfg
 	base.DialContext = dialContext
-	base.Proxy = guardProxy(base.Proxy)
 	return splitPool{plain: base, guarded: base.Clone(), public: base.Clone()}
-}
-
-// guardProxy checks the destination of a guarded request before next hands it
-// to a proxy. The dial-time check cannot: behind a proxy the address the socket
-// connects to is the proxy's (#1008).
-//
-// A name is resolved here and again by the proxy, so an answer that changes in
-// between is not caught, and a name this host cannot resolve is left to the
-// proxy — behind one, that is ordinary. A numeric spelling of an address that
-// Go does not read as one ("0xa9fea9fe") is refused instead: a proxy might.
-func guardProxy(next func(*http.Request) (*url.URL, error)) func(*http.Request) (*url.URL, error) {
-	return func(req *http.Request) (*url.URL, error) {
-		if next == nil {
-			return nil, nil
-		}
-		via, err := next(req)
-		if err != nil || via == nil || !guarded(req.Context()) {
-			return via, err
-		}
-		host := req.URL.Hostname()
-		if net.ParseIP(host) == nil && numericHost(host) {
-			return nil, ErrRefused
-		}
-		if err := checkURL(req.Context(), req.URL.String()); err != nil {
-			return nil, err
-		}
-		return via, nil
-	}
 }
 
 // numericHost says whether the last label of host is a number, decimal or hex.
@@ -331,6 +312,16 @@ type splitPool struct {
 }
 
 func (s splitPool) RoundTrip(req *http.Request) (*http.Response, error) {
+	if guarded(req.Context()) && req.URL != nil {
+		// Check the destination before handing the request to an HTTP proxy,
+		// because dialContext only sees the proxy's address when proxying.
+		if err := checkHost(req.Context(), req.URL.Hostname()); err != nil {
+			if req.Body != nil {
+				_ = req.Body.Close() // a RoundTripper closes it, on errors too
+			}
+			return nil, err
+		}
+	}
 	if levelOf(req.Context()) == publicOnly {
 		return s.public.RoundTrip(req)
 	}
