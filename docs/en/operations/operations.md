@@ -92,6 +92,19 @@ An installation takes no registrations until you say so. With `signup.mode` on `
 
 Before you open it: set the limit per person and the limit for everybody together, since every new account may spend the first and only the second bounds the sum, and choose the hard egress level.
 
+### Signing in with Apple and Google
+
+Off until you register covey with the provider and enter what it gives you under **Platform → Settings**. The page shows the redirect address to enter there. `site.url` has to be set, and Apple takes only https and no `localhost`.
+
+- **Apple** (needs the Apple Developer Program): an App ID with *Sign in with Apple*, a Services ID that belongs to it, with your domain and the redirect address, and a key with *Sign in with Apple*. You enter the Services ID, the team ID, the key ID and the content of the `.p8` file, which Apple lets you download once. For mail to people who hide their address, register covey's sender address there under *Sign in with Apple for Email Communication*.
+- **Google:** an OAuth client of the type *web application* in the Google Cloud console. It may be the one people connect their accounts with; then add this redirect address to it.
+
+Who gets in:
+
+- Whoever has an account connects Apple or Google in their profile and signs in with it from then on. Where the provider runs the mailbox itself (iCloud, Gmail, Google Workspace), an account with the same address is found without that step. System administrators always connect it themselves.
+- Nobody new gets in unless `signup.mode` is `open`. With `waitlist` the registration by code stays the only way.
+- An address whose organisation requires single sign-on keeps signing in there.
+
 ## HTTPS
 
 A reverse proxy in front, TLS terminated there, `COVEY_PUBLIC_URL` and `COVEY_SITE_URL` set accordingly. The secure cookie then switches itself on. For the database, `sslmode=require` or higher.

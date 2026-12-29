@@ -5,6 +5,7 @@ import { ApiError } from "../api";
 import { Blatt } from "./chrome";
 import { usePublicLang } from "./lang";
 import { pathOf } from "./routes";
+import ProviderButtons from "./ProviderButtons";
 import { signup, useSignupState } from "./signupState";
 
 /* Sign up (/registrieren, /en/sign-up) — the way into the product for all
@@ -159,6 +160,10 @@ export default function SignUp() {
         <button className="btn primary pub-go" disabled={busy}>
           {busy ? t("public.signup.submitting") : t("public.signup.submit")}
         </button>
+
+        {/* With a waitlist a provider cannot create the account: there is no
+            field for the code on the way. */}
+        {!codeNoetig && <ProviderButtons offered={state.signin} lang={lang} />}
 
         <p className="pub-alt">
           {t("public.signup.haveAccount")}{" "}

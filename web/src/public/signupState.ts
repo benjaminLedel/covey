@@ -15,6 +15,9 @@ export type SignupMode = "off" | "waitlist" | "open";
 export type SignupState = {
   mode: SignupMode;
   sso_only?: boolean;
+  /* Public providers one can sign in through (#1017); absent on an older
+     installation. */
+  signin?: string[];
   /* What this installation calls itself — stands on the page and later in the
      mails. */
   site_name: string;

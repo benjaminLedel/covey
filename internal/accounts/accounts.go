@@ -158,8 +158,8 @@ func (s *Store) Register(ctx context.Context, reg Registration,
 // the person the seat is meant for. So the account is reset to the state a
 // freshly created one would have: the new password hash (sso.NoPassword for a
 // provider-only login), the address confirmed, and every credential the
-// registrant could still hold — sessions, API keys, device pairings, pending
-// confirmation and reset links — gone. A non-empty displayName replaces the
+// registrant could still hold — sessions, API keys, device pairings, connected
+// sign-ins, pending confirmation and reset links — gone. A non-empty displayName replaces the
 // registrant's choice.
 //
 // It runs inside the caller's transaction, after the caller has locked the
@@ -181,6 +181,7 @@ func TakeOverIn(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, passwordHas
 		`DELETE FROM device_pairings WHERE account_id=$1`,
 		`DELETE FROM api_keys WHERE account_id=$1`,
 		`DELETE FROM account_tokens WHERE account_id=$1`,
+		`DELETE FROM account_signins WHERE account_id=$1`,
 	} {
 		if _, err := tx.Exec(ctx, q, accountID); err != nil {
 			return err

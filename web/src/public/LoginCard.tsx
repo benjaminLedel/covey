@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api, ApiError, post } from "../api";
 import { usePublicLang } from "./lang";
 import { pathOf } from "./routes";
+import ProviderButtons from "./ProviderButtons";
 import { useSignupState } from "./signupState";
 
 const DEMO_EMAIL = "admin@covey.local";
@@ -148,6 +149,7 @@ export default function LoginCard({ onLogin }: { onLogin: () => void }) {
           {busy ? t("login.submitting") : t("login.submit")}
         </button>
       )}
+      {!sso.required && <ProviderButtons offered={signupState.signin} lang={lang} />}
       {isLocal && (
         <>
           <div className="pub-divider" aria-hidden>

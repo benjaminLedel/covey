@@ -70,6 +70,7 @@ import (
 	secbuiltin "covey/internal/secrets/builtin"
 	"covey/internal/secrets/sealbox"
 	"covey/internal/settings"
+	"covey/internal/signin"
 	"covey/internal/skills"
 	"covey/internal/sso"
 	targetstore "covey/internal/target/store"
@@ -1579,6 +1580,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 	pushes := &push.Provider{Settings: settingsStore, Env: pushEnv, Log: log}
 	messengers := messenger.New(pool, settingsStore.TelegramToken, log)
+	ssoService := &sso.Service{Pool: pool, Box: box, LoginPolicy: loginPolicy}
 	srv := &httpapi.Server{
 		Repos:      &orgrepo.Store{Pool: pool, Box: box},
 		BaseCtx:    ctx,
@@ -1614,8 +1616,10 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		GitHubApp:        gitHubApp,
 		// Single sign-on per organisation (#723): configured by each
 		// organisation in the interface; nothing to set on the server.
-		AuthMode:       authMode,
-		SSO:            &sso.Service{Pool: pool, Box: box, LoginPolicy: loginPolicy},
+		AuthMode: authMode,
+		SSO:      ssoService,
+		Signin: &signin.Service{Pool: pool, Box: box, Settings: settingsStore,
+			SSORequired: ssoService.PasswordRefused},
 		SessionTTL:     cfg.SessionTTL,
 		SiteURL:        cfg.SiteURL,
 		CookieSecure:   cfg.CookieSecure,

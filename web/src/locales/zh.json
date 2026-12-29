@@ -290,7 +290,16 @@
       "token": "您所在组织的登录服务未接受 covey 的请求。请让管理员检查客户端密钥和重定向地址。",
       "id_token": "无法验证登录服务的响应。请让管理员检查颁发者 URL 和客户端 ID。",
       "no_email": "您所在组织的登录未发送电子邮件地址。",
-      "unverified_email": "您所在组织的登录尚未确认此电子邮件地址。"
+      "unverified_email": "您所在组织的登录尚未确认此电子邮件地址。",
+      "signin_failed": "登录未成功，请重试。",
+      "signin_unavailable": "此安装不提供这种登录方式。",
+      "signin_provider": "提供方拒绝了请求或无法连接，请重试。",
+      "signin_no_email": "提供方没有返回已验证的邮箱地址。",
+      "signin_no_account": "没有与此登录对应的 covey 账户。如果你有使用其他地址的账户，请用密码登录并在个人资料中关联。",
+      "signin_connect_first": "已存在使用此地址的账户。请用密码登录并在个人资料中关联。",
+      "signin_sso_required": "此地址通过你所在组织的单点登录进行登录。",
+      "signin_taken": "此登录属于另一个 covey 账户，或你的账户已关联了另一个。",
+      "signin_unconfirmed": "请先验证你账户的邮箱地址。"
     },
     "welcome": "欢迎回来。",
     "lead": "登录后继续与您的智能体协作。",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "建议的回答",
+    "suggestions": "建议",
     "title": "聊天",
     "lead": "一条消息就是一个任务。如果代理正在等待答复，这条消息会把它唤醒。",
     "agents": "代理",
@@ -3048,7 +3057,6 @@
       "done": "完成"
     },
     "working": "处理中 …",
-    "suggestions": "建议",
     "suggest": {
       "help": "你能帮我做什么？",
       "progress": "进展如何？"
@@ -4846,5 +4854,25 @@
       "change": "更改",
       "remove": "移除"
     }
+  },
+  "signin": {
+    "with": "使用 {{provider}} 继续",
+    "or": "或",
+    "title": "使用 Apple 或 Google 登录",
+    "desc": "关联账户后无需密码即可登录。covey 只会获得你的姓名和邮箱地址。",
+    "connect": "关联",
+    "disconnect": "取消关联",
+    "connected": "已关联",
+    "noPassword": "此账户没有密码。如需设置，请退出登录并选择忘记密码。",
+    "deleteNoPassword": "此账户没有密码。请退出后重新登录，并在十分钟内删除账户。",
+    "setupTitle": "使用 Apple 和 Google 登录",
+    "setupHint": "在提供方注册一次 covey，登录页面便会显示该选项。只有当 signup.mode 为 open 时才会创建新账户。",
+    "redirect": "需要在提供方填写的重定向地址",
+    "servicesId": "Services ID",
+    "teamId": "团队 ID",
+    "keyId": "密钥 ID",
+    "privateKey": "私钥（.p8 文件内容）",
+    "appleHint": "Apple 需要一个填写了此地址的 Services ID，以及启用了“Sign in with Apple”的密钥。若要向隐藏邮箱发送邮件，还需在 Apple 登记 covey 的发件地址。",
+    "googleHint": "在 Google Cloud 控制台创建的 Web 应用客户端。登录时只请求姓名和邮箱地址。"
   }
 }

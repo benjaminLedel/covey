@@ -290,7 +290,16 @@
       "token": "De aanmeldservice van uw organisatie heeft het verzoek van covey niet aanvaard. Vraag uw beheerder het clientgeheim en het doorstuuradres te controleren.",
       "id_token": "Het antwoord van de aanmeldservice kon niet worden gecontroleerd. Vraag uw beheerder de issuer-URL en client-ID te controleren.",
       "no_email": "De aanmelding van uw organisatie heeft geen e-mailadres meegestuurd.",
-      "unverified_email": "De aanmelding van uw organisatie heeft dit e-mailadres niet bevestigd."
+      "unverified_email": "De aanmelding van uw organisatie heeft dit e-mailadres niet bevestigd.",
+      "signin_failed": "Inloggen is niet gelukt. Probeer het opnieuw.",
+      "signin_unavailable": "Deze manier van inloggen is op deze installatie niet beschikbaar.",
+      "signin_provider": "De aanbieder weigerde of was niet bereikbaar. Probeer het opnieuw.",
+      "signin_no_email": "De aanbieder stuurde geen bevestigd e-mailadres mee.",
+      "signin_no_account": "Er is geen covey-account voor deze aanmelding. Heb je er een met een ander adres, log dan in met je wachtwoord en koppel het in je profiel.",
+      "signin_connect_first": "Er bestaat al een account met dit adres. Log in met je wachtwoord en koppel het in je profiel.",
+      "signin_sso_required": "Dit adres logt in via de single sign-on van je organisatie.",
+      "signin_taken": "Deze aanmelding hoort bij een ander covey-account, of aan je account is al een andere gekoppeld.",
+      "signin_unconfirmed": "Bevestig eerst het e-mailadres van je account."
     },
     "welcome": "Welkom terug.",
     "lead": "Meld u aan om verder te werken met uw agents.",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "Voorgestelde antwoorden",
+    "suggestions": "Suggesties",
     "title": "Chat",
     "lead": "Een bericht wordt een taak. Wacht een agent op antwoord, dan wekt het bericht hem.",
     "agents": "Agenten",
@@ -3048,7 +3057,6 @@
       "done": "klaar"
     },
     "working": "Bezig …",
-    "suggestions": "Suggesties",
     "suggest": {
       "help": "Wat kun je voor me doen?",
       "progress": "Hoe staat het ervoor?"
@@ -4846,5 +4854,25 @@
       "change": "Wijzigen",
       "remove": "Verwijderen"
     }
+  },
+  "signin": {
+    "with": "Doorgaan met {{provider}}",
+    "or": "of",
+    "title": "Inloggen met Apple of Google",
+    "desc": "Koppel een account om zonder wachtwoord in te loggen. covey krijgt alleen je naam en adres.",
+    "connect": "Koppelen",
+    "disconnect": "Ontkoppelen",
+    "connected": "Gekoppeld",
+    "noPassword": "Dit account heeft geen wachtwoord. Log uit en kies de optie voor een vergeten wachtwoord om er een in te stellen.",
+    "deleteNoPassword": "Dit account heeft geen wachtwoord. Log uit, log opnieuw in en verwijder het binnen tien minuten.",
+    "setupTitle": "Inloggen met Apple en Google",
+    "setupHint": "Registreer covey eenmalig bij de aanbieder. Daarna staat die op de inlogpagina. Nieuwe accounts ontstaan alleen zolang signup.mode op open staat.",
+    "redirect": "Omleidingsadres dat je daar invult",
+    "servicesId": "Services ID",
+    "teamId": "Team-ID",
+    "keyId": "Sleutel-ID",
+    "privateKey": "Privésleutel (inhoud van het .p8-bestand)",
+    "appleHint": "Apple vraagt een Services ID met dit adres en een sleutel met ‘Sign in with Apple’. Registreer voor mail naar verborgen adressen ook het afzenderadres van covey bij Apple.",
+    "googleHint": "Een client van het type webapplicatie uit de Google Cloud-console. Alleen naam en adres worden gevraagd."
   }
 }

@@ -147,7 +147,8 @@ func (s *Store) SetSecret(ctx context.Context, key, value string, by *uuid.UUID)
 	}
 	switch key {
 	case PersonalAPIKey, PersonalSubscription, PersonalSharedSubscription, PersonalEndpointToken,
-		ConnectGoogleSecret, ConnectMicrosoftSecret, MessengerTelegramToken:
+		ConnectGoogleSecret, ConnectMicrosoftSecret, MessengerTelegramToken,
+		SigninGoogleSecret, SigninApplePrivateKey:
 		value = strings.TrimSpace(value)
 		if err := validate(key, value); err != nil {
 			return err

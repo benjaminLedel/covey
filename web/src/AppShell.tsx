@@ -421,7 +421,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
             <Route path="/costs" element={<Costs />} />
             <Route path="/people/:id" element={<PersonPage me={me} />} />
             <Route path="/connect" element={<KontoZurueck />} />
-            <Route path="/profile" element={<Navigate to={`/people/${me.ID}`} replace />} />
+            <Route path="/profile" element={<Navigate to={`/people/${me.ID}${window.location.search}`} replace />} />
             <Route path="/inbox" element={me.TeamSurface ? <Navigate to="/team" replace /> : <Inbox me={me} />} />
             {/* With the team surface the notes live beside the colleagues
                 (#388); the old address leads there. */}

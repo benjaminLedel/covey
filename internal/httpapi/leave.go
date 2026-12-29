@@ -30,13 +30,23 @@ func (s *Server) handleDeleteOwnAccount(w http.ResponseWriter, r *http.Request) 
 		writeErr(w, http.StatusTooManyRequests, "too many failed attempts — please try again later")
 		return
 	}
-	who, err := s.Identity.AuthenticateHuman(r.Context(), identity.Credentials{Email: p.Email, Password: in.Password})
-	if err != nil || who.AccountID != p.AccountID {
-		s.loginLimiter.fail(key, now)
-		writeErr(w, http.StatusForbidden, "the password is not correct")
+	if ok, err := s.freshWithoutPassword(r, p); err != nil {
+		mapErr(w, err)
 		return
+	} else if !ok {
+		// The password, or for an account without one a sign-in just now.
+		if in.Password == "" {
+			writeErr(w, http.StatusForbidden, "enter your password; without one, sign out, sign in again and delete the account within ten minutes")
+			return
+		}
+		who, err := s.Identity.AuthenticateHuman(r.Context(), identity.Credentials{Email: p.Email, Password: in.Password})
+		if err != nil || who.AccountID != p.AccountID {
+			s.loginLimiter.fail(key, now)
+			writeErr(w, http.StatusForbidden, "the password is not correct")
+			return
+		}
+		s.loginLimiter.reset(key)
 	}
-	s.loginLimiter.reset(key)
 
 	// Before anything is taken back outside: may it be deleted at all.
 	if err := s.Org.MayLeave(r.Context(), p.AccountID); err != nil {
@@ -51,6 +61,24 @@ func (s *Server) handleDeleteOwnAccount(w http.ResponseWriter, r *http.Request) 
 	s.Log.Info("account deleted by its owner", "account", p.AccountID)
 	s.setSessionCookie(w, "", -1)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// freshWithoutPassword: the account has no password, since it came through a
+// provider (#1017), and this session began a moment ago. The sign-in then
+// stands for the password. A key is no sign-in.
+func (s *Server) freshWithoutPassword(r *http.Request, p identity.Principal) (bool, error) {
+	if s.Signin == nil || p.ViaAPIKey {
+		return false, nil
+	}
+	has, err := s.Signin.HasPassword(r.Context(), p.AccountID)
+	if err != nil || has {
+		return false, err
+	}
+	var fresh bool
+	err = s.Pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM http_sessions
+		WHERE token_hash=$1 AND account_id=$2 AND created_at > now() - interval '10 minutes')`,
+		s.currentSessionHash(r), p.AccountID).Scan(&fresh)
+	return fresh, err
 }
 
 // takeBackOutside ends what covey holds for the account elsewhere, while the

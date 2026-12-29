@@ -642,6 +642,8 @@ kbd {
 .pub-lead { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-secondary); text-align: center; overflow-wrap: anywhere; }
 .pub-go { width: 100%; min-height: 44px; margin-top: 0; font-size: 15px; font-weight: 600; white-space: normal; text-align: center; }
 .pub-go + .pub-go, .pub-divider + .pub-go { margin-top: 0; }
+.pub-providers { display: grid; gap: 10px; }
+.pub-providers .pub-go { display: flex; align-items: center; justify-content: center; gap: 10px; }
 /* Why somebody stands here who did not ask to: a filled note, not an error. */
 .pub-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .pub-error { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg-danger); font-size: 13px; line-height: 1.45; color: var(--text-danger); }
