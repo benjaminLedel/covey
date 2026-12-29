@@ -27,6 +27,18 @@ func TestComposeDeploymentPassesTheSandboxLimits(t *testing.T) {
 	}
 }
 
+// The hard level needs an image for its proxy, and the deployment has one: its
+// own, in the version that is running (#1011).
+func TestDeploymentRunsItsOwnImageAsTheEgressProxy(t *testing.T) {
+	raw, err := os.ReadFile("../../docker-compose.deploy.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "\n    COVEY_EGRESS_PROXY_IMAGE: ${COVEY_EGRESS_PROXY_IMAGE:-${COVEY_IMAGE}}\n"; !strings.Contains(string(raw), want) {
+		t.Errorf("docker-compose.deploy.yml is missing%s", want)
+	}
+}
+
 // The same for how strongly egress is enforced (#1005): an operator who wrote
 // "network" into the .env kept the cooperative level and was not told.
 func TestComposeFilesPassTheEgressSettings(t *testing.T) {

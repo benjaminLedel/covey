@@ -273,6 +273,9 @@ type Config struct {
 	// Only "network" stops a sandbox from sending data elsewhere: in "proxy" the
 	// sandbox is told to use the proxy, and nothing prevents a direct connection.
 	EgressIsolation string
+	// EgressProxyImage is what the proxy container of "network" runs. Empty is
+	// covey-egress:latest; covey's own image does as well (#1011).
+	EgressProxyImage string
 	// EgressProxyAddr is the bind address of the standalone egress proxy
 	// (subcommand `covey egress-proxy`, a container in network mode).
 	EgressProxyAddr string
@@ -434,6 +437,7 @@ func FromEnv() (Config, error) {
 		EgressAllow:          splitList(os.Getenv("COVEY_EGRESS_ALLOW")),
 		BuiltinRunner:        getenv("COVEY_BUILTIN_RUNNER", "auto"),
 		EgressIsolation:      getenv("COVEY_EGRESS_ISOLATION", "proxy"),
+		EgressProxyImage:     getenv("COVEY_EGRESS_PROXY_IMAGE", ""),
 		EgressProxyAddr:      getenv("COVEY_EGRESS_PROXY_ADDR", ":8888"),
 		ControlURL:           getenv("COVEY_CONTROL_URL", ""),
 		RunnerToken:          getenv("COVEY_RUNNER_TOKEN", ""),

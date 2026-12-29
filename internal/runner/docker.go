@@ -390,7 +390,8 @@ func (p *Docker) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 		}
 		proxyURL := egressURLWithCreds("http://"+egressProxyAlias+":8888", spec.AgentID.String(), spec.EgressToken)
 		args = append(args, "--network", egressNetworkFor(p.RunnerID))
-		for _, e := range proxyEnvVars(proxyURL, "localhost,127.0.0.1,::1") {
+		for _, e := range append(proxyEnvVars(proxyURL, "localhost,127.0.0.1,::1"),
+			gradleProxyEnv(spec.AgentID.String(), spec.EgressToken)) {
 			args = append(args, "-e", e)
 		}
 	default:
@@ -627,7 +628,8 @@ func (p *Docker) Check(ctx context.Context, req Check) ([]string, map[string]boo
 		if out, err := exec.CommandContext(ctx, p.docker(), "image", "inspect", p.EgressProxyImage).CombinedOutput(); err != nil {
 			problems = append(problems, fmt.Sprintf(
 				"egress proxy image %q is missing, and hard isolation needs it — "+
-					"build it once: `docker build -f Dockerfile.egress -t %s .` (%s)",
+					"build it once: `docker build -f Dockerfile.egress -t %s .`, "+
+					"or name covey's own image in COVEY_EGRESS_PROXY_IMAGE (%s)",
 				p.EgressProxyImage, p.EgressProxyImage, firstLine(string(out), err)))
 		}
 	}
@@ -793,6 +795,24 @@ func proxyEnvVars(proxyURL, noProxy string) []string {
 	}
 }
 
+// gradleProxyEnv points Gradle at the proxy. The JVM reads neither HTTPS_PROXY
+// nor the credentials in it, so without this a build at the hard level reaches
+// nothing (#1011).
+//
+// GRADLE_OPTS and not JAVA_TOOL_OPTIONS, which would cover every JVM: the JVM
+// prints that one to stderr at each start, and the sandbox's proxy token with
+// it, into the recording. The last option is what lets the wrapper's download
+// answer the proxy's challenge at all; Java refuses to by default.
+func gradleProxyEnv(agentID, token string) string {
+	var opts []string
+	for _, scheme := range []string{"http", "https"} {
+		opts = append(opts,
+			"-D"+scheme+".proxyHost="+egressProxyAlias, "-D"+scheme+".proxyPort=8888",
+			"-D"+scheme+".proxyUser="+agentID, "-D"+scheme+".proxyPassword="+token)
+	}
+	return "GRADLE_OPTS=" + strings.Join(append(opts, "-Djdk.http.auth.tunneling.disabledSchemes="), " ")
+}
+
 // cooperativeNoProxy is the NO_PROXY list of the cooperative mode: loopback,
 // host.docker.internal, and the host the daemon dials back to. That last one
 // matters as soon as COVEY_PUBLIC_URL is a real name (https://covey.example):
@@ -885,7 +905,9 @@ func (p *Docker) ensureEgressProxy(ctx context.Context) error {
 		args = append(args, "-e", k+"="+v)
 	}
 	args = append(args, "-e", "COVEY_RUNNER_TOKEN="+p.EgressRunnerToken)
-	args = append(args, image)
+	// The subcommand is named although covey-egress's entrypoint already ends in
+	// it: covey's own image then serves as the proxy as well (#1011).
+	args = append(args, image, "egress-proxy")
 	if runOut, err := exec.CommandContext(ctx, p.docker(), args...).CombinedOutput(); err != nil {
 		msg := strings.TrimSpace(string(runOut))
 		if strings.Contains(msg, "No such image") || strings.Contains(msg, "Unable to find image") {

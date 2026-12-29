@@ -11,6 +11,7 @@
 package doctor
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -28,6 +29,7 @@ import (
 	"covey/internal/db"
 	"covey/internal/homestore"
 	"covey/internal/marketplace"
+	"covey/internal/runner"
 	runnerstore "covey/internal/runner/store"
 	"covey/internal/sandbox"
 	"covey/internal/settings"
@@ -390,9 +392,10 @@ func (d *doctor) checkEgress(ctx context.Context) {
 	if !dockerReachable(ctx) {
 		return // already reported
 	}
-	if !imageExists(ctx, "covey-egress:latest") {
-		d.problem("egress proxy", "image covey-egress:latest missing, and hard isolation needs it",
-			"build it: make egress-image", true)
+	image := cmp.Or(d.cfg.EgressProxyImage, runner.DefaultEgressProxyImage)
+	if !imageExists(ctx, image) {
+		d.problem("egress proxy", "image "+image+" missing, and hard isolation needs it",
+			"build it: make egress-image, or name covey's own image in COVEY_EGRESS_PROXY_IMAGE", true)
 	} else {
 		d.ok("egress proxy", "image present, hard network isolation")
 	}

@@ -5,6 +5,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -1355,7 +1356,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 				// as its only way out. The proxy fetches the allowlist from the
 				// control plane and no longer from Postgres — it is an
 				// enforcement point, not a database client.
-				docker.UseHardEgress(cfg.PublicURL, runnerToken, cfg.EgressAllow, runner.DefaultEgressProxyImage)
+				docker.UseHardEgress(cfg.PublicURL, runnerToken, cfg.EgressAllow, cfg.EgressProxyImage)
 			default:
 				docker.EgressProxyURL = proxyURL
 			}
@@ -1373,7 +1374,7 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 
 	if egressEnforced && cfg.EgressIsolation == "network" {
-		log.Info("egress enforcement: hard network isolation active", "proxy-image", runner.DefaultEgressProxyImage)
+		log.Info("egress enforcement: hard network isolation active", "proxy-image", cmp.Or(cfg.EgressProxyImage, runner.DefaultEgressProxyImage))
 	}
 
 	// Clear away the egress objects of earlier versions: the segment carries
