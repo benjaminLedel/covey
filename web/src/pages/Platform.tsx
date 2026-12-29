@@ -10,6 +10,7 @@ import ChoiceList from "../components/ChoiceList";
 import { NavIcon } from "../components/navicons";
 import Organizations from "./Organizations";
 import Connect from "./platform/Connect";
+import Signin from "./platform/Signin";
 import Messenger from "./platform/Messenger";
 import PlatformHeader from "./platform/Header";
 import Mail from "./platform/Mail";
@@ -403,10 +404,11 @@ function Settings() {
           seven independent lines — and the password as an eighth. push.*
           likewise (#431): its empty values mean "the environment decides",
           which only its own page can show. */}
+      {settings.data && <Signin settings={settings.data} />}
       {settings.data && <Connect settings={settings.data} />}
       {settings.data && <Messenger settings={settings.data} />}
       {(settings.data ?? [])
-        .filter((s) => !["mail.", "push.", "connect.", "messenger."].some((p) => s.key.startsWith(p)))
+        .filter((s) => !["mail.", "push.", "connect.", "messenger.", "signin."].some((p) => s.key.startsWith(p)))
         .map((s) => (
           <SettingRow key={s.key} setting={s} />
         ))}

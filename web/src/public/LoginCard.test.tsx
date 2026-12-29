@@ -37,6 +37,16 @@ describe("Sign-in card", () => {
     expect(onLogin).not.toHaveBeenCalled();
   });
 
+  it("offers the public providers this installation has, and not beside a required sign-on (#1017)", async () => {
+    const state = { ...closed, signin: ["apple", "google", "later"] };
+    mockFetch({ "/api/v1/public/signup-state": state, "/api/v1/public/sso/discover": { sso: true, required: true } });
+    renderWithProviders(<LoginCard onLogin={() => {}} />);
+    expect(await screen.findByRole("link", { name: "Weiter mit Apple" })).toHaveAttribute("href", expect.stringMatching(/^\/api\/signin\/apple\/start/));
+    expect(screen.getAllByRole("link", { name: /^Weiter mit/ })).toHaveLength(2);
+    type("E-Mail", "ada@example.org");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Weiter mit Apple" })).toBeNull());
+  });
+
   it("offers the provider of the address's organisation beside the password", async () => {
     mockFetch({
       "/api/v1/public/signup-state": closed,

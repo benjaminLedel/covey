@@ -290,7 +290,16 @@
       "token": "Der Anmeldedienst deiner Organisation hat die Anfrage von covey nicht angenommen. Bitte deine Administration, Client-Secret und Weiterleitungsadresse zu prüfen.",
       "id_token": "Die Antwort des Anmeldedienstes ließ sich nicht prüfen. Bitte deine Administration, Issuer-URL und Client-ID zu prüfen.",
       "no_email": "Die Anmeldung deiner Organisation hat keine E-Mail-Adresse mitgeschickt.",
-      "unverified_email": "Die Anmeldung deiner Organisation hat diese E-Mail-Adresse nicht bestätigt."
+      "unverified_email": "Die Anmeldung deiner Organisation hat diese E-Mail-Adresse nicht bestätigt.",
+      "signin_failed": "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
+      "signin_unavailable": "Diese Anmeldung gibt es auf dieser Installation nicht.",
+      "signin_provider": "Der Anbieter hat abgelehnt oder war nicht erreichbar. Bitte versuche es noch einmal.",
+      "signin_no_email": "Der Anbieter hat keine bestätigte E-Mail-Adresse mitgeschickt.",
+      "signin_no_account": "Zu dieser Anmeldung gibt es kein covey-Konto. Hast du eins unter einer anderen Adresse, melde dich mit Passwort an und verbinde es in deinem Profil.",
+      "signin_connect_first": "Zu dieser Adresse gibt es schon ein Konto. Melde dich mit Passwort an und verbinde es in deinem Profil.",
+      "signin_sso_required": "Diese Adresse meldet sich über das Single Sign-on deiner Organisation an.",
+      "signin_taken": "Diese Anmeldung gehört zu einem anderen covey-Konto, oder mit deinem Konto ist schon eine andere verbunden.",
+      "signin_unconfirmed": "Bitte bestätige zuerst die E-Mail-Adresse deines Kontos."
     },
     "welcome": "Willkommen zurück.",
     "lead": "Melde dich an, um mit deinen Agenten weiterzuarbeiten.",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "Antwortvorschläge",
+    "suggestions": "Vorschläge",
     "title": "Chat",
     "lead": "Eine Nachricht wird zu einer Aufgabe. Wartet ein Agent auf eine Antwort, weckt sie ihn.",
     "agents": "Agenten",
@@ -3048,7 +3057,6 @@
       "done": "fertig"
     },
     "working": "In Arbeit …",
-    "suggestions": "Vorschläge",
     "suggest": {
       "help": "Was kannst du für mich tun?",
       "progress": "Wie ist der Stand?"
@@ -4846,5 +4854,25 @@
       "change": "Ändern",
       "remove": "Entfernen"
     }
+  },
+  "signin": {
+    "with": "Weiter mit {{provider}}",
+    "or": "oder",
+    "title": "Anmelden mit Apple oder Google",
+    "desc": "Verbinde ein Konto, um dich ohne Passwort anzumelden. covey erfährt dort deinen Namen und deine Adresse, sonst nichts.",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "connected": "Verbunden",
+    "noPassword": "Dieses Konto hat kein Passwort. Um eins festzulegen, melde dich ab und wähle „Passwort vergessen?“.",
+    "deleteNoPassword": "Dieses Konto hat kein Passwort. Melde dich ab, wieder an und lösche es innerhalb von zehn Minuten.",
+    "setupTitle": "Anmelden mit Apple und Google",
+    "setupHint": "Registriere covey einmal beim Anbieter. Danach bietet die Anmeldeseite ihn an. Neue Konten entstehen nur, solange signup.mode auf open steht.",
+    "redirect": "Weiterleitungsadresse, die du dort einträgst",
+    "servicesId": "Services-ID",
+    "teamId": "Team-ID",
+    "keyId": "Schlüssel-ID",
+    "privateKey": "Privater Schlüssel (Inhalt der .p8-Datei)",
+    "appleHint": "Apple braucht eine Services-ID mit dieser Adresse und einen Schlüssel mit „Sign in with Apple“. Für Mails an verborgene Adressen trägst du bei Apple auch die Absenderadresse von covey ein.",
+    "googleHint": "Ein Client vom Typ Webanwendung aus der Google Cloud Console. Die Anmeldung fragt nur nach Name und Adresse."
   }
 }

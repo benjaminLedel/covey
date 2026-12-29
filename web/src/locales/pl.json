@@ -290,7 +290,16 @@
       "token": "Usługa logowania Twojej organizacji nie przyjęła żądania covey. Poproś administratora o sprawdzenie sekretu klienta i adresu przekierowania.",
       "id_token": "Nie udało się zweryfikować odpowiedzi usługi logowania. Poproś administratora o sprawdzenie URL wystawcy i ID klienta.",
       "no_email": "Logowanie Twojej organizacji nie przesłało adresu e-mail.",
-      "unverified_email": "Logowanie Twojej organizacji nie potwierdziło tego adresu e-mail."
+      "unverified_email": "Logowanie Twojej organizacji nie potwierdziło tego adresu e-mail.",
+      "signin_failed": "Logowanie nie powiodło się. Spróbuj ponownie.",
+      "signin_unavailable": "Ten sposób logowania nie jest dostępny w tej instalacji.",
+      "signin_provider": "Dostawca odmówił lub był nieosiągalny. Spróbuj ponownie.",
+      "signin_no_email": "Dostawca nie przesłał potwierdzonego adresu e-mail.",
+      "signin_no_account": "Nie ma konta covey dla tego logowania. Jeśli masz konto z innym adresem, zaloguj się hasłem i połącz je w swoim profilu.",
+      "signin_connect_first": "Konto z tym adresem już istnieje. Zaloguj się hasłem i połącz je w swoim profilu.",
+      "signin_sso_required": "Ten adres loguje się przez single sign-on Twojej organizacji.",
+      "signin_taken": "To logowanie należy do innego konta covey albo z Twoim kontem połączono już inne.",
+      "signin_unconfirmed": "Najpierw potwierdź adres e-mail swojego konta."
     },
     "welcome": "Witamy ponownie.",
     "lead": "Proszę się zalogować, aby dalej pracować ze swoimi agentami.",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "Proponowane odpowiedzi",
+    "suggestions": "Propozycje",
     "title": "Czat",
     "lead": "Wiadomość staje się zadaniem. Jeśli agent czeka na odpowiedź, wiadomość go budzi.",
     "agents": "Agenci",
@@ -3048,7 +3057,6 @@
       "done": "gotowe"
     },
     "working": "W toku …",
-    "suggestions": "Propozycje",
     "suggest": {
       "help": "Co możesz dla mnie zrobić?",
       "progress": "Jaki jest stan prac?"
@@ -4846,5 +4854,25 @@
       "change": "Zmiana",
       "remove": "Usunięcie"
     }
+  },
+  "signin": {
+    "with": "Kontynuuj z {{provider}}",
+    "or": "lub",
+    "title": "Logowanie przez Apple lub Google",
+    "desc": "Połącz konto, aby logować się bez hasła. covey otrzymuje tylko Twoje imię i nazwisko oraz adres.",
+    "connect": "Połącz",
+    "disconnect": "Odłącz",
+    "connected": "Połączono",
+    "noPassword": "To konto nie ma hasła. Aby je ustawić, wyloguj się i wybierz opcję zapomnianego hasła.",
+    "deleteNoPassword": "To konto nie ma hasła. Wyloguj się, zaloguj ponownie i usuń je w ciągu dziesięciu minut.",
+    "setupTitle": "Logowanie przez Apple i Google",
+    "setupHint": "Zarejestruj covey raz u dostawcy. Strona logowania zacznie go oferować. Nowe konta powstają tylko, gdy signup.mode ma wartość open.",
+    "redirect": "Adres przekierowania do wpisania u dostawcy",
+    "servicesId": "Services ID",
+    "teamId": "ID zespołu",
+    "keyId": "ID klucza",
+    "privateKey": "Klucz prywatny (zawartość pliku .p8)",
+    "appleHint": "Apple wymaga Services ID z tym adresem oraz klucza z opcją „Sign in with Apple”. Aby wysyłać pocztę na ukryte adresy, zarejestruj w Apple także adres nadawcy covey.",
+    "googleHint": "Klient typu aplikacja internetowa z konsoli Google Cloud. Logowanie prosi tylko o imię i nazwisko oraz adres."
   }
 }

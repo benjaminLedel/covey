@@ -38,6 +38,8 @@ type signupState struct {
 	SSOOnly bool `json:"sso_only,omitempty"`
 	// Mode: off | waitlist | open. off means the website offers nothing.
 	Mode string `json:"mode"`
+	// Signin: the providers one can sign in through (#1017).
+	Signin []string `json:"signin"`
 	// SiteName: what this installation calls itself.
 	SiteName string `json:"site_name"`
 	// Source is the public source of this program (buildinfo.SourceURL). It
@@ -50,7 +52,8 @@ type signupState struct {
 }
 
 func (s *Server) handleSignupState(w http.ResponseWriter, r *http.Request) {
-	st := signupState{Mode: settings.ModeOff, SiteName: "covey", Source: buildinfo.SourceURL}
+	st := signupState{Mode: settings.ModeOff, SiteName: "covey", Source: buildinfo.SourceURL,
+		Signin: s.signins(r)}
 	if s.Settings != nil {
 		st.Mode = s.Settings.Mode(r.Context())
 		if name, err := s.Settings.Get(r.Context(), settings.SiteName); err == nil && name != "" {

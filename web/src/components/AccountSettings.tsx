@@ -15,6 +15,7 @@ import { LANG_LIST, istLang, ladeSprache, merkeSprache } from "../i18n";
 import { LEVELS, setChatLevel, setLevel, useChatLevel, useLevel, type Level } from "../level";
 import { inWorkspace } from "../places";
 import { Refused } from "./Refused";
+import Signins, { useSignins } from "./Signins";
 
 type Session = { created_at: string; expires_at: string; current: boolean };
 
@@ -35,6 +36,7 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
   const level = useLevel();
   const chatLevel = useChatLevel();
   const qc = useQueryClient();
+  const signins = useSignins();
   const locale = i18n.language === "de" ? "de-DE" : "en-US";
   const [name, setName] = useState(me.DisplayName);
   const [currentPw, setCurrentPw] = useState("");
@@ -210,29 +212,37 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
 
       <MeineAngaben />
 
-      <Section title={t("person.passwordTitle")} desc={t("account.passwordHint")}>
-        <form
-          className="field-grid two"
-          onSubmit={(e) => {
-            e.preventDefault();
-            savePw.mutate();
-          }}
-        >
-          <div>
-            <label htmlFor="pw-current">{t("account.currentPassword")}</label>
-            <input id="pw-current" type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} autoComplete="current-password" required />
-          </div>
-          <div>
-            <label htmlFor="pw-new">{t("account.newPassword")}</label>
-            <input id="pw-new" type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} autoComplete="new-password" minLength={8} required />
-          </div>
-          <div className="field-wide flex justify-end">
-            <button className="btn primary" disabled={savePw.isPending || !currentPw || newPw.length < 8}>
-              {t("account.changePassword")}
-            </button>
-          </div>
-        </form>
-      </Section>
+      <Signins />
+
+      {signins.data?.password === false ? (
+        <Section title={t("person.passwordTitle")}>
+          <p className="ps-hint m-0">{t("signin.noPassword")}</p>
+        </Section>
+      ) : (
+        <Section title={t("person.passwordTitle")} desc={t("account.passwordHint")}>
+          <form
+            className="field-grid two"
+            onSubmit={(e) => {
+              e.preventDefault();
+              savePw.mutate();
+            }}
+          >
+            <div>
+              <label htmlFor="pw-current">{t("account.currentPassword")}</label>
+              <input id="pw-current" type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} autoComplete="current-password" required />
+            </div>
+            <div>
+              <label htmlFor="pw-new">{t("account.newPassword")}</label>
+              <input id="pw-new" type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} autoComplete="new-password" minLength={8} required />
+            </div>
+            <div className="field-wide flex justify-end">
+              <button className="btn primary" disabled={savePw.isPending || !currentPw || newPw.length < 8}>
+                {t("account.changePassword")}
+              </button>
+            </div>
+          </form>
+        </Section>
+      )}
 
       <Section
         title={t("account.sessions")}

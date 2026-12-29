@@ -92,6 +92,19 @@ Eine Installation nimmt keine Registrierungen an, bis du es festlegst. Steht `si
 
 Setze vorher das Limit pro Person und das Limit für alle zusammen: Das erste darf jedes neue Konto ausgeben, erst das zweite begrenzt die Summe. Wähle außerdem die harte Egress-Stufe.
 
+### Anmelden mit Apple und Google
+
+Aus, bis du covey beim Anbieter registrierst und unter **Plattform → Einstellungen** einträgst, was du dort bekommst. Die Seite zeigt die Weiterleitungsadresse, die der Anbieter braucht. `site.url` muss gesetzt sein, und Apple nimmt nur https und kein `localhost`.
+
+- **Apple** (setzt das Apple Developer Program voraus): eine App-ID mit *Sign in with Apple*, eine zugehörige Services-ID mit deiner Domain und der Weiterleitungsadresse und ein Schlüssel mit *Sign in with Apple*. Du trägst die Services-ID, die Team-ID, die Schlüssel-ID und den Inhalt der `.p8`-Datei ein, die Apple nur einmal herunterladen lässt. Für Mails an Menschen, die ihre Adresse verbergen, trägst du dort unter *Sign in with Apple for Email Communication* auch die Absenderadresse von covey ein.
+- **Google:** ein OAuth-Client vom Typ *Webanwendung* in der Google Cloud Console. Es darf derselbe sein, über den Menschen ihre Konten verbinden; dann ergänzt du dort diese Weiterleitungsadresse.
+
+Wer hineinkommt:
+
+- Wer ein Konto hat, verbindet Apple oder Google im Profil und meldet sich danach damit an. Betreibt der Anbieter das Postfach selbst (iCloud, Gmail, Google Workspace), findet covey das Konto mit derselben Adresse auch ohne diesen Schritt. Systemadministratoren verbinden es immer selbst.
+- Neu kommt niemand hinein, solange `signup.mode` nicht auf `open` steht. Bei `waitlist` bleibt die Registrierung mit Code der einzige Weg.
+- Eine Adresse, deren Organisation Single Sign-on vorschreibt, meldet sich weiter dort an.
+
 ## HTTPS
 
 Ein Reverse-Proxy davor, TLS dort terminieren, `COVEY_PUBLIC_URL` beziehungsweise `COVEY_SITE_URL` passend setzen. Das sichere Cookie schaltet sich dann von selbst ein. Für die Datenbank `sslmode=require` oder höher.

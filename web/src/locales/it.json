@@ -290,7 +290,16 @@
       "token": "Il servizio di accesso della tua organizzazione non ha accettato la richiesta di covey. Chiedi al tuo amministratore di controllare il segreto client e l'indirizzo di reindirizzamento.",
       "id_token": "Non è stato possibile verificare la risposta del servizio di accesso. Chiedi al tuo amministratore di controllare l'URL dell'emittente e l'ID client.",
       "no_email": "L'accesso della tua organizzazione non ha inviato un indirizzo e-mail.",
-      "unverified_email": "L'accesso della tua organizzazione non ha confermato questo indirizzo e-mail."
+      "unverified_email": "L'accesso della tua organizzazione non ha confermato questo indirizzo e-mail.",
+      "signin_failed": "L'accesso non è riuscito. Riprova.",
+      "signin_unavailable": "Questo tipo di accesso non è disponibile su questa installazione.",
+      "signin_provider": "Il provider ha rifiutato o non è raggiungibile. Riprova.",
+      "signin_no_email": "Il provider non ha inviato un indirizzo e-mail confermato.",
+      "signin_no_account": "Non esiste un account covey per questo accesso. Se ne hai uno con un altro indirizzo, accedi con la password e collegalo nel tuo profilo.",
+      "signin_connect_first": "Esiste già un account con questo indirizzo. Accedi con la password e collegalo nel tuo profilo.",
+      "signin_sso_required": "Questo indirizzo accede con il single sign-on della tua organizzazione.",
+      "signin_taken": "Questo accesso appartiene a un altro account covey, oppure il tuo account ne ha già un altro collegato.",
+      "signin_unconfirmed": "Conferma prima l'indirizzo e-mail del tuo account."
     },
     "welcome": "Bentornato.",
     "lead": "Acceda per continuare a lavorare con i suoi agenti.",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "Risposte suggerite",
+    "suggestions": "Suggerimenti",
     "title": "Chat",
     "lead": "Un messaggio diventa un compito. Se un agente aspetta una risposta, il messaggio lo sveglia.",
     "agents": "Agenti",
@@ -3048,7 +3057,6 @@
       "done": "fatto"
     },
     "working": "In corso …",
-    "suggestions": "Suggerimenti",
     "suggest": {
       "help": "Che cosa puoi fare per me?",
       "progress": "A che punto siamo?"
@@ -4846,5 +4854,25 @@
       "change": "Modifica",
       "remove": "Rimuovi"
     }
+  },
+  "signin": {
+    "with": "Continua con {{provider}}",
+    "or": "oppure",
+    "title": "Accedi con Apple o Google",
+    "desc": "Collega un account per accedere senza password. covey riceve solo il tuo nome e il tuo indirizzo.",
+    "connect": "Collega",
+    "disconnect": "Scollega",
+    "connected": "Collegato",
+    "noPassword": "Questo account non ha una password. Per impostarne una, esci e scegli l'opzione per la password dimenticata.",
+    "deleteNoPassword": "Questo account non ha una password. Esci, accedi di nuovo ed eliminalo entro dieci minuti.",
+    "setupTitle": "Accesso con Apple e Google",
+    "setupHint": "Registra covey una volta presso il provider. La pagina di accesso lo offrirà. I nuovi account vengono creati solo se signup.mode è open.",
+    "redirect": "Indirizzo di reindirizzamento da inserire lì",
+    "servicesId": "Services ID",
+    "teamId": "ID del team",
+    "keyId": "ID della chiave",
+    "privateKey": "Chiave privata (contenuto del file .p8)",
+    "appleHint": "Apple richiede un Services ID con questo indirizzo e una chiave con «Sign in with Apple». Per scrivere agli indirizzi nascosti, registra presso Apple anche l'indirizzo mittente di covey.",
+    "googleHint": "Un client di tipo applicazione web dalla console Google Cloud. Vengono richiesti solo nome e indirizzo."
   }
 }

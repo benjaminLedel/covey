@@ -290,7 +290,16 @@
       "token": "O serviço de login da sua organização não aceitou a solicitação do covey. Peça ao administrador que verifique o segredo do cliente e o endereço de redirecionamento.",
       "id_token": "Não foi possível verificar a resposta do serviço de login. Peça ao administrador que verifique a URL do emissor e o ID do cliente.",
       "no_email": "O login da sua organização não enviou um endereço de e-mail.",
-      "unverified_email": "O login da sua organização não confirmou este endereço de e-mail."
+      "unverified_email": "O login da sua organização não confirmou este endereço de e-mail.",
+      "signin_failed": "Não foi possível iniciar sessão. Tente novamente.",
+      "signin_unavailable": "Esta forma de iniciar sessão não está disponível nesta instalação.",
+      "signin_provider": "O fornecedor recusou ou não respondeu. Tente novamente.",
+      "signin_no_email": "O fornecedor não enviou um endereço de e-mail confirmado.",
+      "signin_no_account": "Não existe uma conta covey para este início de sessão. Se tem uma com outro endereço, entre com a palavra-passe e ligue-a no seu perfil.",
+      "signin_connect_first": "Já existe uma conta com este endereço. Entre com a palavra-passe e ligue-a no seu perfil.",
+      "signin_sso_required": "Este endereço inicia sessão com o single sign-on da sua organização.",
+      "signin_taken": "Este início de sessão pertence a outra conta covey, ou a sua conta já tem outro ligado.",
+      "signin_unconfirmed": "Confirme primeiro o endereço de e-mail da sua conta."
     },
     "welcome": "Bem-vindo de volta.",
     "lead": "Inicie sessão para continuar a trabalhar com os seus agentes.",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "Respostas sugeridas",
+    "suggestions": "Sugestões",
     "title": "Chat",
     "lead": "Uma mensagem torna-se uma tarefa. Se um agente espera resposta, a mensagem acorda-o.",
     "agents": "Agentes",
@@ -3048,7 +3057,6 @@
       "done": "feito"
     },
     "working": "Em curso …",
-    "suggestions": "Sugestões",
     "suggest": {
       "help": "O que podes fazer por mim?",
       "progress": "Como está isto?"
@@ -4846,5 +4854,25 @@
       "change": "Alterar",
       "remove": "Remover"
     }
+  },
+  "signin": {
+    "with": "Continuar com {{provider}}",
+    "or": "ou",
+    "title": "Iniciar sessão com Apple ou Google",
+    "desc": "Ligue uma conta para entrar sem palavra-passe. O covey só fica a saber o seu nome e endereço.",
+    "connect": "Ligar",
+    "disconnect": "Desligar",
+    "connected": "Ligada",
+    "noPassword": "Esta conta não tem palavra-passe. Para definir uma, termine a sessão e escolha a opção de palavra-passe esquecida.",
+    "deleteNoPassword": "Esta conta não tem palavra-passe. Termine a sessão, entre de novo e elimine-a no prazo de dez minutos.",
+    "setupTitle": "Início de sessão com Apple e Google",
+    "setupHint": "Registe o covey uma vez junto do fornecedor. A página de início de sessão passa a oferecê-lo. Só são criadas contas novas enquanto signup.mode estiver em open.",
+    "redirect": "Endereço de redirecionamento a indicar lá",
+    "servicesId": "Services ID",
+    "teamId": "ID da equipa",
+    "keyId": "ID da chave",
+    "privateKey": "Chave privada (conteúdo do ficheiro .p8)",
+    "appleHint": "A Apple precisa de um Services ID com este endereço e de uma chave com «Sign in with Apple». Para enviar correio a endereços ocultos, registe também na Apple o endereço remetente do covey.",
+    "googleHint": "Um cliente do tipo aplicação Web da consola Google Cloud. Só são pedidos o nome e o endereço."
   }
 }

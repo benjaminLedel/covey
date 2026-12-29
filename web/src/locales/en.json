@@ -290,7 +290,16 @@
       "token": "Your organisation's sign-in service did not accept covey's request. Ask your administrator to check the client secret and the redirect address.",
       "id_token": "The sign-in service's answer could not be verified. Ask your administrator to check the issuer URL and client ID.",
       "no_email": "Your organisation's sign-in did not send an e-mail address.",
-      "unverified_email": "Your organisation's sign-in has not confirmed this e-mail address."
+      "unverified_email": "Your organisation's sign-in has not confirmed this e-mail address.",
+      "signin_failed": "Signing in did not work. Please try again.",
+      "signin_unavailable": "This way to sign in is not available on this installation.",
+      "signin_provider": "The provider refused or could not be reached. Please try again.",
+      "signin_no_email": "The provider sent no confirmed e-mail address.",
+      "signin_no_account": "There is no covey account for this sign-in. If you have one under another address, sign in with your password and connect it in your profile.",
+      "signin_connect_first": "There is already an account with this address. Sign in with your password and connect it in your profile.",
+      "signin_sso_required": "This address signs in with your organisation's single sign-on.",
+      "signin_taken": "This sign-in belongs to another covey account, or your account already has another one connected.",
+      "signin_unconfirmed": "Please confirm the e-mail address of your account first."
     },
     "welcome": "Welcome back.",
     "lead": "Sign in to carry on working with your agents.",
@@ -3007,7 +3016,7 @@
     }
   },
   "chat": {
-    "suggestions": "Suggested answers",
+    "suggestions": "Suggestions",
     "title": "Chat",
     "lead": "A message becomes a task. If an agent is waiting for an answer, the message wakes it.",
     "agents": "Agents",
@@ -3048,7 +3057,6 @@
       "done": "done"
     },
     "working": "Working …",
-    "suggestions": "Suggestions",
     "suggest": {
       "help": "What can you do for me?",
       "progress": "How far along is this?"
@@ -4846,5 +4854,25 @@
       "change": "Change",
       "remove": "Remove"
     }
+  },
+  "signin": {
+    "with": "Continue with {{provider}}",
+    "or": "or",
+    "title": "Sign in with Apple or Google",
+    "desc": "Connect an account to sign in without a password. covey learns your name and address there, nothing else.",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "connected": "Connected",
+    "noPassword": "This account has no password. To set one, sign out and choose “Forgot password?”.",
+    "deleteNoPassword": "This account has no password. Sign out, sign in again and delete it within ten minutes.",
+    "setupTitle": "Signing in with Apple and Google",
+    "setupHint": "Register covey with the provider once. The sign-in page then offers it. New accounts are only created while signup.mode is open.",
+    "redirect": "Redirect address to enter there",
+    "servicesId": "Services ID",
+    "teamId": "Team ID",
+    "keyId": "Key ID",
+    "privateKey": "Private key (content of the .p8 file)",
+    "appleHint": "Apple wants a Services ID with this address, and a key with “Sign in with Apple”. For mail to hidden addresses, register covey's sender address with Apple as well.",
+    "googleHint": "A web application client from the Google Cloud console. The sign-in asks for name and address only."
   }
 }

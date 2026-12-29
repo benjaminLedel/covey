@@ -6,6 +6,7 @@ package httpapi
 import (
 	"context"
 	"covey/internal/claudeapi"
+	"covey/internal/signin"
 	"covey/internal/sso"
 	"covey/internal/teamsapp"
 	"covey/internal/teamsuser"
@@ -247,7 +248,9 @@ type Server struct {
 	// Workspaces are the personal workspaces (#948); nil = there are none.
 	Workspaces *workspace.Store
 	// SSO is single sign-on per organisation (#723); nil = not offered.
-	SSO        *sso.Service
+	SSO *sso.Service
+	// Signin is signing in with Apple and Google (#1017); nil = not offered.
+	Signin     *signin.Service
 	AuthMode   AuthMode
 	SessionTTL time.Duration
 	// SiteURL is this instance's externally reachable address: canonical and
@@ -380,6 +383,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/public/sso/discover", s.handleSSODiscover)
 	mux.HandleFunc("GET /api/sso/start", s.handleSSOStart)
 	mux.HandleFunc("GET /api/sso/callback", s.handleSSOCallback)
+	// Signing in with Apple and Google (#1017). Apple answers with a POST.
+	mux.HandleFunc("GET /api/signin/{provider}/start", s.handleSigninStart)
+	mux.HandleFunc("GET /api/signin/{provider}/callback", s.handleSigninCallback)
+	mux.HandleFunc("POST /api/signin/{provider}/callback", s.handleSigninCallback)
 
 	// Auth.
 	mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
@@ -398,6 +405,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/me/connections/finish", s.auth(s.handleFinishConnection))
 	mux.Handle("POST /api/v1/me/connections/{provider}", s.auth(s.handleStartConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}", s.auth(s.handleDisconnect))
+	mux.Handle("GET /api/v1/me/signins", s.auth(s.handleMySignins))
+	mux.Handle("POST /api/v1/me/signins/{provider}", s.auth(s.sessionOnly(s.handleConnectSignin)))
+	mux.Handle("DELETE /api/v1/me/signins/{provider}", s.auth(s.sessionOnly(s.handleDisconnectSignin)))
 	mux.Handle("GET /api/v1/me/messengers", s.auth(s.handleMyMessengers))
 	mux.Handle("POST /api/v1/me/messengers/{channel}", s.auth(s.sessionOnly(s.handleLinkMessenger)))
 	mux.Handle("PATCH /api/v1/me/messengers/{channel}", s.auth(s.handleSetMessenger))
