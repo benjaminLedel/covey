@@ -104,6 +104,23 @@ func (f *fakeSandbox) Stop(context.Context) error {
 	return nil
 }
 
+func TestWarmSandboxFollowsTheWorkspaceEndpoint(t *testing.T) {
+	o := New(Options{})
+	id := uuid.New()
+	for _, gateway := range []bool{false, true} {
+		link, sandbox := newFakeLink(), &fakeSandbox{}
+		opts := warmOptions{viaGateway: gateway}
+		parked := o.parkWarm(id, link, sandbox, opts)
+		if got := o.takeWarmForRun(t.Context(), id, gateway); got != parked || sandbox.stopped.Load() {
+			t.Fatal("a sandbox with the right endpoint was not reused")
+		}
+		o.parkWarm(id, parked.link, sandbox, opts)
+		if got := o.takeWarmForRun(t.Context(), id, !gateway); got != nil || !sandbox.stopped.Load() || !link.closed.Load() {
+			t.Fatal("a sandbox with the previous endpoint survived the change")
+		}
+	}
+}
+
 // A warm sandbox is a RUNNING container belonging to a sleeping agent. When
 // the control plane shuts down it has to tear it down — otherwise it is left
 // behind: on the next start only the next wake of the same agent clears it
@@ -117,7 +134,7 @@ func TestWarmSandboxesAreTornDownOnShutdown(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	go o.warmReaperLoop(ctx)
-	o.parkWarm(uuidNil(), link, sandbox, false)
+	o.parkWarm(uuidNil(), link, sandbox, warmOptions{})
 
 	o.mu.Lock()
 	parked := len(o.warm)
@@ -183,7 +200,7 @@ func TestParkedWarmHomeIsSynced(t *testing.T) {
 	link, sandbox := newFakeLink(), &syncingSandbox{}
 	id := uuid.New()
 
-	ws := o.parkWarm(id, link, sandbox, false)
+	ws := o.parkWarm(id, link, sandbox, warmOptions{})
 	o.syncParkedHome(id, sandbox, ws)
 
 	waitFor(t, "the parked home was not synced", func() bool { return sandbox.syncs.Load() == 1 })
@@ -198,7 +215,7 @@ func TestParkedWarmHomeSyncIsThrottled(t *testing.T) {
 	id := uuid.New()
 	sandbox := &syncingSandbox{}
 
-	ws := o.parkWarm(id, newFakeLink(), sandbox, false)
+	ws := o.parkWarm(id, newFakeLink(), sandbox, warmOptions{})
 	o.syncParkedHome(id, sandbox, ws)
 	waitFor(t, "first sync missing", func() bool { return sandbox.syncs.Load() == 1 })
 
@@ -223,7 +240,7 @@ func TestFailedParkedSyncReleasesTheInterval(t *testing.T) {
 	id := uuid.New()
 	sandbox := &syncingSandbox{err: errors.New("store unreachable")}
 
-	ws := o.parkWarm(id, newFakeLink(), sandbox, false)
+	ws := o.parkWarm(id, newFakeLink(), sandbox, warmOptions{})
 	o.syncParkedHome(id, sandbox, ws)
 	waitFor(t, "sync was not attempted", func() bool { return sandbox.syncs.Load() == 1 })
 	waitFor(t, "the interval was not released after the failure", func() bool {
@@ -241,7 +258,7 @@ func TestTakenOverSessionIsNotSynced(t *testing.T) {
 	id := uuid.New()
 	sandbox := &syncingSandbox{}
 
-	ws := o.parkWarm(id, newFakeLink(), sandbox, false)
+	ws := o.parkWarm(id, newFakeLink(), sandbox, warmOptions{})
 	if o.takeWarm(id) == nil { // the next wake takes the session over
 		t.Fatal("takeWarm returned nothing")
 	}
@@ -258,7 +275,7 @@ func TestSandboxWithoutStoreIsNoError(t *testing.T) {
 	o := New(Options{})
 	id := uuid.New()
 	sandbox := &fakeSandbox{}
-	o.syncParkedHome(id, sandbox, o.parkWarm(id, newFakeLink(), sandbox, false))
+	o.syncParkedHome(id, sandbox, o.parkWarm(id, newFakeLink(), sandbox, warmOptions{}))
 }
 
 // discardingSandbox can do both and records what was asked for.

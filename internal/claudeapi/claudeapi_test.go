@@ -70,6 +70,21 @@ func TestMessagesWithAnAPIKey(t *testing.T) {
 	}
 }
 
+func TestSubscriptionKeepsTheEnginesBetaFeatures(t *testing.T) {
+	h := http.Header{}
+	h.Set("X-Api-Key", "caller-key")
+	h.Set("Authorization", "Bearer caller-token")
+	h.Add("Anthropic-Beta", "feature-one, oauth-2025-04-20")
+	h.Add("Anthropic-Beta", "feature-two")
+	AuthorizeSubscription(h, "provider-token")
+	if h.Get("Authorization") != "Bearer provider-token" || h.Get("X-Api-Key") != "" {
+		t.Fatal("the caller's credential must not be forwarded")
+	}
+	if got := h.Get("Anthropic-Beta"); got != "oauth-2025-04-20,feature-one,feature-two" {
+		t.Fatalf("beta features: %q", got)
+	}
+}
+
 // For an OAuth token Anthropic requires the Claude Code identity block as the
 // FIRST system segment. That order is the subtle part this package exists for.
 func TestMessagesWithASubscriptionToken(t *testing.T) {

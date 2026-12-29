@@ -4,15 +4,15 @@ import '../i18n.dart';
 import '../screens/agent_parts.dart';
 import 'members_parts.dart';
 
-/// What the personal workspaces reach a model with (#952), as on the web: an
-/// Anthropic key, the operator's own subscription, or another service. Secrets
-/// are written and never read back.
+/// What the personal workspaces reach a model with (#952). A private token
+/// and a shared one are stored separately and never read back.
 class WorkspaceAccess extends StatefulWidget {
   const WorkspaceAccess({super.key, required this.setting, required this.save, required this.reload});
 
   static const access = 'personal.access', url = 'personal.endpoint_url';
   static const _key = 'personal.anthropic_api_key',
       _subscription = 'personal.claude_subscription',
+      _sharedSubscription = 'personal.shared_claude_subscription',
       _token = 'personal.endpoint_token',
       _model = 'personal.endpoint_model',
       _priceIn = 'personal.endpoint_price_in',
@@ -55,6 +55,7 @@ class _WorkspaceAccessState extends State<WorkspaceAccess> with Acting {
   String get _secretKey => switch (_kind) {
     'anthropic' => WorkspaceAccess._key,
     'subscription' => WorkspaceAccess._subscription,
+    'shared_subscription' => WorkspaceAccess._sharedSubscription,
     _ => WorkspaceAccess._token,
   };
 
@@ -136,6 +137,7 @@ class _WorkspaceAccessState extends State<WorkspaceAccess> with Acting {
         SheetHint(switch (_kind) {
           'anthropic' => context.t('personal.adminKeyText'),
           'subscription' => context.t('personal.accessSubscriptionText'),
+          'shared_subscription' => context.t('personal.accessSharedSubscriptionText'),
           _ => context.t('personal.accessOtherText'),
         }),
         AdminSelect<String>(
@@ -145,6 +147,7 @@ class _WorkspaceAccessState extends State<WorkspaceAccess> with Acting {
           items: [
             ('anthropic', context.t('personal.accessAnthropic')),
             ('subscription', context.t('personal.accessSubscription')),
+            ('shared_subscription', context.t('personal.accessSharedSubscription')),
             ('seven', 'Seven AI'),
             ('endpoint', context.t('personal.accessOther')),
           ],
@@ -161,7 +164,7 @@ class _WorkspaceAccessState extends State<WorkspaceAccess> with Acting {
               ? context.t('personal.adminKeySet')
               : switch (_kind) {
                   'anthropic' => 'sk-ant-api…',
-                  'subscription' => 'sk-ant-oat…',
+                  'subscription' || 'shared_subscription' => 'sk-ant-oat…',
                   'endpoint' => context.t('personal.accessTokenHint'),
                   _ => '',
                 },

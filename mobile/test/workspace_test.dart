@@ -189,6 +189,37 @@ void main() {
     expect(i.bodyOf('PATCH /platform/workspaces/w1'), {'limit_usd': null});
   });
 
+  testWidgets('a shared subscription never reuses a personal token', (tester) async {
+    final i = Instance({
+      '/platform/orgs': [],
+      '/platform/settings': [
+        {'key': 'personal.workspaces', 'value': 'on', 'default': 'on'},
+        {'key': 'personal.access', 'value': 'subscription', 'default': 'anthropic'},
+        {'key': 'personal.claude_subscription', 'value': '', 'secret': true, 'set': true},
+        {'key': 'personal.shared_claude_subscription', 'value': '', 'secret': true},
+      ],
+      '/platform/workspaces': [],
+    });
+    await show(tester, PlatformPage(i.admin(system: true)));
+    await tap(tester, find.byKey(const ValueKey('platform:workspaces')));
+    final input = find.descendant(of: find.byKey(const ValueKey('workspace-secret')), matching: find.byType(TextField));
+    expect(find.byKey(const ValueKey('workspace-key-remove')), findsOneWidget);
+    await type(tester, input, 'sk-ant-oat01-private');
+    await choose(tester, find.text('Personal Claude subscription'), 'Shared Claude subscription');
+    expect(find.byKey(const ValueKey('workspace-key-remove')), findsNothing);
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(input).obscureText, isTrue);
+    expect(enabled(tester, 'Save'), isFalse);
+    await type(tester, input, ' sk-ant-oat01-shared ');
+    await tap(tester, button('Save'));
+    expect(i.writes.map((w) => w.$1), [
+      'PUT /platform/settings/personal.shared_claude_subscription',
+      'PUT /platform/settings/personal.access',
+    ]);
+    expect(i.bodyOf('PUT /platform/settings/personal.shared_claude_subscription'), {'value': 'sk-ant-oat01-shared'});
+    expect(i.bodyOf('PUT /platform/settings/personal.access'), {'value': 'shared_subscription'});
+  });
+
   testWidgets('the workspaces work on another service, at a price somebody entered (#952)', (tester) async {
     final i = Instance({
       '/platform/orgs': [],

@@ -21,26 +21,22 @@ var ErrExhausted = errors.New(ExhaustedText)
 // llm.ErrNoCredential while nothing may be spent: then the features that need
 // a model are not offered, as in an organisation without one.
 func (s *Store) Provider(ctx context.Context, orgID uuid.UUID) (llm.Provider, error) {
-	al, err := s.Allowance(ctx, orgID)
+	al, acc, err := s.AllowanceAndAccess(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
 	if !al.Open() {
 		return nil, llm.ErrNoCredential
 	}
-	acc, ok, err := s.Access(ctx, orgID)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return nil, llm.ErrNoCredential
-	}
-	return llm.MeteredAnthropic(llm.Metered{Credential: acc.Key, Subscription: acc.subscribed(), Endpoint: acc.endpoint()}, func(ctx context.Context) (*llm.Meter, error) {
-		// Asked again: a provider is held over several calls (the dream).
-		if al, err := s.Allowance(ctx, orgID); err != nil {
+	return llm.MeteredAnthropic(llm.Metered{Credential: acc.Key, Subscription: acc.usesOAuth(), Endpoint: acc.endpoint()}, func(ctx context.Context) (*llm.Meter, error) {
+		// A provider can outlive a token rotation or a switch back to a
+		// personal subscription. Never keep spending on the old access.
+		if al, current, err := s.AllowanceAndAccess(ctx, orgID); err != nil {
 			return nil, err
 		} else if !al.Open() {
 			return nil, ErrExhausted
+		} else if current != acc {
+			return nil, llm.ErrNoCredential
 		}
 		var m meter
 		return &llm.Meter{

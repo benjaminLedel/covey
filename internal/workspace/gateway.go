@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"covey/internal/agents"
+	"covey/internal/claudeapi"
 	"covey/internal/identity"
 )
 
@@ -173,7 +174,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	al, err := g.Store.Allowance(ctx, a.OrgID)
+	al, acc, err := g.Store.AllowanceAndAccess(ctx, a.OrgID)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		refuse(w, http.StatusForbidden, "permission_error", "only personal workspaces use this access")
@@ -185,8 +186,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusForbidden, "permission_error", ExhaustedText)
 		return
 	}
-	acc, ok, err := g.Store.Access(ctx, a.OrgID)
-	if err != nil || !ok || acc.subscribed() {
+	if acc.DirectSubscription() {
 		refuse(w, http.StatusServiceUnavailable, "api_error", "the platform's model access cannot be read")
 		return
 	}
@@ -235,6 +235,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	out.Header.Set("Content-Type", "application/json")
 	switch {
+	case acc.usesOAuth():
+		claudeapi.AuthorizeSubscription(out.Header, acc.Key)
 	case !acc.foreign():
 		out.Header.Set("X-Api-Key", acc.Key)
 	case acc.Key != "":

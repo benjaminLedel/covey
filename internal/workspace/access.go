@@ -15,25 +15,38 @@ import (
 	"covey/internal/settings"
 )
 
-// Access is what the agents of one workspace reach a model with (#952). The
-// operator picks one of three for the installation. Two of them stay on this
-// side of the gateway; the subscription is handed to the sandbox, as in an
-// organisation, and therefore exists only for the person it belongs to.
+// Access is how the agents of one workspace reach a model (#952).
+// Every shared credential stays on the control plane.
 type Access struct {
-	Kind string
+	Route
 	// Key is the API key, the subscription's token or the service's; the last
 	// may be empty, for a model server that asks for none.
-	Key string
+	Key string `json:"-"`
 	// Of AccessEndpoint.
 	URL   string
 	Model string
+}
+
+// Route is the part of an access a waking phase keeps for routing and
+// accounting. A change of settings must not change who books a run in flight.
+// In particular, Route holds no credentials.
+type Route struct {
+	Kind  string
 	Price daemon.ModelPrice
 }
 
-// subscribed: the workspace works on its owner's own subscription.
-func (a Access) subscribed() bool { return a.Kind == settings.AccessSubscription }
+// DirectSubscription is the only access handed to a sandbox and accounted
+// for at the end of a run. A shared subscription goes through the gateway.
+func (r Route) DirectSubscription() bool { return r.Kind == settings.AccessSubscription }
 
-func (a Access) foreign() bool { return a.Kind == settings.AccessEndpoint }
+// ViaGateway is false for an organisation's own access (the zero Route).
+func (r Route) ViaGateway() bool { return r.Kind != "" && !r.DirectSubscription() }
+
+func (a Access) usesOAuth() bool {
+	return a.DirectSubscription() || a.Kind == settings.AccessSharedSubscription
+}
+
+func (r Route) foreign() bool { return r.Kind == settings.AccessEndpoint }
 
 // upstream is where the gateway sends a call.
 func (a Access) upstream(anthropic string) string {
@@ -97,6 +110,21 @@ func (a Access) endpoint() *claudeapi.Endpoint {
 // Access reads the access that applies to a workspace; ok is false while there
 // is none it may use.
 func (s *Store) Access(ctx context.Context, orgID uuid.UUID) (a Access, ok bool, err error) {
+	var account uuid.UUID
+	err = s.Pool.QueryRow(ctx, `SELECT personal_account_id FROM organizations
+		WHERE id=$1 AND personal_account_id IS NOT NULL`, orgID).Scan(&account)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, false, nil
+	}
+	if err != nil {
+		return a, false, err
+	}
+	return s.accessFor(ctx, account)
+}
+
+// accessFor is called with the personal account identified by the workspace
+// lookup. The hot path already has it from the allowance query.
+func (s *Store) accessFor(ctx context.Context, account uuid.UUID) (a Access, ok bool, err error) {
 	if a.Kind, err = s.Settings.Get(ctx, settings.PersonalAccess); err != nil {
 		return a, false, err
 	}
@@ -105,21 +133,12 @@ func (s *Store) Access(ctx context.Context, orgID uuid.UUID) (a Access, ok bool,
 		a.Key, err = s.Settings.GetSecret(ctx, settings.PersonalAPIKey)
 		return a, err == nil && a.Key != "", err
 
+	case settings.AccessSharedSubscription:
+		a.Key, err = s.Settings.GetSecret(ctx, settings.PersonalSharedSubscription)
+		return a, err == nil && a.Key != "", err
+
 	case settings.AccessSubscription:
-		owner, err := s.Settings.SecretOwner(ctx, settings.PersonalSubscription)
-		if err != nil || owner == uuid.Nil {
-			return a, false, err
-		}
-		var account uuid.UUID
-		err = s.Pool.QueryRow(ctx, `SELECT personal_account_id FROM organizations
-			WHERE id=$1 AND personal_account_id IS NOT NULL`, orgID).Scan(&account)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return a, false, nil
-		}
-		if err != nil || account != owner {
-			return a, false, err
-		}
-		a.Key, err = s.Settings.GetSecret(ctx, settings.PersonalSubscription)
+		a.Key, err = s.Settings.GetSecretFor(ctx, settings.PersonalSubscription, account)
 		return a, err == nil && a.Key != "", err
 
 	case settings.AccessEndpoint:
@@ -152,20 +171,13 @@ func (s *Store) Access(ctx context.Context, orgID uuid.UUID) (a Access, ok bool,
 
 // RunCost is what a run's reported usage costs in dollars. The engine prices
 // what it believes to have used; in a workspace on another service that is the
-// wrong list. A run on a subscription does not pass the gateway, so it is
-// booked against the limit here, at list price.
-func (s *Store) RunCost(ctx context.Context, orgID, agentID uuid.UUID, u Usage) (float64, error) {
-	personal, err := s.Of(ctx, orgID)
-	if err != nil || !personal {
-		return u.USD, err
-	}
-	a, ok, err := s.Access(ctx, orgID)
+// wrong list. Only a direct subscription bypasses the gateway and needs
+// booking here. A shared subscription has already been metered per call.
+func (s *Store) RunCost(ctx context.Context, orgID, agentID uuid.UUID, route Route, u Usage) (float64, error) {
 	switch {
-	case err != nil || !ok:
-		return u.USD, err
-	case a.foreign():
-		return a.Price.Cost(u.Input, u.Output, u.CacheRead, u.CacheCreation), nil
-	case a.subscribed():
+	case route.foreign():
+		return route.Price.Cost(u.Input, u.Output, u.CacheRead, u.CacheCreation), nil
+	case route.DirectSubscription():
 		return u.USD, s.Book(ctx, orgID, agentID, u)
 	}
 	return u.USD, nil

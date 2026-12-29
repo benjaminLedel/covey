@@ -74,7 +74,8 @@ Von Haus aus sagt eine Mitteilung nur, wer was getan hat („Bea hat eine Rückf
 
 Jedes Konto hat neben seinen Organisationen einen eigenen Workspace, mit einem Assistenten und Platz für drei Agenten. Die Modelle bezahlst du, deshalb beginnt er mit einem Limit von 0 $, und bis du etwas anderes festlegst, läuft nichts. Unter **Plattform → Workspaces**:
 
-- **Modellzugang:** ein API-Schlüssel von Anthropic (`sk-ant-api…`), den sich alle Workspaces teilen. Er bleibt auf dem Server; die Sandboxes erreichen das Modell über covey.
+- Unter **Modellzugang → Dienst** wählst du einen Anthropic-API-Schlüssel, einen kompatiblen Dienst oder ein Claude-Abo. Bei **Persönliches Claude-Abo** arbeitet nur der Workspace der Person, die den Token hinterlegt hat.
+- Hat Anthropic das Abo ausdrücklich für die gemeinsame Nutzung freigegeben, wähle **Gemeinsames Claude-Abo**, gib den dafür vorgesehenen Token ein und klicke auf **Speichern**. Alle persönlichen Workspaces greifen dann über covey auf das Modell zu. Der Token bleibt auf dem Server. Ein zuvor hinterlegter persönlicher Token wird nie automatisch übernommen. Über **Entfernen** beendest du den gemeinsamen Zugriff.
 - **Limit pro Person**, in Dollar pro Monat, für alle und bei Bedarf für eine einzelne Person. Ist es aufgebraucht, warten die Agenten dieser Person bis zum Monatsersten.
 - **Limit für alle zusammen:** was alle Workspaces ohne eigenes Limit in einem Monat verbrauchen dürfen. Ist es erreicht, warten ihre Agenten bis zum Monatsersten; wer ein eigenes Limit hat, arbeitet weiter. Was gelöschte Konten verbraucht haben, zählt weiter mit. Leer, so ist es ab Werk, gibt es kein solches Limit.
 - **Zahl der Agenten** für eine einzelne Person; ohne Angabe gelten drei.
