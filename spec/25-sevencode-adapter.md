@@ -90,6 +90,8 @@ The feed gives SevenCode's own lines and every `*_delta` no line of their own.
 
 **It counts tokens, not money.** There is no cost field, so `Prices()` stays empty for the reason educa's does ([`23`](23-educa-adapter.md)): what a token costs follows from a contract, not a published table.
 
+**It goes out through the egress proxy.** The CLI is a Node program, and Node reads `HTTPS_PROXY` only with `NODE_USE_ENV_PROXY=1`. The runner sets it beside the proxy variables ([`16`](16-runner.md)), so the model endpoint has to be on the allowlist like every other host (#1004).
+
 **It loads skills** from `<home>/.sevencode/skills/<name>/SKILL.md`; `Capabilities.SkillsDir` is `.sevencode/skills`.
 
 ## Open points

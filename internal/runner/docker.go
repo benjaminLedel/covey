@@ -781,11 +781,15 @@ func egressURLWithCreds(base, agentID, token string) string {
 
 // proxyEnvVars returns the HTTP(S)_PROXY/NO_PROXY variables (upper and lower
 // case, because tools read sometimes one, sometimes the other).
+//
+// Node reads them only when it is told to: without NODE_USE_ENV_PROXY its fetch
+// and http(s) dial directly, and SevenCode is a Node program (#1004).
 func proxyEnvVars(proxyURL, noProxy string) []string {
 	return []string{
 		"HTTP_PROXY=" + proxyURL, "http_proxy=" + proxyURL,
 		"HTTPS_PROXY=" + proxyURL, "https_proxy=" + proxyURL,
 		"NO_PROXY=" + noProxy, "no_proxy=" + noProxy,
+		"NODE_USE_ENV_PROXY=1",
 	}
 }
 

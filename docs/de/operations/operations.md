@@ -104,7 +104,9 @@ Mit dem Docker-Provider von Haus aus an: Eine Sandbox erreicht nur die Hosts auf
 Zwei Stufen, und nur die zweite hält Datenabfluss auf.
 
 - **Kooperativ** (`COVEY_EGRESS_ISOLATION=proxy`, die Vorgabe): Der Sandbox wird *gesagt*, einen Proxy zu benutzen, der die Allowlist durchsetzt (`HTTP_PROXY`/`HTTPS_PROXY`). Werkzeuge, die die Variablen beachten, bleiben auf der Liste. Direkte Verbindungen verhindert sie nicht: Ein Agent — oder Code, den er ausführt —, der einen Socket zu einer Adresse seiner Wahl öffnet, kommt hinaus, und die Allowlist sieht es nie. Diese Stufe hält gutwilligen Verkehr in der Spur; sie **hindert eine Sandbox nicht daran, Daten anderswohin zu schicken**.
-- **Hart** (`COVEY_EGRESS_ISOLATION=network`): Die Sandbox hängt in einem internen Docker-Netz ohne Weg ins Internet, und der Proxy-Container ist ihr einziger Ausgang. Eine direkte Verbindung führt nirgendwohin. Das ist die Stufe für den Fall, dass die Allowlist eine Grenze sein soll. Sie braucht ein zweites Image (`make egress-image`, `covey-egress:latest`).
+- **Hart** (`COVEY_EGRESS_ISOLATION=network`): Die Sandbox hängt in einem internen Docker-Netz ohne Weg ins Internet, und der Proxy-Container ist ihr einziger Ausgang. Eine direkte Verbindung führt nirgendwohin. Das ist die Stufe für den Fall, dass die Allowlist eine Grenze sein soll. Sie braucht ein zweites Image (`make egress-image`, `covey-egress:latest`) auf dem Host und `COVEY_PUBLIC_URL` über https. Die Compose-Dateien geben die Variable aus der `.env` weiter.
+
+Node-Programme beachten die Proxy-Variablen nur auf Anweisung, deshalb bekommt jede Sandbox mit Proxy auch `NODE_USE_ENV_PROXY=1` (ab Node 22.21 oder 24.5). Ein Werkzeug, das seinen Proxy auf eigene Weise nennt, etwa die JVM, muss dafür eingerichtet werden; auf der harten Stufe erreicht es sonst nichts.
 
 `covey doctor` sagt, welche der beiden gilt.
 
