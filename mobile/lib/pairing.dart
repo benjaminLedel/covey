@@ -61,7 +61,7 @@ typedef Paired = ({String key, List<Profile> others});
 
 /// Exchanges the code for API keys. The one request the app makes without
 /// a badge — the code is the badge, and it works once.
-Future<Paired> redeemPairing(PairingCode p, {http.Client? client, String? device}) async {
+Future<Paired> redeemPairing(PairingCode p, {http.Client? client, String? device, String? verifier}) async {
   final c = client ?? http.Client();
   final http.Response res;
   try {
@@ -69,7 +69,7 @@ Future<Paired> redeemPairing(PairingCode p, {http.Client? client, String? device
         .post(
           p.instance.replace(path: '${p.instance.path}/api/v1/auth/pair'),
           headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-          body: jsonEncode({'code': p.code, 'device': device ?? deviceName(), 'all_orgs': true}),
+          body: jsonEncode({'code': p.code, 'device': device ?? deviceName(), 'all_orgs': true, 'verifier': ?verifier}),
         )
         .timeout(const Duration(seconds: 20));
   } catch (e) {

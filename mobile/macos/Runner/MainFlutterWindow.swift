@@ -19,6 +19,7 @@ class MainFlutterWindow: NSWindow {
   private var voice: SpeechVoice?
   private var audioFiles: AudioFileDecoder?
   private var pdf: PdfPages?
+  private var signIn: SignInWindow?
   private var corner: CornerBirds?
 
   /// The name the window's frame is kept under in the user defaults.
@@ -99,6 +100,9 @@ class MainFlutterWindow: NSWindow {
 
     // A PDF's pages as pictures (#874, mobile/darwin/PdfPages.swift).
     pdf = PdfPages(messenger: flutterViewController.engine.binaryMessenger)
+
+    // Signing in with Apple or Google (#1019, mobile/darwin/SignInWindow.swift).
+    signIn = SignInWindow(messenger: flutterViewController.engine.binaryMessenger)
 
     // The birds in a corner of the screen (#913).
     corner = CornerBirds(messenger: flutterViewController.engine.binaryMessenger) { [weak self] in

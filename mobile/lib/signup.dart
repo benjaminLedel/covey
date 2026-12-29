@@ -3,23 +3,36 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'provider_signin.dart';
 
 /// Whether an instance takes registrations (#1000), as it says itself: one
 /// that is self-hosted usually does not, and then nothing is offered.
 enum SignupMode { off, waitlist, open }
 
-Future<SignupMode> signupMode(Uri instance, {http.Client? client}) async {
+/// What an instance offers somebody who is not signed in yet: whether it takes
+/// registrations, and the public providers it signs people in with (#1019).
+typedef Offer = ({SignupMode mode, List<String> providers});
+
+const Offer nothingOffered = (mode: SignupMode.off, providers: []);
+
+Future<Offer> instanceOffer(Uri instance, {http.Client? client}) async {
   final c = client ?? http.Client();
   try {
     final res = await c
         .get(_url(instance, '/public/signup-state'), headers: const {'Accept': 'application/json'})
         .timeout(const Duration(seconds: 10));
-    if (res.statusCode != 200) return SignupMode.off;
-    final mode = (jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>)['mode'];
-    return SignupMode.values.where((m) => m.name == mode).firstOrNull ?? SignupMode.off;
+    if (res.statusCode != 200) return nothingOffered;
+    final said = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    return (
+      mode: SignupMode.values.where((m) => m.name == said['mode']).firstOrNull ?? SignupMode.off,
+      providers: [
+        for (final p in said['signin'] as List? ?? const [])
+          if (signInProviders.containsKey(p)) p as String,
+      ],
+    );
   } catch (_) {
     // No answer, or not covey's: closed is the safe reading.
-    return SignupMode.off;
+    return nothingOffered;
   } finally {
     if (client == null) c.close();
   }

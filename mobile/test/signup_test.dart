@@ -17,14 +17,14 @@ import 'fake_instance.dart';
 void main() {
   final offer = find.byKey(const ValueKey('signin-signup'));
 
-  Future<void> open(WidgetTester tester, Future<SignupMode> Function(Uri) ask) => show(
+  Future<void> open(WidgetTester tester, Future<Offer> Function(Uri) ask) => show(
     tester,
-    ConnectScreen(desktop: false, onConnected: (_, _) async {}, askSignup: ask),
+    ConnectScreen(desktop: false, onConnected: (_, _) async {}, askOffer: ask),
     size: const Size(430, 1000),
   );
 
   testWidgets('an instance that takes nobody offers nothing', (tester) async {
-    await open(tester, (_) async => SignupMode.off);
+    await open(tester, (_) async => nothingOffered);
     await tester.pumpAndSettle();
     expect(offer, findsNothing);
   });
@@ -33,7 +33,7 @@ void main() {
     final asked = <String>[];
     await open(tester, (i) async {
       asked.add(i.host);
-      return i.host == 'app.covey.work' ? SignupMode.open : SignupMode.off;
+      return (mode: i.host == 'app.covey.work' ? SignupMode.open : SignupMode.off, providers: const <String>[]);
     });
     await tester.pumpAndSettle();
     expect(offer, findsOneWidget);
@@ -80,7 +80,8 @@ void main() {
 
   test('what the instance answers', () async {
     final base = Uri.parse('https://covey.example.org');
-    Future<SignupMode> mode(http.Response r) => signupMode(base, client: MockClient((_) async => r));
+    Future<SignupMode> mode(http.Response r) async =>
+        (await instanceOffer(base, client: MockClient((_) async => r))).mode;
     expect(await mode(http.Response('{"mode":"open"}', 200)), SignupMode.open);
     expect(await mode(http.Response('{"mode":"sometimes"}', 200)), SignupMode.off);
     expect(await mode(http.Response('<html>', 200)), SignupMode.off);

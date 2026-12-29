@@ -299,7 +299,8 @@
       "signin_connect_first": "Un compte existe déjà avec cette adresse. Connectez-vous avec votre mot de passe et associez-le dans votre profil.",
       "signin_sso_required": "Cette adresse se connecte par le single sign-on de votre organisation.",
       "signin_taken": "Cette connexion appartient à un autre compte covey, ou votre compte en a déjà une autre.",
-      "signin_unconfirmed": "Veuillez d'abord confirmer l'adresse e-mail de votre compte."
+      "signin_unconfirmed": "Veuillez d'abord confirmer l'adresse e-mail de votre compte.",
+      "signin_no_organisation": "Ce compte covey n’appartient encore à aucune organisation."
     },
     "welcome": "Bon retour.",
     "lead": "Connectez-vous pour continuer à travailler avec vos agents.",
@@ -4856,6 +4857,7 @@
     }
   },
   "signin": {
+    "browser": "Connecte-toi dans le navigateur. Tu continueras ensuite ici.",
     "with": "Continuer avec {{provider}}",
     "or": "ou",
     "title": "Se connecter avec Apple ou Google",

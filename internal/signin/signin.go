@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -159,8 +160,18 @@ type flow struct {
 	Nonce    string    `json:"n"`
 	Verifier string    `json:"v,omitempty"`
 	Account  uuid.UUID `json:"a"`
+	App      App       `json:"d"`
 	Lang     string    `json:"l,omitempty"`
 	Expires  int64     `json:"e"`
+}
+
+// App is set when covey's app started the sign-in (#1019): it ends in a code
+// for the app instead of a session. Challenge is the SHA-256 of a secret the
+// app keeps and shows with the code; Window says that the app's own sign-in
+// window waits for the answer, not an ordinary browser.
+type App struct {
+	Challenge string `json:"c,omitempty"`
+	Window    bool   `json:"w,omitempty"`
 }
 
 var flowAAD = []byte("signin:flow")
@@ -208,12 +219,12 @@ func appleSecret(c settings.SigninClient, now time.Time) (string, error) {
 
 // Begin starts a sign-in, or with an account the connecting of a provider to
 // it: the address to send the browser to, and the value of the flow cookie.
-func (s *Service) Begin(ctx context.Context, provider, redirect, lang string, account uuid.UUID) (authURL, cookie string, err error) {
+func (s *Service) Begin(ctx context.Context, provider, redirect, lang string, account uuid.UUID, app App) (authURL, cookie string, err error) {
 	_, oc, err := s.oauth(ctx, provider, redirect)
 	if err != nil {
 		return "", "", err
 	}
-	f := flow{Provider: provider, State: rand.Text(), Nonce: rand.Text(), Account: account, Lang: lang,
+	f := flow{Provider: provider, State: rand.Text(), Nonce: rand.Text(), Account: account, App: app, Lang: lang,
 		Expires: time.Now().Add(FlowTTL).Unix()}
 	opts := []oauth2.AuthCodeOption{oidc.Nonce(f.Nonce)}
 	if provider == Apple {
@@ -250,11 +261,14 @@ func (s *Service) openFlow(cookie string) (f flow, err error) {
 	return f, nil
 }
 
-// Connecting says whether the flow connects a provider to an account that is
-// signed in, which decides where the browser goes when it fails.
-func (s *Service) Connecting(cookie string) bool {
+// Origin says who started the flow, which decides where the browser goes: the
+// settings of an account that connects a provider, or the app.
+func (s *Service) Origin(cookie string) (connecting bool, app App) {
 	f, err := s.openFlow(cookie)
-	return err == nil && f.Account != uuid.Nil
+	if err != nil {
+		return false, App{}
+	}
+	return f.Account != uuid.Nil, f.App
 }
 
 // truth is a boolean that Apple may send as a string.
@@ -341,10 +355,96 @@ func (s *Service) Finish(ctx context.Context, provider, cookie, redirect string,
 	if c.Name == "" {
 		c.Name = a.Name
 	}
+	var res Result
 	if f.Account != uuid.Nil {
-		return s.connect(ctx, f, idt.Subject, c)
+		res, err = s.connect(ctx, f, idt.Subject, c)
+	} else {
+		res, err = s.resolve(ctx, f, idt.Subject, c, a.MayRegister)
 	}
-	return s.resolve(ctx, f, idt.Subject, c, a.MayRegister)
+	if err != nil {
+		return Result{}, err
+	}
+	return res, s.keep(ctx, provider, idt.Subject, tok.RefreshToken)
+}
+
+func refreshAAD(provider, subject string) []byte {
+	return []byte("signin:refresh:" + provider + ":" + subject)
+}
+
+// keep stores what ends the connection at the provider later (Revoke). Only
+// Apple hands it out unasked, and only Apple asks for it back.
+func (s *Service) keep(ctx context.Context, provider, subject, token string) error {
+	if provider != Apple || token == "" {
+		return nil
+	}
+	n, ct, err := s.Box.Seal(refreshAAD(provider, subject), token)
+	if err != nil {
+		return err
+	}
+	_, err = s.Pool.Exec(ctx, `UPDATE account_signins SET refresh_nonce=$3, refresh_ciphertext=$4
+		WHERE provider=$1 AND subject=$2`, provider, subject, n, ct)
+	return err
+}
+
+// Revoke ends an account's sign-in at Apple, as Apple asks of whoever deletes
+// an account that came through it.
+func (s *Service) Revoke(ctx context.Context, account uuid.UUID) error {
+	token, err := s.kept(ctx, account)
+	if err != nil {
+		return err
+	}
+	return s.revoke(ctx, token)
+}
+
+// kept is what keep stored. "": nothing.
+func (s *Service) kept(ctx context.Context, account uuid.UUID) (string, error) {
+	var subject string
+	var n, ct []byte
+	err := s.Pool.QueryRow(ctx, `SELECT subject, refresh_nonce, refresh_ciphertext FROM account_signins
+		WHERE account_id=$1 AND provider=$2 AND refresh_ciphertext IS NOT NULL`, account, Apple).Scan(&subject, &n, &ct)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return s.Box.Open("sign-in token", refreshAAD(Apple, subject), n, ct)
+}
+
+func (s *Service) revoke(ctx context.Context, token string) error {
+	if token == "" {
+		return nil
+	}
+	c, ok, err := s.Settings.SigninFor(ctx, Apple)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotOffered
+	}
+	secret, err := appleSecret(c, time.Now())
+	if err != nil {
+		return err
+	}
+	issuer := issuers[Apple]
+	if v := s.Issuers[Apple]; v != "" {
+		issuer = v
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, issuer+"/auth/revoke", strings.NewReader(url.Values{
+		"client_id": {c.ID}, "client_secret": {secret}, "token": {token}, "token_type_hint": {"refresh_token"}}.Encode()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrProvider, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: revoking answered %d", ErrProvider, resp.StatusCode)
+	}
+	return nil
 }
 
 // ssoRequired fails closed: an address that cannot be checked does not get
@@ -532,6 +632,11 @@ func (s *Service) HasPassword(ctx context.Context, account uuid.UUID) (bool, err
 // Disconnect takes a provider off an account, unless nothing would be left to
 // sign in with.
 func (s *Service) Disconnect(ctx context.Context, account uuid.UUID, provider string) error {
+	var token string
+	if provider == Apple {
+		// Unreadable is no reason to keep the connection.
+		token, _ = s.kept(ctx, account)
+	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -558,5 +663,10 @@ func (s *Service) Disconnect(ctx context.Context, account uuid.UUID, provider st
 	if !other {
 		return ErrLastWay
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	// Disconnected here is what counts; Apple not answering changes nothing.
+	_ = s.revoke(ctx, token)
+	return nil
 }

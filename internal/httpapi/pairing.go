@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"net/http"
@@ -26,7 +27,7 @@ import (
 // ordinary API key, named after the device, listed and revocable beside the
 // others. The pairing changes how a key reaches the phone, not what it is.
 //
-// Four rules carry it:
+// Five rules carry it:
 //
 //   - Creating a code needs the browser session (sessionOnly), exactly like
 //     minting a key. A code IS a key a few minutes before it exists, and a
@@ -37,6 +38,9 @@ import (
 //   - One key, one seat. An app that asks for all organisations gets a key for
 //     each seat of the account (#895), because the session that made the code
 //     may switch to each of them. No key can widen itself afterwards.
+//   - A code from a sign-in in the app (#1019) carries a challenge, and only
+//     the app that asked for it can redeem it. It travels in a link, which
+//     another program on the device may catch.
 //   - An unknown, used and expired code get the same answer, so that probing
 //     tells nothing.
 const (
@@ -125,6 +129,9 @@ func (s *Server) handleRedeemPairing(w http.ResponseWriter, r *http.Request) {
 		// AllOrgs is asked for by an app that keeps several connections; an
 		// older one would leave the further keys lying about unused.
 		AllOrgs bool `json:"all_orgs"`
+		// Verifier is the app's secret behind a code from a sign-in with Apple
+		// or Google (#1019); a code shown on the web has none.
+		Verifier string `json:"verifier"`
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body: expected {\"code\": \"…\", \"device\": \"…\"}")
@@ -145,10 +152,17 @@ func (s *Server) handleRedeemPairing(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Both ways: a code from a sign-in needs its app's secret, and an app that
+	// waits for its sign-in takes no code somebody else slipped it.
+	challenge := ""
+	if body.Verifier != "" {
+		sum := sha256.Sum256([]byte(body.Verifier))
+		challenge = base64.RawURLEncoding.EncodeToString(sum[:])
+	}
 	var pairingID, accountID, humanID uuid.UUID
 	err = tx.QueryRow(ctx, `UPDATE device_pairings SET redeemed_at=now(), device=$2
-		WHERE code_hash=$1 AND redeemed_at IS NULL AND expires_at > now()
-		RETURNING id, account_id, human_id`, hashToken(code), device).Scan(&pairingID, &accountID, &humanID)
+		WHERE code_hash=$1 AND redeemed_at IS NULL AND expires_at > now() AND challenge=$3
+		RETURNING id, account_id, human_id`, hashToken(code), device, challenge).Scan(&pairingID, &accountID, &humanID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeErr(w, http.StatusUnauthorized, errPairingInvalid.Error())
 		return

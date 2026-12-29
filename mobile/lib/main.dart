@@ -19,6 +19,7 @@ import 'face.dart';
 import 'i18n.dart';
 import 'level.dart';
 import 'pairing.dart';
+import 'provider_signin.dart';
 import 'prefs.dart';
 import 'profile.dart';
 import 'push.dart';
@@ -160,6 +161,8 @@ class _CoveyAppState extends State<CoveyApp> {
       messenger?.showSnackBar(SnackBar(content: Text(t('mobile.nurHttps'))));
       return;
     }
+    // The browser coming back from a sign-in the first screen waits for (#1019).
+    if (pairing != null && ProviderSignIn.answer(pairing)) return;
     if (pairing != null) {
       // Confirmed before it is used, naming the host: a pairing link from
       // outside could otherwise connect the app to a stranger's instance, and

@@ -13,6 +13,7 @@
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		C0DEA0D1000000000000B002 /* AudioFileDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEA0D1000000000000B001 /* AudioFileDecoder.swift */; };
 		C0DEA874000000000000B002 /* PdfPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEA874000000000000B001 /* PdfPages.swift */; };
+		C0DE1019000000000000B002 /* SignInWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE1019000000000000B001 /* SignInWindow.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		94DF9EF49D3741762FE989C5 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E5215586E0139496B5B04B54 /* Pods_Runner.framework */; };
@@ -70,6 +71,7 @@
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		C0DEA0D1000000000000B001 /* AudioFileDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioFileDecoder.swift; path = ../darwin/AudioFileDecoder.swift; sourceTree = SOURCE_ROOT; };
 		C0DEA874000000000000B001 /* PdfPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PdfPages.swift; path = ../darwin/PdfPages.swift; sourceTree = SOURCE_ROOT; };
+		C0DE1019000000000000B001 /* SignInWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInWindow.swift; path = ../darwin/SignInWindow.swift; sourceTree = SOURCE_ROOT; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
@@ -201,6 +203,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				C0DEA0D1000000000000B001 /* AudioFileDecoder.swift */,
 				C0DEA874000000000000B001 /* PdfPages.swift */,
+				C0DE1019000000000000B001 /* SignInWindow.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -449,6 +452,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				C0DEA0D1000000000000B002 /* AudioFileDecoder.swift in Sources */,
 				C0DEA874000000000000B002 /* PdfPages.swift in Sources */,
+				C0DE1019000000000000B002 /* SignInWindow.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

@@ -299,7 +299,8 @@
       "signin_connect_first": "已存在使用此地址的账户。请用密码登录并在个人资料中关联。",
       "signin_sso_required": "此地址通过你所在组织的单点登录进行登录。",
       "signin_taken": "此登录属于另一个 covey 账户，或你的账户已关联了另一个。",
-      "signin_unconfirmed": "请先验证你账户的邮箱地址。"
+      "signin_unconfirmed": "请先验证你账户的邮箱地址。",
+      "signin_no_organisation": "此 covey 账户尚不属于任何组织。"
     },
     "welcome": "欢迎回来。",
     "lead": "登录后继续与您的智能体协作。",
@@ -4856,6 +4857,7 @@
     }
   },
   "signin": {
+    "browser": "请在浏览器中登录，然后回到这里继续。",
     "with": "使用 {{provider}} 继续",
     "or": "或",
     "title": "使用 Apple 或 Google 登录",

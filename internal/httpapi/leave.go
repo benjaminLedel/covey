@@ -65,9 +65,10 @@ func (s *Server) handleDeleteOwnAccount(w http.ResponseWriter, r *http.Request) 
 
 // freshWithoutPassword: the account has no password, since it came through a
 // provider (#1017), and this session began a moment ago. The sign-in then
-// stands for the password. A key is no sign-in.
+// stands for the password. So does the one the app's key came of (#1019); any
+// other key is no sign-in.
 func (s *Server) freshWithoutPassword(r *http.Request, p identity.Principal) (bool, error) {
-	if s.Signin == nil || p.ViaAPIKey {
+	if s.Signin == nil {
 		return false, nil
 	}
 	has, err := s.Signin.HasPassword(r.Context(), p.AccountID)
@@ -75,6 +76,13 @@ func (s *Server) freshWithoutPassword(r *http.Request, p identity.Principal) (bo
 		return false, err
 	}
 	var fresh bool
+	if p.ViaAPIKey {
+		// The keys for the further organisations were made in the same moment.
+		err = s.Pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM device_pairings d
+			JOIN api_keys k ON k.account_id=d.account_id AND k.created_at=d.redeemed_at
+			WHERE k.id=$1 AND d.challenge<>'' AND d.redeemed_at > now() - interval '10 minutes')`, p.KeyID).Scan(&fresh)
+		return fresh, err
+	}
 	err = s.Pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM http_sessions
 		WHERE token_hash=$1 AND account_id=$2 AND created_at > now() - interval '10 minutes')`,
 		s.currentSessionHash(r), p.AccountID).Scan(&fresh)
@@ -105,6 +113,11 @@ func (s *Server) takeBackOutside(r *http.Request, accountID uuid.UUID) {
 	for _, id := range ids {
 		if a, err := s.Registry.Get(ctx, id); err == nil && s.Orch != nil {
 			s.Orch.DeprovisionAccess(ctx, a)
+		}
+	}
+	if s.Signin != nil {
+		if err := s.Signin.Revoke(ctx, accountID); err != nil {
+			s.Log.Warn("sign-in of a leaving account not revoked", "account", accountID, "err", err)
 		}
 	}
 	if s.Connect == nil {

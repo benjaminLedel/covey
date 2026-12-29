@@ -104,6 +104,8 @@ Wer hineinkommt:
 - Wer ein Konto hat, verbindet Apple oder Google im Profil und meldet sich danach damit an. Betreibt der Anbieter das Postfach selbst (iCloud, Gmail, Google Workspace), findet covey das Konto mit derselben Adresse auch ohne diesen Schritt. Systemadministratoren verbinden es immer selbst.
 - Neu kommt niemand hinein, solange `signup.mode` nicht auf `open` steht. Bei `waitlist` bleibt die Registrierung mit Code der einzige Weg.
 - Eine Adresse, deren Organisation Single Sign-on vorschreibt, meldet sich weiter dort an.
+- Die App bietet auf ihrem ersten Bildschirm dieselben Anbieter an, ohne weitere Einrichtung: Sie öffnet die Anmeldung der Instanz in einem Fenster des Systems oder im Browser und bekommt einen eigenen API-Schlüssel, der unter **Profil & Einstellungen** steht und dort widerrufen werden kann.
+- Wer Apple trennt oder sein Konto löscht, dessen Anmeldung widerruft covey auch bei Apple.
 
 ## HTTPS
 
