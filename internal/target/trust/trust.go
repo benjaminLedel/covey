@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"covey/internal/netguard"
 	"covey/internal/reqlog"
 )
 
@@ -49,9 +50,8 @@ func Client(system string, timeout time.Duration, caPEM string) (*http.Client, e
 	return &http.Client{
 		Timeout:       timeout,
 		CheckRedirect: refuseCrossOrigin,
-		Transport: reqlog.Transport(system, &http.Transport{
-			TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
-		}),
+		Transport: reqlog.Transport(system, netguard.TransportTLS(
+			&tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12})),
 	}, nil
 }
 

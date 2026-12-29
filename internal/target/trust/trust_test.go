@@ -1,6 +1,7 @@
 package trust
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/x509"
@@ -10,9 +11,13 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
+
+	"covey/internal/netguard"
 )
 
 // The third capability that decides whether a plugin can come from the
@@ -154,5 +159,65 @@ func TestClientFollowsRedirectWithinTheOrigin(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 || hits != 2 {
 		t.Fatalf("status %d after %d requests — an in-origin redirect has to be followed", resp.StatusCode, hits)
+	}
+}
+
+// In a sandbox the proxy from the environment is the way out, for a system with
+// its own CA as for any other (#1006). Go reads those variables once per
+// process, so the request is made in a child that starts with them.
+func TestClientWithCAGoesThroughTheProxy(t *testing.T) {
+	const childVar = "TRUST_TEST_CA"
+	if ca := os.Getenv(childVar); ca != "" {
+		c, err := Client("demo", 5*time.Second, ca)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp, err := c.Get("https://api.example.invalid/version"); err == nil {
+			resp.Body.Close()
+		}
+		return
+	}
+	asked := make(chan string, 1)
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case asked <- r.Method + " " + r.Host:
+		default:
+		}
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer proxy.Close()
+
+	child := exec.Command(os.Args[0], "-test.run=^TestClientWithCAGoesThroughTheProxy$") // #nosec G204 — this test binary itself
+	child.Env = append(os.Environ(), childVar+"="+selfSigned(t),
+		"HTTPS_PROXY="+proxy.URL, "https_proxy="+proxy.URL, "NO_PROXY=", "no_proxy=")
+	if out, err := child.CombinedOutput(); err != nil {
+		t.Fatalf("child: %v\n%s", err, out)
+	}
+	select {
+	case got := <-asked:
+		if got != "CONNECT api.example.invalid:443" {
+			t.Errorf("the proxy was asked for %q", got)
+		}
+	default:
+		t.Error("the request went past the proxy")
+	}
+}
+
+// A CA says who is trusted, not where a request may go.
+func TestClientWithCAKeepsTheRefusedDestinations(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	defer srv.Close()
+	ca := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
+	c, err := Client("demo", 5*time.Second, ca)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequestWithContext(netguard.Guard(context.Background()), http.MethodGet, srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp, err := c.Do(req); err == nil {
+		resp.Body.Close()
+		t.Fatal("a guarded request reached loopback")
 	}
 }
