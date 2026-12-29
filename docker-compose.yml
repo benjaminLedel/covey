@@ -52,6 +52,11 @@ x-covey-base: &covey-base
     COVEY_EGRESS_ENFORCE: ${COVEY_EGRESS_ENFORCE:-true}
     COVEY_EGRESS_LISTEN_ADDR: ":8495"
     COVEY_EGRESS_ALLOW: ${COVEY_EGRESS_ALLOW:-}
+    # "proxy" asks the sandbox to use the proxy; "network" leaves it no other
+    # way out and needs the image covey-egress:latest on this host (#1005).
+    COVEY_EGRESS_ISOLATION: ${COVEY_EGRESS_ISOLATION:-proxy}
+    # Exceptions to the refusal of loopback and link-local destinations.
+    COVEY_OUTBOUND_ALLOW: ${COVEY_OUTBOUND_ALLOW:-}
     # The second workplace (profile `dev`). Existing agents were put there by
     # the upgrade, because the image from before the split carried exactly what
     # `dev` adds. Whoever still has that old image points this at it instead of

@@ -23,6 +23,7 @@ package netguard
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -267,6 +268,17 @@ func Transport() http.RoundTripper {
 		transportPub = base.Clone()
 	})
 	return splitPool{plain: http.DefaultTransport, guarded: transport, public: transportPub}
+}
+
+// TransportTLS is Transport for a system with a TLS configuration of its own,
+// such as a private certificate authority. It differs in whom it trusts and in
+// nothing else: the proxy from the environment and the refused destinations
+// apply as they do for every other request (#1006).
+func TransportTLS(cfg *tls.Config) http.RoundTripper {
+	base := http.DefaultTransport.(*http.Transport).Clone()
+	base.TLSClientConfig = cfg
+	base.DialContext = dialContext
+	return splitPool{plain: base, guarded: base.Clone(), public: base.Clone()}
 }
 
 type splitPool struct {

@@ -59,6 +59,11 @@ x-covey-base: &covey-base
     COVEY_EGRESS_ENFORCE: ${COVEY_EGRESS_ENFORCE:-true}
     COVEY_EGRESS_LISTEN_ADDR: ":8495"
     COVEY_EGRESS_ALLOW: ${COVEY_EGRESS_ALLOW:-}
+    # "proxy" asks the sandbox to use the proxy; "network" leaves it no other
+    # way out and needs the image covey-egress:latest on this host (#1005).
+    COVEY_EGRESS_ISOLATION: ${COVEY_EGRESS_ISOLATION:-proxy}
+    # Exceptions to the refusal of loopback and link-local destinations.
+    COVEY_OUTBOUND_ALLOW: ${COVEY_OUTBOUND_ALLOW:-}
     # Which image stands behind a workplace is said by the PUBLISHED catalogue
     # (spec/16): one JSON file beside the source, pinned per covey version by
     # digest, public on ghcr. So nothing stands here.

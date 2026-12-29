@@ -11,6 +11,20 @@ An upgrade is therefore usually "pull the new binary, restart".
 This page lists the upgrades where that is **not** enough — where something has
 to be built, backed up or decided beforehand. Newest first.
 
+## Node programs go through the egress proxy
+
+Node programs in a sandbox dialled directly until now, past the allowlist and
+its log. That includes the SevenCode engine. They take the proxy from this
+release on, at both levels. If agents run on SevenCode, put the host of
+`SEVENCODE_API_BASE` on the organisation's base list before the upgrade;
+without it their runs fail. The same goes for hosts that agents' own Node
+scripts call. What was refused stands in the egress log.
+
+Target systems with a CA of their own (`<system>_ca`) take the proxy as well,
+so their host has to be on the agent's list like any other.
+
+A remote runner follows with its own update.
+
 ## Guard rails with a `*` at the start or in the middle
 
 A guard rail such as `*:delete*` matched nothing: `*` was understood only at the

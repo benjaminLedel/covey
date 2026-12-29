@@ -24,6 +24,7 @@ func TestValidateEnvRefuses(t *testing.T) {
 		"platform namespace":     {map[string]string{"COVEY_DAEMON_TOKEN": "x"}, "COVEY_ namespace"},
 		"namespace, lower case":  {map[string]string{"covey_ws_url": "x"}, "COVEY_ namespace"},
 		"egress proxy":           {map[string]string{"HTTPS_PROXY": "http://elsewhere.example.org"}, "egress proxy"},
+		"egress proxy, node":     {map[string]string{"NODE_USE_ENV_PROXY": "0"}, "egress proxy"},
 		"egress proxy, lower":    {map[string]string{"https_proxy": "http://elsewhere.example.org"}, "egress proxy"},
 		"agent home":             {map[string]string{"HOME": "/tmp"}, "agent home"},
 		"an engine's credential": {map[string]string{"ANTHROPIC_API_KEY": "sk-made-up"}, "Secrets"},

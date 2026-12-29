@@ -298,6 +298,7 @@ func TestNetworkIsolationRoutesEverythingThroughTheProxy(t *testing.T) {
 		egressNetworkFor(runnerID),                // the sandbox's own segment
 		egressProxyNameFor(runnerID),              // and its own proxy
 		"HTTPS_PROXY=http://" + agentID.String(),  // through the proxy, as this agent
+		"NODE_USE_ENV_PROXY=1",                    // Node programs too (#1004)
 		"COVEY_RUNNER_TOKEN=runner-token",         // the proxy authenticates as the runner
 		"COVEY_CONTROL_URL=https://covey.example", // …against the control plane
 	} {

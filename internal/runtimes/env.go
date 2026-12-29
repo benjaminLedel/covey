@@ -41,7 +41,9 @@ var envReserved = map[string]string{
 	"HTTPS_PROXY": "the sandbox's route through the egress proxy",
 	"ALL_PROXY":   "the sandbox's route through the egress proxy",
 	"NO_PROXY":    "the sandbox's route through the egress proxy",
-	"HOME":        "the agent home",
+	// Whether Node programs take that route at all (#1004).
+	"NODE_USE_ENV_PROXY": "the sandbox's route through the egress proxy",
+	"HOME":               "the agent home",
 }
 
 // ValidateEnv checks a seat's variables and returns the first objection, worded
