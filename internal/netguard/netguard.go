@@ -194,6 +194,13 @@ func checkURL(ctx context.Context, raw string) error {
 		return nil // not a URL; the plugin says what is wrong with it
 	}
 	host := u.Hostname()
+	return checkHost(ctx, host)
+}
+
+func checkHost(ctx context.Context, host string) error {
+	if host == "" {
+		return nil
+	}
 	if ip := net.ParseIP(host); ip != nil {
 		if refused(ctx, ip) {
 			return ErrRefused
@@ -202,7 +209,7 @@ func checkURL(ctx context.Context, raw string) error {
 	}
 	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 	if err != nil {
-		return nil // unreachable anyway; the request reports it
+		return nil // unreachable here or resolvable only by a proxy; let the request proceed
 	}
 	for _, a := range addrs {
 		if refused(ctx, a.IP) {
@@ -286,6 +293,13 @@ type splitPool struct {
 }
 
 func (s splitPool) RoundTrip(req *http.Request) (*http.Response, error) {
+	if guarded(req.Context()) && req.URL != nil {
+		// Check the destination before handing the request to an HTTP proxy,
+		// because dialContext only sees the proxy's address when proxying.
+		if err := checkHost(req.Context(), req.URL.Hostname()); err != nil {
+			return nil, err
+		}
+	}
 	if levelOf(req.Context()) == publicOnly {
 		return s.public.RoundTrip(req)
 	}
