@@ -55,6 +55,8 @@ x-covey-base: &covey-base
     # "proxy" asks the sandbox to use the proxy; "network" leaves it no other
     # way out and needs the image covey-egress:latest on this host (#1005).
     COVEY_EGRESS_ISOLATION: ${COVEY_EGRESS_ISOLATION:-proxy}
+    # Another image for that proxy, covey's own from a registry for one.
+    COVEY_EGRESS_PROXY_IMAGE: ${COVEY_EGRESS_PROXY_IMAGE:-}
     # Exceptions to the refusal of loopback and link-local destinations.
     COVEY_OUTBOUND_ALLOW: ${COVEY_OUTBOUND_ALLOW:-}
     # The second workplace (profile `dev`). Existing agents were put there by

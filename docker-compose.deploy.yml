@@ -60,8 +60,10 @@ x-covey-base: &covey-base
     COVEY_EGRESS_LISTEN_ADDR: ":8495"
     COVEY_EGRESS_ALLOW: ${COVEY_EGRESS_ALLOW:-}
     # "proxy" asks the sandbox to use the proxy; "network" leaves it no other
-    # way out and needs the image covey-egress:latest on this host (#1005).
+    # way out and needs COVEY_PUBLIC_URL over https (#1005).
     COVEY_EGRESS_ISOLATION: ${COVEY_EGRESS_ISOLATION:-proxy}
+    # What the proxy container of "network" runs: covey itself.
+    COVEY_EGRESS_PROXY_IMAGE: ${COVEY_EGRESS_PROXY_IMAGE:-${COVEY_IMAGE}}
     # Exceptions to the refusal of loopback and link-local destinations.
     COVEY_OUTBOUND_ALLOW: ${COVEY_OUTBOUND_ALLOW:-}
     # Which image stands behind a workplace is said by the PUBLISHED catalogue

@@ -295,10 +295,14 @@ func TestNetworkIsolationRoutesEverythingThroughTheProxy(t *testing.T) {
 	}
 	got := string(raw)
 	for _, want := range []string{
-		egressNetworkFor(runnerID),                // the sandbox's own segment
-		egressProxyNameFor(runnerID),              // and its own proxy
-		"HTTPS_PROXY=http://" + agentID.String(),  // through the proxy, as this agent
-		"NODE_USE_ENV_PROXY=1",                    // Node programs too (#1004)
+		egressNetworkFor(runnerID),               // the sandbox's own segment
+		egressProxyNameFor(runnerID),             // and its own proxy
+		"HTTPS_PROXY=http://" + agentID.String(), // through the proxy, as this agent
+		"NODE_USE_ENV_PROXY=1",                   // Node programs too (#1004)
+		// Gradle, which reads none of these variables
+		"-Dhttps.proxyUser=" + agentID.String() + " -Dhttps.proxyPassword=sandbox-token",
+		// The subcommand, so covey's own image can be the proxy image
+		"covey-egress:test\negress-proxy\n",
 		"COVEY_RUNNER_TOKEN=runner-token",         // the proxy authenticates as the runner
 		"COVEY_CONTROL_URL=https://covey.example", // …against the control plane
 	} {
@@ -501,7 +505,7 @@ func TestSandboxConfinement(t *testing.T) {
 		switch {
 		case strings.HasPrefix(line, "run ") && strings.HasSuffix(line, "covey-sandbox:test"):
 			sandboxRun = line
-		case strings.HasPrefix(line, "run ") && strings.HasSuffix(line, "covey-egress:test"):
+		case strings.HasPrefix(line, "run ") && strings.HasSuffix(line, "covey-egress:test egress-proxy"):
 			proxyRun = line
 		}
 	}
