@@ -870,12 +870,12 @@ func (p *Docker) ensureEgressNetwork(ctx context.Context) error {
 func (p *Docker) ensureEgressProxy(ctx context.Context) error {
 	name := egressProxyNameFor(p.RunnerID)
 
+	// Held until the proxy stands: agents starting together would otherwise
+	// remove each other's container halfway (#1015).
 	p.proxyMu.Lock()
-	fresh := p.proxyFresh
-	p.proxyFresh = true
-	p.proxyMu.Unlock()
+	defer p.proxyMu.Unlock()
 
-	if fresh {
+	if p.proxyFresh {
 		// Already renewed in this process — from here on, running is enough.
 		out, _ := exec.CommandContext(ctx, p.docker(), "inspect", "-f", "{{.State.Running}}", name).Output()
 		if strings.TrimSpace(string(out)) == "true" {
@@ -923,6 +923,7 @@ func (p *Docker) ensureEgressProxy(ctx context.Context) error {
 			return fmt.Errorf("attach egress proxy to the bridge network: %v: %s", err, msg)
 		}
 	}
+	p.proxyFresh = true
 	return nil
 }
 
