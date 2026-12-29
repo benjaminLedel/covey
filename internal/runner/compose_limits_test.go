@@ -26,3 +26,24 @@ func TestComposeDeploymentPassesTheSandboxLimits(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// The same for how strongly egress is enforced (#1005): an operator who wrote
+// "network" into the .env kept the cooperative level and was not told.
+func TestComposeFilesPassTheEgressSettings(t *testing.T) {
+	for _, file := range []string{"docker-compose.yml", "docker-compose.deploy.yml"} {
+		raw, err := os.ReadFile("../../" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range []string{
+			"COVEY_EGRESS_ENFORCE: ${COVEY_EGRESS_ENFORCE:-true}",
+			"COVEY_EGRESS_ISOLATION: ${COVEY_EGRESS_ISOLATION:-proxy}",
+			"COVEY_EGRESS_ALLOW: ${COVEY_EGRESS_ALLOW:-}",
+			"COVEY_OUTBOUND_ALLOW: ${COVEY_OUTBOUND_ALLOW:-}",
+		} {
+			if !strings.Contains(string(raw), "\n    "+line+"\n") {
+				t.Errorf("%s does not pass on: %s", file, line)
+			}
+		}
+	}
+}
