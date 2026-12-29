@@ -264,6 +264,7 @@ func Transport() http.RoundTripper {
 	transportOnce.Do(func() {
 		base := http.DefaultTransport.(*http.Transport).Clone()
 		base.DialContext = dialContext
+		base.Proxy = guardProxy(base.Proxy)
 		transport = base
 		transportPub = base.Clone()
 	})
@@ -278,7 +279,51 @@ func TransportTLS(cfg *tls.Config) http.RoundTripper {
 	base := http.DefaultTransport.(*http.Transport).Clone()
 	base.TLSClientConfig = cfg
 	base.DialContext = dialContext
+	base.Proxy = guardProxy(base.Proxy)
 	return splitPool{plain: base, guarded: base.Clone(), public: base.Clone()}
+}
+
+// guardProxy checks the destination of a guarded request before next hands it
+// to a proxy. The dial-time check cannot: behind a proxy the address the socket
+// connects to is the proxy's (#1008).
+//
+// A name is resolved here and again by the proxy, so an answer that changes in
+// between is not caught, and a name this host cannot resolve is left to the
+// proxy — behind one, that is ordinary. A numeric spelling of an address that
+// Go does not read as one ("0xa9fea9fe") is refused instead: a proxy might.
+func guardProxy(next func(*http.Request) (*url.URL, error)) func(*http.Request) (*url.URL, error) {
+	return func(req *http.Request) (*url.URL, error) {
+		if next == nil {
+			return nil, nil
+		}
+		via, err := next(req)
+		if err != nil || via == nil || !guarded(req.Context()) {
+			return via, err
+		}
+		host := req.URL.Hostname()
+		if net.ParseIP(host) == nil && numericHost(host) {
+			return nil, ErrRefused
+		}
+		if err := checkURL(req.Context(), req.URL.String()); err != nil {
+			return nil, err
+		}
+		return via, nil
+	}
+}
+
+// numericHost says whether the last label of host is a number, decimal or hex.
+// No top-level domain is one, so such a host can only be meant as an address.
+func numericHost(host string) bool {
+	host = strings.TrimSuffix(host, ".")
+	last := strings.ToLower(host[strings.LastIndexByte(host, '.')+1:])
+	digits := "0123456789"
+	if strings.HasPrefix(last, "0x") {
+		last, digits = last[2:], "0123456789abcdef"
+		if last == "" {
+			return true
+		}
+	}
+	return last != "" && strings.Trim(last, digits) == ""
 }
 
 type splitPool struct {
