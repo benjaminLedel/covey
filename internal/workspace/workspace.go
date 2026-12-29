@@ -267,37 +267,47 @@ func (a Allowance) Open() bool { return a.Enabled && a.Connected && !a.Full && a
 // Allowance reads what applies to one workspace. ErrNotFound for any other
 // organisation.
 func (s *Store) Allowance(ctx context.Context, orgID uuid.UUID) (Allowance, error) {
+	a, _, err := s.AllowanceAndAccess(ctx, orgID)
+	return a, err
+}
+
+// AllowanceAndAccess returns the same access used to decide Connected. A
+// second lookup could pick up a different credential after a mode change.
+func (s *Store) AllowanceAndAccess(ctx context.Context, orgID uuid.UUID) (Allowance, Access, error) {
 	now := time.Now()
 	a := Allowance{RenewsAt: guardrails.PeriodEnd(guardrails.BudgetMonth, now)}
+	var account uuid.UUID
 	var own *float64
-	err := s.Pool.QueryRow(ctx, `SELECT o.personal_limit_usd::float8,
+	err := s.Pool.QueryRow(ctx, `SELECT o.personal_account_id, o.personal_limit_usd::float8,
 			(SELECT COALESCE(SUM(u.usd),0)::float8 FROM workspace_model_usage u WHERE u.org_id=o.id AND u.created_at >= $2)
 		FROM organizations o WHERE o.id=$1 AND o.personal_account_id IS NOT NULL`,
-		orgID, guardrails.PeriodStart(guardrails.BudgetMonth, now)).Scan(&own, &a.SpentUSD)
+		orgID, guardrails.PeriodStart(guardrails.BudgetMonth, now)).Scan(&account, &own, &a.SpentUSD)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return a, ErrNotFound
+		return a, Access{}, ErrNotFound
 	}
 	if err != nil {
-		return a, err
+		return a, Access{}, err
 	}
 	a.Enabled = s.Settings.PersonalOn(ctx)
-	if _, a.Connected, err = s.Access(ctx, orgID); err != nil {
-		return a, err
+	access, connected, err := s.accessFor(ctx, account)
+	if err != nil {
+		return a, Access{}, err
 	}
+	a.Connected = connected
 	if own != nil {
 		a.LimitUSD = *own
-		return a, nil
+		return a, access, nil
 	}
 	v, err := s.Settings.Get(ctx, settings.PersonalLimit)
 	if err != nil {
-		return a, err
+		return a, Access{}, err
 	}
 	if a.LimitUSD, err = settings.ParseLimit(v); err != nil {
-		return a, err
+		return a, Access{}, err
 	}
 	total, err := s.Total(ctx)
 	a.Full = total.Reached()
-	return a, err
+	return a, access, err
 }
 
 // Usage is what one model call consumed.

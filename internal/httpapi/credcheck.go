@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"covey/internal/claudeapi"
 )
 
 // anthropicBaseURL is the address the live validation probes — a variable
@@ -62,9 +64,7 @@ func probeAnthropic(ctx context.Context, credential string, oauth bool) CredChec
 	}
 	req.Header.Set("anthropic-version", "2023-06-01")
 	if oauth {
-		// OAuth tokens only authenticate as Bearer with the OAuth beta header.
-		req.Header.Set("Authorization", "Bearer "+credential)
-		req.Header.Set("anthropic-beta", "oauth-2025-04-20")
+		claudeapi.AuthorizeSubscription(req.Header, credential)
 	} else {
 		req.Header.Set("x-api-key", credential)
 	}

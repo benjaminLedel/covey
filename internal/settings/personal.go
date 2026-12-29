@@ -28,14 +28,16 @@ const (
 	// #nosec G101 — the key the access is stored under, not the access.
 	PersonalAPIKey = "personal.anthropic_api_key"
 
-	// PersonalAccess says which of the accesses below the workspaces work on
-	// (#952): AccessAnthropic, AccessSubscription or AccessEndpoint.
+	// PersonalAccess selects the model access for personal workspaces (#952).
 	PersonalAccess = "personal.access"
-	// PersonalSubscription is a Claude subscription, for trying workspaces out.
-	// It belongs to one person and works only in the workspace of whoever
-	// stored it (SecretOwner).
+	// PersonalSubscription opens only the workspace of the account that stored it.
 	// #nosec G101 — the key the access is stored under, not the access.
 	PersonalSubscription = "personal.claude_subscription"
+	// PersonalSharedSubscription is provisioned separately for installations
+	// authorised to share a subscription. Switching modes alone must never
+	// make an operator's personal token available to other workspaces.
+	// #nosec G101 — the key the access is stored under, not the access.
+	PersonalSharedSubscription = "personal.shared_claude_subscription"
 	// Another service that speaks the Anthropic Messages API: its address, its
 	// token, the one model that is asked, and what a million tokens cost.
 	PersonalEndpointURL = "personal.endpoint_url"
@@ -54,9 +56,10 @@ const (
 
 // The values of PersonalAccess.
 const (
-	AccessAnthropic    = "anthropic"
-	AccessSubscription = "subscription"
-	AccessEndpoint     = "endpoint"
+	AccessAnthropic          = "anthropic"
+	AccessSubscription       = "subscription"
+	AccessSharedSubscription = "shared_subscription"
+	AccessEndpoint           = "endpoint"
 )
 
 // MaxPersonalLimit catches a slipped decimal point.
@@ -76,7 +79,7 @@ func init() {
 	// dollars needs a price. "0" is an answer, for a model server of one's own.
 	Defaults[PersonalEndpointPriceIn] = ""
 	Defaults[PersonalEndpointPriceOut] = ""
-	for _, k := range []string{PersonalSubscription, PersonalEndpointToken, PersonalMailServer} {
+	for _, k := range []string{PersonalSubscription, PersonalSharedSubscription, PersonalEndpointToken, PersonalMailServer} {
 		Defaults[k] = ""
 		Secrets[k] = true
 	}
@@ -96,20 +99,18 @@ func validatePersonal(key, value string) error {
 			return fmt.Errorf("%w: %s must be an amount in US dollars between 0 and %d", ErrInvalid, key, MaxPersonalLimit)
 		}
 	case PersonalAPIKey:
-		// A subscription token is one person's, and the provider ties it to
-		// them. An access that many people work on is an API key.
 		if value != "" && !strings.HasPrefix(value, "sk-ant-api") {
-			return fmt.Errorf("%w: %s must be an Anthropic API key (sk-ant-api…), a subscription token cannot be shared", ErrInvalid, key)
+			return fmt.Errorf("%w: %s must be an Anthropic API key (sk-ant-api…)", ErrInvalid, key)
 		}
-	case PersonalSubscription:
+	case PersonalSubscription, PersonalSharedSubscription:
 		if value != "" && !strings.HasPrefix(value, "sk-ant-oat") {
 			return fmt.Errorf("%w: %s must be the token of a Claude subscription (sk-ant-oat…, from `claude setup-token`)", ErrInvalid, key)
 		}
 	case PersonalAccess:
 		switch value {
-		case AccessAnthropic, AccessSubscription, AccessEndpoint:
+		case AccessAnthropic, AccessSubscription, AccessSharedSubscription, AccessEndpoint:
 		default:
-			return fmt.Errorf("%w: %s must be one of anthropic|subscription|endpoint", ErrInvalid, key)
+			return fmt.Errorf("%w: %s must be one of anthropic|subscription|shared_subscription|endpoint", ErrInvalid, key)
 		}
 	case PersonalUpgradeContact:
 		if value == "" {

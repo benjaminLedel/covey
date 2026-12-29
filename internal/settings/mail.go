@@ -146,7 +146,7 @@ func (s *Store) SetSecret(ctx context.Context, key, value string, by *uuid.UUID)
 		}
 	}
 	switch key {
-	case PersonalAPIKey, PersonalSubscription, PersonalEndpointToken,
+	case PersonalAPIKey, PersonalSubscription, PersonalSharedSubscription, PersonalEndpointToken,
 		ConnectGoogleSecret, ConnectMicrosoftSecret, MessengerTelegramToken:
 		value = strings.TrimSpace(value)
 		if err := validate(key, value); err != nil {
@@ -180,6 +180,20 @@ func (s *Store) SetSecret(ctx context.Context, key, value string, by *uuid.UUID)
 // GetSecret opens a sealed value. Only the code calls this — the API never
 // does.
 func (s *Store) GetSecret(ctx context.Context, key string) (string, error) {
+	return s.getSecret(ctx, key, nil)
+}
+
+// GetSecretFor opens only a secret stored by this account. Check the owner
+// in the same read as the ciphertext so rotating the token between two
+// reads cannot send a different operator's token to a sandbox.
+func (s *Store) GetSecretFor(ctx context.Context, key string, account uuid.UUID) (string, error) {
+	if account == uuid.Nil {
+		return "", nil
+	}
+	return s.getSecret(ctx, key, &account)
+}
+
+func (s *Store) getSecret(ctx context.Context, key string, owner *uuid.UUID) (string, error) {
 	if !Secrets[key] {
 		return "", fmt.Errorf("%w: %s is not a secret setting", ErrUnknownKey, key)
 	}
@@ -188,7 +202,8 @@ func (s *Store) GetSecret(ctx context.Context, key string) (string, error) {
 	}
 	var nonce, ct []byte
 	err := s.pool.QueryRow(ctx,
-		`SELECT nonce, ciphertext FROM system_settings WHERE key=$1`, key).Scan(&nonce, &ct)
+		`SELECT nonce, ciphertext FROM system_settings WHERE key=$1 AND ($2::uuid IS NULL OR updated_by=$2)`,
+		key, owner).Scan(&nonce, &ct)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && len(ct) == 0) {
 		return "", nil
 	}
@@ -211,21 +226,6 @@ func (s *Store) SecretSet(ctx context.Context, key string) (bool, error) {
 	err := s.pool.QueryRow(ctx,
 		`SELECT count(*) FROM system_settings WHERE key=$1 AND ciphertext IS NOT NULL`, key).Scan(&n)
 	return n > 0, err
-}
-
-// SecretOwner is the account that stored a secret; uuid.Nil where nothing is
-// stored or the account is gone.
-func (s *Store) SecretOwner(ctx context.Context, key string) (uuid.UUID, error) {
-	var by *uuid.UUID
-	err := s.pool.QueryRow(ctx,
-		`SELECT updated_by FROM system_settings WHERE key=$1 AND ciphertext IS NOT NULL`, key).Scan(&by)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && by == nil) {
-		return uuid.Nil, nil
-	}
-	if err != nil {
-		return uuid.Nil, err
-	}
-	return *by, nil
 }
 
 // --- The mailer's configuration ---

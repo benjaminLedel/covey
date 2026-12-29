@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"math"
@@ -29,6 +30,7 @@ import (
 // Personal workspaces (#948).
 
 const platformKey = "sk-ant-api03-test-platform"
+const sharedSubscription = "sk-ant-oat01-test-shared"
 
 func workspaceOf(t *testing.T, s *stack, email string) (org uuid.UUID) {
 	t.Helper()
@@ -170,6 +172,11 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 // The gateway: the platform's key stays on this side, only an agent at work
 // gets through, what comes back is booked, and at the limit it ends.
 func TestWorkspaceModelGateway(t *testing.T) {
+	t.Run("api key", func(t *testing.T) { testWorkspaceGateway(t, false) })
+	t.Run("shared subscription", func(t *testing.T) { testWorkspaceGateway(t, true) })
+}
+
+func testWorkspaceGateway(t *testing.T, shared bool) {
 	model := newFakeProvider(t)
 	old := claudeapi.BaseURL
 	claudeapi.BaseURL = model.URL
@@ -200,6 +207,7 @@ func TestWorkspaceModelGateway(t *testing.T) {
 		req, _ := http.NewRequest(http.MethodPost, s.http.URL+workspace.GatewayPath+path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer "+tok)
 		req.Header.Set("Anthropic-Version", "2023-06-01")
+		req.Header.Set("Anthropic-Beta", "engine-feature")
 		req.Header.Set("Cookie", "covey_session=x")
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -218,7 +226,14 @@ func TestWorkspaceModelGateway(t *testing.T) {
 	if code, body := call(tok, "/v1/messages", ask); code != http.StatusForbidden || !strings.Contains(body, workspace.ExhaustedText) {
 		t.Fatalf("a limit of nothing: HTTP %d %s", code, body)
 	}
-	open(t, s, "9")
+	if shared {
+		set(t, s, c, map[string]string{
+			settings.PersonalAccess:             settings.AccessSharedSubscription,
+			settings.PersonalSharedSubscription: sharedSubscription, settings.PersonalLimit: "9",
+		})
+	} else {
+		open(t, s, "9")
+	}
 
 	for name, try := range map[string][3]string{
 		"another audience": {token(agent, "daemon"), "/v1/messages", ask},
@@ -257,10 +272,23 @@ func TestWorkspaceModelGateway(t *testing.T) {
 	if code, body := call(tok, "/v1/messages", asks); code != http.StatusOK || !strings.HasSuffix(body, "{\"type\":\"message_stop\"}\n\n") {
 		t.Fatalf("a stream: HTTP %d %s", code, body)
 	}
+	key, bearer, beta := platformKey, "", "engine-feature"
+	if shared {
+		key, bearer, beta = "", "Bearer "+sharedSubscription, "oauth-2025-04-20,engine-feature"
+	}
 	for _, h := range model.seen {
-		if h.Get("X-Api-Key") != platformKey || h.Get("Authorization") != "" || h.Get("Cookie") != "" {
+		if h.Get("X-Api-Key") != key || h.Get("Authorization") != bearer || h.Get("Cookie") != "" || h.Get("Anthropic-Beta") != beta {
 			t.Fatalf("what the provider gets: %v", h)
 		}
+	}
+	// When the engine reports the same usage at the end of the run the
+	// gateway has already counted it, including on a shared subscription.
+	_, access, err := s.workspaces.AllowanceAndAccess(ctx, org)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.workspaces.RunCost(ctx, org, agent, access.Route, workspace.Usage{USD: 10}); err != nil {
+		t.Fatal(err)
 	}
 	// 4 for the first, 4 + 2 for the second.
 	got := c.expect(http.MethodGet, "/api/v1/me/workspace", nil, http.StatusOK)
@@ -421,7 +449,7 @@ func TestWorkspaceOnAnotherService(t *testing.T) {
 	}
 }
 
-// A subscription is one person's: it opens the workspace of whoever stored it
+// A private subscription opens the workspace of whoever stored it
 // and nobody else's, and its runs count against the limit (#952).
 func TestWorkspaceOnASubscription(t *testing.T) {
 	cap := &capturing{}
@@ -471,13 +499,129 @@ func TestWorkspaceOnASubscription(t *testing.T) {
 	}
 
 	id := uuid.MustParse(agent)
-	before, _ := s.workspaces.Allowance(ctx, own)
-	if usd, err := s.workspaces.RunCost(ctx, own, id, workspace.Usage{Model: "claude-opus-5-6", USD: 2}); err != nil || usd != 2 {
+	before, access, err := s.workspaces.AllowanceAndAccess(ctx, own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The phase started on a direct subscription. It still owes its usage
+	// when the operator switches to the shared one before the report.
+	set(t, s, op, map[string]string{
+		settings.PersonalAccess: settings.AccessSharedSubscription, settings.PersonalSharedSubscription: sharedSubscription,
+	})
+	if usd, err := s.workspaces.RunCost(ctx, own, id, access.Route, workspace.Usage{Model: "claude-opus-5-6", USD: 2}); err != nil || usd != 2 {
 		t.Fatalf("%v %v", usd, err)
 	}
 	after, _ := s.workspaces.Allowance(ctx, own)
 	if math.Abs(after.SpentUSD-before.SpentUSD-2) > 1e-6 {
 		t.Fatalf("the run was not booked: %v, %v", before, after)
+	}
+}
+
+// Switching modes cannot publish an existing private token. Only a separate
+// credential opens another person's workspace, and it stays on the server.
+func TestWorkspaceSharedSubscription(t *testing.T) {
+	model := newFakeProvider(t)
+	old := claudeapi.BaseURL
+	claudeapi.BaseURL = model.URL
+	t.Cleanup(func() { claudeapi.BaseURL = old })
+	cap := &capturing{}
+	s := newStackWith(t, stackOpts{provider: func(home string, log *slog.Logger) orchestrator.SandboxProvider {
+		cap.SandboxProvider = &inprocProvider{homeBase: home, log: log}
+		return cap
+	}})
+	operator(t, s)
+	ctx := context.Background()
+	s.mitglied(t, "ada@test.local", "Ada", "controlling", "ada-passwort-123")
+	ada, org := enter(t, s, "ada@test.local", "ada-passwort-123")
+	op, own := enter(t, s, "admin@test.local", "admin-passwort")
+	const private = "sk-ant-oat01-test-personal"
+	const path = "/api/v1/platform/settings/" + settings.PersonalSharedSubscription
+	ada.expect(http.MethodPut, path, map[string]string{"value": sharedSubscription}, http.StatusNotFound)
+	op.expect(http.MethodPut, path, map[string]string{"value": platformKey}, http.StatusBadRequest)
+	set(t, s, op, map[string]string{
+		settings.PersonalSubscription: private, settings.PersonalAccess: settings.AccessSharedSubscription,
+		settings.PersonalLimit: "20", settings.PersonalTotal: "8",
+	})
+	check := func(id uuid.UUID, want bool, spent float64) {
+		t.Helper()
+		if a, err := s.workspaces.Allowance(ctx, id); err != nil || a.Open() != want || a.SpentUSD != spent {
+			t.Fatalf("allowance: %+v, %v (want open=%t, spent=%v)", a, err, want, spent)
+		}
+	}
+	check(own, false, 0)
+	check(org, false, 0)
+	set(t, s, op, map[string]string{settings.PersonalSharedSubscription: " " + sharedSubscription + " "})
+	check(own, true, 0)
+	check(org, true, 0)
+	if _, ok, err := s.workspaces.Access(ctx, s.orgID); err != nil || ok {
+		t.Fatalf("company on a workspace subscription: %t, %v", ok, err)
+	}
+	all := op.expectList(http.MethodGet, "/api/v1/platform/settings", nil, http.StatusOK)
+	if !slices.ContainsFunc(all, func(e map[string]any) bool {
+		return e["key"] == settings.PersonalSharedSubscription && e["secret"] == true && e["set"] == true && e["value"] == ""
+	}) {
+		t.Fatal("the shared subscription must be a write-only secret")
+	}
+
+	// The non-owner's agent can start with the gateway, never with either token.
+	agent := ada.expectList(http.MethodGet, "/api/v1/agents", nil, http.StatusOK)[0]["id"].(string)
+	ada.expect(http.MethodPost, "/api/v1/agents/"+agent+"/tasks", map[string]any{"title": "Etwas"}, http.StatusCreated)
+	var env map[string]string
+	for end := time.Now().Add(8 * time.Second); env == nil && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		cap.mu.Lock()
+		if len(cap.envs) > 0 {
+			env = cap.envs[0]
+		}
+		cap.mu.Unlock()
+	}
+	raw, _ := json.Marshal(env)
+	if !strings.HasSuffix(env[workspace.EngineURLEnv], workspace.GatewayPath) || strings.Contains(string(raw), "sk-ant-") {
+		t.Fatal("the sandbox must use the gateway without a platform credential")
+	}
+	p, err := s.workspaces.Provider(ctx, org)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := llm.Request{Tier: llm.TierFast, MaxTokens: 10, Messages: []llm.Message{{Role: "user", Content: "?"}}}
+	if out, err := p.Complete(ctx, req); err != nil || out != "ja" {
+		t.Fatalf("control plane call: %q, %v", out, err)
+	}
+	check(org, true, 4)
+	check(own, true, 0)
+	const rotated = "sk-ant-oat01-rotated"
+	set(t, s, op, map[string]string{settings.PersonalSharedSubscription: rotated})
+	if _, err := p.Complete(ctx, req); !errors.Is(err, llm.ErrNoCredential) {
+		t.Fatalf("a held provider kept its old token: %v", err)
+	}
+	owner, err := s.workspaces.Provider(ctx, own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := owner.Complete(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	// Each workspace used four. Both stop at the installation's limit of
+	// eight, before either reaches its own limit of twenty.
+	check(org, false, 4)
+	check(own, false, 4)
+	model.mu.Lock()
+	seen := slices.Clone(model.seen)
+	model.mu.Unlock()
+	if len(seen) != 2 || seen[0].Get("Authorization") != "Bearer "+sharedSubscription ||
+		seen[1].Get("Authorization") != "Bearer "+rotated || seen[0].Get("X-Api-Key") != "" || seen[1].Get("X-Api-Key") != "" {
+		t.Fatal("the two workspaces did not use the expected shared tokens")
+	}
+	set(t, s, op, map[string]string{settings.PersonalTotal: "", settings.PersonalSharedSubscription: ""})
+	check(own, false, 4)
+	check(org, false, 4)
+	set(t, s, op, map[string]string{settings.PersonalAccess: settings.AccessSubscription})
+	check(own, true, 4)
+	check(org, false, 4)
+	if _, err := owner.Complete(ctx, req); !errors.Is(err, llm.ErrNoCredential) {
+		t.Fatalf("a held provider survived the return to personal access: %v", err)
+	}
+	if got, ok, err := s.workspaces.Access(ctx, own); err != nil || !ok || got.Key != private {
+		t.Fatal("changing or removing the shared token altered the operator's personal token")
 	}
 }
 

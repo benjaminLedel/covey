@@ -74,7 +74,8 @@ By default a notification says only who did what ("Bea has a question"), in the 
 
 Every account has a workspace of its own beside its organisations, with an assistant and room for three agents. You pay for the models, so it starts with a limit of $0 and nothing runs until you decide otherwise. Under **Platform → Workspaces**:
 
-- **Model access:** an Anthropic API key (`sk-ant-api…`) that all workspaces share. It stays on the server; the sandboxes reach the model through covey.
+- Under **Model access → Service**, choose an Anthropic API key, a compatible service or a Claude subscription. **Personal Claude subscription** opens only the workspace of the person who saved the token.
+- If Anthropic has explicitly authorised shared use, choose **Shared Claude subscription**, enter the token for that purpose and click **Save**. All personal workspaces then reach the model through covey. The token stays on the server. An existing personal token is never copied over automatically. Click **Remove** to end shared access.
 - **Limit per person**, in dollars a month, for everybody and, where needed, for one person. When it is used up, that person's agents wait until the first of the month.
 - **Limit for everybody together:** what all workspaces without a limit of their own may use in a month. When it is reached, their agents wait until the first of the month; whoever has a limit of their own goes on. What deleted accounts used stays counted. Empty, which is the default, there is no such limit.
 - **Number of agents** for one person; without one, three apply.

@@ -221,6 +221,23 @@ func MessagesStream(ctx context.Context, credential string, oauth bool, call Cal
 	return out.String(), nil
 }
 
+// AuthorizeSubscription authenticates an upstream request. A gateway request
+// may already carry beta features selected by the engine.
+func AuthorizeSubscription(h http.Header, token string) {
+	const oauth = "oauth-2025-04-20"
+	h.Del("X-Api-Key")
+	h.Set("Authorization", "Bearer "+token)
+	flags := []string{oauth}
+	for _, line := range h.Values("Anthropic-Beta") {
+		for flag := range strings.SplitSeq(line, ",") {
+			if flag = strings.TrimSpace(flag); flag != "" && flag != oauth {
+				flags = append(flags, flag)
+			}
+		}
+	}
+	h.Set("Anthropic-Beta", strings.Join(flags, ","))
+}
+
 // send makes the request, with exactly the auth mechanics the runtime uses
 // too: API key via x-api-key, subscription OAuth token via Bearer plus the
 // oauth beta header. For OAuth tokens Anthropic requires the Claude Code
@@ -267,8 +284,7 @@ func send(ctx context.Context, credential string, oauth bool, call Call, system 
 			hreq.Header.Set("Authorization", "Bearer "+call.Endpoint.Token)
 		}
 	case oauth:
-		hreq.Header.Set("Authorization", "Bearer "+credential)
-		hreq.Header.Set("anthropic-beta", "oauth-2025-04-20")
+		AuthorizeSubscription(hreq.Header, credential)
 	default:
 		hreq.Header.Set("x-api-key", credential)
 	}

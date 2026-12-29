@@ -71,6 +71,40 @@ describe("personal workspace", () => {
     expect(areaGroups(testPrincipal(), "tech").flatMap((g) => g.areas.map((a) => a.to))).toContain("/guardrails");
   });
 
+  it("keeps the personal subscription separate when sharing access with other workspaces", async () => {
+    const { sent } = mockFetch({
+      "/api/v1/platform/settings": [
+        { key: "personal.access", value: "subscription", default: "anthropic" },
+        { key: "personal.claude_subscription", value: "", default: "", secret: true, set: true },
+        { key: "personal.shared_claude_subscription", value: "", default: "", secret: true },
+      ],
+      "/api/v1/platform/workspaces": [],
+      "PUT /api/v1/platform/settings/personal.shared_claude_subscription": {},
+      "PUT /api/v1/platform/settings/personal.access": {},
+    });
+    renderWithProviders(<Platform me={testPrincipal("org_admin", "system_admin")} />, { route: "/workspaces" });
+    const select = await screen.findByLabelText("Dienst");
+    const save = screen.getByRole("button", { name: "Speichern" });
+    const input = screen.getByLabelText("Token");
+    expect(select).toHaveValue("subscription");
+    expect(input).toHaveAttribute("placeholder", expect.stringContaining("Hinterlegt"));
+    await userEvent.type(input, "sk-ant-oat01-private");
+    await userEvent.selectOptions(select, "Gemeinsames Claude-Abo");
+    expect(screen.getByText(/ausdrückliche Freigabe von Anthropic/)).toBeInTheDocument();
+    expect(input).toHaveValue("");
+    expect(input).toHaveAttribute("type", "password");
+    expect(input).toHaveAttribute("placeholder", "sk-ant-oat…");
+    expect(save).toBeDisabled();
+    expect(sent).toEqual([]);
+    await userEvent.type(input, " sk-ant-oat01-shared ");
+    await userEvent.click(save);
+    await waitFor(() => expect(sent).toEqual([
+      { method: "PUT", path: "/platform/settings/personal.shared_claude_subscription", body: { value: "sk-ant-oat01-shared" } },
+      { method: "PUT", path: "/platform/settings/personal.access", body: { value: "shared_subscription" } },
+    ]));
+    await waitFor(() => expect(input).toHaveValue(""));
+  });
+
   it("takes another service with its price, and keeps a token from a new address (#952)", async () => {
     const { calls } = mockFetch({
       "/api/v1/platform/settings": [

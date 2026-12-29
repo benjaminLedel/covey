@@ -376,14 +376,17 @@ type warmSession struct {
 	link     DaemonLink
 	sandbox  Sandbox
 	lastUsed time.Time
-	// forBrowser: kept only for a person at the agent's browser (#954), not
-	// because the agent is a warm one.
-	forBrowser   bool
+	warmOptions
 	cancel       context.CancelFunc // stops the drain
 	done         chan struct{}      // closed once the drain has finished
 	dead         atomic.Bool        // link died while idle
 	teardownOnce sync.Once
 	log          *slog.Logger
+}
+
+type warmOptions struct {
+	forBrowser bool // Kept only for a person at the agent's browser (#954).
+	viaGateway bool // The model endpoint is fixed at sandbox start.
 }
 
 func (ws *warmSession) teardown() {
@@ -488,6 +491,7 @@ type session struct {
 	// from the API puts into cooldown.
 	credRuntime uuid.UUID
 	credOrd     int
+	route       workspace.Route
 	// Where this run is happening: the host the sandbox stands on, and the
 	// name it carried at that moment. Held here and not only written into the
 	// recording, because the question "where is this agent working right now"
@@ -1426,12 +1430,12 @@ func (o *Orchestrator) runAgent(ctx context.Context, agentID uuid.UUID, s *sessi
 		}
 		return nil
 	}
-	s.credRuntime, s.credOrd = cred.RuntimeID, cred.Ord
+	s.credRuntime, s.credOrd, s.route = cred.RuntimeID, cred.Ord, cred.route
 
 	o.setStatus(ctx, agent, nil, agents.StatusTriggered)
 
 	// Wake: take over a warm sandbox, otherwise start cold and wait for ready.
-	link, sandbox, err := o.acquireSandbox(ctx, agent)
+	link, sandbox, err := o.acquireSandbox(ctx, agent, s.route.ViaGateway())
 	if err != nil {
 		o.browsers.openFailed(agent.ID)
 		o.setStatus(ctx, agent, nil, agents.StatusSleeping)
@@ -1511,7 +1515,7 @@ func (o *Orchestrator) runAgent(ctx context.Context, agentID uuid.UUID, s *sessi
 		// Warm and cleanly asleep: keep sandbox + link alive (drained while
 		// idle). Otherwise — or on kill/abort — tear the compute down.
 		if (agent.WarmSandbox || linger) && !s.killed && ctx.Err() == nil {
-			ws := o.parkWarm(agent.ID, link, sandbox, !agent.WarmSandbox)
+			ws := o.parkWarm(agent.ID, link, sandbox, warmOptions{forBrowser: !agent.WarmSandbox, viaGateway: s.route.ViaGateway()})
 			// The job is done, the home is what it produced — and for a warm
 			// agent nothing else is going to carry it into the store for the
 			// next half hour. Off the sleep path: the agent counts as asleep
@@ -1621,7 +1625,7 @@ func (o *Orchestrator) recordServicesRefused(ctx context.Context, agent agents.A
 }
 
 // wake starts the sandbox and waits for the daemon's ready message.
-func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink, Sandbox, error) {
+func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent, viaGateway bool) (DaemonLink, Sandbox, error) {
 	// The token has to outlive the start it is minted for. The TTL alone
 	// covers a daemon that dials within minutes; the start bound is added for
 	// the one that dials after a multi-gigabyte pull (#164).
@@ -1677,8 +1681,8 @@ func (o *Orchestrator) wake(ctx context.Context, agent agents.Agent) (DaemonLink
 	for k, v := range pluginEnv() {
 		env[k] = v
 	}
-	if err := o.workspaceEngine(ctx, agent.OrgID, env); err != nil {
-		return nil, nil, err
+	if viaGateway {
+		env[workspace.EngineURLEnv] = gatewayURL(o.PublicWSURL)
 	}
 	env["COVEY_WS_URL"] = o.PublicWSURL
 	env["COVEY_DAEMON_TOKEN"] = tok.Value
@@ -1788,12 +1792,12 @@ func (o *Orchestrator) seatEnv(ctx context.Context, agent agents.Agent) map[stri
 // acquireSandbox takes over a parked sandbox (no cold start) — a warm agent's,
 // or one that stayed for a person at its browser —, otherwise it brings up a
 // fresh one (wake).
-func (o *Orchestrator) acquireSandbox(ctx context.Context, agent agents.Agent) (DaemonLink, Sandbox, error) {
-	if ws := o.takeWarm(agent.ID); ws != nil {
+func (o *Orchestrator) acquireSandbox(ctx context.Context, agent agents.Agent, viaGateway bool) (DaemonLink, Sandbox, error) {
+	if ws := o.takeWarmForRun(ctx, agent.ID, viaGateway); ws != nil {
 		o.Log.Info("took over warm sandbox", "agent", agent.ID)
 		return ws.link, ws.sandbox, nil
 	}
-	link, sandbox, err := o.wake(ctx, agent)
+	link, sandbox, err := o.wake(ctx, agent, viaGateway)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1805,11 +1809,24 @@ func (o *Orchestrator) acquireSandbox(ctx context.Context, agent agents.Agent) (
 	return link, sandbox, nil
 }
 
+// A sandbox inherits its model endpoint at startup. After a change between
+// direct and gateway access, reusing it would send the next token to the
+// previous endpoint.
+func (o *Orchestrator) takeWarmForRun(ctx context.Context, agentID uuid.UUID, viaGateway bool) *warmSession {
+	ws := o.takeWarm(agentID)
+	if ws == nil || ws.viaGateway == viaGateway {
+		return ws
+	}
+	_ = o.sendMsg(ctx, ws.link, daemon.TypeSleep, map[string]string{})
+	ws.teardown()
+	return nil
+}
+
 // parkWarm keeps link + sandbox open after falling asleep and drains the
 // daemon heartbeats in the background until the next wake takes over or the
 // reaper clears it away. If the link dies while idle, the sandbox is torn down
 // immediately.
-func (o *Orchestrator) parkWarm(agentID uuid.UUID, link DaemonLink, sandbox Sandbox, forBrowser bool) *warmSession {
+func (o *Orchestrator) parkWarm(agentID uuid.UUID, link DaemonLink, sandbox Sandbox, opts warmOptions) *warmSession {
 	if _, ok := link.(*warmLink); !ok {
 		link = newWarmLink(link)
 	}
@@ -1817,7 +1834,7 @@ func (o *Orchestrator) parkWarm(agentID uuid.UUID, link DaemonLink, sandbox Sand
 	// that hands it over. It is terminated by the reaper (idle TTL), by the next
 	// wake, or on shutdown by teardownAllWarm.
 	drainCtx, cancel := context.WithCancel(context.Background())
-	ws := &warmSession{link: link, sandbox: sandbox, lastUsed: time.Now(), forBrowser: forBrowser, cancel: cancel, done: make(chan struct{}), log: o.Log}
+	ws := &warmSession{link: link, sandbox: sandbox, lastUsed: time.Now(), warmOptions: opts, cancel: cancel, done: make(chan struct{}), log: o.Log}
 	o.mu.Lock()
 	// Make way for a possibly still-registered predecessor session of the same agent.
 	if old := o.warm[agentID]; old != nil {
@@ -2333,6 +2350,8 @@ func (o *Orchestrator) noteCredentialRejection(ctx context.Context, agent agents
 // attributable and a rejection assignable to exactly one value.
 type llmCredential struct {
 	Token string
+	// The workspace route selected with this credential, zero in an organisation.
+	route workspace.Route
 	// Exactly one of these, from the engine's declaration: the value arrives as
 	// an environment variable, or as a file at this path in the agent home.
 	EnvVar string
@@ -2958,7 +2977,7 @@ func (o *Orchestrator) handleDaemonMessage(ctx context.Context, agent agents.Age
 		// Booked against the pool value this waking phase runs on — without that
 		// attribution no limit per value is measurable and no utilisation
 		// showable (spec/04).
-		usd, err := o.Workspaces.RunCost(ctx, agent.OrgID, agent.ID, workspace.Usage{Model: c.Model, USD: c.USD,
+		usd, err := o.Workspaces.RunCost(ctx, agent.OrgID, agent.ID, s.route, workspace.Usage{Model: c.Model, USD: c.USD,
 			Input: c.InputTokens, Output: c.OutputTokens, CacheRead: c.CacheReadTokens, CacheCreation: c.CacheCreationTokens})
 		if err != nil {
 			o.Log.Error("a run of a workspace could not be booked", "agent", agent.ID, "err", err)

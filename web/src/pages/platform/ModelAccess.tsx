@@ -5,13 +5,10 @@ import { put, type Setting } from "../../api";
 import Section from "../../components/Section";
 import { secretValueProps } from "../../noAutofill";
 
-/** What the personal workspaces reach a model with (#952): an Anthropic key,
- *  the operator's own subscription, or another service. Seven AI is such a
- *  service whose address and models are known. */
+/** Personal and shared subscriptions have distinct secrets. Changing the
+ *  selection must never expose an operator's own token to other workspaces. */
 
 const ACCESS = "personal.access";
-const KEY = "personal.anthropic_api_key";
-const SUBSCRIPTION = "personal.claude_subscription";
 const URL_ = "personal.endpoint_url";
 const TOKEN = "personal.endpoint_token";
 const MODEL = "personal.endpoint_model";
@@ -20,19 +17,26 @@ const PRICE_OUT = "personal.endpoint_price_out";
 
 export const SEVEN = { url: "https://api.educaai.de", models: ["gemma-4-26B-A4B-it", "gpt-oss-120b", "gemma-4-E4B-it"] };
 
-type Kind = "anthropic" | "subscription" | "seven" | "endpoint";
+const services = {
+  anthropic: { secret: "personal.anthropic_api_key", description: "personal.adminKeyText" },
+  subscription: { secret: "personal.claude_subscription", description: "personal.accessSubscriptionText" },
+  shared_subscription: { secret: "personal.shared_claude_subscription", description: "personal.accessSharedSubscriptionText" },
+  seven: { secret: TOKEN, description: "personal.accessOtherText" },
+  endpoint: { secret: TOKEN, description: "personal.accessOtherText" },
+} as const;
+type Kind = keyof typeof services;
 
 export default function ModelAccess({ settings }: { settings: Setting[] }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const of = (key: string) => settings.find((s) => s.key === key);
-  const stored = (of(ACCESS)?.value || "anthropic") as "anthropic" | "subscription" | "endpoint";
+  const stored = (of(ACCESS)?.value || "anthropic") as Exclude<Kind, "seven">;
   const now: Kind = stored === "endpoint" && of(URL_)?.value === SEVEN.url ? "seven" : stored;
   const [kind, setKind] = useState<Kind>(now);
   const [secret, setSecret] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
   const other = kind === "seven" || kind === "endpoint";
-  const secretKey = kind === "anthropic" ? KEY : kind === "subscription" ? SUBSCRIPTION : TOKEN;
+  const secretKey = services[kind].secret;
   const same = kind === now;
   const field = (key: string) => {
     if (fields[key] !== undefined) return fields[key];
@@ -87,12 +91,7 @@ export default function ModelAccess({ settings }: { settings: Setting[] }) {
   );
 
   return (
-    <Section
-      title={t("personal.adminKey")}
-      desc={t(
-        kind === "anthropic" ? "personal.adminKeyText" : kind === "subscription" ? "personal.accessSubscriptionText" : "personal.accessOtherText",
-      )}
-    >
+    <Section title={t("personal.adminKey")} desc={t(services[kind].description)}>
       <form
         style={{ maxWidth: 440, display: "grid", gap: 12 }}
         onSubmit={(e) => {
@@ -105,6 +104,7 @@ export default function ModelAccess({ settings }: { settings: Setting[] }) {
           <select
             id="ws-access"
             value={kind}
+            disabled={busy}
             onChange={(e) => {
               setKind(e.target.value as Kind);
               setSecret("");
@@ -114,6 +114,7 @@ export default function ModelAccess({ settings }: { settings: Setting[] }) {
           >
             <option value="anthropic">{t("personal.accessAnthropic")}</option>
             <option value="subscription">{t("personal.accessSubscription")}</option>
+            <option value="shared_subscription">{t("personal.accessSharedSubscription")}</option>
             <option value="seven">Seven AI</option>
             <option value="endpoint">{t("personal.accessOther")}</option>
           </select>
@@ -125,13 +126,14 @@ export default function ModelAccess({ settings }: { settings: Setting[] }) {
             id="ws-secret"
             {...secretValueProps}
             type="password"
+            disabled={busy}
             value={secret}
             placeholder={
               has
                 ? t("personal.adminKeySet")
                 : kind === "anthropic"
                   ? "sk-ant-api…"
-                  : kind === "subscription"
+                  : kind === "subscription" || kind === "shared_subscription"
                     ? "sk-ant-oat…"
                     : kind === "endpoint"
                       ? t("personal.accessTokenHint")
