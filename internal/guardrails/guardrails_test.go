@@ -215,3 +215,52 @@ func TestDefaults(t *testing.T) {
 		}
 	}
 }
+
+// A WebAssembly plugin reports one subject for the customer reply and the
+// internal note. The rule a new organisation starts with has to hold anyway.
+func TestSubjectsOfAReply(t *testing.T) {
+	rules := Defaults(uuid.New())
+	for i := range rules {
+		rules[i].Enabled = true
+	}
+	for _, c := range []struct {
+		subject, params string
+		want            Decision
+		under           string
+	}{
+		{"zammad:reply", `{"ticket_id":1,"body":"x","internal":false}`, RequireApproval, "zammad:reply_external"},
+		{"zammad:reply", `{"ticket_id":1,"body":"x","Internal":false}`, RequireApproval, "zammad:reply_external"},
+		{"zammad:reply", `{"internal":true,"INTERNAL":false}`, RequireApproval, "zammad:reply_external"},
+		{"zammad:reply", `{"internal":"false"}`, RequireApproval, "zammad:reply_external"},
+		{"zammad:reply", `{"internal":null}`, RequireApproval, "zammad:reply_external"},
+		{"zammad:reply", `{"ticket_id":1,"body":"x","internal":true}`, Allow, "zammad:reply"},
+		{"zammad:reply", `{"ticket_id":1,"body":"x"}`, Allow, "zammad:reply"},
+		{"zammad:set_state", `{"state":"closed"}`, Allow, "zammad:set_state"},
+		{"zammad:reply_external", `{"internal":false}`, RequireApproval, "zammad:reply_external"},
+		{"zammad:reply_internal", `{"internal":true}`, Allow, "zammad:reply_internal"},
+	} {
+		v, under := EvaluateAny(rules, uuid.New(), Subjects(c.subject, json.RawMessage(c.params)))
+		if v.Decision != c.want || under != c.under {
+			t.Errorf("%s %s = %v under %s, want %v under %s", c.subject, c.params, v.Decision, under, c.want, c.under)
+		}
+	}
+}
+
+// A rule written on the name the plugin reports keeps covering the reply to a
+// customer, and a deny on either name wins over an approval on the other.
+func TestEvaluateAnyTakesTheStrictest(t *testing.T) {
+	external := Subjects("zammad:reply", json.RawMessage(`{"internal":false}`))
+	plain := []Rule{rule("global", nil, RuleRequireApproval, "zammad:reply")}
+	if v, under := EvaluateAny(plain, uuid.New(), external); v.Decision != RequireApproval || under != "zammad:reply" {
+		t.Errorf("rule on the plain name: %v under %s", v.Decision, under)
+	}
+	for _, denied := range []string{"zammad:reply", "zammad:reply_external"} {
+		rules := []Rule{
+			rule("global", nil, RuleRequireApproval, "zammad:*"),
+			rule("global", nil, RuleDenyAction, denied),
+		}
+		if v, _ := EvaluateAny(rules, uuid.New(), external); v.Decision != Deny {
+			t.Errorf("deny on %s: %v", denied, v.Decision)
+		}
+	}
+}
