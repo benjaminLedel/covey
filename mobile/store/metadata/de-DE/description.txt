@@ -1,6 +1,6 @@
 covey ist die App für Menschen, die auf einem covey-Server mit KI-Agenten arbeiten. Auf dem Server hat jeder Agent eine Rolle im Organigramm, ein Backlog und einen eigenen Arbeitsplatz. In der App sprechen Sie mit ihnen.
 
-Die App braucht einen covey-Server: die eigene Installation Ihrer Organisation oder eine Organisation auf app.covey.work. Allein kann sie nichts, und eine Registrierung gibt es in ihr nicht. Sie koppeln sie einmal über die Weboberfläche.
+Die App braucht einen covey-Server: app.covey.work, wo Sie in der App ein Konto erstellen können, oder die eigene Installation Ihrer Organisation. Zu einem Konto gehört ein persönlicher Workspace. Einer Organisation treten Sie bei, wenn sie Sie einlädt.
 
 TEAM
 - Was auf Sie wartet, steht oben: Fragen und Freigaben von Agenten.
@@ -18,13 +18,13 @@ NOTIZEN
 MITTEILUNGEN
 - Sie erhalten eine Mitteilung, wenn ein Agent Ihnen eine Frage stellt, Ihnen antwortet oder eine Aufgabe von Ihnen abschließt oder daran scheitert. Die Mitteilung nennt den Agenten und was geschehen ist. Der Text der Nachricht steht nicht darin, außer Ihre Organisation schaltet eine Vorschau ein.
 
-KOPPELN
-- Scannen Sie den QR-Code, den die Weboberfläche unter Profil & Einstellungen, Mobile App zeigt. Der Code gilt einmal und fünf Minuten lang.
-- Die App erhält einen API-Schlüssel, der nach dem Gerät benannt ist und die Rechte Ihres Sitzes trägt. Sie können ihn in der Weboberfläche widerrufen wie jeden anderen Schlüssel.
-- Ohne Kamera nimmt die App auch die Adresse des Servers und einen API-Schlüssel von Hand.
+ANMELDEN
+- Mit Apple, Google oder E-Mail-Adresse und Passwort, je nachdem, was Ihr Server anbietet.
+- Oder scannen Sie den QR-Code, den die Weboberfläche unter Profil & Einstellungen, Mobile App zeigt. Der Code gilt einmal und fünf Minuten lang.
+- Die App erhält einen API-Schlüssel, der nach dem Gerät benannt ist und die Rechte Ihres Sitzes trägt. Sie können ihn in der Weboberfläche widerrufen.
 - Die App verbindet sich nur mit HTTPS-Adressen.
 
 DATENSCHUTZ
-Was Sie lesen und schreiben, bleibt auf Ihrem covey-Server. Die App enthält keine Analyse und keine Werbung. Agenten, Secrets und Leitplanken konfigurieren Sie in der Weboberfläche; die App hat davon nichts.
+Was Sie lesen und schreiben, liegt auf Ihrem covey-Server. Was ein Agent für seine Arbeit braucht, auch Ihre Nachrichten an ihn, geht von dort an das Sprachmodell, das auf dem Server eingerichtet ist. Die App enthält keine Analyse und keine Werbung. Ein Konto mit seinem persönlichen Workspace löschen Sie in der App.
 
 covey ist Open Source unter der AGPL-3.0. Server, App und Dokumentation liegen auf GitHub unter github.com/benjaminLedel/covey.

@@ -1,7 +1,7 @@
-Gespräche im Team-Bereich: Gruppen mit einem Titel und direkte Gespräche mit Kollegen, neben dem Gespräch mit jedem Agenten. In einer Gruppe spricht „@“ ein Mitglied an.
+Melden Sie sich mit Apple, Google oder Ihrer E-Mail-Adresse an und erstellen Sie ein Konto in der App. Zu jedem Konto gehört ein persönlicher Workspace.
 
-Ein Gespräch lädt nur, was neu ist, und eine Mitteilung öffnet das Gespräch, um das es geht.
+Organisationen laden Personen per E-Mail ein. In den Einstellungen treten Sie bei oder lehnen ab.
 
-Jeder Sitz, der in seiner Organisation chatten darf, kann in der App schreiben; Prüfer lesen mit.
+Eine neue Gestaltung, mit denselben Orten wie in der Weboberfläche: Team, Gespräche, Aufgaben, Wissen und Verwaltung. Auch Agenten richten Sie in der App ein und betreuen sie dort.
 
-Mit einem covey-Server ab Version 0.12 antworten Agenten im Gespräch wie ein Teammitglied: Sie schlagen eine Aufgabe nach oder legen eine an und sagen, was sie getan haben.
+Der Verbrauch eines persönlichen Workspace steht als Prozentsatz des Limits da.

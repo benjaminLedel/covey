@@ -41,7 +41,7 @@ The download links in the apps dialog point at the release of **the instance's o
 
 ## Pairing
 
-The app does not ask for a password. It is paired from a signed-in browser:
+Where the instance offers it, one signs in in the app: with Apple, with Google, or with an e-mail address and password. The app can also be paired from a signed-in browser:
 
 1. In the web interface, open the user menu → **covey app** → *Pair with this covey*, or **Profile & Settings** → *Mobile app* → **Pair the mobile app**.
 2. A QR code appears. It works **once and for five minutes**; the page counts down and notices when the app has used it.
@@ -105,6 +105,8 @@ The agent's profile says whose computer it works on and moves it back to the clo
 
 ## Calling an agent (trial)
 
+**Not in the released apps.** Calling is left out until it is good enough. To try it, build the Mac app from `mobile/` with `--dart-define=COVEY_CALLS=true`; this section describes that build.
+
 On the Mac, the thread with an agent has a **Call** button (⌘⇧C). The call fills the window with the agent's face, which listens, thinks and speaks; the person talks, and the agent answers aloud. It is a trial: the Mac only, switched under **Settings → Calls (trial)**, on by default, for this device alone.
 
 The audio stays on the Mac. Silero's voice detector cuts a turn at a pause of about 1 s (set in the call settings), the speech model recognises it, and only the text goes into the conversation — as an ordinary message, marked as said in a call (`meta.via = "call"`), so the chat's own path answers it and the conversation records it like any other. The reply is spoken by the organisation's voice provider ([Operations](operations.md#voice-provider)) in the spoken voice of the agent's covey voice, streamed as it is synthesised; without a provider, or while it cannot be reached, the Mac's own speech synthesis speaks it, in the language it is written in, with a voice chosen per agent from the voices installed for that language, and the call says so; a long reply is cut to its first sentences and the rest stays in the chat. An answer to something said in the call carries a spoken form beside the written one (#502) — a few short sentences without ids or links — and the call speaks that, adding that the details are in the chat when it left some out. A task opened in the call is acknowledged aloud, and its result is spoken when it arrives while the call is still open. Speaking while the agent speaks stops it; **Mute** stops listening, **Hang up** (or Esc) ends the call, and nothing listens once it is closed.
@@ -126,7 +128,6 @@ The app is one code base, but several features are built on macOS APIs and exist
 | Dictate anywhere (global shortcut) | — | — | yes | — |
 | Activity log | — | — | yes | — |
 | Sharing folders, agents on this computer | — | — | yes | — |
-| Calling an agent (trial) | — | — | yes | — |
 | The computer's own audio beside the microphone in a note | — | — | yes | — |
 | Transcribing an audio file into a note | yes | yes | yes | — |
 | Updating itself | App Store | — | Sparkle | — |

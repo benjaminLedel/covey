@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
 import '../api.dart';
 import '../diagnostics.dart';
 import '../dictation.dart' show isHallucination;
+import '../host.dart';
 import '../live.dart';
 import '../models.dart';
 import '../prefs.dart';
@@ -41,9 +41,11 @@ class CallSettings {
 
   static const _key = 'call.enabled';
 
-  /// Whether this build can call: the Mac, where the system's speech
-  /// synthesis is reached through the app's own channel.
-  static bool get supported => debugSupported ?? (!kIsWeb && Platform.isMacOS);
+  /// Whether this build can call: only one made for trying it, with
+  /// `--dart-define=COVEY_CALLS=true`, on the Mac, where the system's speech
+  /// synthesis is reached through the app's own channel. Released builds
+  /// leave calling out until it is good enough.
+  static bool get supported => debugSupported ?? (const bool.fromEnvironment('COVEY_CALLS') && Host.isMacOS);
 
   @visibleForTesting
   static bool? debugSupported;
