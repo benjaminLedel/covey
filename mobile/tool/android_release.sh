@@ -12,9 +12,8 @@
 #                      that Play Console lets release this app
 #   PLAY_TRACK         internal (the default), alpha, beta or production
 #
-# Google takes a bundle through the API only once a first one has been
-# uploaded in Play Console by hand, and an app that was never published takes
-# drafts only: PLAY_STATUS=draft.
+# The app has to exist in Play Console before the first upload, and one that
+# was never published takes drafts only: PLAY_STATUS=draft.
 #
 # Writes <out-dir>/covey-app_<build-name>_android.aab when signed.
 set -eu
