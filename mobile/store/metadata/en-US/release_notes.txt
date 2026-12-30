@@ -1,3 +1,5 @@
+Report a message with the flag beside it, whoever wrote it, and block a person you do not want to hear from.
+
 Sign in with Apple, with Google or with your e-mail address, and create an account in the app. Every account comes with a personal workspace.
 
 Organisations invite people by e-mail. You join or decline in the settings.
