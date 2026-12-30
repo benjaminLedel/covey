@@ -6,6 +6,7 @@ import ShellFoot from "./ShellFoot";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X)";
+const ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
 
 const MENU_SEATS = [
@@ -40,7 +41,8 @@ describe("the hint at the app (#951)", () => {
     expect(appDevice(MAC, 5)).toBe("ios");
     expect(appDevice(MAC, 0)).toBe("mac");
     expect(appDevice("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 0)).toBeNull();
-    expect(appDevice("Mozilla/5.0 (Linux; Android 16)", 5)).toBeNull();
+    expect(appDevice(ANDROID, 5)).toBe("android");
+    expect(appDevice("Mozilla/5.0 (X11; Linux x86_64)", 0)).toBeNull();
   });
 
   it("leads a phone to the store and stays closed once closed", () => {
@@ -55,6 +57,15 @@ describe("the hint at the app (#951)", () => {
     unmount();
     renderWithProviders(<AppBanner />);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("leads an Android phone to Google Play", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID);
+    renderWithProviders(<AppBanner />);
+    expect(screen.getByRole("link", { name: "App installieren" })).toHaveAttribute(
+      "href",
+      "https://play.google.com/store/apps/details?id=work.covey.covey_mobile",
+    );
   });
 
   it("sends nobody to a Mac app that macOS would refuse to open", () => {

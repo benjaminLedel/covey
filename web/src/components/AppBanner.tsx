@@ -10,9 +10,10 @@ const KEY = "covey.appBanner";
 
 /** The device this page is open on, as far as an app is offered for it. An
  *  iPad calls itself a Mac and gives itself away by its touch screen. */
-export function appDevice(ua: string, touch: number): "ios" | "mac" | null {
+export function appDevice(ua: string, touch: number): "ios" | "android" | "mac" | null {
   if (/iPhone|iPod|iPad/.test(ua)) return "ios";
   if (/Macintosh/.test(ua)) return touch > 1 ? "ios" : "mac";
+  if (/Android/.test(ua)) return "android";
   return null;
 }
 
@@ -23,7 +24,7 @@ export default function AppBanner() {
   const [closed, setClosed] = useState(() => localStorage.getItem(KEY) === "closed");
   const device = appDevice(navigator.userAgent, navigator.maxTouchPoints ?? 0);
   const build = useQuery({ queryKey: ["version"], queryFn: buildInfo, staleTime: Infinity, retry: false, enabled: device === "mac" && !closed });
-  const href = device === "ios" ? stores.ios : device === "mac" && build.data ? macDownload(build.data.source) : null;
+  const href = device === "ios" ? stores.ios : device === "android" ? stores.android : device === "mac" && build.data ? macDownload(build.data.source) : null;
   if (closed || !href) return null;
   const close = () => {
     localStorage.setItem(KEY, "closed");
