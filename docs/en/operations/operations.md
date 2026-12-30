@@ -92,6 +92,12 @@ An installation takes no registrations until you say so. With `signup.mode` on `
 
 Before you open it: set the limit per person and the limit for everybody together, since every new account may spend the first and only the second bounds the sum, and choose the hard egress level.
 
+### Inviting people into an organisation
+
+Under **Administration → Members**, *Invite* mails somebody a link into the organisation, with the role you choose. The person signs in or creates an account and accepts; until then they have no access. The link is valid for seven days and works once. Open invitations stand below the members, where you send them again or withdraw them. Whoever signs in with the invited address finds the invitation without the link too, in the browser and in the app's settings.
+
+This needs [mail](mail.md) and `site.url`. Where `signup.mode` is `off`, only somebody who already has an account can accept; for everybody else there is *Add person*.
+
 ### Signing in with Apple and Google
 
 Off until you register covey with the provider and enter what it gives you under **Platform → Settings**. The page shows the redirect address to enter there. `site.url` has to be set, and Apple takes only https and no `localhost`.

@@ -345,6 +345,30 @@
     "confirmByHandAsk": "Confirmer {{domain}} sans enregistrement DNS ? À faire seulement si vous savez que le domaine appartient à l'organisation.",
     "lastError": "Dernière connexion échouée ({{when}}) :"
   },
+  "invite": {
+    "button": "Inviter",
+    "title": "Inviter quelqu'un",
+    "desc": "La personne reçoit un e-mail avec un lien et rejoint l'organisation dès qu'elle accepte.",
+    "send": "Envoyer l'invitation",
+    "sent": "L'invitation à {{email}} est en route.",
+    "pending": "Invitations en cours",
+    "expires": "Valable jusqu'au {{date}}",
+    "expired": "Expirée",
+    "withdraw": "Retirer",
+    "again": "Renvoyer",
+    "closedHint": "Cette installation n'accepte pas d'inscriptions. Sans compte, on ne peut pas accepter : utilisez « Ajouter une personne ».",
+    "pageTitle": "{{org}} vous invite",
+    "pageText": "{{by}} souhaite que vous rejoigniez {{org}}. Votre rôle : {{role}}.",
+    "as": "Vous rejoignez avec {{email}}.",
+    "join": "Rejoindre",
+    "decline": "Refuser",
+    "signInFirst": "Connectez-vous ou créez un compte pour rejoindre.",
+    "noticeText": "{{org}} vous invite. Votre rôle : {{role}}.",
+    "invalidTitle": "Cette invitation n'est plus valable",
+    "invalidText": "Elle a expiré, a été retirée ou déjà utilisée. Demandez-en une nouvelle.",
+    "toStart": "Aller à la page d'accueil",
+    "create": "Créer un compte"
+  },
   "noOrg": {
     "pick": "Vous avez une place dans ces organisations :",
     "title": "Pas encore d'organisation",
@@ -2979,6 +3003,11 @@
     "hint": "covey est un logiciel libre (AGPL-3.0). Une étoile aide les autres à le trouver."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} vous invite sur {{site}}",
+      "body": "Bonjour,\n\n{{by}} vous invite à rejoindre {{org}} sur {{site}}. Votre rôle : {{role}}.\n\nOuvrez l'invitation ici :\n\n{{link}}\n\nLe lien est valable sept jours et fonctionne une fois. Si vous ne vous y attendiez pas, ignorez ce message : rien ne se passe sans votre accord.",
+      "action": "Ouvrir l'invitation"
+    },
     "upgrade": {
       "subject": "{{site}} : {{email}} demande une extension",
       "intro": "{{email}} souhaite plus que ce qu'offre son espace personnel.",

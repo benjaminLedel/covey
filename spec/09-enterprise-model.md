@@ -87,6 +87,14 @@ Every account also has a **personal workspace** (#948): an organisation with one
 
 A workspace is deleted with its account. The person does that themselves, in their account settings and with their password (#1001); what covey holds for them elsewhere, mailboxes it created and connected accounts, is taken back first. Whoever has a seat in an organisation is removed there by its administrator before.
 
+### Joining an organisation
+
+Only a system administrator creates an organisation. Into an existing one there are three ways:
+
+- **By invitation** (#1026). An `org_admin` names an address and a role; covey mails a link that is valid for seven days and works once. Nothing happens to the person until they accept: they see which organisation invites them and in which role, sign in or register, and join by a click of their own. The link is enough for an account under another address, because whoever signs in with Apple can hide theirs, and the link was read in the invited mailbox. Without the link, an account finds the invitations to its own address once that address is confirmed. Inviting the same address again replaces the first link; an invitation can be withdrawn and declined. Only the token's hash is stored. A personal workspace invites nobody.
+- **Created by the administrator**, with a password to hand over, for an installation that takes no registrations.
+- **Through the organisation's identity provider**, with the first sign-in.
+
 ## Two identity layers
 
 covey separates cleanly between **human identity** and **agent identity**:

@@ -345,6 +345,30 @@
     "confirmByHandAsk": "¿Confirmar {{domain}} sin registro DNS? Hágalo solo si sabe que el dominio pertenece a la organización.",
     "lastError": "Último inicio de sesión fallido ({{when}}):"
   },
+  "invite": {
+    "button": "Invitar",
+    "title": "Invitar a alguien",
+    "desc": "Recibe un correo con un enlace y se une en cuanto acepta.",
+    "send": "Enviar invitación",
+    "sent": "La invitación a {{email}} está en camino.",
+    "pending": "Invitaciones abiertas",
+    "expires": "Válida hasta el {{date}}",
+    "expired": "Caducada",
+    "withdraw": "Retirar",
+    "again": "Enviar de nuevo",
+    "closedHint": "Esta instalación no admite registros. Quien aún no tiene cuenta no puede aceptar: usa «Añadir persona».",
+    "pageTitle": "{{org}} te invita",
+    "pageText": "{{by}} quiere que te unas a {{org}}. Tu rol: {{role}}.",
+    "as": "Te unes como {{email}}.",
+    "join": "Unirse",
+    "decline": "Rechazar",
+    "signInFirst": "Inicia sesión o crea una cuenta para unirte.",
+    "noticeText": "{{org}} te invita a unirte. Tu rol: {{role}}.",
+    "invalidTitle": "Esta invitación ya no es válida",
+    "invalidText": "Ha caducado, se retiró o ya se usó. Pide una nueva.",
+    "toStart": "Ir a la página de inicio",
+    "create": "Crear cuenta"
+  },
   "noOrg": {
     "pick": "Tiene un puesto en estas organizaciones:",
     "title": "Todavía sin organización",
@@ -2979,6 +3003,11 @@
     "hint": "covey es software libre (AGPL-3.0). Una estrella ayuda a que otros lo encuentren."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} te invita a {{site}}",
+      "body": "Hola:\n\n{{by}} te invita a unirte a {{org}} en {{site}}. Tu rol: {{role}}.\n\nAbre la invitación aquí:\n\n{{link}}\n\nEl enlace es válido durante siete días y funciona una vez. Si no lo esperabas, ignora este correo: sin tu aceptación no pasa nada.",
+      "action": "Abrir invitación"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} solicita una ampliación",
       "intro": "{{email}} quiere más de lo que ofrece su espacio personal.",

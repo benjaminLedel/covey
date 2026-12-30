@@ -345,6 +345,30 @@
     "confirmByHandAsk": "Potwierdzić {{domain}} bez rekordu DNS? Rób to tylko, jeśli wiesz, że domena należy do organizacji.",
     "lastError": "Ostatnie nieudane logowanie ({{when}}):"
   },
+  "invite": {
+    "button": "Zaproś",
+    "title": "Zaproś kogoś",
+    "desc": "Osoba dostanie e-mail z linkiem i dołączy, gdy zaakceptuje.",
+    "send": "Wyślij zaproszenie",
+    "sent": "Zaproszenie do {{email}} jest w drodze.",
+    "pending": "Otwarte zaproszenia",
+    "expires": "Ważne do {{date}}",
+    "expired": "Wygasło",
+    "withdraw": "Wycofaj",
+    "again": "Wyślij ponownie",
+    "closedHint": "Ta instalacja nie przyjmuje rejestracji. Kto nie ma jeszcze konta, nie może zaakceptować: użyj „Dodaj osobę”.",
+    "pageTitle": "{{org}} zaprasza Cię",
+    "pageText": "{{by}} zaprasza Cię do {{org}}. Twoja rola: {{role}}.",
+    "as": "Dołączasz jako {{email}}.",
+    "join": "Dołącz",
+    "decline": "Odrzuć",
+    "signInFirst": "Zaloguj się lub utwórz konto, aby dołączyć.",
+    "noticeText": "{{org}} zaprasza Cię do siebie. Twoja rola: {{role}}.",
+    "invalidTitle": "To zaproszenie nie jest już ważne",
+    "invalidText": "Wygasło, zostało wycofane lub już użyte. Poproś o nowe.",
+    "toStart": "Przejdź do strony startowej",
+    "create": "Utwórz konto"
+  },
   "noOrg": {
     "pick": "Masz miejsce w tych organizacjach:",
     "title": "Jeszcze bez organizacji",
@@ -2979,6 +3003,11 @@
     "hint": "covey jest otwartym oprogramowaniem (AGPL-3.0). Gwiazdka pomaga innym go znaleźć."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} zaprasza Cię do {{site}}",
+      "body": "Cześć,\n\n{{by}} zaprasza Cię do {{org}} w {{site}}. Twoja rola: {{role}}.\n\nOtwórz zaproszenie tutaj:\n\n{{link}}\n\nLink jest ważny siedem dni i działa raz. Jeśli się tego nie spodziewasz, zignoruj tę wiadomość: bez Twojej zgody nic się nie stanie.",
+      "action": "Otwórz zaproszenie"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} prosi o rozszerzenie",
       "intro": "{{email}} potrzebuje więcej, niż daje przestrzeń osobista.",

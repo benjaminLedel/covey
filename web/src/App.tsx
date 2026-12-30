@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router";
 import { api, setUnauthorizedHandler, type Principal } from "./api";
 import { initialLang } from "./i18n";
+import { keptInvitation } from "./invitations";
 import { APP_LINK_PATHS, LANGS, MAIL_LINK_PATHS, PUBLIC_ROUTES, pathOf } from "./public/routes";
 import SignedOut from "./public/SignedOut";
 import { asksForLevel, syncLevel, useLevelChosen } from "./level";
@@ -15,6 +16,7 @@ const AppShell = lazy(() => import("./AppShell"));
 const Team = lazy(() => import("./team/Team"));
 const NoOrganization = lazy(() => import("./pages/NoOrganization"));
 const ConnectApp = lazy(() => import("./pages/ConnectApp"));
+const Invite = lazy(() => import("./public/Invite"));
 const PairLink = lazy(() => import("./pages/PairLink"));
 const FirstRun = lazy(() => import("./onboarding/FirstRun"));
 
@@ -208,6 +210,21 @@ export default function App() {
      to show from here. */
   if (me.isLoading) return null;
   if (me.isError) return <Abgemeldet onLogin={anmelden} />;
+  /* An invitation is answered before anything else, with a seat or without
+     one; the one opened before signing in is waiting in this tab (#1026). */
+  if (location.pathname === "/invite") {
+    return (
+      <Suspense fallback={null}>
+        <div className="pub-shell">
+          <main className="pub-main">
+            <Invite me={me.data!} onJoined={() => me.refetch()} />
+          </main>
+        </div>
+      </Suspense>
+    );
+  }
+  const invitation = keptInvitation();
+  if (invitation) return <Navigate to={`/invite?token=${encodeURIComponent(invitation)}`} replace />;
   /* Signed in but without a seat: since the login hangs on the account
      (FR-002), an account can exist before an organisation knows it. The shell
      would run into nothing but 409s there, so it does not get that far. */

@@ -345,6 +345,30 @@
     "confirmByHandAsk": "Confirmar {{domain}} sem registro DNS? Faça isso só se souber que o domínio pertence à organização.",
     "lastError": "Último login com falha ({{when}}):"
   },
+  "invite": {
+    "button": "Convidar",
+    "title": "Convidar alguém",
+    "desc": "A pessoa recebe um e-mail com um link e entra assim que aceitar.",
+    "send": "Enviar convite",
+    "sent": "O convite para {{email}} está a caminho.",
+    "pending": "Convites abertos",
+    "expires": "Válido até {{date}}",
+    "expired": "Expirado",
+    "withdraw": "Retirar",
+    "again": "Enviar de novo",
+    "closedHint": "Esta instalação não aceita registos. Quem ainda não tem conta não pode aceitar: use «Adicionar pessoa».",
+    "pageTitle": "{{org}} convida-o",
+    "pageText": "{{by}} gostaria de o ter em {{org}}. A sua função: {{role}}.",
+    "as": "Entra como {{email}}.",
+    "join": "Entrar",
+    "decline": "Recusar",
+    "signInFirst": "Inicie sessão ou crie uma conta para entrar.",
+    "noticeText": "{{org}} convida-o a entrar. A sua função: {{role}}.",
+    "invalidTitle": "Este convite já não é válido",
+    "invalidText": "Expirou, foi retirado ou já foi usado. Peça um novo.",
+    "toStart": "Ir para a página inicial",
+    "create": "Criar conta"
+  },
   "noOrg": {
     "pick": "Tem um lugar nestas organizações:",
     "title": "Ainda sem organização",
@@ -2979,6 +3003,11 @@
     "hint": "O covey é software livre (AGPL-3.0). Uma estrela ajuda outros a encontrá-lo."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} convida-o para {{site}}",
+      "body": "Olá,\n\n{{by}} convida-o a entrar em {{org}} em {{site}}. A sua função: {{role}}.\n\nAbra o convite aqui:\n\n{{link}}\n\nO link é válido durante sete dias e funciona uma vez. Se não esperava isto, ignore este e-mail: sem a sua aceitação nada acontece.",
+      "action": "Abrir convite"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} pede um upgrade",
       "intro": "{{email}} quer mais do que o seu espaço pessoal oferece.",

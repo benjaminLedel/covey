@@ -92,6 +92,12 @@ Eine Installation nimmt keine Registrierungen an, bis du es festlegst. Steht `si
 
 Setze vorher das Limit pro Person und das Limit für alle zusammen: Das erste darf jedes neue Konto ausgeben, erst das zweite begrenzt die Summe. Wähle außerdem die harte Egress-Stufe.
 
+### Personen in eine Organisation einladen
+
+Unter **Administration → Mitglieder** schickt *Einladen* jemandem einen Link in die Organisation, mit der Rolle, die du wählst. Die Person meldet sich an oder erstellt ein Konto und nimmt an; bis dahin hat sie keinen Zugang. Der Link gilt sieben Tage und funktioniert einmal. Offene Einladungen stehen unter den Mitgliedern, dort sendest du sie erneut oder ziehst sie zurück. Wer sich mit der eingeladenen Adresse anmeldet, findet die Einladung auch ohne den Link, im Browser und in den Einstellungen der App.
+
+Dafür braucht es [E-Mail](mail.md) und `site.url`. Steht `signup.mode` auf `off`, kann nur annehmen, wer schon ein Konto hat; für alle anderen gibt es *Person hinzufügen*.
+
 ### Anmelden mit Apple und Google
 
 Aus, bis du covey beim Anbieter registrierst und unter **Plattform → Einstellungen** einträgst, was du dort bekommst. Die Seite zeigt die Weiterleitungsadresse, die der Anbieter braucht. `site.url` muss gesetzt sein, und Apple nimmt nur https und kein `localhost`.

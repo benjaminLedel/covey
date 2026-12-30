@@ -104,7 +104,7 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
    The Go handler needs them in the same list as the other public paths
    (vite.config.ts writes app-routes.json) — otherwise a call of the
    confirmation link answers with 404 instead of with the UI. */
-export const MAIL_LINK_PATHS = ["/verify", "/reset"];
+export const MAIL_LINK_PATHS = ["/verify", "/reset", "/invite"];
 
 /* Addresses the covey app claims on app.covey.work (#333,
    internal/httpapi/applinks.go). /pair is the pairing link in the QR code: on

@@ -17,6 +17,7 @@ import LangPicker from "../components/LangPicker";
 import LoginCard from "./LoginCard";
 import Reset from "./Reset";
 import SignUp from "./SignUp";
+import Invite from "./Invite";
 import Verify from "./Verify";
 import { usePublicLang } from "./lang";
 import { useSignupState } from "./signupState";
@@ -118,6 +119,7 @@ export default function SignedOut({ onLogin }: { onLogin: () => void }) {
             {/* No language in the path — they come from a mail (routes.ts). */}
             <Route path="/verify" element={<Verify onLogin={onLogin} />} />
             <Route path="/reset" element={<Reset />} />
+            <Route path="/invite" element={<Invite />} />
             {/* The query travels along: the single sign-on callback names its
                 failure in ?sso_error=, and the card is what shows it (#734). */}
             <Route path="*" element={<Navigate to={ziel + search} replace />} />

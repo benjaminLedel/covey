@@ -345,6 +345,30 @@
     "confirmByHandAsk": "Confirm {{domain}} without a DNS record? Only do this if you know the organisation holds the domain.",
     "lastError": "Last failed sign-in ({{when}}):"
   },
+  "invite": {
+    "button": "Invite",
+    "title": "Invite somebody",
+    "desc": "They get an e-mail with a link and join once they accept.",
+    "send": "Send invitation",
+    "sent": "The invitation to {{email}} is on its way.",
+    "pending": "Open invitations",
+    "expires": "Valid until {{date}}",
+    "expired": "Expired",
+    "withdraw": "Withdraw",
+    "again": "Send again",
+    "closedHint": "This installation takes no registrations. Whoever has no account yet cannot accept: use “Add person” for them.",
+    "pageTitle": "{{org}} invites you",
+    "pageText": "{{by}} would like you to join {{org}}. Your role: {{role}}.",
+    "as": "You join as {{email}}.",
+    "join": "Join",
+    "decline": "Decline",
+    "signInFirst": "Sign in or create an account to join.",
+    "noticeText": "{{org}} invites you to join. Your role: {{role}}.",
+    "invalidTitle": "This invitation is no longer valid",
+    "invalidText": "It has expired, was withdrawn or has already been used. Ask for a new one.",
+    "toStart": "Go to the start page",
+    "create": "Create account"
+  },
   "noOrg": {
     "pick": "You have a seat in these organisations:",
     "title": "No organisation yet",
@@ -2979,6 +3003,11 @@
     "hint": "covey is open source (AGPL-3.0). A star helps others find it."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} invites you to {{site}}",
+      "body": "Hello,\n\n{{by}} invites you to join {{org}} at {{site}}. Your role: {{role}}.\n\nOpen the invitation here:\n\n{{link}}\n\nThe link is valid for seven days and works once. If you do not expect this, ignore this mail: nothing happens without you accepting.",
+      "action": "Open invitation"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} asks for an upgrade",
       "intro": "{{email}} would like more than their personal workspace has.",

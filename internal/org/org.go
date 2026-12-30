@@ -358,9 +358,16 @@ func loginFor(ctx context.Context, tx pgx.Tx, email, displayName, passwordHash s
 // are copied from the account; the profile starts empty and is the new
 // organisation's to fill in. An unknown account or organisation is ErrNotFound.
 func (s *Store) AddMember(ctx context.Context, orgID, accountID uuid.UUID, role string) (Human, error) {
+	return addMemberIn(ctx, s.pool, orgID, accountID, role)
+}
+
+// addMemberIn is AddMember against a pool or a transaction.
+func addMemberIn(ctx context.Context, q interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, orgID, accountID uuid.UUID, role string) (Human, error) {
 	h := Human{ID: uuid.New(), OrgID: orgID, Role: role,
 		Profile: Profile{Identities: map[string]string{}, Custom: map[string]string{}}}
-	err := s.pool.QueryRow(ctx, `INSERT INTO humans (id, org_id, account_id, email, display_name, password_hash, role)
+	err := q.QueryRow(ctx, `INSERT INTO humans (id, org_id, account_id, email, display_name, password_hash, role)
 		SELECT $1, o.id, a.id, a.email, COALESCE(NULLIF(a.display_name, ''), a.email), a.password_hash, $4
 		FROM accounts a, organizations o WHERE o.id=$2 AND a.id=$3 AND o.personal_account_id IS NULL
 		RETURNING email, display_name, created_at`, h.ID, orgID, accountID, role).

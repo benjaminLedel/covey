@@ -30,6 +30,7 @@ import '../setup.dart';
 import '../speech_model.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../invitations.dart';
 import '../workspace.dart';
 import 'my_computer.dart';
 import 'notes.dart' show NotePage, dictationFailure;
@@ -1297,6 +1298,7 @@ class _OrganisationsState extends State<_Organisations> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        OwnInvitations(api: widget.api, onJoined: () => widget.onConnectAll?.call()),
         SectionTitle(context.t('nav.orgSwitch')),
         InsetGroup(
           children: [

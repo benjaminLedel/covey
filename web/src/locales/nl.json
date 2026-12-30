@@ -345,6 +345,30 @@
     "confirmByHandAsk": "{{domain}} bevestigen zonder DNS-record? Doe dit alleen als u weet dat het domein van de organisatie is.",
     "lastError": "Laatste mislukte aanmelding ({{when}}):"
   },
+  "invite": {
+    "button": "Uitnodigen",
+    "title": "Iemand uitnodigen",
+    "desc": "De persoon krijgt een e-mail met een link en hoort erbij na het accepteren.",
+    "send": "Uitnodiging versturen",
+    "sent": "De uitnodiging aan {{email}} is onderweg.",
+    "pending": "Openstaande uitnodigingen",
+    "expires": "Geldig tot {{date}}",
+    "expired": "Verlopen",
+    "withdraw": "Intrekken",
+    "again": "Opnieuw versturen",
+    "closedHint": "Deze installatie neemt geen registraties aan. Wie nog geen account heeft, kan niet accepteren: gebruik “Persoon toevoegen”.",
+    "pageTitle": "{{org}} nodigt je uit",
+    "pageText": "{{by}} wil je graag bij {{org}} hebben. Je rol: {{role}}.",
+    "as": "Je neemt deel als {{email}}.",
+    "join": "Deelnemen",
+    "decline": "Afwijzen",
+    "signInFirst": "Log in of maak een account aan om deel te nemen.",
+    "noticeText": "{{org}} nodigt je uit. Je rol: {{role}}.",
+    "invalidTitle": "Deze uitnodiging is niet meer geldig",
+    "invalidText": "Ze is verlopen, ingetrokken of al gebruikt. Vraag om een nieuwe.",
+    "toStart": "Naar de startpagina",
+    "create": "Account aanmaken"
+  },
   "noOrg": {
     "pick": "U hebt een plek in deze organisaties:",
     "title": "Nog geen organisatie",
@@ -2979,6 +3003,11 @@
     "hint": "covey is opensource (AGPL-3.0). Een ster helpt anderen het te vinden."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} nodigt je uit bij {{site}}",
+      "body": "Hallo,\n\n{{by}} nodigt je uit voor {{org}} bij {{site}}. Je rol: {{role}}.\n\nOpen de uitnodiging hier:\n\n{{link}}\n\nDe link is zeven dagen geldig en werkt één keer. Verwachtte je dit niet, negeer deze mail dan: zonder jouw akkoord gebeurt er niets.",
+      "action": "Uitnodiging openen"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} vraagt om een upgrade",
       "intro": "{{email}} wil meer dan de persoonlijke werkruimte biedt.",
