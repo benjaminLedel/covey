@@ -133,26 +133,26 @@ class Agent {
   factory Agent.fromJson(Map<String, dynamic> j) {
     learnLook(j['slug'] as String? ?? '', j['look']);
     return Agent(
-    id: j['id'] as String,
-    slug: j['slug'] as String? ?? '',
-    displayName: j['display_name'] as String? ?? '',
-    jobTitle: j['job_title'] as String? ?? '',
-    status: j['status'] as String? ?? '',
-    departmentId: j['department_id'] as String?,
-    killed: j['killed'] as bool? ?? false,
-    // Absent is a draft: the instance leaves hired_at out until the first day.
-    hired: j['hired_at'] != null,
-    access: j['access'] as String? ?? '',
-    host: switch (j['host']) {
-      {'id': final String id, 'name': final String name} && final Map<String, dynamic> h => (
-        id: id,
-        name: name,
-        connected: h['connected'] as bool? ?? false,
-        mine: h['mine'] as bool? ?? false,
-      ),
-      _ => null,
-    },
-  );
+      id: j['id'] as String,
+      slug: j['slug'] as String? ?? '',
+      displayName: j['display_name'] as String? ?? '',
+      jobTitle: j['job_title'] as String? ?? '',
+      status: j['status'] as String? ?? '',
+      departmentId: j['department_id'] as String?,
+      killed: j['killed'] as bool? ?? false,
+      // Absent is a draft: the instance leaves hired_at out until the first day.
+      hired: j['hired_at'] != null,
+      access: j['access'] as String? ?? '',
+      host: switch (j['host']) {
+        {'id': final String id, 'name': final String name} && final Map<String, dynamic> h => (
+          id: id,
+          name: name,
+          connected: h['connected'] as bool? ?? false,
+          mine: h['mine'] as bool? ?? false,
+        ),
+        _ => null,
+      },
+    );
   }
 
   final String id;
@@ -474,6 +474,8 @@ class ThreadEntry {
     this.connect = '',
     this.connectFor = '',
     this.notices = const [],
+    this.messageId = '',
+    this.blocked = false,
   });
 
   /// A line of a conversation (#440) as the thread draws it: `text` is a
@@ -496,6 +498,8 @@ class ThreadEntry {
       speakerId: m.authorId ?? '',
       speakerSlug: slug,
       speakerHuman: m.authorKind == 'human',
+      messageId: m.id,
+      blocked: m.blocked,
       mine: meId.isNotEmpty && m.authorKind == 'human' && m.authorId == meId,
       files: m.files,
       proposal: m.proposal,
@@ -511,6 +515,7 @@ class ThreadEntry {
   }
 
   factory ThreadEntry.fromJson(Map<String, dynamic> j) => ThreadEntry(
+    messageId: j['message_id'] as String? ?? '',
     kind: j['kind'] as String? ?? '',
     id: j['id'] as String? ?? '',
     taskId: j['task_id'] as String?,
@@ -586,6 +591,13 @@ class ThreadEntry {
   /// The agent wrote this because it noticed these (#986).
   final List<NoticeRef> notices;
 
+  /// The message itself, which a report names (#1033): [id] is the task's in
+  /// an agent's thread. Empty on an instance from before.
+  final String messageId;
+
+  /// A person the reader has blocked wrote it, and it comes without its text.
+  final bool blocked;
+
   /// The person's side of the thread. In an agent's thread the author is the
   /// only thing that decides it: `chat:<mail>` for a message, `human:<mail>`
   /// for a note, `manual:<mail>` for a task given by hand. Anything else — a
@@ -640,11 +652,12 @@ final unreadTotal = ValueNotifier<int>(0);
 final threadsRead = ValueNotifier<int>(0);
 
 class Thread {
-  Thread({required this.entries, required this.pending, this.tasks = const []});
+  Thread({required this.entries, required this.pending, this.tasks = const [], this.conversationId = ''});
 
   factory Thread.fromJson(Map<String, dynamic> j) => Thread(
     entries: [for (final e in (j['entries'] as List? ?? const [])) ThreadEntry.fromJson(e as Map<String, dynamic>)],
     pending: j['pending'] as bool? ?? false,
+    conversationId: j['conversation_id'] as String? ?? '',
     tasks: [
       for (final t in (j['tasks'] as List? ?? const []))
         if (t is Map<String, dynamic>) AgentTask.fromJson(t),
@@ -652,6 +665,9 @@ class Thread {
   );
 
   final List<ThreadEntry> entries;
+
+  /// The direct conversation behind an agent's thread, once there is one.
+  final String conversationId;
 
   /// A message is accepted and the triage has not decided yet.
   final bool pending;
@@ -749,6 +765,7 @@ class ConversationMessage {
     this.files = const [],
     this.proposal,
     this.suggestions = const [],
+    this.blocked = false,
   });
 
   factory ConversationMessage.fromJson(Map<String, dynamic> j) => ConversationMessage(
@@ -773,7 +790,11 @@ class ConversationMessage {
     files: ChatAttachment.listOf(j['attachments']),
     proposal: ProposalCard.maybe(j['proposal']),
     suggestions: [...?(j['suggestions'] as List?)?.whereType<String>()],
+    blocked: j['blocked'] as bool? ?? false,
   );
+
+  /// A person the reader has blocked wrote it (#1033): [text] is empty.
+  final bool blocked;
 
   final String id;
   final String conversationId;
@@ -1213,8 +1234,7 @@ abstract final class AgentAccess {
 
   /// Read the platform's own record of its work.
   static bool canRecord(String role, String access) =>
-      canManage(role, access) ||
-      (const ['security', 'auditor', 'member'].contains(role) && atLeast(access, 'view'));
+      canManage(role, access) || (const ['security', 'auditor', 'member'].contains(role) && atLeast(access, 'view'));
 
   /// Decide which tools reach it. Its own private colleague is the person's
   /// to equip; everybody else's is the administration's.
@@ -1254,24 +1274,24 @@ class AgentDetail {
   factory AgentDetail.fromJson(Map<String, dynamic> j) {
     learnLook(j['slug'] as String? ?? '', j['look']);
     return AgentDetail(
-    id: j['id'] as String? ?? '',
-    slug: j['slug'] as String? ?? '',
-    displayName: j['display_name'] as String? ?? '',
-    jobTitle: j['job_title'] as String? ?? '',
-    status: j['status'] as String? ?? '',
-    departmentId: j['department_id'] as String?,
-    ownerId: j['owner_id'] as String?,
-    killed: j['killed'] as bool? ?? false,
-    hired: j['hired_at'] != null,
-    model: j['model'] as String? ?? '',
-    runtime: j['runtime'] as String? ?? '',
-    access: j['access'] as String? ?? '',
-    budgetUsd: (j['budget_usd'] as num?)?.toDouble() ?? 0,
-    budgetPeriod: j['budget_period'] as String? ?? 'lifetime',
-    budgetSpentUsd: (j['budget_spent_usd'] as num?)?.toDouble(),
-    visibility: j['visibility'] as String? ?? '',
-    wakeTrouble: j['wake_trouble'] is Map,
-  );
+      id: j['id'] as String? ?? '',
+      slug: j['slug'] as String? ?? '',
+      displayName: j['display_name'] as String? ?? '',
+      jobTitle: j['job_title'] as String? ?? '',
+      status: j['status'] as String? ?? '',
+      departmentId: j['department_id'] as String?,
+      ownerId: j['owner_id'] as String?,
+      killed: j['killed'] as bool? ?? false,
+      hired: j['hired_at'] != null,
+      model: j['model'] as String? ?? '',
+      runtime: j['runtime'] as String? ?? '',
+      access: j['access'] as String? ?? '',
+      budgetUsd: (j['budget_usd'] as num?)?.toDouble() ?? 0,
+      budgetPeriod: j['budget_period'] as String? ?? 'lifetime',
+      budgetSpentUsd: (j['budget_spent_usd'] as num?)?.toDouble(),
+      visibility: j['visibility'] as String? ?? '',
+      wakeTrouble: j['wake_trouble'] is Map,
+    );
   }
 
   final String id;

@@ -154,4 +154,50 @@ describe("A conversation with members", () => {
     expect(await screen.findByText(/Eine Administratorin kann sie/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Zugangsdaten" })).toBeNull();
   });
+
+  it("reports a message with a reason, and blocks its author in the same step", async () => {
+    const { sent } = mockFetch({
+      ...base,
+      "/api/v1/blocks": { blocked: [] },
+      "POST /api/v1/conversations/c1/messages/m1/report": { id: "r1" },
+    });
+    show();
+    await screen.findByText("Hello");
+    fireEvent.click(screen.getAllByRole("button", { name: "Melden" })[0]);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("button", { name: "Melden" })).toBeDisabled();
+    fireEvent.click(dialog.getByLabelText("Beleidigend oder verletzend"));
+    fireEvent.click(dialog.getByLabelText("Ada auch blockieren"));
+    fireEvent.click(dialog.getByRole("button", { name: "Melden" }));
+    expect(await screen.findByText("Danke für deine Meldung")).toBeInTheDocument();
+    expect(changes(sent).at(-1)!.body).toEqual({ reason: "offensive", note: "", block: true });
+  });
+
+  it("offers no report on one's own message and hides what a blocked person wrote", async () => {
+    const { sent } = mockFetch({
+      ...base,
+      "/api/v1/conversations/c1/messages": {
+        messages: [said("m0", "Mine", { author_id: me.ID, author_name: "Test Admin" }), said("m1", "", { blocked: true })],
+        more: false, pending: false,
+      },
+      "/api/v1/blocks": { blocked: ["h1"] },
+      "DELETE /api/v1/blocks/h1": {},
+    });
+    show();
+    expect(await screen.findByText(/Nachricht einer blockierten Person/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Melden" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Nicht mehr blockieren" }));
+    await waitFor(() => expect(changes(sent).map((x) => x.method)).toEqual(["DELETE"]));
+  });
+
+  it("takes no message for a person who is blocked", async () => {
+    mockFetch({
+      ...base,
+      "/api/v1/conversations/c1": { ...group, kind: "direct", title: "", members: [mine, ada] },
+      "/api/v1/blocks": { blocked: ["h1"] },
+    });
+    show();
+    expect(await screen.findByText(/Du hast Ada blockiert/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Nachricht schreiben" })).toBeNull();
+  });
 });

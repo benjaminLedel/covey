@@ -247,7 +247,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
           <span className="tm-kollege-unten">
             <span className="tm-kollege-rolle">
               {c.last
-                ? `${c.kind === "group" && c.last.author_name ? c.last.author_name + ": " : ""}${c.last.text}`
+                ? `${c.kind === "group" && c.last.author_name ? c.last.author_name + ": " : ""}${c.last.blocked ? t("report.hidden") : c.last.text}`
                 : t("conversation.emptyThread")}
             </span>
             {c.unread > 0 && (

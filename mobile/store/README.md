@@ -9,6 +9,8 @@ The layout is the one `fastlane deliver` reads, so the texts could be uploaded w
 | `metadata/<locale>/` | iOS texts: `name`, `subtitle`, `description`, `keywords`, `promotional_text`, `release_notes`, `support_url`, `marketing_url`, `privacy_url` (`.txt`) |
 | `metadata/primary_category.txt`, `secondary_category.txt` | `BUSINESS`, `PRODUCTIVITY` |
 | `metadata-macos/` | the same for macOS; subtitle, keywords, promotional text and description differ (pairing by link, notifications while the app runs, keyboard, the Mac's audio in meetings) |
+| `metadata-android/<locale>/` | Google Play texts: `title` (30 characters), `short_description` (80), `full_description` (4000) |
+| `graphics-android/` | Google Play's icon and feature graphic |
 | `screenshots/<device>/<locale>/NN_name.png` | the screenshots, see below |
 | [`review_notes.md`](review_notes.md) | sign-in and notes for App Review, with placeholders for the demo account |
 | [`app_privacy.md`](app_privacy.md) | the App Privacy answers, with the code each one rests on |
@@ -54,6 +56,9 @@ It writes to `store/screenshots/`, or to `STORE_SHOTS_DIR`. Times are relative t
 | `iphone-duo-inner-landscape` | 2853 × 2007 | iPhone Duo, inner display turned | the same six, with the sidebar |
 | `ipad-13` | 2752 × 2064, landscape | iPad 13" (required, the app runs on iPad) | the same six, the agent's profile beside the thread |
 | `ipad-11-portrait` | 1668 × 2420 | iPad 11", upright | the same six, list and detail without the sidebar |
+| `android-phone` | 1080 × 1920 | Google Play, phone | like the iPhone |
+| `android-tablet-7` | 1080 × 1920 | Google Play, 7" tablet | like the iPad upright |
+| `android-tablet-10` | 2560 × 1440 | Google Play, 10" tablet | like the iPad |
 | `mac` | 2880 × 1800 | Mac, 16:10 | the same six, in the Mac's window with its traffic lights |
 
 The iPhone Duo keeps its status bar at the right edge (84 points) and nothing at the top, on the outer display and on the inner one on its side; with the inner display upright it stands at the top (82 points). The test carries these insets as the simulator reports them. A simulated Duo starts closed, and `simctl` cannot unfold it: the buttons for it are in Device Hub.

@@ -59,6 +59,9 @@ type chatEntry struct {
 	/* Die eigene Kennung des Eintrags — die Aufgabe, wenn es eine gibt, sonst
 	   die Nachricht. Die Oberfläche gruppiert danach. */
 	ID uuid.UUID `json:"id"`
+	// The message itself, which a report names (#1033); ID is the task's
+	// where there is one.
+	MessageID uuid.UUID `json:"message_id"`
 	/* Die Aufgabe, falls daraus Arbeit wurde. Fehlt bei einer Nachricht, die
 	   der Agent einfach beantwortet hat — und das ist der ganze Punkt von
 	   #302: Nicht jede Zeile hat einen Vorgang. */
@@ -298,7 +301,7 @@ alsEintrag is a message of the conversation as a line of the old thread.
 */
 func alsEintrag(m chat.Message, email string) chatEntry {
 	e := chatEntry{
-		ID: m.ID, TaskID: m.TaskID, TaskTitle: m.TaskTitle, TaskState: m.TaskState,
+		ID: m.ID, MessageID: m.ID, TaskID: m.TaskID, TaskTitle: m.TaskTitle, TaskState: m.TaskState,
 		Text: m.Text, At: m.CreatedAt, Author: "agent", Kind: "answer",
 		Attachments: m.Attachments, Suggestions: m.Suggestions, Notices: chat.NoticesIn(m.Meta),
 	}

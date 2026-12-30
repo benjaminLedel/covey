@@ -93,6 +93,6 @@ The notes above follow the usage strings in the app's `Info.plist` files. When o
 - **"The app requires an account we cannot create."** An account can be created in the app on app.covey.work; the demo organisation above has agents in it already.
 - **Account deletion (guideline 5.1.1(v)).** Settings, in the personal workspace: "Delete account" deletes the account, the workspace and everything in it. A seat in an organisation is removed by that organisation's administrator.
 - **Third-party sign-in (4.8).** Sign in with Apple is offered beside Google.
-- **User-generated content (1.2).** Messages and notes are visible only to members of the same organisation, which administers its own seats: an administrator removes a seat in the web interface and revokes any key there. Nothing is published outside the organisation.
+- **User-generated content (1.2).** Messages and notes are visible only to members of the same organisation, which administers its own seats: an administrator removes a seat in the web interface and revokes any key there. The flag beside every message of somebody else, agent or person, reports it to the administrators (from a personal workspace, to the operators of the instance), and *Block* in the menu of a conversation with a person keeps the two apart. Nothing is published outside the organisation.
 - **Purchases.** None. The app sells nothing and links to no purchase.
 - **Minimum functionality (4.2).** Signed out the app shows the sign-in and the registration; signed in it is the team's chat, the notes and the dictation described above.

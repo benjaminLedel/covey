@@ -4906,5 +4906,36 @@
     "privateKey": "Private key (content of the .p8 file)",
     "appleHint": "Apple wants a Services ID with this address, and a key with “Sign in with Apple”. For mail to hidden addresses, register covey's sender address with Apple as well.",
     "googleHint": "A web application client from the Google Cloud console. The sign-in asks for name and address only."
+  },
+  "report": {
+    "action": "Report",
+    "title": "Report message",
+    "leadOrg": "The message from {{name}} goes to your organisation's administrators with your report. {{name}} is not told.",
+    "leadOperator": "The message from {{name}} goes to the operators of this covey instance with your report. They see nothing else of your workspace.",
+    "why": "What is wrong with it?",
+    "reason": {
+      "offensive": "Offensive or hurtful",
+      "sexual": "Sexual content",
+      "dangerous": "Dangerous or illegal",
+      "false": "False or misleading",
+      "other": "Something else"
+    },
+    "note": "Note (optional)",
+    "alsoBlock": "Block {{name}} as well",
+    "send": "Report",
+    "sentTitle": "Thank you for your report",
+    "sentOrg": "Your organisation's administrators will look at it.",
+    "sentOperator": "The operators of this covey instance will look at it.",
+    "block": "Block",
+    "unblock": "Unblock",
+    "hidden": "Message from a blocked person.",
+    "blockedHere": "You have blocked {{name}}. You cannot write to each other here.",
+    "tab": "Reports",
+    "listLead": "Messages somebody in the organisation has reported. Only administrators see this list.",
+    "listLeadOperator": "Messages reported in personal workspaces. Only the reported message is shown.",
+    "listEmpty": "No reports.",
+    "by": "{{reporter}} about {{author}}",
+    "resolve": "Mark as done",
+    "resolved": "Done by {{who}}, {{when}}"
   }
 }

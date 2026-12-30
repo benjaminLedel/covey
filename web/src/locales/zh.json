@@ -4906,5 +4906,36 @@
     "privateKey": "私钥（.p8 文件内容）",
     "appleHint": "Apple 需要一个填写了此地址的 Services ID，以及启用了“Sign in with Apple”的密钥。若要向隐藏邮箱发送邮件，还需在 Apple 登记 covey 的发件地址。",
     "googleHint": "在 Google Cloud 控制台创建的 Web 应用客户端。登录时只请求姓名和邮箱地址。"
+  },
+  "report": {
+    "action": "举报",
+    "title": "举报消息",
+    "leadOrg": "{{name}} 的消息会连同你的举报一起发送给组织的管理员。{{name}} 不会收到通知。",
+    "leadOperator": "{{name}} 的消息会连同你的举报一起发送给此 covey 实例的运营者。他们看不到你工作区的其他内容。",
+    "why": "有什么问题？",
+    "reason": {
+      "offensive": "冒犯或伤害他人",
+      "sexual": "色情内容",
+      "dangerous": "危险或违法",
+      "false": "虚假或误导",
+      "other": "其他"
+    },
+    "note": "备注（可选）",
+    "alsoBlock": "同时屏蔽 {{name}}",
+    "send": "举报",
+    "sentTitle": "感谢你的举报",
+    "sentOrg": "组织的管理员会查看。",
+    "sentOperator": "此 covey 实例的运营者会查看。",
+    "block": "屏蔽",
+    "unblock": "取消屏蔽",
+    "hidden": "来自已屏蔽人员的消息。",
+    "blockedHere": "你已屏蔽 {{name}}。你们无法在此互发消息。",
+    "tab": "举报",
+    "listLead": "组织成员举报的消息。只有管理员能看到此列表。",
+    "listLeadOperator": "在个人工作区中举报的消息。只显示被举报的消息。",
+    "listEmpty": "没有举报。",
+    "by": "{{reporter}} 举报 {{author}}",
+    "resolve": "标记为已处理",
+    "resolved": "{{who}} 已处理，{{when}}"
   }
 }

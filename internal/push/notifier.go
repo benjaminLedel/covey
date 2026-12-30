@@ -270,13 +270,15 @@ func (n *Notifier) claim(ctx context.Context) ([]event, error) {
 }
 
 // recipients are the people a message concerns (#440): the conversation's
-// human members, except its author, except who muted the conversation, and
+// human members, except its author, except who blocked the author (#1033) or
+// muted the conversation, and
 // except who has read past it — with a device to send to. Who last wrote from
 // a messenger (#987) gets the answer there, and not a second time here.
 func (n *Notifier) recipients(ctx context.Context, ev event) ([]uuid.UUID, error) {
 	rows, err := n.Pool.Query(ctx, `SELECT cm.member_id FROM conversation_members cm
 		 WHERE cm.conversation_id = $1 AND cm.member_kind = 'human' AND cm.left_at IS NULL AND NOT cm.muted
 		   AND NOT ($2 = 'human' AND cm.member_id = $3::uuid)
+		   AND NOT EXISTS (SELECT 1 FROM human_blocks b WHERE $2 = 'human' AND b.blocker_id = cm.member_id AND b.blocked_id = $3::uuid)
 		   AND (cm.last_read_at IS NULL OR cm.last_read_at < $4)
 		   AND EXISTS (SELECT 1 FROM push_devices d WHERE d.human_id = cm.member_id)
 		   AND NOT EXISTS (SELECT 1 FROM humans h JOIN organizations o ON o.id = h.org_id

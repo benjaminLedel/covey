@@ -4906,5 +4906,36 @@
     "privateKey": "秘密鍵（.p8ファイルの内容）",
     "appleHint": "Appleでは、このアドレスを設定したServices IDと「Sign in with Apple」を有効にしたキーが必要です。非公開アドレスにメールを送るには、coveyの送信元アドレスもAppleに登録してください。",
     "googleHint": "Google Cloudコンソールで作成したウェブアプリケーションのクライアントです。求めるのは名前とメールアドレスだけです。"
+  },
+  "report": {
+    "action": "報告",
+    "title": "メッセージを報告",
+    "leadOrg": "{{name}} のメッセージは、報告とともに組織の管理者に送られます。{{name}} には通知されません。",
+    "leadOperator": "{{name}} のメッセージは、報告とともにこの covey の運営者に送られます。ワークスペースのほかの内容は見えません。",
+    "why": "どのような問題ですか？",
+    "reason": {
+      "offensive": "攻撃的、または人を傷つける",
+      "sexual": "性的な内容",
+      "dangerous": "危険、または違法",
+      "false": "誤り、または誤解を招く",
+      "other": "その他"
+    },
+    "note": "補足（任意）",
+    "alsoBlock": "{{name}} もブロックする",
+    "send": "報告する",
+    "sentTitle": "ご報告ありがとうございます",
+    "sentOrg": "組織の管理者が確認します。",
+    "sentOperator": "この covey の運営者が確認します。",
+    "block": "ブロック",
+    "unblock": "ブロックを解除",
+    "hidden": "ブロックした人のメッセージです。",
+    "blockedHere": "{{name}} をブロックしています。ここではお互いにメッセージを送れません。",
+    "tab": "報告",
+    "listLead": "組織のメンバーが報告したメッセージです。この一覧は管理者だけに表示されます。",
+    "listLeadOperator": "個人ワークスペースで報告されたメッセージです。表示されるのは報告されたメッセージだけです。",
+    "listEmpty": "報告はありません。",
+    "by": "{{reporter}} から {{author}} について",
+    "resolve": "対応済みにする",
+    "resolved": "対応済み：{{who}}、{{when}}"
   }
 }

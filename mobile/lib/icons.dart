@@ -70,6 +70,7 @@ abstract final class AppIcons {
   static const warning = AppIcon(Icons.error_rounded, CupertinoIcons.exclamationmark_circle_fill);
   static const clock = AppIcon(Icons.schedule_rounded, CupertinoIcons.clock);
   static const flag = AppIcon(Icons.flag_outlined, CupertinoIcons.flag);
+  static const block = AppIcon(Icons.block_rounded, CupertinoIcons.nosign);
   static const info = AppIcon(Icons.info_outline_rounded, CupertinoIcons.info);
   static const layers = AppIcon(Icons.layers_outlined, CupertinoIcons.square_stack_3d_up);
   static const box = AppIcon(Icons.inventory_2_outlined, CupertinoIcons.cube_box);

@@ -86,6 +86,15 @@ How the instance reaches Firebase — **directly** with a service account of its
 
 A notification opens the thread with the agent it is about. The app offers covey's own notification sounds, the system's sound, or none.
 
+## Reporting and blocking
+
+The small flag beside a message reports it, whether an agent or a person wrote it. Pick a reason, add a note if you like, and send. In the web interface the flag appears when the pointer is over the message.
+
+- In an organisation the report goes to its administrators. They get a notification by e-mail, where mail is set up, and find it under *Administration → Activity log → Reports*, with the message as it stood.
+- In a personal workspace it goes to the operators of the covey instance. They see the reported message and nothing else of your workspace.
+
+A person can also be blocked, while reporting or from the menu of the conversation with them. The two of you can then no longer write to each other directly, their messages in shared groups are hidden from you, and you get no notifications for them. *Unblock* in the same place takes it back.
+
 ## The administration
 
 The app has five places: **Team** (live, as a list, as the org chart), **Conversations**, **Tasks** (with the workflows), **Knowledge** (the agents' pages, your notes, the skills) and **Administration** — rules, tools, company, technology and the installation. The same seats see the same pages as in the web interface; the rarer ones of the administration appear with the level of detail set to **Technical**.

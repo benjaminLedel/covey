@@ -582,6 +582,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/conversations/{id}/messages/{message}/spoken", s.conversationScoped(s.handleSpokenReply))
 	mux.Handle("POST /api/v1/conversations/{id}/greeting", s.conversationScoped(s.handleCallGreeting))
 	mux.Handle("POST /api/v1/conversations/{id}/messages", s.conversationScoped(s.handlePostConversationMessage))
+	mux.Handle("POST /api/v1/conversations/{id}/messages/{message}/report", s.conversationScoped(s.handleReportMessage))
+	mux.Handle("GET /api/v1/reports", s.rbac([]string{identity.RoleOrgAdmin}, s.handleListReports))
+	mux.Handle("POST /api/v1/reports/{id}/resolve", s.rbac([]string{identity.RoleOrgAdmin}, s.handleResolveReport))
+	mux.Handle("GET /api/v1/blocks", s.rbac(anyRole, s.handleListBlocks))
+	mux.Handle("PUT /api/v1/blocks/{id}", s.rbac(anyRole, s.handleBlock))
+	mux.Handle("DELETE /api/v1/blocks/{id}", s.rbac(anyRole, s.handleBlock))
 	mux.Handle("POST /api/v1/conversations/{id}/read", s.conversationScoped(s.handleConversationRead))
 	mux.Handle("PATCH /api/v1/conversations/{id}/me", s.conversationScoped(s.handleConversationMe))
 	mux.Handle("POST /api/v1/conversations/{id}/members", s.conversationScoped(s.handleAddConversationMember))
@@ -1096,6 +1102,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PATCH /api/v1/platform/workspaces/{id}", s.platformAdmin(s.handleSetWorkspaceLimit))
 	mux.Handle("POST /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.sessionOnly(s.handleInspectWorkspace)))
 	mux.Handle("DELETE /api/v1/platform/workspaces/{id}/inspection", s.platformAdmin(s.handleLeaveWorkspace))
+	// What was reported in personal workspaces (#1033): the operators are who
+	// a person there can turn to.
+	mux.Handle("GET /api/v1/platform/reports", s.platformAdmin(s.handleListWorkspaceReports))
+	mux.Handle("POST /api/v1/platform/reports/{id}/resolve", s.platformAdmin(s.handleResolveWorkspaceReport))
 	mux.Handle("GET /api/v1/platform/settings", s.platformAdmin(s.handleListSettings))
 	mux.Handle("PUT /api/v1/platform/settings/{key}", s.platformAdmin(s.handleSetSetting))
 	mux.Handle("GET /api/v1/platform/messengers", s.platformAdmin(s.handlePlatformMessengers))
