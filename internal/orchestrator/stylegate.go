@@ -36,7 +36,7 @@ const styleReasonLimit = 6000
 func (o *Orchestrator) styleGate(ctx context.Context, agent agents.Agent, taskID uuid.UUID,
 	req daemon.RequestApproval, rules []guardrails.Rule) *daemon.ApprovalDecision {
 
-	gates := guardrails.StyleGates(rules, agent.ID, req.Action)
+	gates := guardrails.StyleGates(rules, agent.ID, guardrails.Subjects(req.Action, req.Params)...)
 	if len(gates) == 0 {
 		return nil
 	}

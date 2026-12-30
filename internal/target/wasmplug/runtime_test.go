@@ -75,8 +75,8 @@ func TestModuleDescribesItself(t *testing.T) {
 	if !d.Workdir {
 		t.Error("the module declares that it reads the checkout — that has to arrive")
 	}
-	if len(d.Actions) != 4 {
-		t.Fatalf("actions = %d, want 4", len(d.Actions))
+	if len(d.Actions) != 5 {
+		t.Fatalf("actions = %d, want 5", len(d.Actions))
 	}
 	for _, a := range d.Actions {
 		if a.Name == "comment" && a.Subject != "comment_external" {

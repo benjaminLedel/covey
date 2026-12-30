@@ -79,6 +79,9 @@ func main() {
 				{"name": "get_issue", "doc": "read one issue; params: id", "scope": "read"},
 				{"name": "comment", "doc": "write a comment; params: id, body", "scope": "write",
 					"subject": "comment_external"},
+				// One subject for the customer reply and the internal note, as
+				// the Zammad module has it: the host tells them apart.
+				{"name": "reply", "doc": "answer; params: id, body, internal", "scope": "write"},
 				{"name": "shout", "doc": "uppercase a string locally; params: text", "scope": "read"},
 				{"name": "read_lock", "doc": "read a declared dependency file; params: path", "scope": "read"},
 			},
@@ -198,7 +201,7 @@ func execute(inv invocation) {
 			return
 		}
 		emit(map[string]any{"result": json.RawMessage(resp.Body)})
-	case "comment":
+	case "comment", "reply":
 		body, _ := json.Marshal(map[string]string{"body": p.Body})
 		resp := fetch(fetchReq{Method: "POST", Path: fmt.Sprintf("/issues/%d/comments", p.ID), Body: body})
 		if resp.Status >= 300 || resp.Error != "" {

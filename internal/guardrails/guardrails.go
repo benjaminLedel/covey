@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -214,10 +215,66 @@ func Evaluate(rules []Rule, agentID uuid.UUID, subject string) Verdict {
 	return Verdict{Decision: Allow}
 }
 
+// Subjects are the names a target-system action answers to in the rules: the
+// one its plugin reports, and for an action that may leave the house the
+// "_external" refinement of it.
+//
+// Writing to a customer and leaving an internal note are one action with a
+// parameter, `internal`, in every ticket system. A compiled plugin splits the
+// subject itself (zammad:reply_external); a WebAssembly module can only declare
+// one fixed subject per action, and reported zammad:reply for both. The rule a
+// new organisation starts with was then written on a name nobody ever reported,
+// and customer replies passed without the approval it promises. Derived here,
+// the rule holds whichever way the plugin is built, for modules already
+// installed and for sandboxes already running.
+//
+// Fail-closed: everything but a plain `internal: true` counts as external. An
+// action called without the parameter says nothing about it and keeps its one
+// name; the plugin's own default applies, which is the internal note.
+func Subjects(subject string, params json.RawMessage) []string {
+	out := []string{subject}
+	if strings.HasSuffix(subject, externalSuffix) || strings.HasSuffix(subject, "_internal") {
+		return out
+	}
+	var p map[string]json.RawMessage
+	if json.Unmarshal(params, &p) != nil {
+		return out
+	}
+	for k, v := range p {
+		// Go modules match the key regardless of case, so this has to as well.
+		if strings.EqualFold(k, "internal") && string(v) != "true" {
+			return append(out, subject+externalSuffix)
+		}
+	}
+	return out
+}
+
+const externalSuffix = "_external"
+
+// EvaluateAny applies the rules to every name an action answers to and returns
+// the strictest verdict, with the name it was reached under.
+func EvaluateAny(rules []Rule, agentID uuid.UUID, subjects []string) (Verdict, string) {
+	out, under := Verdict{Decision: Allow}, ""
+	if len(subjects) > 0 {
+		under = subjects[0]
+	}
+	for _, s := range subjects {
+		v := Evaluate(rules, agentID, s)
+		if v.Decision == Deny {
+			return v, s
+		}
+		if v.Decision == RequireApproval {
+			// The last name wins, which is the more precise one.
+			out, under = v, s
+		}
+	}
+	return out, under
+}
+
 // StyleGates returns the enabled style_gate rules that apply to an agent's
 // action, in list order. They do not take part in Evaluate: a style finding is
 // not a deny, it is a measurement the caller acts on by the rule's mode.
-func StyleGates(rules []Rule, agentID uuid.UUID, subject string) []Rule {
+func StyleGates(rules []Rule, agentID uuid.UUID, subjects ...string) []Rule {
 	var out []Rule
 	for i := range rules {
 		r := &rules[i]
@@ -227,7 +284,7 @@ func StyleGates(rules []Rule, agentID uuid.UUID, subject string) []Rule {
 		if r.ScopeLevel == "agent" && (r.AgentID == nil || *r.AgentID != agentID) {
 			continue
 		}
-		if !matches(r.Pattern, subject) {
+		if !slices.ContainsFunc(subjects, func(s string) bool { return matches(r.Pattern, s) }) {
 			continue
 		}
 		out = append(out, *r)

@@ -54,6 +54,8 @@ Rules are **additive-restrictive**: a narrower level can tighten but never softe
 
 A `TONE.md` steers an agent's voice through the prompt, and like every prompt rule it is self-binding: nothing checks whether the text that leaves the sandbox follows it. Text that agents write for humans goes generic when the agent has nothing concrete at hand — nominalisations instead of verbs, hedges, no number, name or example in a paragraph — and a reader notices before any rule does.
 
+**A reply to a customer has its own name.** Ticket systems have one reply action with a parameter `internal`. A rule on `<system>:<action>_external` covers the call that is not plainly `internal: true`, whether the plugin reports that name itself or, as a WebAssembly module, only the action's plain one. A rule on the plain name covers both, and of all rules that match, the strictest decides. The default rule `zammad:reply_external` rests on this: customer replies wait for an approval, internal notes do not. A call without the parameter keeps the plain name only, since the platform cannot know a plugin's default.
+
 The style gate is a guard-rail type (`style_gate`) that measures the free text of an action before the action runs. Its pattern is the action (`gitlab:comment*`, `mail:*`); its params say what a finding does:
 
 | Mode | Effect |

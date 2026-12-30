@@ -4232,19 +4232,19 @@ func (o *Orchestrator) decideAction(ctx context.Context, agent agents.Agent, tas
 		return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied",
 			Reason: "guard rails not readable (fail-closed)"}
 	}
-	verdict := guardrails.Evaluate(rules, agent.ID, req.Action)
+	verdict, subject := guardrails.EvaluateAny(rules, agent.ID, guardrails.Subjects(req.Action, req.Params))
 	switch verdict.Decision {
 	case guardrails.Deny:
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, &taskID, observability.KindGuardrail,
 			map[string]any{"rule": verdict.Rule.RuleType, "pattern": verdict.Rule.Pattern,
-				"action": req.Action, "decision": "denied"})
+				"action": subject, "decision": "denied"})
 		o.events.Publish(Event{Type: "guardrail", AgentID: agent.ID.String(), OrgID: agent.OrgID,
-			Data: map[string]string{"action": req.Action, "decision": "denied"}})
+			Data: map[string]string{"action": subject, "decision": "denied"}})
 		return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied",
 			Reason: "forbidden by guard rail " + verdict.Rule.Pattern}
 
 	case guardrails.RequireApproval:
-		v := o.approvalGate(ctx, agent, &taskID, req.Action, json.RawMessage(req.Params), paramBinding(json.RawMessage(req.Params)), observability.OriginGuardrail)
+		v := o.approvalGate(ctx, agent, &taskID, subject, json.RawMessage(req.Params), paramBinding(json.RawMessage(req.Params)), observability.OriginGuardrail)
 		switch {
 		case v.Error != "":
 			return daemon.ApprovalDecision{RequestID: req.RequestID, Status: "denied", Reason: v.Error}

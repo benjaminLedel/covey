@@ -332,6 +332,7 @@ func (c *ClaudeCode) stream(ctx context.Context, spec RunSpec, args []string, on
 	if err := cmd.Start(); err != nil {
 		return outcome{}, fmt.Errorf("starting claude: %w", err)
 	}
+	spec.started(cmd)
 
 	var out outcome
 	scanner := bufio.NewScanner(stdout)

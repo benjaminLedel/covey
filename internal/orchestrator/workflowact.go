@@ -86,7 +86,8 @@ func (o *Orchestrator) ActAs(ctx context.Context, agent agents.Agent, system, ac
 	if err != nil {
 		return "", errors.New("guard rails not readable (fail-closed)")
 	}
-	switch v := guardrails.Evaluate(rules, agent.ID, subject); v.Decision {
+	v, subject := guardrails.EvaluateAny(rules, agent.ID, guardrails.Subjects(subject, params))
+	switch v.Decision {
 	case guardrails.Deny:
 		_ = o.Obs.Record(ctx, agent.OrgID, agent.ID, nil, observability.KindGuardrail,
 			map[string]any{"rule": v.Rule.RuleType, "pattern": v.Rule.Pattern, "action": subject, "decision": "denied", "via": "workflow"})

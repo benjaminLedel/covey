@@ -54,6 +54,7 @@ type Client struct {
 	credsFetched map[string]time.Time         // system → when creds[system] was fetched
 	targets      map[string]target.System     // system → brokered manifest plugin (RAM only)
 	pending      map[string]chan Message      // request_id → response channel
+	proxy        *actionProxy                 // the current run's action proxy
 	subAgentDirs map[string]bool              // directories with a running sub-agent
 	cancelRun    context.CancelFunc
 
@@ -688,7 +689,8 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 	//
 	// Runtime children are untouched by this: childEnv strips every COVEY_*
 	// variable out of the inherited environment and puts back only what a run
-	// gets explicitly, so the hermetic sub-agent stays hermetic.
+	// gets explicitly. That is a courtesy to the sub-agent, not what keeps it
+	// out: the port can be found, and callers.go refuses it there.
 	//
 	// A job outlives the run that started it — that is what `dev start` is for
 	// — and keeps the port it was handed. Once that run's proxy is closed its
@@ -735,6 +737,7 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 		HomeDir:         c.homeDir,
 		WorkDir:         scratch,
 		Env:             env,
+		Started:         proxy.callers.outerStarted,
 		// The action proxy as an MCP server: with it the runtime calls a target
 		// action as a typed tool instead of assembling a curl in the shell
 		// (actionmcp.go). Empty = the shell route as before.
