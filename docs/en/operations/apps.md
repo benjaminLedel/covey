@@ -4,7 +4,7 @@ title: The covey app
 description: 'The app for iPhone, Android, Mac and Windows: where the builds come from, pairing by QR code or covey:// link, notifications and limits per platform.'
 faq:
   - q: Is the covey app in the App Store or on Google Play?
-    a: 'For iPhone and iPad, yes: the apps dialog in the web interface leads to the App Store. It is not on Google Play yet, and the release publishes no Android build. The Mac and Windows apps are attached to every GitHub release.'
+    a: 'For iPhone and iPad, yes: the apps dialog in the web interface leads to the App Store. It is not published on Google Play yet; the release builds the Android app and can hand it to the testers there. The Mac and Windows apps are attached to every GitHub release.'
   - q: How does the app connect to my instance?
     a: 'By pairing: the web interface shows a QR code that works once and for five minutes, the app scans it and exchanges it for an API key named after the device. On a desktop the same code opens the app through a covey:// link. The instance has to be reachable over HTTPS.'
   - q: Why does the Windows app show no notifications?
@@ -26,7 +26,7 @@ In the web interface, the user menu has an entry **covey app**. It lists the fou
 | Platform | Where it comes from |
 |---|---|
 | iPhone and iPad | [App Store](https://apps.apple.com/app/id6817223004). Every release uploads its build to App Store Connect and hands it to the project's internal testers; it reaches the store once it is submitted there and reviewed. iOS 16 or later. |
-| Android | **Not on Google Play yet**, and the release publishes no Android build. Build it from `mobile/` with Flutter. |
+| Android | **Not published on Google Play yet.** With the project's upload key and a Google Play service account, every release signs the app and hands it to a track of Google Play, whose installations update themselves; which track is the repository variable `ANDROID_PLAY_TRACK`, the internal testers unless set. Until then, build it from `mobile/` with Flutter. |
 | Mac | `covey-app_<version>_macos.zip`, attached to the GitHub release. macOS 12 or later. It updates itself through Sparkle when the release carries an update feed. |
 | Windows | `covey-app_<version>_windows.zip`, attached to the GitHub release. Unpack it anywhere and start `covey_mobile.exe`; there is no installer. |
 | Linux | Scaffolded, no package. It lacks its `covey://` registration (a `.desktop` file). |
