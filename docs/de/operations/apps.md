@@ -41,7 +41,7 @@ Die Download-Links im App-Dialog zeigen auf das Release **der eigenen Version de
 
 ## Koppeln
 
-Die App fragt nach keinem Passwort. Gekoppelt wird aus einem angemeldeten Browser:
+Wo die Instanz es anbietet, meldet man sich in der App an: mit Apple, mit Google oder mit E-Mail-Adresse und Passwort. Koppeln lässt sich die App auch aus einem angemeldeten Browser:
 
 1. In der Weboberfläche das Benutzermenü öffnen → **covey-App** → *Mit dieser covey koppeln*, oder **Profil & Einstellungen** → *Mobile App* → **Mobile App koppeln**.
 2. Ein QR-Code erscheint. Er gilt **einmal und fünf Minuten lang**; die Seite zählt herunter und merkt, wenn die App ihn benutzt hat.
@@ -105,6 +105,8 @@ Das Profil des Agenten nennt den Rechner, auf dem er arbeitet, und verschiebt ih
 
 ## Einen Agenten anrufen (Test)
 
+**Nicht in den veröffentlichten Apps.** Das Anrufen bleibt draußen, bis es gut genug ist. Zum Ausprobieren baut man die Mac-App aus `mobile/` mit `--dart-define=COVEY_CALLS=true`; dieser Abschnitt beschreibt diesen Build.
+
 Auf dem Mac hat der Verlauf mit einem Agenten einen **Anrufen**-Knopf (⌘⇧C). Der Anruf füllt das Fenster mit dem Gesicht des Agenten, das zuhört, nachdenkt und spricht; die Person redet, und der Agent antwortet laut. Es ist ein Test: nur auf dem Mac, geschaltet unter **Einstellungen → Anrufe (Test)**, voreingestellt an, für dieses Gerät allein.
 
 Der Ton bleibt auf dem Mac. Der Sprachdetektor von Silero hört, wo gesprochen wird, und schneidet einen Redebeitrag an einer Pause von etwa 1 s ab (einstellbar in den Anruf-Einstellungen), das Sprachmodell erkennt ihn, und nur der Text geht ins Gespräch — als gewöhnliche Nachricht, markiert als im Anruf gesagt (`meta.via = "call"`), sodass der eigene Weg des Chats sie beantwortet und das Gespräch sie festhält wie jede andere. Die Antwort spricht der Stimmen-Anbieter der Organisation ([Betrieb](operations.md#stimmen-anbieter)) mit der gesprochenen Stimme der covey-Stimme des Agenten, gestreamt, während sie entsteht; ohne Anbieter, oder solange er nicht erreichbar ist, spricht sie die Sprachausgabe des Macs, in der Sprache, in der sie geschrieben ist, mit einer Stimme, die je Agent aus den für diese Sprache installierten Stimmen gewählt wird, und der Anruf sagt das; eine lange Antwort wird auf ihre ersten Sätze gekürzt, der Rest steht im Chat. Eine Antwort auf etwas im Anruf Gesagtes trägt neben der geschriebenen eine gesprochene Fassung (#502) — wenige kurze Sätze ohne Kennungen und Links —, und der Anruf spricht diese; hat sie etwas weggelassen, sagt er, dass die Details im Chat stehen. Eine im Anruf eröffnete Aufgabe wird laut bestätigt, und ihr Ergebnis wird gesprochen, wenn es kommt, solange der Anruf noch offen ist. Wer spricht, während der Agent spricht, unterbricht ihn; **Stumm** hört auf zuzuhören, **Auflegen** (oder Esc) beendet den Anruf, und danach hört nichts mehr zu.
@@ -126,7 +128,6 @@ Die App ist eine Codebasis, aber mehrere Funktionen beruhen auf macOS-Schnittste
 | Überall diktieren (globales Tastenkürzel) | — | — | ja | — |
 | Aktivitätsprotokoll | — | — | ja | — |
 | Ordner teilen, Agenten auf diesem Rechner | — | — | ja | — |
-| Einen Agenten anrufen (Test) | — | — | ja | — |
 | Der eigene Ton des Computers neben dem Mikrofon in einer Notiz | — | — | ja | — |
 | Eine Audiodatei in eine Notiz transkribieren | ja | ja | ja | — |
 | Sich selbst aktualisieren | App Store | — | Sparkle | — |

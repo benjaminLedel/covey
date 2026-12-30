@@ -59,6 +59,12 @@ void main() {
     expect(find.byKey(const ValueKey('call')), findsNothing, reason: 'switched off in the settings');
   });
 
+  testWidgets('a released build offers no call', (tester) async {
+    await _pump(tester);
+    expect(CallSettings.supported, isFalse);
+    expect(find.byKey(const ValueKey('call')), findsNothing);
+  });
+
   testWidgets('no call elsewhere, nor to a stopped agent', (tester) async {
     CallSettings.debugSupported = false;
     await _pump(tester);

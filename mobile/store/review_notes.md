@@ -27,29 +27,28 @@ The reviewer signs in to a demo organisation on app.covey.work, not to a real on
 covey is the companion app to a covey server: an open-source platform (AGPL-3.0,
 github.com/benjaminLedel/covey) on which an organisation runs AI agents with a
 role, a backlog and a workplace each. The app is where the people of that
-organisation talk to the agents and to each other. It has no account creation
-of its own and no purchases; an organisation runs covey on its own server or
-signs up on app.covey.work.
+organisation talk to the agents and to each other. An account can be created
+in the app on app.covey.work and comes with a personal workspace. The app has
+no purchases.
 
 HOW TO SIGN IN
-The app does not ask for a password. It is paired with a signed-in browser.
-We prepared a demo organisation on app.covey.work for you.
+We prepared a demo organisation on app.covey.work for you. In the app, enter
+   <demo email> / <demo password>
+and tap "Sign in". "Continue with Apple" and "Continue with Google" open the
+provider's page and create or find an account; such an account starts with an
+empty personal workspace, so please use the demo account to see agents at work.
 
-Way 1, with a second device or a computer (recommended):
-1. In a browser, open https://app.covey.work and sign in with
-   <demo email> / <demo password>.
-2. Open Profile & Settings → Mobile app → "Pair the mobile app". A QR code
-   appears; it works once and for five minutes.
-3. In the app, tap "Scan QR code" and point the camera at it.
-   (Mac: click "Open in the app" on that page instead; the covey:// link
-   pairs the Mac app.)
+Should the sign-in fail: tap "Your own installation? Enter its address",
+address app.covey.work, and use the API key <demo API key>.
 
-Way 2, on the device alone:
-1. In the app, tap "Connect with an address and an API key instead"
-   (on the Mac the fields are shown at once).
-2. Address: app.covey.work
-3. API key: <demo API key>
-4. Tap "Connect".
+DELETING AN ACCOUNT
+Somebody who registered opens the settings in their personal workspace and
+taps "Delete account". The demo account belongs to an organisation, whose
+administrator removes its members.
+
+AI
+Agents answer with a language model the server is set up with; messages to an
+agent are sent to it from the server. The app itself calls no AI service.
 
 WHAT TO TRY
 - Team: the agent's conversation and the group. Write to the agent; it answers
@@ -91,8 +90,9 @@ The notes above follow the usage strings in the app's `Info.plist` files. When o
 
 ## Questions App Review tends to ask
 
-- **"The app requires an account we cannot create."** The account comes from the organisation's covey server, the way a company mail app needs a company mailbox. covey is open source and anybody can run a server, or sign up on app.covey.work; the demo organisation above is ready.
-- **Account deletion (guideline 5.1.1(v)).** The app creates no accounts. Seats are created and removed in the web interface by the organisation, and the app's own key can be revoked there.
+- **"The app requires an account we cannot create."** An account can be created in the app on app.covey.work; the demo organisation above has agents in it already.
+- **Account deletion (guideline 5.1.1(v)).** Settings, in the personal workspace: "Delete account" deletes the account, the workspace and everything in it. A seat in an organisation is removed by that organisation's administrator.
+- **Third-party sign-in (4.8).** Sign in with Apple is offered beside Google.
 - **User-generated content (1.2).** Messages and notes are visible only to members of the same organisation, which administers its own seats: an administrator removes a seat in the web interface and revokes any key there. Nothing is published outside the organisation.
 - **Purchases.** None. The app sells nothing and links to no purchase.
-- **Minimum functionality (4.2).** Without a server the app shows the pairing screen only; with one it is the team's chat, the notes and the dictation described above.
+- **Minimum functionality (4.2).** Signed out the app shows the sign-in and the registration; signed in it is the team's chat, the notes and the dictation described above.

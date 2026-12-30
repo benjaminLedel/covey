@@ -20,7 +20,7 @@ Neither receiver uses the data for tracking, advertising or analytics. The app c
 
 | Apple category → type | Collected | What and where in the code |
 |---|---|---|
-| Contact Info → **Name** | Yes, linked, App Functionality | The seat's display name lives on the server and is shown in the app (`GET /auth/me`, `mobile/lib/api.dart` `me()`). Colleagues' names come with conversations. The app does not ask for it, but the account it signs in to holds it. |
+| Contact Info → **Name** | Yes, linked, App Functionality | The seat's display name lives on the server and is shown in the app (`GET /auth/me`, `mobile/lib/api.dart` `me()`). Colleagues' names come with conversations. Asked for when somebody registers in the app (`mobile/lib/screens/sign_up.dart`), or received from Apple or Google at sign-in. |
 | Contact Info → **Email Address** | Yes, linked, App Functionality | As the name: the seat's e-mail (`Me.email`, `mobile/lib/models.dart`). |
 | User Content → **Emails or Text Messages** | Yes, linked, App Functionality | Messages to agents and in conversations (`send`, `reply`, `postConversationMessage` in `mobile/lib/api.dart`). |
 | User Content → **Photos or Videos** | Yes, linked, App Functionality | A profile photo (`setPhoto`), pictures inserted into notes (`uploadNoteMedia`), photos and videos attached to a message (`uploadToInbox`). Only what the person picks. |
@@ -50,4 +50,4 @@ A push notification carries the agent's name, what it did ("Bea has a question",
 
 ## The privacy policy
 
-The App Store links `https://covey.work/privacy` (English) and `https://covey.work/de/datenschutz` (German); both answer 200. As of this writing the page covers the website and the signed-in interface on app.covey.work, and says nothing about the app: not Firebase Cloud Messaging, not the push relay, not the on-device speech recognition, not the Mac's activity log. Apple requires the linked policy to describe the app's data practices, so a section on the app has to be added before submitting.
+The App Store links `https://covey.work/privacy` (English) and `https://covey.work/de/datenschutz` (German). Before submitting, check that the section on the app covers what this version does: registration in the app, sign-in with Apple and Google (name, e-mail address and the provider's id for the person), push through Firebase and Apple, speech recognition on the device, and messages to agents going to the language model.
