@@ -567,6 +567,87 @@ jobs:
           [ -n "${SIGNING_KEYCHAIN:-}" ] && security delete-keychain "$SIGNING_KEYCHAIN" || true
           rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/app.mobileprovision"
 
+  # The Android app: built on the same tag and, with the means below, signed
+  # and handed to a track of Google Play, whose installations then update
+  # themselves. Without the secrets (a fork, a rehearsal) the bundle is built
+  # and nothing leaves the run.
+  #
+  #   ANDROID_UPLOAD_KEYSTORE        the upload key's keystore, base64
+  #   ANDROID_KEY_PROPERTIES         storePassword, keyAlias and keyPassword as
+  #                                  a properties file, base64; storeFile is
+  #                                  set here
+  #   ANDROID_GOOGLE_SERVICES        google-services.json of the app's Firebase
+  #                                  project, base64; without it no push
+  #   PLAY_SERVICE_ACCOUNT           the key (JSON) of a service account that
+  #                                  Play Console lets release the app, base64
+  #
+  # Two variables, not secret: ANDROID_PLAY_TRACK (internal unless set;
+  # production once the app is published) and ANDROID_PLAY_STATUS (completed
+  # unless set; draft while the app was never published).
+  android-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.1"
+          channel: stable
+          cache: true
+
+      - name: Signing and Google Play
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+          GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
+          PLAY_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          set -eu
+          umask 077
+          if [ -n "${GOOGLE_SERVICES}" ]; then
+            printf '%s' "$GOOGLE_SERVICES" | base64 --decode > mobile/android/app/google-services.json
+          fi
+          if [ -z "${KEYSTORE}" ] || [ -z "${KEY_PROPERTIES}" ]; then
+            echo "No upload key — the app is built and nothing is uploaded."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            printf '%s' "$KEY_PROPERTIES" | base64 --decode | grep -v '^storeFile='
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+          } > "$RUNNER_TEMP/key.properties"
+          echo "COVEY_ANDROID_KEY_PROPERTIES=$RUNNER_TEMP/key.properties" >> "$GITHUB_ENV"
+          # The upload only for a real tag: a rehearsal builds and signs.
+          if [ -n "${PLAY_ACCOUNT}" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            printf '%s' "$PLAY_ACCOUNT" | base64 --decode > "$RUNNER_TEMP/play.json"
+            echo "PLAY_ACCOUNT_PATH=$RUNNER_TEMP/play.json" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build, sign, upload
+        working-directory: mobile
+        env:
+          PLAY_TRACK: ${{ vars.ANDROID_PLAY_TRACK }}
+          PLAY_STATUS: ${{ vars.ANDROID_PLAY_STATUS }}
+        run: |
+          name="$(printf '%s' "$GITHUB_REF_NAME" | sed -n 's/^v\([0-9][0-9.]*\)$/\1/p')"
+          tool/android_release.sh "${name:-0.0.0}" "${{ github.run_number }}" "$GITHUB_WORKSPACE/dist-android"
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('dist-android/*.aab') != ''
+        with:
+          name: covey-app-android
+          path: dist-android/
+          retention-days: 7
+
+      - name: Clean up
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/key.properties" "$RUNNER_TEMP/play.json"
+
   # The Mac app for the Mac App Store (#486), beside the direct download of
   # the mac-app job: sandboxed, without dictate-anywhere, the activity log and
   # Sparkle, signed for the store, packed as an installer package and, with

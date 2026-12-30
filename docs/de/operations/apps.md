@@ -4,7 +4,7 @@ title: Die covey-App
 description: 'Die App für iPhone, Android, Mac und Windows: woher die Builds kommen, Koppeln per QR-Code oder covey://-Link, Mitteilungen und Grenzen je Plattform.'
 faq:
   - q: Gibt es die covey-App im App Store oder bei Google Play?
-    a: 'Für iPhone und iPad ja: Der App-Dialog der Weboberfläche führt in den App Store. Bei Google Play ist sie noch nicht, und das Release veröffentlicht keinen Android-Build. Die Mac- und die Windows-App hängen an jedem GitHub-Release.'
+    a: 'Für iPhone und iPad ja: Der App-Dialog der Weboberfläche führt in den App Store. Bei Google Play ist sie noch nicht veröffentlicht; das Release baut die Android-App und kann sie dort den Testern geben. Die Mac- und die Windows-App hängen an jedem GitHub-Release.'
   - q: Wie verbindet sich die App mit meiner Instanz?
     a: 'Durch Koppeln: Die Weboberfläche zeigt einen QR-Code, der einmal und fünf Minuten lang gilt, die App scannt ihn und tauscht ihn gegen einen API-Schlüssel, benannt nach dem Gerät. Auf einem Desktop öffnet derselbe Code die App über einen covey://-Link. Die Instanz muss über HTTPS erreichbar sein.'
   - q: Warum zeigt die Windows-App keine Mitteilungen?
@@ -26,7 +26,7 @@ In der Weboberfläche hat das Benutzermenü einen Eintrag **covey-App**. Er list
 | Plattform | Woher sie kommt |
 |---|---|
 | iPhone und iPad | [App Store](https://apps.apple.com/app/id6817223004). Jedes Release lädt seinen Build zu App Store Connect hoch und gibt ihn den internen Testern des Projekts; in den Store kommt er, wenn er dort eingereicht und geprüft ist. iOS 16 oder neuer. |
-| Android | **Noch nicht bei Google Play**, und das Release veröffentlicht keinen Android-Build. Mit Flutter aus `mobile/` bauen. |
+| Android | **Noch nicht bei Google Play veröffentlicht.** Mit dem Upload-Schlüssel des Projekts und einem Google-Play-Dienstkonto signiert jedes Release die App und gibt sie auf eine Spur bei Google Play, deren Installationen sich selbst aktualisieren; welche, sagt die Repository-Variable `ANDROID_PLAY_TRACK`, ohne sie sind es die internen Tester. Bis dahin mit Flutter aus `mobile/` bauen. |
 | Mac | `covey-app_<Version>_macos.zip`, am GitHub-Release. macOS 12 oder neuer. Sie aktualisiert sich selbst über Sparkle, wenn das Release einen Update-Feed trägt. |
 | Windows | `covey-app_<Version>_windows.zip`, am GitHub-Release. Irgendwohin entpacken und `covey_mobile.exe` starten; einen Installer gibt es nicht. |
 | Linux | Angelegt, kein Paket. Es fehlt die Registrierung von `covey://` (eine `.desktop`-Datei). |
