@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@fontsource/inter": "^6.0.0",
-    "@fontsource/lora": "^5.3.1",
+    "@fontsource/lora": "^6.0.0",
     "@tanstack/react-query": "^5.108.10",
     "@xyflow/react": "^13.1.0",
     "i18next": "^27.2.17",
