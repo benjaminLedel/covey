@@ -12,7 +12,7 @@ import { NavIcon } from "./navicons";
    that says so. Whoever publishes it sets the address here. */
 export const stores: { ios: string | null; android: string | null } = {
   ios: "https://apps.apple.com/app/id6817223004",
-  android: null, // https://play.google.com/store/apps/details?id=work.covey.covey_mobile
+  android: "https://play.google.com/store/apps/details?id=work.covey.covey_mobile",
 };
 
 export default function AppsDialog({ onClose }: { onClose: () => void }) {

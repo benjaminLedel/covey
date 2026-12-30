@@ -4,7 +4,7 @@ title: The covey app
 description: 'The app for iPhone, Android, Mac and Windows: where the builds come from, pairing by QR code or covey:// link, notifications and limits per platform.'
 faq:
   - q: Is the covey app in the App Store or on Google Play?
-    a: 'For iPhone and iPad, yes: the apps dialog in the web interface leads to the App Store. It is not published on Google Play yet; the release builds the Android app and can hand it to the testers there. The Mac and Windows apps are attached to every GitHub release.'
+    a: 'Yes, in both: the apps dialog in the web interface leads to the App Store for iPhone and iPad and to Google Play for Android. The Mac and Windows apps are attached to every GitHub release.'
   - q: How does the app connect to my instance?
     a: 'By pairing: the web interface shows a QR code that works once and for five minutes, the app scans it and exchanges it for an API key named after the device. On a desktop the same code opens the app through a covey:// link. The instance has to be reachable over HTTPS.'
   - q: Why does the Windows app show no notifications?
@@ -21,12 +21,12 @@ The app is the same for every installation: on its first start it asks which cov
 
 ## Getting the app
 
-In the web interface, the user menu has an entry **covey app**. It lists the four platforms, links the App Store and the Mac and Windows downloads, and shows the pairing code below them. On an iPhone or iPad a line above every page points to the app as well, until somebody closes it; on a Mac it appears once a release carries a signed app.
+In the web interface, the user menu has an entry **covey app**. It lists the four platforms, links the App Store, Google Play and the Mac and Windows downloads, and shows the pairing code below them. On an iPhone, an iPad or an Android phone a line above every page points to the app as well, until somebody closes it; on a Mac it appears once a release carries a signed app.
 
 | Platform | Where it comes from |
 |---|---|
 | iPhone and iPad | [App Store](https://apps.apple.com/app/id6817223004). Every release uploads its build to App Store Connect and hands it to the project's internal testers; it reaches the store once it is submitted there and reviewed. iOS 16 or later. |
-| Android | **Not published on Google Play yet.** With the project's upload key and a Google Play service account, every release signs the app and hands it to a track of Google Play, whose installations update themselves; which track is the repository variable `ANDROID_PLAY_TRACK`, the internal testers unless set. Until then, build it from `mobile/` with Flutter. |
+| Android | On [Google Play](https://play.google.com/store/apps/details?id=work.covey.covey_mobile); installations update themselves. With the project's upload key and a Google Play service account, every release signs the app and hands it to a track there: the repository variable `ANDROID_PLAY_TRACK` says which, the internal testers unless set. A build of your own comes from `mobile/` with Flutter. |
 | Mac | `covey-app_<version>_macos.zip`, attached to the GitHub release. macOS 12 or later. It updates itself through Sparkle when the release carries an update feed. |
 | Windows | `covey-app_<version>_windows.zip`, attached to the GitHub release. Unpack it anywhere and start `covey_mobile.exe`; there is no installer. |
 | Linux | Scaffolded, no package. It lacks its `covey://` registration (a `.desktop` file). |
@@ -139,7 +139,7 @@ The app is one code base, but several features are built on macOS APIs and exist
 | Sharing folders, agents on this computer | — | — | yes | — |
 | The computer's own audio beside the microphone in a note | — | — | yes | — |
 | Transcribing an audio file into a note | yes | yes | yes | — |
-| Updating itself | App Store | — | Sparkle | — |
+| Updating itself | App Store | Google Play | Sparkle | — |
 
 Dictation is recognised on the device with sherpa-onnx; the speech model comes from the instance the first time somebody dictates ([speech model](operations.md#speech-model)).
 
