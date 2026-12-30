@@ -9,6 +9,7 @@ import {
 import ChoiceList from "../components/ChoiceList";
 import { NavIcon } from "../components/navicons";
 import Organizations from "./Organizations";
+import Reports from "./Reports";
 import Connect from "./platform/Connect";
 import Signin from "./platform/Signin";
 import Messenger from "./platform/Messenger";
@@ -30,6 +31,7 @@ export default function Platform({ me }: { me: Principal }) {
       <Route index element={<Organizations me={me} />} />
       <Route path="accounts" element={<Accounts me={me} />} />
       <Route path="workspaces" element={<Workspaces me={me} />} />
+      <Route path="reports" element={<><PlatformHeader /><Reports path="/platform/reports" /></>} />
       <Route path="settings" element={<Settings />} />
       <Route path="mail" element={<Mail />} />
       <Route path="push" element={<Push />} />

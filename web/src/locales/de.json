@@ -4906,5 +4906,36 @@
     "privateKey": "Privater Schlüssel (Inhalt der .p8-Datei)",
     "appleHint": "Apple braucht eine Services-ID mit dieser Adresse und einen Schlüssel mit „Sign in with Apple“. Für Mails an verborgene Adressen trägst du bei Apple auch die Absenderadresse von covey ein.",
     "googleHint": "Ein Client vom Typ Webanwendung aus der Google Cloud Console. Die Anmeldung fragt nur nach Name und Adresse."
+  },
+  "report": {
+    "action": "Melden",
+    "title": "Nachricht melden",
+    "leadOrg": "Die Nachricht von {{name}} geht mit deiner Meldung an die Administratoren deiner Organisation. {{name}} erfährt davon nichts.",
+    "leadOperator": "Die Nachricht von {{name}} geht mit deiner Meldung an die Betreiber dieser covey-Instanz. Mehr aus deinem Workspace sehen sie dadurch nicht.",
+    "why": "Was stimmt nicht?",
+    "reason": {
+      "offensive": "Beleidigend oder verletzend",
+      "sexual": "Sexueller Inhalt",
+      "dangerous": "Gefährlich oder verboten",
+      "false": "Falsch oder irreführend",
+      "other": "Etwas anderes"
+    },
+    "note": "Anmerkung (freiwillig)",
+    "alsoBlock": "{{name}} auch blockieren",
+    "send": "Melden",
+    "sentTitle": "Danke für deine Meldung",
+    "sentOrg": "Die Administratoren deiner Organisation sehen sie sich an.",
+    "sentOperator": "Die Betreiber dieser covey-Instanz sehen sie sich an.",
+    "block": "Blockieren",
+    "unblock": "Nicht mehr blockieren",
+    "hidden": "Nachricht einer blockierten Person.",
+    "blockedHere": "Du hast {{name}} blockiert. Ihr könnt euch hier nicht schreiben.",
+    "tab": "Meldungen",
+    "listLead": "Nachrichten, die jemand aus der Organisation gemeldet hat. Nur Administratoren sehen diese Liste.",
+    "listLeadOperator": "Nachrichten, die in persönlichen Workspaces gemeldet wurden. Zu sehen ist nur die gemeldete Nachricht.",
+    "listEmpty": "Keine Meldungen.",
+    "by": "{{reporter}} über {{author}}",
+    "resolve": "Erledigt",
+    "resolved": "Erledigt von {{who}}, {{when}}"
   }
 }

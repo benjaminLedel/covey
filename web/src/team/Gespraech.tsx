@@ -35,6 +35,7 @@ import { AngabenDialog } from "./Angaben";
 import { KontoDialog } from "./Konten";
 import { hinweiseAus, NichtMehrMelden } from "./Hinweise";
 import { Refused } from "../components/Refused";
+import { ReportButton, ReportDialog, useBlocks, type ReportTarget } from "./Melden";
 
 /* A conversation with members (#440): a group, or a direct conversation
  * between two people. The direct conversation with an agent keeps its own
@@ -58,6 +59,8 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
   // A question for the reader's own details (#962).
   const [konto, setKonto] = useState<ConversationMessage | null>(null);
   const [angaben, setAngaben] = useState<ConversationMessage | null>(null);
+  const [gemeldet, setGemeldet] = useState<ReportTarget | null>(null);
+  const sperren = useBlocks();
   /* Files for the next message (#586). */
   const [dateien, setDateien] = useState<File[]>([]);
   const dateiwahl = useRef<HTMLInputElement>(null);
@@ -128,6 +131,9 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
      keeps warm; a conversation carries only names. */
   const chart = useQuery({ queryKey: ["org-chart"], queryFn: () => api<OrgChart>("/org/chart"), staleTime: 300_000 });
   const andererMensch = anderer?.kind === "human" ? chart.data?.humans.find((h) => h.id === anderer.id) : undefined;
+  /* The other person of a direct conversation is blocked (#1033): nothing is
+     written here until that is taken back. */
+  const gesperrt = !gruppe && anderer?.kind === "human" && sperren.has(anderer.id);
   const andererFoto = andererMensch ? photoUrl(andererMensch.id, andererMensch.photo_id) : undefined;
   const taufen = useMutation({
     mutationFn: (titel: string) => renameConversation(id, titel),
@@ -272,12 +278,20 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
             an: !!ich?.muted,
             onClick: () => stumm.mutate(!ich?.muted),
           },
+          ...(!gruppe && anderer?.kind === "human"
+            ? [{
+                icon: "block",
+                label: t(gesperrt ? "report.unblock" : "report.block"),
+                danger: !gesperrt,
+                onClick: () => sperren.change.mutate({ id: anderer.id, on: !gesperrt }),
+              }]
+            : []),
           ...(gruppe ? [{ icon: "logout", label: t("conversation.leave"), danger: true, onClick: () => gehen.mutate() }] : []),
         ]}
         unter={gruppe && mitgliederOffen && c ? <Mitglieder conv={c} me={me} /> : null}
       />
 
-      <Refused<unknown> of={[taufen, stumm, gehen]} className="tm-fehler" />
+      <Refused<unknown> of={[taufen, stumm, gehen, sperren.change]} className="tm-fehler" />
 
       <div className="tm-verlauf" ref={verlaufRef}>
         <div className="tm-verlauf-inhalt" ref={inhaltRef}>
@@ -330,6 +344,14 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
                       {t("conversation.replyingTo", { name: bezug.author_name || "" })}: {bezug.text.slice(0, 80)}
                     </p>
                   )}
+                  {m.blocked && (
+                    <p className="tm-leise tm-verborgen">
+                      {t("report.hidden")}{" "}
+                      <button className="linkish" onClick={() => sperren.change.mutate({ id: m.author_id!, on: false })}>
+                        {t("report.unblock")}
+                      </button>
+                    </p>
+                  )}
                   {m.kind === "config_proposal" && m.proposal ? (
                     <Vorschlag card={m.proposal} />
                   ) : m.text ? (
@@ -365,6 +387,13 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
                     </button>
                   )}
                 </div>
+                {!vonMir(m) && !m.blocked && m.author_kind !== "system" && (
+                  <ReportButton
+                    onClick={() =>
+                      setGemeldet({ conversation: id, message: m.id, name: m.author_name ?? "", human: m.author_kind === "human" })
+                    }
+                  />
+                )}
               </article>
             </Fragment>
           );
@@ -424,6 +453,14 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
             </span>
           </div>
         )}
+        {gesperrt ? (
+          <p className="tm-leise tm-gesperrt">
+            {t("report.blockedHere", { name: anderer!.name })}{" "}
+            <button className="linkish" onClick={() => sperren.change.mutate({ id: anderer!.id, on: false })}>
+              {t("report.unblock")}
+            </button>
+          </p>
+        ) : (
         <div className="tm-eingabe-reihe">
           <ErwaehnungsListe e={erw} id={`tm-erw-${id}`} />
           <input
@@ -480,9 +517,11 @@ export default function Gespraech({ id, me }: { id: string; me: Principal }) {
             <NavIcon name="arrowUp" />
           </button>
         </div>
+        )}
       </div>
       {grenze && <p className="tm-fehler">{grenze}</p>}
       {senden.isError && <p className="tm-fehler">{String((senden.error as Error)?.message ?? senden.error)}</p>}
+      {gemeldet && <ReportDialog target={gemeldet} me={me} onClose={() => setGemeldet(null)} />}
       {konto && (
         <KontoDialog provider={konto.meta!.connect} agent={{ id: konto.author_id!, name: konto.author_name ?? "" }} onClose={() => setKonto(null)} />
       )}

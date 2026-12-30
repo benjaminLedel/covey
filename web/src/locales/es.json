@@ -4906,5 +4906,36 @@
     "privateKey": "Clave privada (contenido del archivo .p8)",
     "appleHint": "Apple necesita un Services ID con esta dirección y una clave con «Sign in with Apple». Para enviar correo a direcciones ocultas, registra también en Apple la dirección remitente de covey.",
     "googleHint": "Un cliente de tipo aplicación web de la consola de Google Cloud. Solo se piden el nombre y la dirección."
+  },
+  "report": {
+    "action": "Denunciar",
+    "title": "Denunciar mensaje",
+    "leadOrg": "El mensaje de {{name}} se envía con tu denuncia a los administradores de tu organización. {{name}} no recibe ningún aviso.",
+    "leadOperator": "El mensaje de {{name}} se envía con tu denuncia a los responsables de esta instancia de covey. No ven nada más de tu espacio.",
+    "why": "¿Qué ocurre?",
+    "reason": {
+      "offensive": "Ofensivo o hiriente",
+      "sexual": "Contenido sexual",
+      "dangerous": "Peligroso o ilegal",
+      "false": "Falso o engañoso",
+      "other": "Otra cosa"
+    },
+    "note": "Nota (opcional)",
+    "alsoBlock": "Bloquear también a {{name}}",
+    "send": "Denunciar",
+    "sentTitle": "Gracias por tu denuncia",
+    "sentOrg": "Los administradores de tu organización la revisarán.",
+    "sentOperator": "Los responsables de esta instancia de covey la revisarán.",
+    "block": "Bloquear",
+    "unblock": "Desbloquear",
+    "hidden": "Mensaje de una persona bloqueada.",
+    "blockedHere": "Has bloqueado a {{name}}. No podéis escribiros aquí.",
+    "tab": "Denuncias",
+    "listLead": "Mensajes que alguien de la organización ha denunciado. Solo los administradores ven esta lista.",
+    "listLeadOperator": "Mensajes denunciados en espacios personales. Solo se muestra el mensaje denunciado.",
+    "listEmpty": "No hay denuncias.",
+    "by": "{{reporter}} sobre {{author}}",
+    "resolve": "Marcar como resuelta",
+    "resolved": "Resuelta por {{who}}, {{when}}"
   }
 }

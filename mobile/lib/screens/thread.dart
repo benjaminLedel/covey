@@ -33,9 +33,11 @@ import 'agent_panel.dart';
 import 'account_dialog.dart';
 import 'details_dialog.dart';
 import 'login_dialog.dart';
+import 'moderation.dart';
 import 'notices.dart';
 import 'decision_cards.dart';
 import 'openers.dart';
+import 'popover.dart';
 import 'search.dart';
 
 /// One agent, the conversation with it — or, since #440, any conversation:
@@ -187,6 +189,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
     PushNotices.instance.shown(_target);
     _text.addListener(_keepDraft);
     _load();
+    unawaited(_readBlocks());
     // No event stream yet: while the thread is open it asks again. The web
     // gets the same news over SSE; a phone that holds a stream open in the
     // background is a battery question for a later slice.
@@ -372,6 +375,58 @@ class _ThreadScreenState extends State<ThreadScreen> {
   /// announced.
   var _reads = 0;
 
+  /// Whom the person has blocked (#1033); null until read, and where the
+  /// instance knows neither blocks nor reports.
+  Set<String>? _blocks;
+
+  /// What is held of the conversation no longer counts: the next read starts
+  /// from the newest page.
+  bool _reread = false;
+
+  Future<void> _readBlocks() async {
+    final b = await widget.api.blocks();
+    if (mounted) setState(() => _blocks = b);
+  }
+
+  /// The other person of a direct conversation, null with an agent or a group.
+  ConversationMember? get _person {
+    final o = _conv?.other(widget.me.id);
+    return o != null && o.human ? o : null;
+  }
+
+  Future<void> _setBlocked(String human, bool on) async {
+    try {
+      await widget.api.setBlocked(human, on);
+      await _afterBlock();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  /// What is held was read before the change: read it again.
+  Future<void> _afterBlock() async {
+    _reread = true;
+    await Future.wait([_readBlocks(), _load()]);
+  }
+
+  Future<void> _report(ThreadEntry e) async {
+    final conversation = _conv?.id ?? _thread?.conversationId ?? '';
+    final blocked = await showReport(context, widget.api, (
+      conversation: conversation,
+      message: e.messageId,
+      name: e.speaker.isEmpty ? widget.agentName : e.speaker,
+      human: e.speakerHuman,
+    ), personal: widget.me.personal);
+    if (blocked && mounted) await _afterBlock();
+  }
+
+  bool _mayReport(ThreadEntry e) =>
+      _blocks != null &&
+      !e.fromPerson &&
+      !e.blocked &&
+      e.messageId.isNotEmpty &&
+      (_isConversation || (_thread?.conversationId ?? '').isNotEmpty);
+
   Future<void> _load() async {
     final read = ++_reads;
     try {
@@ -513,8 +568,10 @@ class _ThreadScreenState extends State<ThreadScreen> {
       _convAt = DateTime.now();
     }
     var pending = false;
-    if (_messages.isEmpty) {
+    if (_messages.isEmpty || _reread) {
       final page = await widget.api.conversationMessages(id);
+      _reread = false;
+      _messages.clear();
       _merge(page.messages);
       _older = page.more;
       pending = page.pending;
@@ -854,6 +911,30 @@ class _ThreadScreenState extends State<ThreadScreen> {
               icon: Icon(AppIcons.search.of(context)),
               onPressed: _find,
             ),
+          if (_person case final p? when _blocks != null)
+            Builder(
+              builder: (context) => IconButton(
+                key: const ValueKey('person-menu'),
+                tooltip: context.t('conversation.more'),
+                icon: Icon(AppIcons.more.of(context)),
+                onPressed: () => showMenuAt<void>(
+                  context,
+                  at: menuAnchor(context),
+                  menu: Builder(
+                    builder: (context) => MenuRow(
+                      AppIcons.block,
+                      context.t(_blocks!.contains(p.id) ? 'report.unblock' : 'report.block'),
+                      () {
+                        Navigator.pop(context);
+                        unawaited(_setBlocked(p.id, !_blocks!.contains(p.id)));
+                      },
+                      key: const ValueKey('block'),
+                      danger: !_blocks!.contains(p.id),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           // The agent's profile and tasks: beside the conversation where
           // there is room, a page where there is not.
           if (_hasPanel)
@@ -991,6 +1072,8 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     avatar: avatar,
                                     selected: open.contains(e) && _answering?.id == e.id,
                                     onDecided: _load,
+                                    onReport: _mayReport(e) ? () => _report(e) : null,
+                                    onUnblock: e.blocked ? () => _setBlocked(e.speakerId, false) : null,
                                     onAnswer: open.contains(e) && widget.me.teamSurface && !_stopped
                                         ? () => setState(() => _answering = _answering?.id == e.id ? null : e)
                                         : null,
@@ -1105,6 +1188,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
                     textAlign: TextAlign.center,
                     style: context.type.bodyMedium?.copyWith(color: context.colors.textDanger),
                   ),
+                ),
+              )
+            else if (_person case final p? when _blocks?.contains(p.id) ?? false)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: BlockedLine(
+                  context.t('report.blockedHere', args: {'name': p.name}),
+                  onUnblock: () => _setBlocked(p.id, false),
+                  centred: true,
                 ),
               )
             else
@@ -1547,6 +1639,8 @@ class _Entry extends StatelessWidget {
     this.onConnect,
     this.muting,
     this.onDecided,
+    this.onReport,
+    this.onUnblock,
   });
 
   static const avatarSize = 36.0;
@@ -1556,6 +1650,11 @@ class _Entry extends StatelessWidget {
 
   /// Told when a proposal's card was decided (#622).
   final VoidCallback? onDecided;
+
+  /// Reports the message, and takes back the block its text is hidden by
+  /// (#1033).
+  final VoidCallback? onReport;
+  final VoidCallback? onUnblock;
 
   /// The question an answer is being written to.
   final bool selected;
@@ -1662,7 +1761,9 @@ class _Entry extends StatelessWidget {
       );
     }
 
-    final content = card != null
+    final content = entry.blocked && onUnblock != null
+        ? BlockedLine(context.t('report.hidden'), onUnblock: onUnblock!)
+        : card != null
         ? SelectionArea(child: card)
         : SelectionArea(
             child: Column(
@@ -1766,6 +1867,7 @@ class _Entry extends StatelessWidget {
               ],
             ),
           ),
+          if (onReport != null) ReportButton(key: ValueKey('report:${entry.messageId}'), onTap: onReport!),
         ],
       ),
     );

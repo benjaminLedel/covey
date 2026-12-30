@@ -85,6 +85,10 @@ const (
 	// on the person it names, which the task class (off by default) would
 	// leave unread.
 	KindWorkflowNotice = "workflow_notice"
+	// KindContentReport: somebody reported a message (#1033). Class decision
+	// for an organisation's administrators, class ops without an
+	// organisation for the operators, where it was a personal workspace.
+	KindContentReport = "content_report"
 )
 
 // Defaults per class, applied while nobody has decided otherwise.
@@ -261,7 +265,8 @@ func (s *Store) recipients(ctx context.Context, ev Event) ([]uuid.UUID, error) {
 			args = []any{ev.OrgID, strings.ToLower(strings.TrimSpace(ev.Person))}
 			break
 		}
-		if ev.Kind == KindImprovement {
+		if ev.Kind == KindImprovement || ev.Kind == KindContentReport {
+			// A reported message is the administrators' to look at (#1033).
 			// An open point from covey Doctor (spec/21) is a proposal about
 			// how the organisation runs its agents. It blocks nothing, and
 			// the organisation's administrator is who answers for its

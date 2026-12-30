@@ -103,6 +103,18 @@ func (s *Server) handleListConversations(w http.ResponseWriter, r *http.Request)
 			list[i].Last.Report = ""
 		}
 	}
+	blocked, err := s.Chat.Blocked(r.Context(), p.ID)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
+	for i := range list {
+		if list[i].Last != nil {
+			eine := []chat.Message{*list[i].Last}
+			chat.HideBlocked(eine, blocked)
+			list[i].Last = &eine[0]
+		}
+	}
 	inhalt := map[string]any{"conversations": list}
 	if since != nil {
 		left, err := s.Chat.Left(r.Context(), p.ID, *since)
@@ -200,6 +212,9 @@ func (s *Server) handleCreateConversation(w http.ResponseWriter, r *http.Request
 		if in.Member.Kind == chat.MemberAgent && !s.erreicht(w, r, in.Member.ID) {
 			return
 		}
+		if in.Member.Kind == chat.MemberHuman && s.blocks(w, r, in.Member.ID) {
+			return
+		}
 		var err error
 		if id, err = s.Chat.Direct(r.Context(), p.OrgID, chat.Human(p.ID), *in.Member, &p.ID); err != nil {
 			mapErr(w, err)
@@ -222,6 +237,9 @@ func (s *Server) handleCreateConversation(w http.ResponseWriter, r *http.Request
 			}
 			if m.Kind == chat.MemberAgent && !darfArbeitGeben(p.Role) {
 				writeErr(w, http.StatusForbidden, "only who may create a task by hand may bring an agent into a group")
+				return
+			}
+			if m.Kind == chat.MemberHuman && m.ID != p.ID && s.blocks(w, r, m.ID) {
 				return
 			}
 		}
@@ -314,7 +332,11 @@ func (s *Server) handleConversationMessages(w http.ResponseWriter, r *http.Reque
 		}
 	}
 	s.kartenAnhaengen(r, out.Messages)
-	var err error
+	err := s.hideBlocked(r, out.Messages)
+	if err != nil {
+		mapErr(w, err)
+		return
+	}
 	if out.Pending, err = s.Chat.Pending(r.Context(), c.ID); err != nil {
 		mapErr(w, err)
 		return
@@ -382,6 +404,14 @@ func (s *Server) handlePostConversationMessage(w http.ResponseWriter, r *http.Re
 	if adressiert := chat.Addressed(c, text, bezug); len(adressiert) > 0 && c.Kind == chat.KindDirect {
 		if !s.erreicht(w, r, adressiert[0].ID) || s.gestoppt(w, r, adressiert[0].ID) {
 			return
+		}
+	}
+	// Nor does one between two people where one has blocked the other (#1033).
+	if c.Kind == chat.KindDirect {
+		for _, m := range c.Active() {
+			if m.Kind == chat.MemberHuman && m.ID != p.ID && s.blocks(w, r, m.ID) {
+				return
+			}
 		}
 	}
 	a, err := s.annehmen(r.Context(), c, sprecherVon(p), text, bezug, mitZone(in.Meta, r), langFrom(r), files)
@@ -459,6 +489,9 @@ func (s *Server) handleAddConversationMember(w http.ResponseWriter, r *http.Requ
 	}
 	if ref.Kind == chat.MemberAgent && !darfArbeitGeben(p.Role) {
 		writeErr(w, http.StatusForbidden, "only who may create a task by hand may bring an agent into a group")
+		return
+	}
+	if ref.Kind == chat.MemberHuman && ref.ID != p.ID && s.blocks(w, r, ref.ID) {
 		return
 	}
 	if err := s.Chat.AddMember(r.Context(), c.ID, ref); err != nil {

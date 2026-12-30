@@ -151,6 +151,9 @@ type Message struct {
 	/* Read with the message, never written: the short answers the agent
 	   offers beside its question (#903), out of Meta. */
 	Suggestions []string `json:"suggestions,omitempty"`
+	/* Set for one reader, never written: a person they have blocked wrote
+	   this (#1033), and what it said is left out. */
+	Blocked bool `json:"blocked,omitempty"`
 }
 
 // ProposalCard is a configuration proposal as a conversation shows it
@@ -595,13 +598,15 @@ type Summary struct {
 }
 
 /* unreadCount counts the messages after the member's point, not the member's
- * own, and stops at UnreadCap. It reads the page index backwards from the
+ * own nor those of a person they blocked (#1033), and stops at UnreadCap. It reads the page index backwards from the
  * newest message, so it costs at most UnreadCap index entries. */
 const unreadCount = `(SELECT count(*) FROM (
 		SELECT 1 FROM conversation_messages um
 		 WHERE um.conversation_id = cm.conversation_id
 		   AND um.created_at > coalesce(cm.last_read_at, cm.joined_at)
 		   AND NOT (um.author_kind = cm.member_kind AND um.author_id = cm.member_id)
+		   AND NOT (um.author_kind = 'human' AND EXISTS (SELECT 1 FROM human_blocks b
+		            WHERE b.blocker_id = cm.member_id AND b.blocked_id = um.author_id))
 		 ORDER BY um.created_at DESC LIMIT 100) u)` // LIMIT = UnreadCap
 
 // List reads the person's conversations, newest first.

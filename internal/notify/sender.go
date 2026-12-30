@@ -263,6 +263,8 @@ func (s *Sender) stillOpen(ctx context.Context, tx pgx.Tx, it item) (bool, error
 		table = "approvals"
 	case KindImprovement:
 		table = "improvement_items"
+	case KindContentReport:
+		table = "content_reports"
 	case KindRunnerGone:
 		// A host that came back needs no mail about having been away. The
 		// timestamp is written when a runner connects (runner store, Seen), so

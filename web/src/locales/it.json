@@ -4906,5 +4906,36 @@
     "privateKey": "Chiave privata (contenuto del file .p8)",
     "appleHint": "Apple richiede un Services ID con questo indirizzo e una chiave con «Sign in with Apple». Per scrivere agli indirizzi nascosti, registra presso Apple anche l'indirizzo mittente di covey.",
     "googleHint": "Un client di tipo applicazione web dalla console Google Cloud. Vengono richiesti solo nome e indirizzo."
+  },
+  "report": {
+    "action": "Segnala",
+    "title": "Segnala messaggio",
+    "leadOrg": "Il messaggio di {{name}} viene inviato con la tua segnalazione agli amministratori della tua organizzazione. {{name}} non viene avvisato.",
+    "leadOperator": "Il messaggio di {{name}} viene inviato con la tua segnalazione ai gestori di questa istanza di covey. Non vedono altro del tuo spazio.",
+    "why": "Che cosa non va?",
+    "reason": {
+      "offensive": "Offensivo o ingiurioso",
+      "sexual": "Contenuto sessuale",
+      "dangerous": "Pericoloso o illegale",
+      "false": "Falso o fuorviante",
+      "other": "Altro"
+    },
+    "note": "Nota (facoltativa)",
+    "alsoBlock": "Blocca anche {{name}}",
+    "send": "Segnala",
+    "sentTitle": "Grazie per la segnalazione",
+    "sentOrg": "Gli amministratori della tua organizzazione la esamineranno.",
+    "sentOperator": "I gestori di questa istanza di covey la esamineranno.",
+    "block": "Blocca",
+    "unblock": "Sblocca",
+    "hidden": "Messaggio di una persona bloccata.",
+    "blockedHere": "Hai bloccato {{name}}. Qui non potete scrivervi.",
+    "tab": "Segnalazioni",
+    "listLead": "Messaggi segnalati da qualcuno dell'organizzazione. Solo gli amministratori vedono questo elenco.",
+    "listLeadOperator": "Messaggi segnalati negli spazi personali. Viene mostrato solo il messaggio segnalato.",
+    "listEmpty": "Nessuna segnalazione.",
+    "by": "{{reporter}} su {{author}}",
+    "resolve": "Segna come gestita",
+    "resolved": "Gestita da {{who}}, {{when}}"
   }
 }

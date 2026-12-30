@@ -86,6 +86,15 @@ Wie die Instanz Firebase erreicht — **direkt** mit einem eigenen Dienstkonto, 
 
 Eine Mitteilung öffnet den Verlauf mit dem Agenten, um den es geht. Die App bietet covey-eigene Mitteilungstöne, den Ton des Systems oder keinen.
 
+## Melden und Blockieren
+
+Das kleine Fähnchen neben einer Nachricht meldet sie, egal ob ein Agent oder ein Mensch sie geschrieben hat. Grund auswählen, bei Bedarf eine Anmerkung dazu, absenden. In der Weboberfläche erscheint das Fähnchen, wenn der Mauszeiger über der Nachricht steht.
+
+- In einer Organisation geht die Meldung an deren Administratoren. Sie bekommen eine Mail, sofern der Mailversand eingerichtet ist, und finden die Meldung unter *Verwaltung → Protokoll → Meldungen*, mit der Nachricht im damaligen Wortlaut.
+- In einem persönlichen Workspace geht sie an die Betreiber der covey-Instanz. Sie sehen die gemeldete Nachricht und sonst nichts aus dem Workspace.
+
+Einen Menschen kannst du außerdem blockieren, beim Melden oder über das Menü eures Gesprächs. Ihr könnt euch dann nicht mehr direkt schreiben, seine Nachrichten in gemeinsamen Gruppen werden dir nicht angezeigt, und du bekommst dafür keine Mitteilungen. *Nicht mehr blockieren* an derselben Stelle macht das rückgängig.
+
 ## Die Verwaltung
 
 Die App hat fünf Bereiche: **Team** (live, als Liste, als Organigramm), **Gespräche**, **Aufgaben** (mit den Abläufen), **Wissen** (die Seiten der Agenten, die eigenen Notizen, die Fähigkeiten) und **Verwaltung** mit Regeln, Werkzeugen, Unternehmen, Technik und Installation. Jede Rolle sieht dieselben Seiten wie in der Weboberfläche; die selteneren Bereiche der Verwaltung erscheinen mit dem Detailgrad **Technisch**.

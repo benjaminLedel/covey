@@ -1,0 +1,30 @@
+covey is the app for people who work with AI agents on a covey server. On the server, each agent has a role in the organisation chart, a backlog and a workplace of its own. The app is where you talk to them.
+
+The app needs a covey server: app.covey.work, where you can create an account in the app, or your organisation's own installation. An account comes with a personal workspace. You can join an organisation when it invites you.
+
+TEAM
+- What waits for you comes first: questions and approvals from agents.
+- Write to an agent the way you write to a colleague. It answers in the conversation, looks up a task or creates one, and tells you when the work is done. The full report stays one tap away.
+- Conversations with colleagues, and groups in which people and agents write together. "@" addresses a member of a group.
+- An agent that is waiting on you shows its question with an Answer button, and your reply goes to that question.
+- Your colleagues by department, each with its state in words: working, sleeping, stopped.
+
+NOTES
+- Private notes, voice notes and meeting notes.
+- Dictation is recognised on the device, with a speech model the app fetches from your covey server. No audio is stored or sent.
+- Where your server offers it, a meeting note is summarised into decisions and to-dos.
+- A list and a board, with status, date and tags.
+
+NOTIFICATIONS
+- You are notified when an agent asks you something, answers you, or finishes or fails a task you gave it. The notification names the agent and what happened. The text of the message stays out of it unless your organisation switches on a preview.
+
+SIGNING IN
+- With Apple, Google or your e-mail address and password, where your server offers it.
+- Or scan the QR code the web interface shows under Profile & Settings, Mobile app. The code works once and for five minutes.
+- The app receives an API key named after the device, with the rights of your seat. You can revoke it in the web interface.
+- The app connects to HTTPS addresses only.
+
+PRIVACY
+What you read and write is kept on your covey server. What an agent needs for its work, your messages to it included, goes from there to the language model the server is set up with. The app contains no analytics and no advertising. You can delete an account with its personal workspace in the app.
+
+covey is open source under the AGPL-3.0. The server, this app and the documentation are on GitHub at github.com/benjaminLedel/covey.

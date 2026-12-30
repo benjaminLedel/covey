@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, auditConversations, type AuditEntry } from "../api";
+import { api, auditConversations, type AuditEntry, type ContentReport } from "../api";
+import { useSearchParams } from "react-router";
 import AuditGespraeche from "./AuditGespraeche";
+import Reports from "./Reports";
 
 // Supervision → Audit: what PEOPLE have done on the platform.
 //
@@ -28,7 +30,17 @@ export default function Audit({ embedded }: { embedded?: boolean }) {
   });
   /* The conversations (#440) are for org admin and auditor; for security
      the server says no, and then there is no second tab. */
-  const [ansicht, setAnsicht] = useState<"aktionen" | "gespraeche">("aktionen");
+  const [params] = useSearchParams();
+  const [ansicht, setAnsicht] = useState<"aktionen" | "gespraeche" | "meldungen">(
+    params.get("view") === "reports" ? "meldungen" : "aktionen",
+  );
+  /* What was reported (#1033) is for the administrators alone. */
+  const meldungen = useQuery({
+    queryKey: ["reports", "/reports"],
+    queryFn: () => api<ContentReport[]>("/reports"),
+    retry: false,
+  });
+  const offene = meldungen.data?.filter((r) => r.status === "pending").length ?? 0;
   const gespraeche = useQuery({
     queryKey: ["audit", "conversations"],
     queryFn: auditConversations,
@@ -50,7 +62,7 @@ export default function Audit({ embedded }: { embedded?: boolean }) {
             trail the worst conceivable false statement: its absence looks
             like "nothing happened". The same goes for one that failed. */}
         <span className="muted text-sm">
-          {spur.data !== undefined ? t("audit.count", { count: eintraege.length }) : spur.isLoading ? t("common.loading") : null}
+          {ansicht !== "aktionen" ? null : spur.data !== undefined ? t("audit.count", { count: eintraege.length }) : spur.isLoading ? t("common.loading") : null}
         </span>
         <span className="flex-1" />
         {gespraeche.data && (
@@ -61,10 +73,17 @@ export default function Audit({ embedded }: { embedded?: boolean }) {
             <button className={ansicht === "gespraeche" ? "active" : ""} onClick={() => setAnsicht("gespraeche")}>
               {t("audit.tabConversations")}
             </button>
+            {meldungen.data && (
+              <button className={ansicht === "meldungen" ? "active" : ""} onClick={() => setAnsicht("meldungen")}>
+                {t("report.tab")}{offene > 0 ? ` (${offene})` : ""}
+              </button>
+            )}
           </div>
         )}
       </div>
-      {ansicht === "gespraeche" && gespraeche.data ? (
+      {ansicht === "meldungen" && meldungen.data ? (
+        <Reports path="/reports" />
+      ) : ansicht === "gespraeche" && gespraeche.data ? (
         <AuditGespraeche daten={gespraeche.data} />
       ) : (
       <>

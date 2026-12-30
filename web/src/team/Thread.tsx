@@ -26,6 +26,7 @@ import { atLevel, useChatLevel } from "../level";
 import { RechnerZeile } from "./Rechner";
 import { mitPanel, panelFrom, type PanelKey } from "./panelAddress";
 import Attachments, { attachmentLimit } from "./Attachments";
+import { ReportButton, ReportDialog, type ReportTarget } from "./Melden";
 import { Refused } from "../components/Refused";
 
 const AgentPanel = lazy(() => import("./AgentPanel"));
@@ -195,6 +196,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
   const ich = chart.data?.humans?.find((h) => h.id === me.ID);
   const meinFoto = ich ? photoUrl(ich.id, ich.photo_id) : undefined;
   const abteilung = (abteilungen.data ?? []).find((d) => d.id === agent.data?.department_id)?.name ?? "";
+  const [gemeldet, setGemeldet] = useState<ReportTarget | null>(null);
   const stumm = useMutation({
     mutationFn: (muted: boolean) => setConversationMuted(thread.data!.conversation_id!, muted),
     onSettled: () => qc.invalidateQueries({ queryKey: ["thread", agentId] }),
@@ -507,6 +509,7 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
         />
 
         <Refused of={stumm} className="tm-fehler" />
+        {gemeldet && <ReportDialog target={gemeldet} me={me} onClose={() => setGemeldet(null)} />}
 
         {agent.data && !istPeople && atLeast(agent.data.access, "view") && (
           <RechnerZeile agentId={agent.data.id} name={agent.data.display_name} />
@@ -805,6 +808,18 @@ export default function Thread({ agentId, me }: { agentId: string; me: Principal
                     </>
                   )}
                   </div>
+                  {!vonMir(e) && e.message_id && thread.data?.conversation_id && (
+                    <ReportButton
+                      onClick={() =>
+                        setGemeldet({
+                          conversation: thread.data!.conversation_id!,
+                          message: e.message_id!,
+                          name: agent.data?.display_name ?? "",
+                          human: false,
+                        })
+                      }
+                    />
+                  )}
                 </article>
                 )}
               </Fragment>

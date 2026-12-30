@@ -4906,5 +4906,36 @@
     "privateKey": "Privésleutel (inhoud van het .p8-bestand)",
     "appleHint": "Apple vraagt een Services ID met dit adres en een sleutel met ‘Sign in with Apple’. Registreer voor mail naar verborgen adressen ook het afzenderadres van covey bij Apple.",
     "googleHint": "Een client van het type webapplicatie uit de Google Cloud-console. Alleen naam en adres worden gevraagd."
+  },
+  "report": {
+    "action": "Melden",
+    "title": "Bericht melden",
+    "leadOrg": "Het bericht van {{name}} gaat met je melding naar de beheerders van je organisatie. {{name}} krijgt hier niets van te horen.",
+    "leadOperator": "Het bericht van {{name}} gaat met je melding naar de beheerders van deze covey-installatie. Verder zien ze niets van je werkruimte.",
+    "why": "Wat is er mis?",
+    "reason": {
+      "offensive": "Beledigend of kwetsend",
+      "sexual": "Seksuele inhoud",
+      "dangerous": "Gevaarlijk of verboden",
+      "false": "Onjuist of misleidend",
+      "other": "Iets anders"
+    },
+    "note": "Toelichting (optioneel)",
+    "alsoBlock": "{{name}} ook blokkeren",
+    "send": "Melden",
+    "sentTitle": "Bedankt voor je melding",
+    "sentOrg": "De beheerders van je organisatie bekijken de melding.",
+    "sentOperator": "De beheerders van deze covey-installatie bekijken de melding.",
+    "block": "Blokkeren",
+    "unblock": "Niet meer blokkeren",
+    "hidden": "Bericht van een geblokkeerde persoon.",
+    "blockedHere": "Je hebt {{name}} geblokkeerd. Jullie kunnen elkaar hier niet schrijven.",
+    "tab": "Meldingen",
+    "listLead": "Berichten die iemand uit de organisatie heeft gemeld. Alleen beheerders zien deze lijst.",
+    "listLeadOperator": "Berichten die in persoonlijke werkruimtes zijn gemeld. Alleen het gemelde bericht is te zien.",
+    "listEmpty": "Geen meldingen.",
+    "by": "{{reporter}} over {{author}}",
+    "resolve": "Afgehandeld",
+    "resolved": "Afgehandeld door {{who}}, {{when}}"
   }
 }

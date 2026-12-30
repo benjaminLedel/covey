@@ -545,7 +545,7 @@ class _ConversationRow extends StatelessWidget {
     final last = c.last;
     final line = last == null
         ? context.t('conversation.emptyThread')
-        : '${c.group && last.authorName.isNotEmpty ? '${last.authorName}: ' : ''}${last.text}';
+        : '${c.group && last.authorName.isNotEmpty ? '${last.authorName}: ' : ''}${last.blocked ? context.t('report.hidden') : last.text}';
     if (c.unread == 0) {
       return GroupRow(
         leading: leading,

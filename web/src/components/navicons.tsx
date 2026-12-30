@@ -271,6 +271,13 @@ const icons: Record<string, JSX.Element> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  flag: <path d="M6 20.5V4.5M6 5h11.5l-2.5 4l2.5 4H6" />,
+  block: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M6.5 6.5l11 11" />
+    </>
+  ),
   /* A sheet with lines: a file somebody attached. */
   doc: (
     <>

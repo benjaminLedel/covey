@@ -78,6 +78,12 @@ const _devices = [
   _Device('ipad-11-portrait', Size(1668, 2420), 2, TargetPlatform.iOS, top: 24, bottom: 20),
   // Mac, 16:10 at 2x: a 1440 x 900 point window.
   _Device('mac', Size(2880, 1800), 2, TargetPlatform.macOS),
+  // Google Play takes no picture longer than twice its width, which rules the
+  // iPhone's out, and prefers 9:16. A phone of 432 x 768 points, a 7" tablet
+  // upright and a 10" one on its side.
+  _Device('android-phone', Size(1080, 1920), 2.5, TargetPlatform.android, top: 28, bottom: 20),
+  _Device('android-tablet-7', Size(1080, 1920), 1.8, TargetPlatform.android, top: 24, bottom: 20),
+  _Device('android-tablet-10', Size(2560, 1440), 2, TargetPlatform.android, top: 24, bottom: 20),
 ];
 
 const _locales = {'en-US': Locale('en'), 'de-DE': Locale('de')};

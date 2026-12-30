@@ -4906,5 +4906,36 @@
     "privateKey": "Clé privée (contenu du fichier .p8)",
     "appleHint": "Apple demande un Services ID avec cette adresse et une clé avec « Sign in with Apple ». Pour écrire aux adresses masquées, enregistrez aussi chez Apple l'adresse d'expédition de covey.",
     "googleHint": "Un client de type application web de la console Google Cloud. Seuls le nom et l'adresse sont demandés."
+  },
+  "report": {
+    "action": "Signaler",
+    "title": "Signaler le message",
+    "leadOrg": "Le message de {{name}} est transmis avec votre signalement aux administrateurs de votre organisation. {{name}} n'en est pas informé.",
+    "leadOperator": "Le message de {{name}} est transmis avec votre signalement aux exploitants de cette instance covey. Ils ne voient rien d'autre de votre espace.",
+    "why": "Quel est le problème ?",
+    "reason": {
+      "offensive": "Offensant ou blessant",
+      "sexual": "Contenu sexuel",
+      "dangerous": "Dangereux ou illégal",
+      "false": "Faux ou trompeur",
+      "other": "Autre chose"
+    },
+    "note": "Remarque (facultatif)",
+    "alsoBlock": "Bloquer aussi {{name}}",
+    "send": "Signaler",
+    "sentTitle": "Merci pour votre signalement",
+    "sentOrg": "Les administrateurs de votre organisation vont l'examiner.",
+    "sentOperator": "Les exploitants de cette instance covey vont l'examiner.",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "hidden": "Message d'une personne bloquée.",
+    "blockedHere": "Vous avez bloqué {{name}}. Vous ne pouvez pas vous écrire ici.",
+    "tab": "Signalements",
+    "listLead": "Messages signalés par des membres de l'organisation. Seuls les administrateurs voient cette liste.",
+    "listLeadOperator": "Messages signalés dans des espaces personnels. Seul le message signalé est affiché.",
+    "listEmpty": "Aucun signalement.",
+    "by": "{{reporter}} à propos de {{author}}",
+    "resolve": "Marquer comme traité",
+    "resolved": "Traité par {{who}}, {{when}}"
   }
 }

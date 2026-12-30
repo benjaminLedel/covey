@@ -254,6 +254,8 @@ export type ChatEntry = {
   kind: "message" | "answer" | "note" | "question" | "result" | "error" | "config_proposal";
   /** Die eigene Kennung: die Aufgabe, wenn es eine gibt, sonst die Nachricht. */
   id: string;
+  /** The message itself, which a report names (#1033). */
+  message_id?: string;
   /** Fehlt, wenn der Agent die Nachricht einfach beantwortet hat (#302). */
   task_id?: string;
   task_title: string;
@@ -449,7 +451,32 @@ export type ConversationMessage = {
   proposal?: ProposalCard;
   /** The files the message carries (#586). */
   attachments?: ChatAttachment[];
+  /** A person the reader has blocked wrote it (#1033); its text is left out. */
+  blocked?: boolean;
 };
+
+/* Reporting a message and blocking a person (#1033). */
+export const REPORT_REASONS = ["offensive", "sexual", "dangerous", "false", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export type ContentReport = {
+  id: string;
+  message_id: string;
+  author_kind: "human" | "agent" | "system";
+  author_name: string;
+  text: string;
+  reporter_name: string;
+  reason: ReportReason;
+  note: string;
+  status: "pending" | "resolved";
+  created_at: string;
+  resolved_at?: string;
+  resolved_by?: string;
+};
+export const reportMessage = (conversation: string, message: string, reason: ReportReason, note: string, block: boolean) =>
+  post<{ id: string }>(`/conversations/${conversation}/messages/${message}/report`, { reason, note, block });
+export const myBlocks = () => api<{ blocked: string[] }>("/blocks").then((r) => r.blocked);
+export const blockPerson = (id: string) => put<void>(`/blocks/${id}`, {});
+export const unblockPerson = (id: string) => del<void>(`/blocks/${id}`);
 
 export type ConversationSummary = Conversation & {
   unread: number;

@@ -503,6 +503,30 @@ class CoveyApi {
   Future<void> markConversationRead(String id, DateTime at) =>
       post('/conversations/$id/read', {'at': at.toUtc().toIso8601String()});
 
+  /// Hands one message to whoever answers for the place (#1033); [block], for
+  /// a person's message, blocks them in the same step.
+  Future<void> reportMessage(
+    String conversation,
+    String message, {
+    required String reason,
+    String note = '',
+    bool block = false,
+  }) => post('/conversations/$conversation/messages/$message/report', {'reason': reason, 'note': note, 'block': block});
+
+  /// The people the person has blocked (#1033); null where the instance is
+  /// older than that, and then nothing can be reported either.
+  Future<Set<String>?> blocks() async {
+    try {
+      final out = await get('/blocks');
+      return out is Map && out['blocked'] is List ? {for (final id in out['blocked'] as List) '$id'} : null;
+    } on ApiException catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setBlocked(String human, bool blocked) =>
+      blocked ? put('/blocks/$human', const {}) : delete('/blocks/$human');
+
   /// The direct conversation with [member]: the one that exists, or a new one.
   Future<Conversation> openDirect(MemberRef member) async => Conversation.fromJson(
     await post('/conversations', {'kind': 'direct', 'member': member.toJson()}) as Map<String, dynamic>,

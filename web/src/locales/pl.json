@@ -4906,5 +4906,36 @@
     "privateKey": "Klucz prywatny (zawartość pliku .p8)",
     "appleHint": "Apple wymaga Services ID z tym adresem oraz klucza z opcją „Sign in with Apple”. Aby wysyłać pocztę na ukryte adresy, zarejestruj w Apple także adres nadawcy covey.",
     "googleHint": "Klient typu aplikacja internetowa z konsoli Google Cloud. Logowanie prosi tylko o imię i nazwisko oraz adres."
+  },
+  "report": {
+    "action": "Zgłoś",
+    "title": "Zgłoś wiadomość",
+    "leadOrg": "Wiadomość od {{name}} trafi wraz ze zgłoszeniem do administratorów Twojej organizacji. {{name}} się o tym nie dowie.",
+    "leadOperator": "Wiadomość od {{name}} trafi wraz ze zgłoszeniem do operatorów tej instancji covey. Nie zobaczą niczego więcej z Twojej przestrzeni.",
+    "why": "Co jest nie tak?",
+    "reason": {
+      "offensive": "Obraźliwa lub raniąca",
+      "sexual": "Treści seksualne",
+      "dangerous": "Niebezpieczna lub niezgodna z prawem",
+      "false": "Fałszywa lub wprowadzająca w błąd",
+      "other": "Coś innego"
+    },
+    "note": "Uwaga (opcjonalnie)",
+    "alsoBlock": "Zablokuj też: {{name}}",
+    "send": "Zgłoś",
+    "sentTitle": "Dziękujemy za zgłoszenie",
+    "sentOrg": "Administratorzy Twojej organizacji je sprawdzą.",
+    "sentOperator": "Operatorzy tej instancji covey je sprawdzą.",
+    "block": "Zablokuj",
+    "unblock": "Odblokuj",
+    "hidden": "Wiadomość od zablokowanej osoby.",
+    "blockedHere": "Zablokowana osoba: {{name}}. Nie możecie tu do siebie pisać.",
+    "tab": "Zgłoszenia",
+    "listLead": "Wiadomości zgłoszone przez osoby z organizacji. Tę listę widzą tylko administratorzy.",
+    "listLeadOperator": "Wiadomości zgłoszone w przestrzeniach osobistych. Widać tylko zgłoszoną wiadomość.",
+    "listEmpty": "Brak zgłoszeń.",
+    "by": "{{reporter}} o: {{author}}",
+    "resolve": "Oznacz jako załatwione",
+    "resolved": "Załatwione: {{who}}, {{when}}"
   }
 }

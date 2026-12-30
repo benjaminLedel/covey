@@ -3490,6 +3490,33 @@ a.tm-file:hover { background: var(--fill-2); }
 .tm-bezug { font-size: 13px; color: var(--text-muted); border-left: 2px solid var(--border-strong); padding-left: 8px; margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-antworten { display: block; margin-top: 4px; border: 0; background: none; padding: 0; font-size: 13px; color: var(--text-muted); cursor: pointer; }
 .tm-antworten:hover { color: var(--text-primary); text-decoration: underline; }
+/* Reporting a message (#1033): there for whoever looks for it, quiet for
+   everybody else. Where nothing hovers it is always visible. */
+.tm-melden {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.tm-melden .ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tm-melden:hover { background: var(--fill-2); color: var(--text-primary); }
+@media (hover: hover) {
+  .tm-melden { opacity: 0; }
+  .tm-blase:hover .tm-melden, .tm-melden:focus-visible { opacity: 1; }
+}
+.tm-gruende { border: 0; margin: 12px 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.tm-gruende legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.tm-gruende label, .tm-auch { display: flex; align-items: center; gap: 8px; }
+.tm-auch { margin-top: 10px; font-size: 14px; }
+.tm-gesperrt { text-align: center; padding: 10px; }
+.tm-verborgen { padding: 0; }
+.report-text { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--fill-1, var(--fill-2)); font-size: 14px; max-height: 260px; overflow: auto; overflow-wrap: anywhere; }
 .tm-aelter { align-self: center; margin-bottom: 8px; }
 .tm-mitglieder ul { gap: 4px; }
 .tm-mitglied { display: flex; align-items: center; gap: 8px; font-size: 13px; }
