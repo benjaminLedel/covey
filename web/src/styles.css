@@ -650,7 +650,7 @@ kbd {
 .pub-orgs { margin: 18px 0; padding: 4px 16px; border-radius: 14px; background: var(--surface-2); list-style: none; }
 .pub-orgs li { padding: 11px 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .pub-orgs li + li { border-top: 0.5px solid var(--border); }
-.pub-lead + a.pub-go { margin-top: 18px; }
+.pub-lead + .pub-go, .pub-lead + .pub-providers { margin-top: 18px; }
 .pub-hint { margin: -8px 0 14px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
 .pub-go + .pub-hint { margin-top: 14px; margin-bottom: 0; text-align: center; }
 .pub-alt { margin: 16px 0 0; font-size: 15px; text-align: center; color: var(--text-secondary); }

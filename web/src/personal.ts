@@ -22,3 +22,11 @@ export function useWorkspace(me?: Principal) {
     retry: false,
   });
 }
+
+/** How much of the month's amount is used, in whole percent. Everything but
+ *  the operator's page speaks of a share, never of money. 100 only once
+ *  nothing is left, and 1 as soon as anything is used. */
+export function usedPercent({ limit_usd: limit, spent_usd: spent }: Workspace): number {
+  if (limit <= 0 || spent <= 0) return 0;
+  return spent >= limit ? 100 : Math.min(99, Math.max(1, Math.round((spent / limit) * 100)));
+}

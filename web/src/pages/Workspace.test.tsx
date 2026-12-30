@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Workspace as Space } from "../api";
+import AccountSettings from "../components/AccountSettings";
 import WorkspaceNotice from "../components/WorkspaceNotice";
+import { usedPercent } from "../personal";
 import { areaGroups } from "../places";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
 import Platform from "./Platform";
@@ -21,9 +23,27 @@ describe("personal workspace", () => {
   it("shows what is used and who looked in", async () => {
     mockFetch({ "/api/v1/me/workspace": space, "/api/v1/agents": [{ id: "a" }] });
     renderWithProviders(<Workspace />);
-    expect(await screen.findByText(/von .*20.* verbraucht/)).toBeInTheDocument();
+    expect(await screen.findByText(/^25 % verbraucht/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/[$€]/);
     expect(screen.getByText("Verdacht auf Missbrauch")).toBeInTheDocument();
     expect(await screen.findByText(/1 von 3 Agenten/)).toBeInTheDocument();
+  });
+
+  it("rounds the share without hiding the first use or the last rest", () => {
+    const share = (spent_usd: number, limit_usd = 50) => usedPercent({ ...space, spent_usd, limit_usd });
+    expect([share(0), share(0.02), share(49.9), share(50), share(51), share(1, 0)]).toEqual([0, 1, 99, 100, 100, 0]);
+  });
+
+  it("leads from one's own settings to the usage, in a workspace only", async () => {
+    const { calls } = mockFetch({ "/api/v1/me/workspace": space });
+    const own = renderWithProviders(<AccountSettings me={me} part="account" />);
+    expect(await screen.findByRole("link", { name: "Verbrauch ansehen" })).toHaveAttribute("href", "/workspace");
+    expect(screen.getByText(/^25 % verbraucht/)).toBeInTheDocument();
+    own.unmount();
+    calls.length = 0;
+    renderWithProviders(<AccountSettings me={testPrincipal()} part="account" />);
+    expect(screen.queryByRole("link", { name: "Verbrauch ansehen" })).not.toBeInTheDocument();
+    expect(calls.join()).not.toContain("/me/workspace");
   });
 
   it("says why the agents wait, and nothing while they need not", async () => {

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { post, type Principal } from "../api";
+import InvitationNotice from "../components/InvitationNotice";
 import { useMemberships, useSeatName, useSwitchOrg } from "../components/OrgSwitcher";
 import { Blatt } from "../public/chrome";
 
@@ -35,6 +36,7 @@ export default function NoOrganization({ me, onLogout }: { me: Principal; onLogo
         <Blatt zustand="sleeping">
           <div className="pub-form">
             <h2 className="pub-title">{t("noOrg.title")}</h2>
+            <InvitationNotice onSwitched={onLogout} />
             {seats.length > 0 ? (
               <>
                 <p className="pub-lead">{t("noOrg.pick")}</p>

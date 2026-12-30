@@ -5,6 +5,7 @@ import '../icons.dart';
 import '../photo.dart';
 import '../screens/agent_parts.dart';
 import 'kit.dart';
+import 'members_invite.dart';
 import 'members_parts.dart';
 import 'members_person.dart';
 
@@ -56,6 +57,10 @@ class _Members extends StatefulWidget {
 
 class _MembersState extends State<_Members> {
   bool _adding = false;
+  bool _inviting = false;
+
+  /// The invitations are read again after one more.
+  int _invited = 0;
 
   Future<void> _open(Map<String, dynamic> u) async {
     await openAdminPage<void>(context, PersonPage(widget.admin, id: str(u['id'])));
@@ -68,6 +73,15 @@ class _MembersState extends State<_Members> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_inviting)
+          InviteForm(
+            admin: widget.admin,
+            onDone: () => setState(() {
+              _inviting = false;
+              _invited++;
+            }),
+            onCancel: () => setState(() => _inviting = false),
+          ),
         if (_adding)
           _CreateMember(
             admin: widget.admin,
@@ -79,9 +93,15 @@ class _MembersState extends State<_Members> {
           ),
         SheetCard(
           title: context.t('users.count', count: users.length),
-          action: _adding
+          action: _adding || _inviting
               ? null
-              : SheetLink(label: context.t('users.add'), onTap: () => setState(() => _adding = true)),
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SheetLink(label: context.t('invite.button'), onTap: () => setState(() => _inviting = true)),
+                    SheetLink(label: context.t('users.add'), onTap: () => setState(() => _adding = true)),
+                  ],
+                ),
           children: [
             SheetRows([
               for (final u in users)
@@ -107,6 +127,7 @@ class _MembersState extends State<_Members> {
             ]),
           ],
         ),
+        OpenInvitations(widget.admin, key: ValueKey('invitations:$_invited')),
         SheetCard(
           title: context.t('users.rolesHelp'),
           children: [

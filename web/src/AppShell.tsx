@@ -34,6 +34,7 @@ import Rail, { PHONE } from "./components/Rail";
 import { useDrawer, useNarrow } from "./components/ConsoleDrawer";
 import Suche, { useSucheKuerzel } from "./components/Suche";
 import AppBanner from "./components/AppBanner";
+import InvitationNotice from "./components/InvitationNotice";
 import WorkspaceNotice from "./components/WorkspaceNotice";
 import { COMPANY_PAGES, areaGroups, areaOf, hidesAreas, inWorkspace } from "./places";
 import { setLevel, useLevel } from "./level";
@@ -404,6 +405,7 @@ export default function AppShell({ me, onLogout }: { me: Principal; onLogout: ()
           <AppBanner />
           <ConfigSourceNotice />
           <WorkspaceNotice me={me} onLeave={onLogout} />
+          <InvitationNotice onSwitched={onLogout} />
           <Suspense fallback={null}>
           <Routes>
             <Route path="/agents" element={<Dashboard me={me} />} />

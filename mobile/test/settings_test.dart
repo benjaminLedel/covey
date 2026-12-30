@@ -101,6 +101,38 @@ void main() {
     }
   });
 
+  testWidgets('a personal workspace shows its usage as a share, and leads there', (tester) async {
+    var went = 0;
+    for (final personal in [false, true]) {
+      final on = FakeInstance({
+        '/speech/model': {'enabled': false},
+        '/me/activity': {'sessions': []},
+        '/me/workspace': {
+          'connected': true,
+          'open': true,
+          'limit_usd': 20,
+          'spent_usd': 5,
+          'renews_at': '2027-01-01T12:00:00Z',
+        },
+      });
+      await show(
+        tester,
+        SettingsScreen(
+          api: on.api,
+          me: seat(personal: personal),
+          onDisconnect: () {},
+          onUsage: () => went++,
+        ),
+        size: const Size(430, 4000),
+      );
+      expect(find.textContaining('25 % verbraucht'), personal ? findsOneWidget : findsNothing);
+      expect(find.textContaining(r'$'), findsNothing);
+      if (personal) await tapOn(tester, find.byKey(const ValueKey('settings-usage')));
+      await tester.pumpWidget(const SizedBox());
+    }
+    expect(went, 1);
+  });
+
   testWidgets('the level is chosen here; the one of the conversations only on the technical level', (tester) async {
     await show(
       tester,

@@ -378,6 +378,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/public/verify/resend", s.localRegistration(s.handleResendVerification))
 	mux.HandleFunc("POST /api/v1/public/password-reset", s.localRegistration(s.handlePasswordReset))
 	mux.HandleFunc("POST /api/v1/public/password-reset/confirm", s.localRegistration(s.handlePasswordResetConfirm))
+	mux.HandleFunc("POST /api/v1/public/invitation", s.handleShowInvitation)
 	// Single sign-on per organisation (#723): where an address signs in, and
 	// the two browser navigations of the sign-in itself.
 	mux.HandleFunc("GET /api/v1/public/sso/discover", s.handleSSODiscover)
@@ -414,6 +415,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/me/messengers/{channel}", s.auth(s.handleSetMessenger))
 	mux.Handle("PUT /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
 	mux.Handle("DELETE /api/v1/me/connections/{provider}/agents/{agent}", s.auth(s.handleShareConnection))
+	mux.Handle("GET /api/v1/me/invitations", s.auth(s.handleMyInvitations))
+	mux.Handle("POST /api/v1/me/invitations/accept", s.auth(s.handleAcceptInvitation))
+	mux.Handle("DELETE /api/v1/me/invitations/{id}", s.auth(s.handleDeclineInvitation))
 	mux.Handle("GET /api/v1/me/workspace", s.auth(s.handleMyWorkspace))
 	mux.Handle("POST /api/v1/me/account/delete", s.auth(s.handleDeleteOwnAccount))
 	mux.Handle("POST /api/v1/me/workspace/upgrade", s.auth(s.handleRequestUpgrade))
@@ -1062,6 +1066,10 @@ func (s *Server) Handler() http.Handler {
 	adminOnly := []string{identity.RoleOrgAdmin}
 	mux.Handle("GET /api/v1/users", s.rbac(adminOnly, s.handleListUsers))
 	mux.Handle("POST /api/v1/users", s.rbac(adminOnly, s.handleCreateUser))
+	// Inviting people instead of creating them (#1026).
+	mux.Handle("GET /api/v1/org/invitations", s.rbac(adminOnly, s.handleListInvitations))
+	mux.Handle("POST /api/v1/org/invitations", s.rbac(adminOnly, s.handleInvite))
+	mux.Handle("DELETE /api/v1/org/invitations/{id}", s.rbac(adminOnly, s.handleWithdrawInvitation))
 	mux.Handle("PATCH /api/v1/users/{id}", s.rbac(adminOnly, s.handleUpdateUser))
 	mux.Handle("DELETE /api/v1/users/{id}", s.rbac(adminOnly, s.handleDeleteUser))
 	// The tenants belong to the instance, not to an organisation: system_admin
@@ -1270,10 +1278,13 @@ func mapErr(w http.ResponseWriter, err error) {
 		errors.Is(err, marketplace.ErrNotFound), errors.Is(err, chat.ErrNotFound),
 		errors.Is(err, workspace.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		writeErr(w, http.StatusNotFound, "not found")
+	case errors.Is(err, org.ErrBadInvitation):
+		writeErr(w, http.StatusGone, err.Error())
 	case errors.Is(err, backlog.ErrInvalidTransition),
 		errors.Is(err, backlog.ErrStageContradictsState),
 		errors.Is(err, org.ErrLastAdmin), errors.Is(err, org.ErrEmailTaken),
-		errors.Is(err, org.ErrAlreadyMember), errors.Is(err, org.ErrSharedLogin),
+		errors.Is(err, org.ErrAlreadyMember), errors.Is(err, org.ErrTooManyInvitations), errors.Is(err, org.ErrUnconfirmedInvitee),
+		errors.Is(err, org.ErrSharedLogin),
 		errors.Is(err, org.ErrUnconfirmedLogin),
 		errors.Is(err, accounts.ErrLastSystemAdmin), errors.Is(err, org.ErrManagerCycle),
 		errors.Is(err, org.ErrLastSystemAdmin), errors.Is(err, org.ErrStillMember), errors.Is(err, agents.ErrWorkspaceFull):

@@ -345,6 +345,30 @@
     "confirmByHandAsk": "在没有 DNS 记录的情况下确认 {{domain}}？仅在确定该域名属于该组织时才这样做。",
     "lastError": "上次登录失败（{{when}}）："
   },
+  "invite": {
+    "button": "邀请",
+    "title": "邀请成员",
+    "desc": "对方会收到带链接的邮件，接受后即加入。",
+    "send": "发送邀请",
+    "sent": "发给 {{email}} 的邀请已寄出。",
+    "pending": "待接受的邀请",
+    "expires": "有效期至 {{date}}",
+    "expired": "已过期",
+    "withdraw": "撤回",
+    "again": "重新发送",
+    "closedHint": "此安装不接受注册。没有账户的人无法接受邀请，请改用“添加成员”。",
+    "pageTitle": "{{org}} 邀请你加入",
+    "pageText": "{{by}} 邀请你加入 {{org}}。你的角色：{{role}}。",
+    "as": "你将以 {{email}} 的身份加入。",
+    "join": "加入",
+    "decline": "拒绝",
+    "signInFirst": "请登录或创建账户后加入。",
+    "noticeText": "{{org}} 邀请你加入。你的角色：{{role}}。",
+    "invalidTitle": "此邀请已失效",
+    "invalidText": "它已过期、被撤回或已被使用。请索取新的邀请。",
+    "toStart": "前往首页",
+    "create": "创建账户"
+  },
   "noOrg": {
     "pick": "您属于以下组织:",
     "title": "尚未加入组织",
@@ -2979,6 +3003,11 @@
     "hint": "covey 是开源软件（AGPL-3.0）。一颗星能帮别人找到它。"
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} 邀请你加入 {{site}}",
+      "body": "你好，\n\n{{by}} 邀请你加入 {{site}} 上的 {{org}}。你的角色：{{role}}。\n\n在此打开邀请：\n\n{{link}}\n\n链接七天内有效，只能使用一次。如果你没有预料到此邀请，请忽略这封邮件：未经你接受，什么都不会发生。",
+      "action": "打开邀请"
+    },
     "upgrade": {
       "subject": "{{site}}：{{email}}请求升级",
       "intro": "{{email}}希望获得超出个人工作区的额度。",
@@ -4291,7 +4320,8 @@
     "usedUp": "本月额度已用完，{{date}}继续。",
     "usage": "用量",
     "usageText": "模型费用由平台承担，每月有额度上限。",
-    "spent": "已使用 {{spent}}，共 {{limit}}。{{date}}重新计算。",
+    "spent": "已使用 {{percent}}%。{{date}}重新计算。",
+    "toUsage": "查看用量",
     "agentsText": "智能体在服务器上运行。使用 Mac 应用，也可以让它在你自己的电脑上工作。",
     "agentsCount": "智能体 {{have}} / {{max}}。",
     "toAgents": "查看智能体",

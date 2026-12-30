@@ -345,6 +345,30 @@
     "confirmByHandAsk": "Confermare {{domain}} senza record DNS? Fallo solo se sai che il dominio appartiene all'organizzazione.",
     "lastError": "Ultimo accesso non riuscito ({{when}}):"
   },
+  "invite": {
+    "button": "Invita",
+    "title": "Invita qualcuno",
+    "desc": "Riceve un'e-mail con un link ed entra appena accetta.",
+    "send": "Invia invito",
+    "sent": "L'invito a {{email}} è in viaggio.",
+    "pending": "Inviti aperti",
+    "expires": "Valido fino al {{date}}",
+    "expired": "Scaduto",
+    "withdraw": "Ritira",
+    "again": "Invia di nuovo",
+    "closedHint": "Questa installazione non accetta registrazioni. Chi non ha ancora un account non può accettare: usa «Aggiungi persona».",
+    "pageTitle": "{{org}} ti invita",
+    "pageText": "{{by}} vorrebbe averti in {{org}}. Il tuo ruolo: {{role}}.",
+    "as": "Entri come {{email}}.",
+    "join": "Entra",
+    "decline": "Rifiuta",
+    "signInFirst": "Accedi o crea un account per entrare.",
+    "noticeText": "{{org}} ti invita. Il tuo ruolo: {{role}}.",
+    "invalidTitle": "Questo invito non è più valido",
+    "invalidText": "È scaduto, è stato ritirato o è già stato usato. Chiedine uno nuovo.",
+    "toStart": "Vai alla pagina iniziale",
+    "create": "Crea account"
+  },
   "noOrg": {
     "pick": "Hai un posto in queste organizzazioni:",
     "title": "Ancora nessuna organizzazione",
@@ -2979,6 +3003,11 @@
     "hint": "covey è software libero (AGPL-3.0). Una stella aiuta gli altri a trovarlo."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} ti invita su {{site}}",
+      "body": "Ciao,\n\n{{by}} ti invita a entrare in {{org}} su {{site}}. Il tuo ruolo: {{role}}.\n\nApri l'invito qui:\n\n{{link}}\n\nIl link è valido per sette giorni e funziona una volta. Se non te lo aspettavi, ignora questa e-mail: senza il tuo consenso non succede nulla.",
+      "action": "Apri invito"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} chiede un ampliamento",
       "intro": "{{email}} vorrebbe più di quanto offre il suo spazio personale.",
@@ -4291,7 +4320,8 @@
     "usedUp": "Il tuo importo per questo mese è esaurito. Si riprende il {{date}}.",
     "usage": "Consumo",
     "usageText": "La piattaforma paga i modelli, fino a un importo al mese.",
-    "spent": "Usati {{spent}} di {{limit}}. Si riparte il {{date}}.",
+    "spent": "Usato il {{percent}}%. Si riparte il {{date}}.",
+    "toUsage": "Vedi l'utilizzo",
     "agentsText": "Ogni agente lavora sul server. Con l'app per Mac può lavorare anche sul tuo computer.",
     "agentsCount": "{{have}} agenti su {{max}}.",
     "toAgents": "Vai agli agenti",

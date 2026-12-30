@@ -345,6 +345,30 @@
     "confirmByHandAsk": "{{domain}} ohne DNS-Eintrag bestätigen? Nur tun, wenn sicher ist, dass die Domain der Organisation gehört.",
     "lastError": "Letzte fehlgeschlagene Anmeldung ({{when}}):"
   },
+  "invite": {
+    "button": "Einladen",
+    "title": "Jemanden einladen",
+    "desc": "Die Person bekommt eine E-Mail mit einem Link und gehört dazu, sobald sie annimmt.",
+    "send": "Einladung senden",
+    "sent": "Die Einladung an {{email}} ist unterwegs.",
+    "pending": "Offene Einladungen",
+    "expires": "Gültig bis {{date}}",
+    "expired": "Abgelaufen",
+    "withdraw": "Zurückziehen",
+    "again": "Erneut senden",
+    "closedHint": "Diese Installation nimmt keine Registrierungen an. Wer noch kein Konto hat, kann nicht annehmen: Nimm dafür „Person hinzufügen“.",
+    "pageTitle": "{{org}} lädt dich ein",
+    "pageText": "{{by}} möchte dich bei {{org}} dabeihaben. Deine Rolle: {{role}}.",
+    "as": "Du trittst als {{email}} bei.",
+    "join": "Beitreten",
+    "decline": "Ablehnen",
+    "signInFirst": "Melde dich an oder erstelle ein Konto, um beizutreten.",
+    "noticeText": "{{org}} lädt dich ein. Deine Rolle: {{role}}.",
+    "invalidTitle": "Diese Einladung gilt nicht mehr",
+    "invalidText": "Sie ist abgelaufen, wurde zurückgezogen oder schon benutzt. Bitte um eine neue.",
+    "toStart": "Zur Startseite",
+    "create": "Konto erstellen"
+  },
   "noOrg": {
     "pick": "Du hast einen Sitz in diesen Organisationen:",
     "title": "Noch keine Organisation",
@@ -2979,6 +3003,11 @@
     "hint": "covey ist quelloffen (AGPL-3.0). Ein Stern hilft anderen, es zu finden."
   },
   "mails": {
+    "invite": {
+      "subject": "{{org}} lädt dich zu {{site}} ein",
+      "body": "Hallo,\n\n{{by}} lädt dich zu {{org}} bei {{site}} ein. Deine Rolle: {{role}}.\n\nHier öffnest du die Einladung:\n\n{{link}}\n\nDer Link gilt sieben Tage und funktioniert einmal. Wenn du damit nichts anfangen kannst, ignoriere diese Mail: Ohne deine Zustimmung passiert nichts.",
+      "action": "Einladung öffnen"
+    },
     "upgrade": {
       "subject": "{{site}}: {{email}} fragt nach einem Upgrade",
       "intro": "{{email}} möchte mehr, als der persönliche Workspace hergibt.",
@@ -4291,7 +4320,8 @@
     "usedUp": "Dein Betrag für diesen Monat ist aufgebraucht. Am {{date}} geht es weiter.",
     "usage": "Verbrauch",
     "usageText": "Die Plattform bezahlt die Modelle, bis zu einem Betrag pro Monat.",
-    "spent": "{{spent}} von {{limit}} verbraucht. Neu ab {{date}}.",
+    "spent": "{{percent}} % verbraucht. Neu ab {{date}}.",
+    "toUsage": "Verbrauch ansehen",
     "agentsText": "Jeder Agent läuft auf dem Server. In der App für den Mac kannst du ihn auch auf deinem eigenen Rechner arbeiten lassen.",
     "agentsCount": "{{have}} von {{max}} Agenten.",
     "toAgents": "Zu den Agenten",

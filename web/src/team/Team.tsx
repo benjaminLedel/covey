@@ -9,6 +9,7 @@ import { MitRechner } from "./Rechner";
 import { canManage } from "../pages/agent/roles";
 import HelpDrawer from "../components/HelpDrawer";
 import AppBanner from "../components/AppBanner";
+import InvitationNotice from "../components/InvitationNotice";
 import WorkspaceNotice from "../components/WorkspaceNotice";
 import Rail, { PHONE } from "../components/Rail";
 import { useNarrow } from "../components/ConsoleDrawer";
@@ -449,6 +450,7 @@ export default function Team({ me, onLogout }: { me: Principal; onLogout: () => 
       <main className="tm-haupt">
         <AppBanner />
         <WorkspaceNotice me={me} onLeave={onLogout} />
+        <InvitationNotice onSwitched={onLogout} />
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Ueberblick me={me} einstellen={einstellen} />} />
