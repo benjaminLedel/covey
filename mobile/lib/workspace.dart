@@ -45,6 +45,20 @@ class Workspace {
   final DateTime? upgradeAt;
   final List<({String reason, String by, DateTime? at})> looks;
 
+  /// How much of the month's amount is used, in whole percent: 100 only once
+  /// nothing is left, and 1 as soon as anything is used.
+  int get usedPercent => limitUsd <= 0 || spentUsd <= 0
+      ? 0
+      : spentUsd >= limitUsd
+      ? 100
+      : (spentUsd / limitUsd * 100).round().clamp(1, 99);
+
+  /// The share used and when it starts again, or why there is none. Never an
+  /// amount of money.
+  String usage(BuildContext context) => connected && limitUsd > 0
+      ? context.t('personal.spent', args: {'percent': usedPercent, 'date': renews(context)})
+      : waits(context);
+
   /// The day the amount starts again, in the reader's words.
   String renews(BuildContext context) =>
       renewsAt == null ? '' : DateFormat.MMMMd(Strings.of(context).language).format(renewsAt!.toLocal());

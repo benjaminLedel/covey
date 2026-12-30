@@ -1765,7 +1765,7 @@
   "personal.notConnected": "プラットフォームには、個人ワークスペース用のモデルへのアクセスがまだありません。運営者が登録するまで、エージェントは待機します。",
   "personal.notOpen": "このワークスペースにはまだ利用額が割り当てられていません。プラットフォームの運営者が設定するまで、エージェントは待機します。",
   "personal.perMonth": "ドル/月",
-  "personal.spent": "{{limit}}のうち{{spent}}を使用しました。{{date}}に更新されます。",
+  "personal.spent": "{{percent}}%を使用しました。{{date}}に更新されます。",
   "personal.tab": "ワークスペース",
   "personal.title": "個人ワークスペース",
   "personal.upgrade": "アップグレード",

@@ -103,7 +103,8 @@ void main() {
       '/agents': [_agent(1)],
     });
     await show(tester, WorkspacePage(_admin(i)));
-    expect(find.textContaining('5.00 \$'), findsOneWidget);
+    expect(find.textContaining('25% used'), findsOneWidget);
+    expect(find.textContaining(r'$'), findsNothing);
     expect(find.textContaining('1 of 3'), findsOneWidget);
     expect(find.text('A run that does not end'), findsOneWidget);
   });

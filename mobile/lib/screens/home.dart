@@ -712,6 +712,10 @@ class _HomeScreenState extends State<HomeScreen> {
       onChanged: (m) => setState(() => _me = m),
       onTour: _tour,
       onSetup: _resumeSetup,
+      onUsage: () {
+        _select(Place.admin);
+        _openArea(AdminArea.workspace);
+      },
       profiles: widget.profiles,
       active: widget.active,
       onSwitch: widget.onSwitch,
@@ -1150,6 +1154,7 @@ class _AccountButton extends StatelessWidget {
     required this.onChanged,
     required this.onTour,
     required this.onSetup,
+    required this.onUsage,
     this.profiles = const [],
     this.active,
     this.onSwitch,
@@ -1169,6 +1174,7 @@ class _AccountButton extends StatelessWidget {
   final ValueChanged<Me> onChanged;
   final VoidCallback onTour;
   final ValueChanged<SetupState> onSetup;
+  final VoidCallback onUsage;
   final List<Profile> profiles;
   final Profile? active;
   final ValueChanged<Profile>? onSwitch;
@@ -1217,6 +1223,7 @@ class _AccountButton extends StatelessWidget {
         onChanged: onChanged,
         onTour: onTour,
         onSetup: onSetup,
+        onUsage: onUsage,
         profiles: profiles,
         active: active,
         onSwitch: onSwitch,

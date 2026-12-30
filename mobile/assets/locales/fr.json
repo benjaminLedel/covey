@@ -1765,7 +1765,7 @@
   "personal.notConnected": "La plateforme n’a pas encore d’accès à un modèle pour les espaces personnels. Vos agents attendent que son opérateur en ajoute un.",
   "personal.notOpen": "Aucun montant n'est encore accordé à ton espace. Tes agents attendent que l'exploitant de la plateforme en fixe un.",
   "personal.perMonth": "$ par mois",
-  "personal.spent": "{{spent}} sur {{limit}} utilisés. Remise à zéro le {{date}}.",
+  "personal.spent": "{{percent}} % utilisés. Remise à zéro le {{date}}.",
   "personal.tab": "Espaces",
   "personal.title": "Espace personnel",
   "personal.upgrade": "Demander plus",

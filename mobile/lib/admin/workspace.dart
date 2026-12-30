@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../format.dart';
 import '../i18n.dart';
 import '../screens/agent_parts.dart';
 import '../theme.dart';
@@ -35,7 +34,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
         builder: (context, data, _) {
           final (space, agents) = data;
           final lang = Strings.of(context).language;
-          final share = space.limitUsd > 0 ? (space.spentUsd / space.limitUsd).clamp(0.0, 1.0) : 0.0;
+          final share = space.usedPercent;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -46,15 +45,15 @@ class _WorkspacePageState extends State<WorkspacePage> {
                   const SizedBox(height: 10),
                   if (space.connected && space.limitUsd > 0) ...[
                     Semantics(
-                      label: context.t('team.profil.anteil', args: {'n': (share * 100).round()}),
+                      label: context.t('team.profil.anteil', args: {'n': share}),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(99),
                         child: LinearProgressIndicator(
-                          value: share,
+                          value: share / 100,
                           minHeight: 8,
                           backgroundColor: context.colors.fill2,
                           valueColor: AlwaysStoppedAnimation(
-                            share >= 0.8 ? context.colors.textWait : context.colors.textPrimary,
+                            share >= 80 ? context.colors.textWait : context.colors.textPrimary,
                           ),
                         ),
                       ),
@@ -62,16 +61,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     const SizedBox(height: 8),
                   ],
                   Text(
-                    space.connected && space.limitUsd > 0
-                        ? context.t(
-                            'personal.spent',
-                            args: {
-                              'spent': fmtUsd(space.spentUsd, lang),
-                              'limit': fmtUsd(space.limitUsd, lang),
-                              'date': space.renews(context),
-                            },
-                          )
-                        : space.waits(context),
+                    space.usage(context),
                     style: context.type.bodyMedium?.copyWith(color: context.colors.textPrimary),
                   ),
                 ],

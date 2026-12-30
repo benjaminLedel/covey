@@ -1765,7 +1765,7 @@
   "personal.notConnected": "The platform has no model access for workspaces yet. Your agents wait until its operator adds one.",
   "personal.notOpen": "No amount has been released for your workspace yet. Your agents wait until the operator of the platform sets one.",
   "personal.perMonth": "$ per month",
-  "personal.spent": "{{spent}} of {{limit}} used. Starts again on {{date}}.",
+  "personal.spent": "{{percent}}% used. Starts again on {{date}}.",
   "personal.tab": "Workspaces",
   "personal.title": "Personal workspace",
   "personal.upgrade": "Upgrade",

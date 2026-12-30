@@ -1765,7 +1765,7 @@
   "personal.notConnected": "Platforma nie ma jeszcze dostępu do modelu dla osobistych przestrzeni. Twoi agenci czekają, aż operator go doda.",
   "personal.notOpen": "Dla twojej przestrzeni nie przyznano jeszcze kwoty. Twoi agenci czekają, aż operator platformy ją ustali.",
   "personal.perMonth": "$ miesięcznie",
-  "personal.spent": "Wykorzystano {{spent}} z {{limit}}. Od nowa {{date}}.",
+  "personal.spent": "Wykorzystano {{percent}}%. Od nowa {{date}}.",
   "personal.tab": "Przestrzenie",
   "personal.title": "Osobista przestrzeń",
   "personal.upgrade": "Rozszerz",

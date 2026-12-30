@@ -4,8 +4,7 @@ import { Link } from "react-router";
 import { api, type Agent } from "../api";
 import Section from "../components/Section";
 import Upgrade from "../components/Upgrade";
-import { fmtUSD } from "../format";
-import { useWorkspace } from "../personal";
+import { usedPercent, useWorkspace } from "../personal";
 
 /* The one settings page of a personal workspace: what it may use, how many
  * agents it has room for, where they work, and who has looked in. */
@@ -14,7 +13,7 @@ export default function Workspace() {
   const space = useWorkspace().data;
   const agents = useQuery({ queryKey: ["agents"], queryFn: () => api<Agent[] | null>("/agents") });
   if (!space) return null;
-  const part = space.limit_usd > 0 ? Math.min(100, Math.round((space.spent_usd / space.limit_usd) * 100)) : 0;
+  const part = usedPercent(space);
   const when = (iso: string) => new Date(iso).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="ps-page">
@@ -29,8 +28,7 @@ export default function Workspace() {
             </div>
             <p className="text-sm">
               {t("personal.spent", {
-                spent: fmtUSD(space.spent_usd),
-                limit: fmtUSD(space.limit_usd),
+                percent: part,
                 date: new Date(space.renews_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
               })}
             </p>

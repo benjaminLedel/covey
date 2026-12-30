@@ -16,6 +16,7 @@ import { LEVELS, setChatLevel, setLevel, useChatLevel, useLevel, type Level } fr
 import { inWorkspace } from "../places";
 import { Refused } from "./Refused";
 import Signins, { useSignins } from "./Signins";
+import UsageLink from "./UsageLink";
 
 type Session = { created_at: string; expires_at: string; current: boolean };
 
@@ -133,6 +134,7 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
 
   return (
     <>
+      {inWorkspace(me) && <UsageLink me={me} />}
       <Section title={t("account.title")} desc={note || undefined}>
         <form
           className="field-grid two"

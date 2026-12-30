@@ -1765,7 +1765,7 @@
   "personal.notConnected": "Het platform heeft nog geen modeltoegang voor persoonlijke werkruimtes. Je agents wachten tot de beheerder die toevoegt.",
   "personal.notOpen": "Voor je werkruimte is nog geen bedrag vrijgegeven. Je agents wachten tot de beheerder van het platform er een instelt.",
   "personal.perMonth": "$ per maand",
-  "personal.spent": "{{spent}} van {{limit}} gebruikt. Begint opnieuw op {{date}}.",
+  "personal.spent": "{{percent}}% gebruikt. Begint opnieuw op {{date}}.",
   "personal.tab": "Werkruimtes",
   "personal.title": "Persoonlijke werkruimte",
   "personal.upgrade": "Upgraden",

@@ -1765,7 +1765,7 @@
   "personal.notConnected": "平台还没有为个人工作区配置模型访问。你的智能体会等待，直到运营者添加为止。",
   "personal.notOpen": "你的工作区还没有分配额度。在平台运营者设定之前，你的智能体会一直等待。",
   "personal.perMonth": "美元/月",
-  "personal.spent": "已使用 {{spent}}，共 {{limit}}。{{date}}重新计算。",
+  "personal.spent": "已使用 {{percent}}%。{{date}}重新计算。",
   "personal.tab": "工作区",
   "personal.title": "个人工作区",
   "personal.upgrade": "升级",

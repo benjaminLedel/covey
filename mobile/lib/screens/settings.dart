@@ -30,6 +30,7 @@ import '../setup.dart';
 import '../speech_model.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../workspace.dart';
 import 'my_computer.dart';
 import 'notes.dart' show NotePage, dictationFailure;
 import 'delete_account.dart';
@@ -48,6 +49,7 @@ class SettingsScreen extends StatefulWidget {
     this.onChanged,
     this.onTour,
     this.onSetup,
+    this.onUsage,
     this.profiles = const [],
     this.active,
     this.onSwitch,
@@ -73,6 +75,9 @@ class SettingsScreen extends StatefulWidget {
   /// Goes on with the organisation's setup (#873), offered while something in
   /// it is open and the seat may do it.
   final ValueChanged<SetupState>? onSetup;
+
+  /// Goes to what the personal workspace has used; the settings close first.
+  final VoidCallback? onUsage;
 
   /// The connections on this device and the ways to switch and to pair
   /// another organisation (#417). Without [onSwitch] the section is left out.
@@ -110,6 +115,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// The setup as far as it is still open; null where there is none.
   SetupState? _setup;
+
+  /// What the personal workspace may use; null elsewhere and until read.
+  Workspace? _space;
 
   /// Whether notifications are on (#379); null until read.
   bool? _push;
@@ -163,6 +171,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       openSetup(widget.api).then((s) {
         if (mounted) setState(() => _setup = s);
       });
+    }
+    if (widget.onUsage != null && widget.me.personal) {
+      widget.api.workspace().then<void>((s) {
+        if (mounted) setState(() => _space = s);
+      }, onError: (_) {});
     }
     PushNotices.instance.enabled.then((on) {
       if (mounted) setState(() => _push = on);
@@ -561,6 +574,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: context.t('mobile.rolle'),
                   trailing: Text(_roleName(context, me.role), style: context.type.bodyMedium),
                 ),
+                if (me.personal && widget.onUsage != null)
+                  GroupRow(
+                    key: const ValueKey('settings-usage'),
+                    title: context.t('personal.usage'),
+                    subtitle: _space?.usage(context),
+                    trailing: Icon(AppIcons.chevron.of(context), color: c.textMuted, size: 20),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      widget.onUsage!();
+                    },
+                  ),
               ],
             ),
             if (!me.teamSurface)
