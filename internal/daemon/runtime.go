@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"regexp"
 	"strings"
 
@@ -99,6 +100,10 @@ type RunSpec struct {
 	// where ~/.claude, the wiki working copy and the dependency caches live.
 	WorkDir string
 	Env     []string // extra ENV (e.g. COVEY_ACTION_PORT, brokered keys)
+	// Started is told the process of every engine the adapter starts for this
+	// run, right after its start. The action proxy places its callers by it
+	// (callers.go), so an adapter that starts a process has to call it.
+	Started func(pid int)
 	// BaseURL and Models are what the agent's SEAT says about the endpoint
 	// behind the engine (#859): where it is, and which model ids it serves
 	// (first = default). Both empty for a seat that names none — then the
@@ -167,6 +172,13 @@ func (r RunResult) TotalInputTokens() int64 {
 type Runtime interface {
 	Name() string
 	Run(ctx context.Context, spec RunSpec, onEvent func(kind string, payload json.RawMessage)) (RunResult, error)
+}
+
+// started reports an engine's process to whoever asked for it.
+func (s RunSpec) started(cmd *exec.Cmd) {
+	if s.Started != nil && cmd.Process != nil {
+		s.Started(cmd.Process.Pid)
+	}
 }
 
 // childEnv builds a subprocess's environment out of the daemon's environment —

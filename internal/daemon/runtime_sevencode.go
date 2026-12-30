@@ -472,6 +472,7 @@ func (s *SevenCode) stream(ctx context.Context, spec RunSpec,
 	if err := cmd.Start(); err != nil {
 		return out, fmt.Errorf("starting sevencode: %w", err)
 	}
+	spec.started(cmd)
 
 	scanner := bufio.NewScanner(stdout)
 	scanner.Buffer(make([]byte, 0, 64*1024), 8<<20)

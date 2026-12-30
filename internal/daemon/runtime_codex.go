@@ -158,6 +158,7 @@ func (c *Codex) Run(ctx context.Context, spec RunSpec, onEvent func(kind string,
 		res.Error = fmt.Sprintf("codex could not be started (%v) — is the binary in the sandbox?", err)
 		return res, nil
 	}
+	spec.started(cmd)
 
 	var lastText string
 	sc := bufio.NewScanner(stdout)

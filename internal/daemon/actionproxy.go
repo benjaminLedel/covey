@@ -30,6 +30,8 @@ type actionProxy struct {
 	// tools are the target systems granted to the agent — the tool list of the
 	// MCP route (actionmcp.go). Empty means: only the shell route exists.
 	tools []ActionTool
+	// callers decides which processes of the sandbox may use this proxy.
+	callers callers
 	// fetchSecret resolves a {{secret:<key>}} placeholder. Defaults to
 	// client.secret (a real, uncached control-plane round-trip); tests set
 	// this directly to a stub instead of standing up a fake connection.
@@ -54,13 +56,16 @@ func (c *Client) startActionProxy(ctx context.Context, taskID string, tools []Ac
 	// (see actionmcp.go for why).
 	mux.HandleFunc("POST /mcp", p.handleMCP)
 	p.srv = &http.Server{
-		Handler:     mux,
+		Handler:     p.only(mux),
 		BaseContext: func(net.Listener) context.Context { return ctx },
 		// The action proxy listens on loopback INSIDE the sandbox — exactly
 		// where the runtime runs. A hanging call must not occupy the connection
 		// indefinitely.
 		ReadHeaderTimeout: 20 * time.Second,
 	}
+	c.mu.Lock()
+	c.proxy = p
+	c.mu.Unlock()
 	go p.srv.Serve(ln)
 	return p, nil
 }

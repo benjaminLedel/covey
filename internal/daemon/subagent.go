@@ -21,8 +21,9 @@ import (
 //
 // The division of roles behind it (spec/12): the outer agent orchestrates and
 // communicates (triage, issue/MR traffic, commit, memory), the sub-agent
-// programs. It therefore deliberately reaches no target system: no
-// COVEY_ACTION_PORT — and, thanks to childEnv, not the daemon's credentials for
+// programs. It therefore deliberately reaches no target system: the
+// action proxy refuses its processes (callers.go), it is not told the
+// COVEY_ACTION_PORT, and, thanks to childEnv, not the daemon's credentials for
 // the control plane either, with which the broker could be addressed directly.
 // It can read, change, build and test — nothing more.
 const (
@@ -93,7 +94,7 @@ func (c *Client) runSubAgent(ctx context.Context, taskID string, req target.SubA
 	defer c.releaseSubAgentDir(dir)
 
 	c.mu.Lock()
-	cfg := c.cfg
+	cfg, proxy := c.cfg, c.proxy
 	c.mu.Unlock()
 
 	runtime := c.runtimes[cfg.Runtime]
@@ -137,11 +138,18 @@ func (c *Client) runSubAgent(ctx context.Context, taskID string, req target.SubA
 		HomeDir:      c.homeDir,
 		WorkDir:      dir,
 		// Deliberately without COVEY_ACTION_PORT: hermetic, no target systems.
+		// What enforces it is the proxy, which is told the process below.
 		Env: c.runtimeKeyEnv(),
 	}
 	// The sub-run works on the same seat as the run that delegates to it, and
 	// therefore against the same endpoint — with the same token (#859).
 	spec.BaseURL, spec.Models = c.runtimeEndpoint()
+
+	if proxy != nil {
+		started, done := proxy.callers.subRun()
+		defer done()
+		spec.Started = started
+	}
 
 	// Every sub-run gets an identifier of its own. It is what the timeline uses
 	// to recognize a run's lines — not their adjacency in the stream. The
