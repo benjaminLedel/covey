@@ -67,6 +67,7 @@ func (p *planner) newAgent(a *Agent) {
 	}
 	set("job_title", a.JobTitle, a.JobTitle != nil)
 	set("max_turns", a.MaxTurns, a.MaxTurns != nil)
+	set("independence", a.Independence, a.Independence != nil)
 	set("budget_usd", a.BudgetUSD, a.BudgetUSD != nil)
 	set("budget_period", a.BudgetPeriod, a.BudgetPeriod != nil)
 	set("warm_sandbox", a.WarmSandbox, a.WarmSandbox != nil)
@@ -213,6 +214,9 @@ func (p *planner) masterData(ctx context.Context, a *Agent, cur agents.Agent) er
 	}
 	if differs(a.Effort, cur.Effort) || (reset && a.Effort != nil && *a.Effort != "") {
 		p.set(a, "effort", http.MethodPatch, "/effort", map[string]any{"effort": a.Effort})
+	}
+	if differs(a.Independence, cur.Independence) {
+		p.set(a, "independence", http.MethodPatch, "/independence", map[string]any{"independence": a.Independence})
 	}
 	if differs(a.MaxTurns, cur.MaxTurns) {
 		p.set(a, "max_turns", http.MethodPatch, "/max-turns", map[string]any{"max_turns": a.MaxTurns})

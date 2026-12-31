@@ -2720,6 +2720,9 @@ func (o *Orchestrator) processTask(ctx context.Context, agent agents.Agent, link
 	// occasion and audience resolve to (#471, voiceocc.go).
 	files, audience := o.runVoiceFiles(ctx, agent, task, cfg.Files)
 	compiled := agents.CompilePrompt(files)
+	if s := agents.IndependenceSection(agent.Independence); s != "" {
+		compiled += "\n\n" + s
+	}
 	// Append the target-system docs at dispatch time — they reflect the
 	// organization's currently enabled plugins (including manifest uploads) and
 	// the agent's current ACCESS.md, not the state at the time the config was

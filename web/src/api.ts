@@ -76,6 +76,10 @@ export type Agent = {
   // its own name (`db:5432`) — the half of a workstation that can carry
   // no image (spec/16).
   services?: SandboxService[];
+  /** How much it decides by itself (#1060): ask, "" (asks when in doubt), decide or carry. */
+  independence?: string;
+  /** Questions of the last 30 days that stopped its work; only on the single agent. */
+  asked_30d?: number;
   warm_sandbox: boolean; // keeps the sandbox alive between wake phases (opt-in)
   status: string;
   /** The person who answers for the agent (FR-004); none once they left. */

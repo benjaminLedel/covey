@@ -639,6 +639,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PATCH /api/v1/agents/{id}/runtime", s.agentAccess(anyRole, level(access.Own), s.handleSetRuntime))
 	mux.Handle("PATCH /api/v1/agents/{id}/model", s.agentAccess(anyRole, level(access.Own), s.handleSetModel))
 	mux.Handle("PATCH /api/v1/agents/{id}/effort", s.agentAccess(anyRole, level(access.Own), s.handleSetEffort))
+	mux.Handle("PATCH /api/v1/agents/{id}/independence", s.agentAccess(anyRole, level(access.Own), s.handleSetIndependence))
 	mux.Handle("PATCH /api/v1/agents/{id}/max-turns", s.agentAccess(anyRole, level(access.Own), s.handleSetMaxTurns))
 	mux.Handle("PATCH /api/v1/agents/{id}/recording-level", s.agentAccess(anyRole, level(access.Own), s.handleSetRecordingLevel))
 	mux.Handle("PATCH /api/v1/agents/{id}/recording-retention", s.agentAccess(anyRole, level(access.Own), s.handleSetRecordingRetention))

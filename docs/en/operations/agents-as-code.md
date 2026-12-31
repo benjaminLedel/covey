@@ -95,6 +95,7 @@ runtime: claude-code
 seat: Research contract          # the name of a seat on the instance
 model: claude-sonnet-5
 effort: high
+independence: decide             # ask, decide or carry; empty: asks when in doubt
 max_turns: 60
 budget_usd: 50
 budget_period: month             # or lifetime

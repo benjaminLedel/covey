@@ -173,6 +173,7 @@ type AgentSpec struct {
 	Seat         *string   `yaml:"seat,omitempty"`
 	Model        *string   `yaml:"model,omitempty"`
 	Effort       *string   `yaml:"effort,omitempty"`
+	Independence *string   `yaml:"independence,omitempty"`
 	MaxTurns     *int      `yaml:"max_turns,omitempty"`
 	BudgetUSD    *float64  `yaml:"budget_usd,omitempty"`
 	BudgetPeriod *string   `yaml:"budget_period,omitempty"`

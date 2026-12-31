@@ -53,6 +53,9 @@ type Agent struct {
 	// --effort: low, medium, high, xhigh, max); empty = the runtime's own
 	// default. Independent of Model — a model can run at any effort level.
 	Effort string `json:"effort"`
+	// Independence is how much the agent decides by itself before it asks a
+	// person (#1060): one of IndependenceLevels, empty = ask when in doubt.
+	Independence string `json:"independence"`
 	// MaxTurns caps the turns of a runtime run (runaway guard);
 	// 0 = the orchestrator's default.
 	MaxTurns int        `json:"max_turns"`
@@ -180,13 +183,13 @@ type Registry struct {
 
 func NewRegistry(pool *pgxpool.Pool) *Registry { return &Registry{pool: pool} }
 
-const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, look, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at, visibility, visibility_level"
+const agentCols = "id, org_id, slug, display_name, runtime, model, effort, max_turns, status, owner_id, supervisor_id, department_id, job_title, identities, phone, responsibilities, custom, look, killed, budget_usd, budget_period, budget_paused_until, runtime_id, voice_id, webhook_token, COALESCE(recording_level,''), recording_retention_days, sandbox_image, runner_tags, services, warm_sandbox, hired_at, created_at, updated_at, visibility, visibility_level, independence"
 
 func scanAgent(row pgx.Row) (Agent, error) {
 	var a Agent
 	err := row.Scan(&a.ID, &a.OrgID, &a.Slug, &a.DisplayName, &a.Runtime, &a.Model, &a.Effort, &a.MaxTurns, &a.Status,
 		&a.OwnerID, &a.SupervisorID, &a.DepartmentID, &a.JobTitle, &a.Identities, &a.Phone, &a.Responsibilities, &a.Custom, &a.Look,
-		&a.Killed, &a.BudgetUSD, &a.BudgetPeriod, &a.BudgetPausedUntil, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt, &a.Visibility, &a.VisibilityLevel)
+		&a.Killed, &a.BudgetUSD, &a.BudgetPeriod, &a.BudgetPausedUntil, &a.RuntimeID, &a.VoiceID, &a.WebhookToken, &a.RecordingLevel, &a.RecordingRetentionDays, &a.SandboxImage, &a.RunnerTags, &a.Services, &a.WarmSandbox, &a.HiredAt, &a.CreatedAt, &a.UpdatedAt, &a.Visibility, &a.VisibilityLevel, &a.Independence)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
 	}

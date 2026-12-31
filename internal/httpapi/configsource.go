@@ -32,6 +32,7 @@ var repositoryOwned = patterns(
 	"PATCH /api/v1/agents/{id}/runtime",
 	"PATCH /api/v1/agents/{id}/model",
 	"PATCH /api/v1/agents/{id}/effort",
+	"PATCH /api/v1/agents/{id}/independence",
 	"PATCH /api/v1/agents/{id}/max-turns",
 	"PATCH /api/v1/agents/{id}/warm-sandbox",
 	"PATCH /api/v1/agents/{id}/sandbox-image",

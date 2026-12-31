@@ -17,6 +17,9 @@ An agent bundle is a JSON file. Mandatory are `kind`, `version`, `agent.slug`,
     "effort": "",                         // optional, empty = the runtime default; the levels are declared by the
                                           // engine (claude-code: low|medium|high|xhigh|max) — a level its engine
                                           // does not know is rejected on import
+    "independence": "",                   // optional, how much it decides by itself: "ask" (asks early), "" (asks when
+                                          // in doubt), "decide" (takes the obvious choice and reports it), "carry"
+                                          // (asks only when it cannot go on); approvals and limits stay
     "max_turns": 0,                       // optional, 0 = default (30)
     "budget_usd": 0,                      // optional, 0 = no cap (kill switch on exceeding it)
     "budget_period": "lifetime",          // optional, "lifetime" (default) or "month": the cap per calendar

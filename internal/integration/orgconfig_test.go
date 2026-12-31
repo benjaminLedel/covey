@@ -60,6 +60,7 @@ responsibilities: Tickets of the first level
 look: { plumage: blue }
 department: Support
 supervisor: lead
+independence: decide
 max_turns: 40
 budget_usd: 25
 budget_period: month
@@ -164,7 +165,7 @@ func TestOrgConfigBuildsAnOrganisation(t *testing.T) {
 		t.Error("the agent was hired; that is a person's decision")
 	}
 	if helper["supervisor_id"] != bySlug["lead"]["id"] || helper["job_title"] != "First level" ||
-		helper["budget_period"] != "month" || helper["warm_sandbox"] != true {
+		helper["budget_period"] != "month" || helper["warm_sandbox"] != true || helper["independence"] != "decide" {
 		t.Errorf("master data did not arrive: %v", helper)
 	}
 	id := helper["id"].(string)

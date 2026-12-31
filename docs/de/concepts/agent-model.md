@@ -41,6 +41,19 @@ Der Arbeitsplatz ist im Browser einsehbar: durchsehen, eine Vorlage hineinlegen,
 
 **Aus dem Chat (Versuch).** Ist die Organisationseinstellung *Konfigurationsänderungen aus dem Chat entwerfen* an (standardmäßig aus, neben dem Triage-Schalter), wird ein Wunsch wie „schau nur noch alle zwei Stunden ins Postfach" an einen Agenten keine Aufgabe. Der Agent entwirft die Änderung mit demselben Konfigurationsassistenten, den die Agentenseite anbietet, und stellt sie als Karte ins Gespräch: der Unterschied je Datei, die Begründung und ein Hinweis, wenn sie Zugänge erweitert. In Kraft ist damit noch nichts. Annehmen kann sie nur, wer den Agenten ändern darf — sein Owner, ein Org-Admin, bei `ACCESS.md` oder `EGRESS.md` nur Org-Admin oder Security —, und Annehmen ist dasselbe wie auf der Agentenseite: eine neue Version im Verlauf, mit denselben Prüfungen. Alle anderen sehen, auf wen sie wartet.
 
+### Wie selbstständig er arbeitet
+
+Ein Regler im Profil des Agenten legt fest, wie viel er selbst entscheidet, bevor er fragt:
+
+| Stufe | Was der Agent tut |
+|---|---|
+| Fragt früh | fragt vor jeder Entscheidung, die nicht im Auftrag steht |
+| Fragt im Zweifel | die Voreinstellung |
+| Entscheidet selbst | nimmt die naheliegende Lösung und schreibt ins Ergebnis, was entschieden wurde und warum; fragt nur, wenn ein Fehler schwer rückgängig zu machen wäre |
+| Sehr selbstständig | zieht die Arbeit durch und fragt nur, wenn es gar nicht weitergeht |
+
+Eine Änderung gilt ab dem nächsten Lauf. Die Stufe betrifft nur Fragen: Freigaben, Budget und Zugänge werden außerhalb des Modells durchgesetzt und gelten auf jeder Stufe unverändert. Eine genauere Regel in den eigenen Anweisungen des Agenten geht vor. Neben dem Regler steht, wie viele Fragen die Arbeit in den letzten 30 Tagen angehalten haben.
+
 ## Skills: Abläufe, die erst bei Bedarf geladen werden
 
 Die sechs Dateien stehen in jedem Lauf vollständig. Ein **Skill** nicht: Er ist ein Ordner mit einer `SKILL.md` und allem, was dazugehört — Nachschlagetabellen, Vorlagen, Skripte, Bilder. Nur seine Beschreibung ist immer im Blick; den Rest liest der Agent, wenn eine Aufgabe danach verlangt. Ein Skill gehört einem Agenten oder liegt in der Bibliothek der Organisation und erreicht einen Agenten, sobald er mit ihm verknüpft ist.

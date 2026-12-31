@@ -18,6 +18,7 @@ import '../theme.dart';
 import 'agent_computer.dart';
 import 'agent_parts.dart';
 import 'bird_editor.dart';
+import 'independence.dart';
 import 'login_dialog.dart';
 import 'mailbox_dialog.dart';
 import 'notices.dart';
@@ -644,6 +645,8 @@ class _AgentProfileState extends State<AgentProfile> with HostWatch {
                 padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
                 child: Text(_saveError!, style: context.type.bodyMedium?.copyWith(color: c.textDanger)),
               ),
+            if (_a.independence != null)
+              IndependenceCard(api: widget.api, agent: _a, may: _may, onChanged: widget.onChanged),
             _rulesCard(context, name),
             if ((_config?.version ?? 0) > 0)
               Padding(

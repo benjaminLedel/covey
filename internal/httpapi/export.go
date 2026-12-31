@@ -39,13 +39,16 @@ const (
 )
 
 type bundleAgent struct {
-	Slug        string  `json:"slug"`
-	DisplayName string  `json:"display_name"`
-	Runtime     string  `json:"runtime"`
-	Model       string  `json:"model,omitempty"`
-	Effort      string  `json:"effort,omitempty"`
-	MaxTurns    int     `json:"max_turns,omitempty"`
-	BudgetUSD   float64 `json:"budget_usd,omitempty"`
+	Slug        string `json:"slug"`
+	DisplayName string `json:"display_name"`
+	Runtime     string `json:"runtime"`
+	Model       string `json:"model,omitempty"`
+	Effort      string `json:"effort,omitempty"`
+	// Independence is how much the agent decides by itself (#1060); without it
+	// it asks when in doubt.
+	Independence string  `json:"independence,omitempty"`
+	MaxTurns     int     `json:"max_turns,omitempty"`
+	BudgetUSD    float64 `json:"budget_usd,omitempty"`
 	// BudgetPeriod is what budget_usd is measured against: "lifetime"
 	// (default) or "month" (#781).
 	BudgetPeriod    string `json:"budget_period,omitempty"`
@@ -215,6 +218,7 @@ func (s *Server) buildBundle(ctx context.Context, orgID, agentID uuid.UUID, incl
 			Model: a.Model, Effort: a.Effort, MaxTurns: a.MaxTurns, BudgetUSD: a.BudgetUSD,
 			WebhookEnabled: a.WebhookToken != nil,
 			WarmSandbox:    a.WarmSandbox,
+			Independence:   a.Independence,
 			BudgetPeriod:   exportBudgetPeriod(a.BudgetPeriod),
 			Services:       a.Services,
 			JobTitle:       a.JobTitle,
@@ -540,6 +544,9 @@ func (s *Server) handleImportConfig(w http.ResponseWriter, r *http.Request) {
 	if b.Agent.Effort != "" {
 		ignored = append(ignored, "effort")
 	}
+	if b.Agent.Independence != "" {
+		ignored = append(ignored, "independence")
+	}
 	if b.Agent.MaxTurns > 0 {
 		ignored = append(ignored, "max_turns")
 	}
@@ -616,6 +623,10 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 	}
 	if msg := checkEffort(importRuntime, b.Agent.Effort); msg != "" {
 		writeErr(w, http.StatusBadRequest, "agent.effort: "+msg)
+		return
+	}
+	if !agents.ValidIndependence(b.Agent.Independence) {
+		writeErr(w, http.StatusBadRequest, "agent.independence: "+independenceMsg)
 		return
 	}
 	// The same for the model, and for the same reason: an agent imported onto
@@ -770,6 +781,12 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 	}
 	if b.Agent.Effort != "" {
 		if err := s.Registry.SetEffort(ctx, a.ID, b.Agent.Effort); err != nil {
+			mapErr(w, err)
+			return
+		}
+	}
+	if b.Agent.Independence != "" {
+		if err := s.Registry.SetIndependence(ctx, a.ID, b.Agent.Independence); err != nil {
 			mapErr(w, err)
 			return
 		}
