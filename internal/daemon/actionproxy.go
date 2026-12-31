@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -91,16 +92,22 @@ func (p *actionProxy) handle(w http.ResponseWriter, r *http.Request) {
 
 // CredentialRejected reads an action's error for the one thing worth telling
 // the secret store: the target system refused the credential itself. A plugin
-// built against the SDK says so in the error's type; one that only formats
-// what it saw is read by its text — a 401 is that statement in any plugin's
-// words, a 403 is not (that is a permission, and marking the secret for it
-// would be wrong in the way that matters).
+// built against the SDK says so in the error's type; one whose error has a
+// method CredentialRejected is asked, and its no counts as well: GitLab answers
+// an approval it does not permit with a 401, and only the plugin knows that.
+// One that only formats what it saw is read by its text — a 401 is that
+// statement in any plugin's words, a 403 is not (that is a permission, and
+// marking the secret for it would be wrong in the way that matters).
 func CredentialRejected(err error) bool {
 	if err == nil {
 		return false
 	}
 	if target.IsCredentialRejected(err) {
 		return true
+	}
+	var says interface{ CredentialRejected() bool }
+	if errors.As(err, &says) {
+		return says.CredentialRejected()
 	}
 	t := strings.ToLower(err.Error())
 	return strings.Contains(t, "http 401") || strings.Contains(t, "401 unauthorized") ||
