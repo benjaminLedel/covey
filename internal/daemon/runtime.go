@@ -75,9 +75,14 @@ func BuiltinTools(scope []string, withSkills bool) []string {
 
 // RunSpec is everything a runtime adapter needs for one run.
 type RunSpec struct {
-	TaskID        string
-	Title         string
-	Body          string
+	TaskID string
+	Title  string
+	Body   string
+	// SystemPrompt is what holds for every run of the agent, MemoryContext what
+	// belongs to this task: the wiki pages that match it, the directory it works
+	// in. Kept apart because a prompt cache matches by prefix — one line that
+	// differs per task in the system prompt, and the whole of it is written anew
+	// at every run (#1044).
 	SystemPrompt  string
 	MemoryContext string
 	Model         string // desired LLM; empty = the runtime's default
@@ -115,6 +120,9 @@ type RunSpec struct {
 	// action proxy, so target actions arrive as typed tools instead of as a curl
 	// in the shell (actionmcp.go). Empty = without, the shell route as before.
 	MCPConfig string
+	// stableSystemPrompt is the Claude Code adapter's note to itself that the
+	// CLI keeps the working directory out of its system prompt when asked.
+	stableSystemPrompt bool
 }
 
 // RunResult is the normalized result of a runtime run.

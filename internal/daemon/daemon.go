@@ -725,10 +725,14 @@ func (c *Client) runTask(ctx context.Context, task AssignTask) {
 		// the agent's configuration: what the image brings along only the image
 		// knows, and where the run starts only the daemon that starts it. See
 		// workplace.go and scratch.go.
-		SystemPrompt:    withScratch(withShares(withWorkplace(cfg.SystemPrompt), c.homeDir), scratch),
+		//
+		// The scratch directory is another one for every task, so it goes with
+		// the memory and not into the system prompt: that one has to stay the
+		// same between two runs, or the prompt cache keeps nothing (#1044).
+		SystemPrompt:    withShares(withWorkplace(cfg.SystemPrompt), c.homeDir),
 		Model:           cfg.Model,
 		Effort:          cfg.Effort,
-		MemoryContext:   task.MemoryContext,
+		MemoryContext:   withScratch(task.MemoryContext, scratch),
 		AllowedTools:    cfg.AllowedTools,
 		MaxTurns:        cfg.MaxTurns,
 		MaxBudgetUSD:    cfg.MaxBudgetUSD,

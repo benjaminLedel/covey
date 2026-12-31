@@ -144,6 +144,8 @@ function HeartbeatCard({
   const runs = upcomingRuns(hb, horizonMs);
   const next = new Date(hb.next_run);
   const overdue = next.getTime() <= Date.now();
+  // nur-wenn: wiki:<page> asks the agent's own wiki, not a target system.
+  const wikiPage = hb.only_if?.startsWith("wiki:") ? hb.only_if.slice("wiki:".length) : undefined;
   return (
     <div className="card mb-4">
       <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -172,9 +174,19 @@ function HeartbeatCard({
             {t("agent.heartbeat.window", { window: hb.window })}
           </span>
         )}
-        {hb.only_if && (
+        {hb.only_if && wikiPage === undefined && (
           <span className="badge" title={t("agent.heartbeat.onlyIfHint", { system: hb.only_if })}>
             {t("agent.heartbeat.onlyIf", { system: hb.only_if })}
+          </span>
+        )}
+        {wikiPage !== undefined && (
+          <span className="badge" title={t("agent.heartbeat.onlyIfWikiHint", { page: wikiPage })}>
+            {t("agent.heartbeat.onlyIfWiki", { page: wikiPage })}
+          </span>
+        )}
+        {hb.no_access && (
+          <span className="badge st-blocked" title={t("agent.heartbeat.noAccessHint", { reason: hb.no_access })}>
+            {t("agent.heartbeat.noAccess")}
           </span>
         )}
         {hb.pending && (

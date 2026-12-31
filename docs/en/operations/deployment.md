@@ -418,8 +418,9 @@ loads the model the first time), the control plane retries every minute.
 
 `COVEY_WIKI_CLEANUP` (default `03:00`) creates a maintenance task for every
 agent daily: merge similar pages, fix dead `[[references]]`, smooth out
-contradictions. That costs **one LLM run per agent per day** — a noticeable item
-with many agents. Switch it off with an empty value, use a different cadence
+contradictions. That costs at most **one LLM run per agent per day** — a
+noticeable item with many agents. An agent whose wiki has not changed since its
+last cleanup is left alone. Switch it off with an empty value, use a different cadence
 through `HH:MM` or an interval like `12h`. Individual agents override the entry
 through an item of the same name in their `HEARTBEAT.md`.
 

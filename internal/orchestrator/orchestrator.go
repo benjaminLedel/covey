@@ -795,7 +795,7 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 	}
 	defer tx.Rollback(ctx)
 
-	rows, err := tx.Query(ctx, `SELECT h.agent_id, a.org_id, h.name, h.task_body, h.only_if, h.last_work_sig, h.woken_at,
+	rows, err := tx.Query(ctx, `SELECT h.agent_id, a.org_id, h.name, h.task_body, h.only_if, h.last_work_sig, h.woken_at, h.source, h.no_access,
 			EXISTS (SELECT 1 FROM backlog_tasks t
 				WHERE t.agent_id=h.agent_id AND t.title=h.name
 				  AND (t.origin='heartbeat' OR t.origin LIKE 'continuation:%')
@@ -818,13 +818,14 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 		agentID, orgID     uuid.UUID
 		name, body, onlyIf string
 		lastSig            string
+		source, noAccess   string
 		wokenAt            *time.Time
 		pending            bool
 	}
 	var dues []due
 	for rows.Next() {
 		var d due
-		if err := rows.Scan(&d.agentID, &d.orgID, &d.name, &d.body, &d.onlyIf, &d.lastSig, &d.wokenAt, &d.pending); err != nil {
+		if err := rows.Scan(&d.agentID, &d.orgID, &d.name, &d.body, &d.onlyIf, &d.lastSig, &d.wokenAt, &d.source, &d.noAccess, &d.pending); err != nil {
 			rows.Close()
 			o.Log.Warn("heartbeat scan", "err", err)
 			return
@@ -857,8 +858,31 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 			o.Log.Info("heartbeat skipped: task still open", "agent", d.agentID, "name", d.name)
 			continue
 		}
+		// The platform's own cleanup, not one an agent wrote for itself: that
+		// one may do more than its name says.
+		if d.name == agents.WikiCleanupName && d.source == "system" && !o.wikiChangedSinceCleanup(ctx, d.agentID) {
+			o.Log.Info("heartbeat skipped: wiki unchanged since the last cleanup", "agent", d.agentID)
+			continue
+		}
+		var g gate
 		if d.onlyIf != "" {
-			has, sig := o.heartbeatHasWork(ctx, d.agentID, d.orgID, d.onlyIf)
+			g = o.checkGate(ctx, d.agentID, d.orgID, d.onlyIf, "")
+		}
+		if g.noAccess != "" {
+			if g.noAccess != d.noAccess {
+				o.pauseHeartbeat(ctx, d.orgID, d.agentID, d.name, g.noAccess)
+			}
+			o.Log.Info("heartbeat skipped: no access", "agent", d.agentID, "name", d.name, "reason", g.noAccess)
+			continue
+		}
+		if d.noAccess != "" {
+			if _, err := o.Pool.Exec(ctx, "UPDATE agent_heartbeats SET no_access='' WHERE agent_id=$1 AND name=$2",
+				d.agentID, d.name); err != nil {
+				o.Log.Warn("heartbeat pause not lifted", "agent", d.agentID, "name", d.name, "err", err)
+			}
+		}
+		if d.onlyIf != "" {
+			has, sig := g.work, g.sig
 			if !has {
 				if d.lastSig != "" {
 					// Backlog worked off — reset the signature so the same state
@@ -947,8 +971,10 @@ func (o *Orchestrator) markWoken(ctx context.Context, agentID uuid.UUID, name st
 // Secrets and plugin lookup go by the system name (before the ":").
 // The control plane resolves the secrets itself — the credential does not leave
 // it. Fail-open: if the condition cannot be checked (plugin without
-// WorkChecker, missing secrets, connection error), the heartbeat fires as
-// usual — a broken condition must not leave work lying around.
+// WorkChecker, connection error), the heartbeat fires as usual — a broken
+// condition must not leave work lying around. A missing access is the
+// exception where the caller asks for it (gate.noAccess); here it counts as
+// work present, like the rest.
 // Returns: (work present, signature of the backlog). The signature is empty if
 // the plugin does not supply one — the heartbeat then fires at every level, as
 // it did before.
@@ -983,20 +1009,33 @@ type sinceWorkChecker interface {
 // fired set and a plugin that implements sinceWorkChecker, the signature
 // holds back items that received foreign activity since then.
 func (o *Orchestrator) heartbeatCheck(ctx context.Context, agentID, orgID uuid.UUID, condition, fired string) (bool, string) {
+	g := o.checkGate(ctx, agentID, orgID, condition, fired)
+	return g.work || g.noAccess != "", g.sig
+}
+
+// checkGate asks the condition and keeps "there is no access" apart from
+// "there is work".
+func (o *Orchestrator) checkGate(ctx context.Context, agentID, orgID uuid.UUID, condition, fired string) gate {
 	system, kind, _ := strings.Cut(condition, ":")
+	if system == agents.WikiGate {
+		return o.wikiGate(ctx, agentID, kind)
+	}
 	// Through the store, not through the compiled registry: a manifest plugin
 	// does not stand there, but it can answer the question when its file has
 	// a `poll:` block. Before, every `nur-wenn:` fell back onto a catalogue
 	// plugin into the fail-open branch and the heartbeat fired always.
 	sys, err := o.system(ctx, orgID, system)
+	if missingAccess(err) {
+		return gate{noAccess: o.systemLabel(ctx, orgID, system) + " is not switched on for the organisation"}
+	}
 	if err != nil {
 		o.Log.Warn("nur-wenn: unknown target system — firing anyway", "system", system, "err", err)
-		return true, ""
+		return gate{work: true}
 	}
 	checker, ok := target.WorkChecks(sys)
 	if !ok {
 		o.Log.Warn("nur-wenn: target system cannot check for work up front — firing anyway", "system", system)
-		return true, ""
+		return gate{work: true}
 	}
 	var cred target.Credential
 	appCred, viaApp := target.Credential{}, false
@@ -1010,14 +1049,20 @@ func (o *Orchestrator) heartbeatCheck(ctx context.Context, agentID, orgID uuid.U
 		// is stored and not missed when it is not, and a plugin that brings its
 		// endpoint along does not need <name>_url.
 		token, err := o.Secrets.Resolve(ctx, orgID, agentID, system+"_token")
+		if missingAccess(err) && !d.CredentialsOptional {
+			return gate{noAccess: noSecret(system + "_token")}
+		}
 		if err != nil && !d.CredentialsOptional {
-			o.Log.Warn("nur-wenn: secret missing — firing anyway", "system", system, "err", err)
-			return true, ""
+			o.Log.Warn("nur-wenn: secret not readable — firing anyway", "system", system, "err", err)
+			return gate{work: true}
 		}
 		baseURL, err := o.Secrets.Resolve(ctx, orgID, agentID, system+"_url")
+		if missingAccess(err) && !d.CredentialsOptional && !d.BaseURLOptional {
+			return gate{noAccess: noSecret(system + "_url")}
+		}
 		if err != nil && !d.CredentialsOptional && !d.BaseURLOptional {
-			o.Log.Warn("nur-wenn: secret missing — firing anyway", "system", system, "err", err)
-			return true, ""
+			o.Log.Warn("nur-wenn: secret not readable — firing anyway", "system", system, "err", err)
+			return gate{work: true}
 		}
 		ca, _ := o.Secrets.Resolve(ctx, orgID, agentID, system+"_ca")
 		cred = target.Credential{BaseURL: baseURL, Token: token, CA: ca}
@@ -1028,7 +1073,7 @@ func (o *Orchestrator) heartbeatCheck(ctx context.Context, agentID, orgID uuid.U
 	cctx, err = o.orgURLContext(cctx, orgID, cred.BaseURL)
 	if err != nil {
 		o.Log.Warn("nur-wenn: check failed — firing anyway", "system", system, "kind", kind, "err", err)
-		return true, ""
+		return gate{work: true}
 	}
 	// The work check is a target-system request made from the control plane —
 	// with an agent sink so it is attributable in the request log instead of
@@ -1063,9 +1108,9 @@ func (o *Orchestrator) heartbeatCheck(ctx context.Context, agentID, orgID uuid.U
 	}
 	if err != nil {
 		o.Log.Warn("nur-wenn: check failed — firing anyway", "system", system, "kind", kind, "err", err)
-		return true, ""
+		return gate{work: true}
 	}
-	return has, sig
+	return gate{work: has, sig: sig}
 }
 
 // releaseWorkSignature takes the suppression off a heartbeat again: the state it

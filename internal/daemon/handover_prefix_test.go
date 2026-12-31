@@ -31,6 +31,8 @@ func TestHandoverRunKeepsTheCachedPrefix(t *testing.T) {
 		Model:         "claude-opus-5",
 		Effort:        "high",
 		MaxTurns:      200,
+
+		stableSystemPrompt: true,
 	}
 	run, _ := (&ClaudeCode{}).buildArgs(spec)
 	handover := summaryArgs(spec, "sess-1")
@@ -43,6 +45,9 @@ func TestHandoverRunKeepsTheCachedPrefix(t *testing.T) {
 		if got[f] != want[f] {
 			t.Errorf("%s: handover %q, run %q", f, got[f], want[f])
 		}
+	}
+	if !slices.Contains(run, stableSystemPromptFlag) || !slices.Contains(handover, stableSystemPromptFlag) {
+		t.Errorf("both runs keep the working directory out of the system prompt:\n%v\n%v", run, handover)
 	}
 	// It stays one turn on the resumed session.
 	if i := slices.Index(handover, "--max-turns"); i < 0 || handover[i+1] != "1" {

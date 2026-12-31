@@ -169,6 +169,9 @@ func ParseHeartbeat(content string) ([]Heartbeat, error) {
 				if len(val) != 1 {
 					return nil, fmt.Errorf("heartbeat %q: nur-wenn: needs exactly one target system name (e.g. email)", line)
 				}
+				if system, page, _ := strings.Cut(v, ":"); system == WikiGate && page == "" {
+					return nil, fmt.Errorf("heartbeat %q: nur-wenn: wiki needs a page (e.g. wiki:waiting-for-customer)", line)
+				}
 				hb.OnlyIf = v
 			case "nur-zwischen:":
 				window, zone, err := parseWindow(val)
@@ -220,6 +223,9 @@ type HeartbeatStatus struct {
 	LastFiredAt  time.Time `json:"last_fired_at"`
 	NextRun      time.Time `json:"next_run"`
 	Pending      bool      `json:"pending"`
+	// NoAccess says why the entry is paused: the agent has no access to the
+	// system of its condition. Empty = not paused.
+	NoAccess string `json:"no_access,omitempty"`
 }
 
 // Heartbeats returns an agent's materialised heartbeats including the next run.
@@ -240,7 +246,8 @@ func (r *Registry) Heartbeats(ctx context.Context, agentID uuid.UUID) ([]Heartbe
 			     ELSE (CURRENT_DATE + 1 + h.daily_at)::timestamptz END,
 			EXISTS (SELECT 1 FROM backlog_tasks t
 				WHERE t.agent_id=h.agent_id AND t.origin='heartbeat' AND t.title=h.name
-				  AND t.state NOT IN ('done','failed','cancelled'))
+				  AND t.state NOT IN ('done','failed','cancelled')),
+			CASE WHEN h.only_if='' THEN '' ELSE h.no_access END
 		FROM agent_heartbeats h WHERE h.agent_id=$1 ORDER BY h.name`, agentID)
 	if err != nil {
 		return nil, err
@@ -251,7 +258,7 @@ func (r *Registry) Heartbeats(ctx context.Context, agentID uuid.UUID) ([]Heartbe
 		var hb HeartbeatStatus
 		if err := rows.Scan(&hb.Name, &hb.Task, &hb.EverySeconds, &hb.DailyAt,
 			&hb.OnlyIf, &hb.Window, &hb.WindowZone, &hb.InWindow,
-			&hb.Source, &hb.LastFiredAt, &hb.NextRun, &hb.Pending); err != nil {
+			&hb.Source, &hb.LastFiredAt, &hb.NextRun, &hb.Pending, &hb.NoAccess); err != nil {
 			return nil, err
 		}
 		out = append(out, hb)
@@ -372,6 +379,10 @@ func parseEvery(v string) (time.Duration, error) {
 	}
 	return d, nil
 }
+
+// WikiGate is the name nur-wenn: takes for the agent's own wiki instead of a
+// target system: `nur-wenn: wiki:<page>` holds while that page lists something.
+const WikiGate = "wiki"
 
 // WikiCleanupName is the reserved title of the platform-wide wiki cleanup
 // heartbeat. At the same time the dedup anchor: if an agent defines an entry of

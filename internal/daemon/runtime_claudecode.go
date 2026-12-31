@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -28,6 +29,9 @@ type ClaudeCode struct {
 	// and wrong advice costs more time than none. Returning "" leaves the raw
 	// text standing.
 	CredentialHint func(raw string) string
+
+	flagsOnce    sync.Once
+	stablePrompt bool // see knowsStableSystemPrompt
 }
 
 // The CLI this adapter runs, and the variable that names another path for it.
@@ -188,12 +192,13 @@ const maxTurnsSummaryTimeout = 2 * time.Minute
 // (#284).
 func prefixArgs(spec RunSpec) []string {
 	var args []string
-	systemPrompt := spec.SystemPrompt
-	if spec.MemoryContext != "" {
-		systemPrompt += "\n\n" + spec.MemoryContext
+	if spec.SystemPrompt != "" {
+		args = append(args, "--append-system-prompt", spec.SystemPrompt)
 	}
-	if systemPrompt != "" {
-		args = append(args, "--append-system-prompt", systemPrompt)
+	// Claude Code names the working directory in its own system prompt, and
+	// every task has another one. The flag moves that into the first message.
+	if spec.stableSystemPrompt {
+		args = append(args, stableSystemPromptFlag)
 	}
 	// The action proxy as an MCP server. Its tools have to stand in the SAME
 	// --allowedTools list: the flag is a whitelist, it may appear only once, and
@@ -231,6 +236,11 @@ func prefixArgs(spec RunSpec) []string {
 
 func (c *ClaudeCode) buildArgs(spec RunSpec) ([]string, string) {
 	prompt := spec.Title + "\n\n" + spec.Body
+	if spec.MemoryContext != "" {
+		// Behind the task and not in the system prompt: it differs per task
+		// (see RunSpec.MemoryContext).
+		prompt += "\n\n---\n\n" + spec.MemoryContext
+	}
 	if spec.ResumeSessionID != "" {
 		// Resumption: Claude Code restores the context itself, we only feed in
 		// the correlated event as the new input.
@@ -249,6 +259,26 @@ func (c *ClaudeCode) buildArgs(spec RunSpec) ([]string, string) {
 		args = append(args, "--max-turns", strconv.Itoa(spec.MaxTurns))
 	}
 	return args, prompt
+}
+
+// stableSystemPromptFlag keeps what differs per machine and directory out of
+// Claude Code's own system prompt.
+const stableSystemPromptFlag = "--exclude-dynamic-system-prompt-sections"
+
+// knowsStableSystemPrompt asks the installed CLI whether it has the flag: one
+// that predates it refuses to start with an unknown option, and which version
+// lies in the sandbox is the image's business. Asked once per daemon; a CLI
+// that does not answer counts as one without it.
+func (c *ClaudeCode) knowsStableSystemPrompt(ctx context.Context) bool {
+	c.flagsOnce.Do(func() {
+		hctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(hctx, c.Binary, "--help")
+		cmd.Env = childEnv()
+		out, err := cmd.Output()
+		c.stablePrompt = err == nil && strings.Contains(string(out), stableSystemPromptFlag)
+	})
+	return c.stablePrompt
 }
 
 // runDir is the working directory of the `claude` process: WorkDir, or the home
@@ -382,6 +412,7 @@ func (c *ClaudeCode) stream(ctx context.Context, spec RunSpec, args []string, on
 }
 
 func (c *ClaudeCode) Run(ctx context.Context, spec RunSpec, onEvent func(kind string, payload json.RawMessage)) (RunResult, error) {
+	spec.stableSystemPrompt = c.knowsStableSystemPrompt(ctx)
 	args, _ := c.buildArgs(spec)
 	out, err := c.stream(ctx, spec, args, onEvent)
 	if err != nil {
