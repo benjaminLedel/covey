@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -25,6 +26,92 @@ type gate struct {
 	// itself, unlike a connection error, and a run woken for it can only
 	// report the same thing again (#1044). Empty = it could be asked.
 	noAccess string
+	// failed is why the check got no answer; work is true then (#1046).
+	failed error
+}
+
+// While the check of a heartbeat fails, the first run still fires: a single
+// hiccup loses nothing. The next one comes after outageFirstGap, then the
+// distance doubles up to outageMaxGap, which leaves a daily heartbeat alone. A
+// run cannot do more about the outage than the check can, and the check keeps
+// its interval.
+const (
+	outageFirstGap = time.Hour
+	outageMaxGap   = 12 * time.Hour
+	// The wake is noted a moment after the tick, so an hourly heartbeat would
+	// miss its hour by seconds.
+	outageSlack = 5 * time.Minute
+	// outageTellAgain: one message per organisation and system for this long,
+	// however many agents are gated on it.
+	outageTellAgain = 24 * time.Hour
+)
+
+// outageDue reports whether a heartbeat fires although its check has been
+// failing since the given time.
+func outageDue(since, woken *time.Time, now time.Time) bool {
+	if since == nil || woken == nil || woken.Before(*since) {
+		return true
+	}
+	gap := min(max(woken.Sub(*since), outageFirstGap), outageMaxGap)
+	return now.Sub(*woken) >= gap-outageSlack
+}
+
+// firesDuringOutage notes a failed check, tells a person once it has lasted,
+// and answers whether the heartbeat fires this time.
+func (o *Orchestrator) firesDuringOutage(ctx context.Context, orgID, agentID uuid.UUID, name, onlyIf string,
+	since, woken *time.Time, cause error) bool {
+	if since == nil {
+		if _, err := o.Pool.Exec(ctx,
+			"UPDATE agent_heartbeats SET check_failing_since=now() WHERE agent_id=$1 AND name=$2", agentID, name); err != nil {
+			o.Log.Warn("heartbeat outage not noted", "agent", agentID, "name", name, "err", err)
+		}
+		return true
+	}
+	if time.Since(*since) >= outageFirstGap {
+		o.tellOutage(ctx, orgID, agentID, name, onlyIf, cause)
+	}
+	return outageDue(since, woken, time.Now())
+}
+
+func (o *Orchestrator) tellOutage(ctx context.Context, orgID, agentID uuid.UUID, name, onlyIf string, cause error) {
+	system, _, _ := strings.Cut(onlyIf, ":")
+	tag, err := o.Pool.Exec(ctx, `UPDATE agent_heartbeats SET check_failing_told_at=now()
+		WHERE agent_id=$1 AND name=$2 AND NOT EXISTS (
+			SELECT 1 FROM agent_heartbeats h JOIN agents a ON a.id=h.agent_id
+			WHERE a.org_id=$3 AND split_part(h.only_if, ':', 1)=$4
+			  AND h.check_failing_told_at > now() - make_interval(secs => $5))`,
+		agentID, name, orgID, system, outageTellAgain.Seconds())
+	if err != nil {
+		o.Log.Warn("heartbeat outage: message not noted", "agent", agentID, "name", name, "err", err)
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		return
+	}
+	o.emit(ctx, notify.Event{OrgID: orgID, AgentID: agentID, Class: notify.ClassOps, Kind: notify.KindSystemDown,
+		Title: fmt.Sprintf("%s has not answered for an hour (%s) — heartbeats that wait for it run less often until it does",
+			o.systemLabel(ctx, orgID, system), outageCause(cause)),
+		Link: "/agents/" + agentID.String()})
+}
+
+// outageCause shortens an error to what fits a title: a gateway answers with a
+// whole HTML page.
+func outageCause(err error) string {
+	text, _, _ := strings.Cut(err.Error(), "<")
+	text = strings.Trim(strings.Join(strings.Fields(text), " "), " :")
+	if r := []rune(text); len(r) > 160 {
+		text = string(r[:160]) + "…"
+	}
+	return text
+}
+
+// endOutage: the check got an answer. When a person was told stays, so a
+// system that comes and goes is not a message each time.
+func (o *Orchestrator) endOutage(ctx context.Context, agentID uuid.UUID, name string) {
+	if _, err := o.Pool.Exec(ctx,
+		"UPDATE agent_heartbeats SET check_failing_since=NULL WHERE agent_id=$1 AND name=$2", agentID, name); err != nil {
+		o.Log.Warn("heartbeat outage not ended", "agent", agentID, "name", name, "err", err)
+	}
 }
 
 // missingAccess tells the errors that say "there is none" from those that say

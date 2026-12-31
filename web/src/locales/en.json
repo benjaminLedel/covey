@@ -660,6 +660,8 @@
       "onlyIfWikiHint": "Before each run covey looks at the agent’s wiki page “{{page}}”. If nothing is listed there, the run is skipped and costs nothing.",
       "noAccess": "paused: no access",
       "noAccessHint": "Does not run until this is fixed: {{reason}}. It starts again by itself afterwards.",
+      "failing": "less often: no answer",
+      "failingHint": "{{system}} has not answered since {{since}}. Until it does, the heartbeat runs less often; afterwards it returns to its usual interval by itself.",
       "window": "only {{window}}",
       "windowHint": "Fires only between {{window}} ({{zone}}). Outside it the heartbeat is not due; the first tick inside the window fires it.",
       "serverZone": "server time",

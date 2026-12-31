@@ -660,6 +660,8 @@
       "onlyIfWikiHint": "Vor jedem Lauf sieht covey auf der Wiki-Seite „{{page}}“ des Agenten nach. Steht dort nichts auf der Liste, entfällt der Lauf und kostet nichts.",
       "noAccess": "pausiert: kein Zugang",
       "noAccessHint": "Läuft nicht, bis das behoben ist: {{reason}}. Danach startet er von allein wieder.",
+      "failing": "seltener: keine Antwort",
+      "failingHint": "{{system}} antwortet seit {{since}} nicht. Bis dahin läuft der Heartbeat seltener, danach von allein wieder im gewohnten Takt.",
       "window": "nur {{window}}",
       "windowHint": "Feuert nur zwischen {{window}} ({{zone}}). Außerhalb ist der Heartbeat nicht fällig; der erste Takt im Fenster löst ihn aus.",
       "serverZone": "Serverzeit",

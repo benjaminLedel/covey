@@ -65,6 +65,8 @@ const (
 	KindBudgetWarning = "budget_warning"
 	KindFleetKilled   = "fleet_killed"
 	KindRunnerGone    = "runner_gone"
+	// KindSystemDown: a target system agents wait for has stopped answering.
+	KindSystemDown = "system_down"
 	// KindCredential: a target system refused a stored credential, or will
 	// soon — the one kind of ops event an agent cannot get past on its own.
 	KindCredential = "credential"
