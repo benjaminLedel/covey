@@ -226,6 +226,9 @@ type HeartbeatStatus struct {
 	// NoAccess says why the entry is paused: the agent has no access to the
 	// system of its condition. Empty = not paused.
 	NoAccess string `json:"no_access,omitempty"`
+	// FailingSince: the check of the condition has got no answer since then, and
+	// the entry fires less often. Nil = the last check was answered.
+	FailingSince *time.Time `json:"failing_since,omitempty"`
 }
 
 // Heartbeats returns an agent's materialised heartbeats including the next run.
@@ -247,7 +250,8 @@ func (r *Registry) Heartbeats(ctx context.Context, agentID uuid.UUID) ([]Heartbe
 			EXISTS (SELECT 1 FROM backlog_tasks t
 				WHERE t.agent_id=h.agent_id AND t.origin='heartbeat' AND t.title=h.name
 				  AND t.state NOT IN ('done','failed','cancelled')),
-			CASE WHEN h.only_if='' THEN '' ELSE h.no_access END
+			CASE WHEN h.only_if='' THEN '' ELSE h.no_access END,
+			CASE WHEN h.only_if='' THEN NULL ELSE h.check_failing_since END
 		FROM agent_heartbeats h WHERE h.agent_id=$1 ORDER BY h.name`, agentID)
 	if err != nil {
 		return nil, err
@@ -258,7 +262,7 @@ func (r *Registry) Heartbeats(ctx context.Context, agentID uuid.UUID) ([]Heartbe
 		var hb HeartbeatStatus
 		if err := rows.Scan(&hb.Name, &hb.Task, &hb.EverySeconds, &hb.DailyAt,
 			&hb.OnlyIf, &hb.Window, &hb.WindowZone, &hb.InWindow,
-			&hb.Source, &hb.LastFiredAt, &hb.NextRun, &hb.Pending, &hb.NoAccess); err != nil {
+			&hb.Source, &hb.LastFiredAt, &hb.NextRun, &hb.Pending, &hb.NoAccess, &hb.FailingSince); err != nil {
 			return nil, err
 		}
 		out = append(out, hb)

@@ -660,6 +660,8 @@
       "onlyIfWikiHint": "Antes de cada execução, o covey vê a página «{{page}}» da wiki do agente. Se a lista estiver vazia, a execução é ignorada e não custa nada.",
       "noAccess": "em pausa: sem acesso",
       "noAccessHint": "Não é executado até isto ser resolvido: {{reason}}. Depois recomeça sozinho.",
+      "failing": "menos vezes: sem resposta",
+      "failingHint": "{{system}} não responde desde {{since}}. Até lá é executado com menos frequência; depois volta sozinho ao ritmo habitual.",
       "window": "só {{window}}",
       "windowHint": "Só dispara entre {{window}} ({{zone}}). Fora disso o heartbeat não está devido; o primeiro ciclo dentro da janela dispara-o.",
       "serverZone": "hora do servidor",

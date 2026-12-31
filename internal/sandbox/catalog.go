@@ -143,6 +143,10 @@ func NewSource(url string, store marketplace.Cache, log *slog.Logger) *Source {
 		// Checking every quarter of an hour would ask a foreign host far more
 		// often than anything can have changed.
 		TTL: time.Hour,
+		// The agents kept warm start right after the control plane, on what the
+		// first answer names. The stored copy names the images from before the
+		// upgrade.
+		WaitFirst: 5 * time.Second,
 	}}
 }
 

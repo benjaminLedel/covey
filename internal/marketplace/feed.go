@@ -44,18 +44,26 @@ type Feed[T any] struct {
 	Limit int64
 	// TTL is how long a fetched copy is served without asking again; 0 = cacheTTL.
 	TTL time.Duration
+	// WaitFirst: how long the first Get of a process waits for its own fetch
+	// before it hands out the stored copy. 0 = not at all, which is right for a
+	// page; a caller that DECIDES by the document sets it, because the stored
+	// copy is by definition the one from before the restart (#1048).
+	WaitFirst time.Duration
 	// Parse turns the bytes into the document. It is also the validation: a
 	// document this build cannot read must fail here, not halfway through use.
 	Parse func([]byte) (*T, error)
 	// Name prefixes log lines, so two feeds are distinguishable in a log.
 	Name string
 
-	mu         sync.Mutex
-	cached     *T
-	fetched    time.Time
-	refreshing bool
-	loaded     bool
-	lastErr    error
+	mu      sync.Mutex
+	cached  *T
+	fetched time.Time
+	// refreshed closes when the running refresh is over; nil = none is running.
+	refreshed chan struct{}
+	// attempted: a refresh of this process is over, whether it worked or not.
+	attempted bool
+	loaded    bool
+	lastErr   error
 	// ownFetch: has THIS process fetched, or is it serving what a previous one
 	// left behind? The stored copy stays usable — it is what keeps a start
 	// without network from having nothing at all — but it does not count as
@@ -100,7 +108,7 @@ func (f *Feed[T]) Get(ctx context.Context) (*T, time.Time, error) {
 	f.loadStored(ctx)
 
 	f.mu.Lock()
-	cached, fetched, lastErr := f.cached, f.fetched, f.lastErr
+	cached, fetched, lastErr, attempted := f.cached, f.fetched, f.lastErr, f.attempted
 	fresh := cached != nil && f.ownFetch && time.Since(fetched) < f.ttl()
 	f.mu.Unlock()
 
@@ -108,7 +116,19 @@ func (f *Feed[T]) Get(ctx context.Context) (*T, time.Time, error) {
 		return cached, fetched, nil
 	}
 	if cached != nil {
-		f.refreshInBackground()
+		done := f.refreshInBackground()
+		if f.WaitFirst > 0 && !attempted {
+			timer := time.NewTimer(f.WaitFirst)
+			defer timer.Stop()
+			select {
+			case <-done:
+			case <-timer.C:
+			case <-ctx.Done():
+			}
+			f.mu.Lock()
+			cached, fetched, lastErr = f.cached, f.fetched, f.lastErr
+			f.mu.Unlock()
+		}
 		return cached, fetched, lastErr
 	}
 
@@ -193,21 +213,23 @@ func (f *Feed[T]) loadStored(ctx context.Context) {
 
 // refreshInBackground refreshes without holding anybody up. At most one refresh
 // runs at a time — a page opened by five people produces one request to the
-// foreign host, not five.
-func (f *Feed[T]) refreshInBackground() {
+// foreign host, not five. The channel closes when it is over.
+func (f *Feed[T]) refreshInBackground() <-chan struct{} {
 	f.mu.Lock()
-	if f.refreshing {
-		f.mu.Unlock()
-		return
+	if f.refreshed != nil {
+		defer f.mu.Unlock()
+		return f.refreshed
 	}
-	f.refreshing = true
+	done := make(chan struct{})
+	f.refreshed = done
 	f.mu.Unlock()
 
 	go func() {
 		defer func() {
 			f.mu.Lock()
-			f.refreshing = false
+			f.refreshed, f.attempted = nil, true
 			f.mu.Unlock()
+			close(done)
 		}()
 		ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
 		defer cancel()
@@ -224,6 +246,7 @@ func (f *Feed[T]) refreshInBackground() {
 		}
 		f.adopt(ctx, doc, body)
 	}()
+	return done
 }
 
 // fetchBytes reads one document. file:// is supported on purpose: an air-gapped

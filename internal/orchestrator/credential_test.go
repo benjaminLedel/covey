@@ -39,6 +39,7 @@ func TestRejectionCooldown(t *testing.T) {
 		{"session limit", "You've hit your session limit · resets 4:10pm (UTC)", cooldownSeatWindow, runtimes.ReasonLimit},
 		{"session limit, ascii apostrophe", "You've hit your session limit", cooldownSeatWindow, runtimes.ReasonLimit},
 		{"weekly limit", "You've hit your weekly limit · resets Aug 9 at 6:59am", cooldownSeatWindow, runtimes.ReasonLimit},
+		{"organisation's spend limit", "You've hit your org's monthly spend limit · ask your admin to raise it", cooldownSeatWindow, runtimes.ReasonLimit},
 		{"model limit", "You've hit your Opus limit", cooldownSeatWindow, runtimes.ReasonLimit},
 		// Casing is the provider's business, not ours.
 		{"lower case rate limit", "the request hit a rate limit", cooldownRateLimit, runtimes.ReasonError},

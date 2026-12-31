@@ -660,6 +660,8 @@
       "onlyIfWikiHint": "Avant chaque exécution, covey regarde la page « {{page}} » du wiki de l’agent. Si rien n’y est listé, l’exécution est sautée et ne coûte rien.",
       "noAccess": "en pause : pas d’accès",
       "noAccessHint": "Ne s’exécute pas tant que ce n’est pas réglé : {{reason}}. Reprend ensuite tout seul.",
+      "failing": "moins souvent : pas de réponse",
+      "failingHint": "{{system}} ne répond plus depuis {{since}}. En attendant, l’exécution est plus espacée ; ensuite, le rythme habituel reprend tout seul.",
       "window": "seulement {{window}}",
       "windowHint": "Ne se déclenche qu'entre {{window}} ({{zone}}). En dehors, le heartbeat n'est pas dû ; le premier tick dans la plage le déclenche.",
       "serverZone": "heure du serveur",

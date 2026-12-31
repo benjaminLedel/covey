@@ -132,7 +132,7 @@ function HeartbeatCard({
   canManage: boolean;
   killed: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const fire = useMutation({
     mutationFn: () => post<Task>(`/agents/${agentId}/heartbeats/${encodeURIComponent(hb.name)}/fire`),
@@ -187,6 +187,14 @@ function HeartbeatCard({
         {hb.no_access && (
           <span className="badge st-blocked" title={t("agent.heartbeat.noAccessHint", { reason: hb.no_access })}>
             {t("agent.heartbeat.noAccess")}
+          </span>
+        )}
+        {hb.failing_since && !hb.no_access && (
+          <span
+            className="badge st-blocked"
+            title={t("agent.heartbeat.failingHint", { system: hb.only_if, since: new Date(hb.failing_since).toLocaleString(i18n.language) })}
+          >
+            {t("agent.heartbeat.failing")}
           </span>
         )}
         {hb.pending && (

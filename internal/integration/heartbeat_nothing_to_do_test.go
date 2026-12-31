@@ -1,6 +1,10 @@
 package integration
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+
 	"context"
 	"testing"
 	"time"
@@ -204,4 +208,83 @@ func TestWikiCleanupOnlyWhenTheWikiChanged(t *testing.T) {
 	write("globex")
 	s.tick(t, agent.ID)
 	runs(2)
+}
+
+// While the check fails, the first run fires and the next ones keep their
+// distance; a person is told once, and an answer ends it (#1046).
+func TestHeartbeatKeepsItsDistanceDuringAnOutage(t *testing.T) {
+	s := newStack(t)
+	ctx := context.Background()
+	var up atomic.Bool
+	jira := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !up.Load() {
+			http.Error(w, "<html>bad gateway</html>", http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"issues":[],"total":0,"isLast":true}`))
+	}))
+	defer jira.Close()
+	if _, err := s.pool.Exec(ctx, `INSERT INTO target_plugins (org_id, name, kind, enabled) VALUES ($1,'jira','builtin',TRUE)
+		ON CONFLICT (org_id, name) DO UPDATE SET enabled=TRUE`, s.orgID); err != nil {
+		t.Fatal(err)
+	}
+	var ids []uuid.UUID
+	for _, slug := range []string{"outage-one", "outage-two"} {
+		agent, err := s.registry.Create(ctx, s.orgID, slug, slug, "mock", &s.adminID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.registry.SaveConfig(ctx, agent.ID, map[string]string{"SOUL.md": "# Outage", "ACCESS.md": "- system: jira scope: read",
+			"HEARTBEAT.md": "- alle: 5m nur-wenn: jira:assigned titel: Inbox aufgabe: Look. [mock:result looked]"}, &s.adminID); err != nil {
+			t.Fatal(err)
+		}
+		for key, value := range map[string]string{"jira_token": "test", "jira_url": jira.URL} {
+			if err := s.secrets.PutAgent(ctx, s.orgID, agent.ID, key, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		ids = append(ids, agent.ID)
+	}
+	one := ids[0]
+	runs := func(want int) {
+		t.Helper()
+		waitFor(t, "the run", 20*time.Second, func() bool {
+			done, n := s.doneRuns(t, one, "Inbox")
+			return done == want && n == want
+		})
+	}
+	s.tick(t, one)
+	runs(1)
+	s.tick(t, one)
+	s.tick(t, one)
+	runs(1)
+
+	// It has lasted: a person hears of it once, not once per agent.
+	for _, id := range ids {
+		if _, err := s.pool.Exec(ctx, `UPDATE agent_heartbeats SET check_failing_since=now()-interval '3 hours',
+			woken_at=now()-interval '2 hours' WHERE agent_id=$1`, id); err != nil {
+			t.Fatal(err)
+		}
+		s.tick(t, id)
+		s.tick(t, id)
+	}
+	runs(2)
+	var told int
+	if err := s.pool.QueryRow(ctx, "SELECT count(DISTINCT title) FROM notifications WHERE title LIKE '%has not answered for an hour%'").Scan(&told); err != nil {
+		t.Fatal(err)
+	}
+	if told != 1 {
+		t.Fatalf("one system is down, told %d times", told)
+	}
+
+	up.Store(true)
+	s.tick(t, one)
+	hbs, err := s.registry.Heartbeats(ctx, one)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hbs[0].FailingSince != nil {
+		t.Fatalf("the check was answered, still failing since %s", hbs[0].FailingSince)
+	}
 }

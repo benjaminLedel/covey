@@ -795,7 +795,7 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 	}
 	defer tx.Rollback(ctx)
 
-	rows, err := tx.Query(ctx, `SELECT h.agent_id, a.org_id, h.name, h.task_body, h.only_if, h.last_work_sig, h.woken_at, h.source, h.no_access,
+	rows, err := tx.Query(ctx, `SELECT h.agent_id, a.org_id, h.name, h.task_body, h.only_if, h.last_work_sig, h.woken_at, h.source, h.no_access, h.check_failing_since,
 			EXISTS (SELECT 1 FROM backlog_tasks t
 				WHERE t.agent_id=h.agent_id AND t.title=h.name
 				  AND (t.origin='heartbeat' OR t.origin LIKE 'continuation:%')
@@ -820,12 +820,13 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 		lastSig            string
 		source, noAccess   string
 		wokenAt            *time.Time
+		failingSince       *time.Time
 		pending            bool
 	}
 	var dues []due
 	for rows.Next() {
 		var d due
-		if err := rows.Scan(&d.agentID, &d.orgID, &d.name, &d.body, &d.onlyIf, &d.lastSig, &d.wokenAt, &d.source, &d.noAccess, &d.pending); err != nil {
+		if err := rows.Scan(&d.agentID, &d.orgID, &d.name, &d.body, &d.onlyIf, &d.lastSig, &d.wokenAt, &d.source, &d.noAccess, &d.failingSince, &d.pending); err != nil {
 			rows.Close()
 			o.Log.Warn("heartbeat scan", "err", err)
 			return
@@ -881,7 +882,17 @@ func (o *Orchestrator) fireHeartbeats(ctx context.Context) {
 				o.Log.Warn("heartbeat pause not lifted", "agent", d.agentID, "name", d.name, "err", err)
 			}
 		}
-		if d.onlyIf != "" {
+		if g.failed != nil {
+			if !o.firesDuringOutage(ctx, d.orgID, d.agentID, d.name, d.onlyIf, d.failingSince, d.wokenAt, g.failed) {
+				o.Log.Info("heartbeat skipped: the check keeps failing", "agent", d.agentID, "name", d.name, "system", d.onlyIf)
+				continue
+			}
+		} else if d.failingSince != nil {
+			o.endOutage(ctx, d.agentID, d.name)
+		}
+		// A failed check says nothing about the backlog, so what is known about
+		// it stays: an unchanged one wakes nobody when the system is back.
+		if d.onlyIf != "" && g.failed == nil {
 			has, sig := g.work, g.sig
 			if !has {
 				if d.lastSig != "" {
@@ -1030,7 +1041,7 @@ func (o *Orchestrator) checkGate(ctx context.Context, agentID, orgID uuid.UUID, 
 	}
 	if err != nil {
 		o.Log.Warn("nur-wenn: unknown target system — firing anyway", "system", system, "err", err)
-		return gate{work: true}
+		return gate{work: true, failed: err}
 	}
 	checker, ok := target.WorkChecks(sys)
 	if !ok {
@@ -1054,7 +1065,7 @@ func (o *Orchestrator) checkGate(ctx context.Context, agentID, orgID uuid.UUID, 
 		}
 		if err != nil && !d.CredentialsOptional {
 			o.Log.Warn("nur-wenn: secret not readable — firing anyway", "system", system, "err", err)
-			return gate{work: true}
+			return gate{work: true, failed: err}
 		}
 		baseURL, err := o.Secrets.Resolve(ctx, orgID, agentID, system+"_url")
 		if missingAccess(err) && !d.CredentialsOptional && !d.BaseURLOptional {
@@ -1062,7 +1073,7 @@ func (o *Orchestrator) checkGate(ctx context.Context, agentID, orgID uuid.UUID, 
 		}
 		if err != nil && !d.CredentialsOptional && !d.BaseURLOptional {
 			o.Log.Warn("nur-wenn: secret not readable — firing anyway", "system", system, "err", err)
-			return gate{work: true}
+			return gate{work: true, failed: err}
 		}
 		ca, _ := o.Secrets.Resolve(ctx, orgID, agentID, system+"_ca")
 		cred = target.Credential{BaseURL: baseURL, Token: token, CA: ca}
@@ -1073,7 +1084,7 @@ func (o *Orchestrator) checkGate(ctx context.Context, agentID, orgID uuid.UUID, 
 	cctx, err = o.orgURLContext(cctx, orgID, cred.BaseURL)
 	if err != nil {
 		o.Log.Warn("nur-wenn: check failed — firing anyway", "system", system, "kind", kind, "err", err)
-		return gate{work: true}
+		return gate{work: true, failed: err}
 	}
 	// The work check is a target-system request made from the control plane —
 	// with an agent sink so it is attributable in the request log instead of
@@ -1108,7 +1119,7 @@ func (o *Orchestrator) checkGate(ctx context.Context, agentID, orgID uuid.UUID, 
 	}
 	if err != nil {
 		o.Log.Warn("nur-wenn: check failed — firing anyway", "system", system, "kind", kind, "err", err)
-		return gate{work: true}
+		return gate{work: true, failed: err}
 	}
 	return gate{work: has, sig: sig}
 }
@@ -2359,7 +2370,10 @@ func rejectionCooldown(errText string) (time.Duration, string) {
 	// Deliberately without the apostrophe: "you've" appears with a typographic
 	// and an ASCII one depending on where the text travelled through.
 	case has("hit your session limit", "hit your weekly limit", "hit your opus limit",
-		"usage limit reached"):
+		"usage limit reached",
+		// "You've hit your org's monthly spend limit": set by the
+		// organisation's admin. Whose limit it is varies, "spend limit" does not.
+		"spend limit"):
 		return cooldownSeatWindow, runtimes.ReasonLimit
 
 	// A rate limit on the API side.
