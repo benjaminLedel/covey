@@ -38,6 +38,24 @@ type LintSubject struct {
 // reads across all of them (the CLI's view). skills may be nil — the rules that
 // need them are then dropped.
 func LintSubjects(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, skills SkillLookup) ([]LintSubject, error) {
+	return lintSubjects(ctx, pool, orgID, uuid.Nil, skills)
+}
+
+// LintAgent is the check of one agent. It loads that agent alone: a page per
+// agent that lints the whole organisation each time costs its square (#1042).
+func LintAgent(ctx context.Context, pool *pgxpool.Pool, orgID, agentID uuid.UUID, skills SkillLookup) ([]Finding, error) {
+	subjects, err := lintSubjects(ctx, pool, orgID, agentID, skills)
+	if err != nil {
+		return nil, err
+	}
+	findings := []Finding{}
+	for _, s := range subjects {
+		findings = append(findings, Lint(s.Subject)...)
+	}
+	return findings, nil
+}
+
+func lintSubjects(ctx context.Context, pool *pgxpool.Pool, orgID, agentID uuid.UUID, skills SkillLookup) ([]LintSubject, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT a.id, a.org_id, a.slug, a.max_turns,
 		       COALESCE(c.files, '{}'::jsonb)
@@ -46,8 +64,8 @@ func LintSubjects(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, skil
 			SELECT files FROM agent_config_versions v
 			WHERE v.agent_id = a.id ORDER BY v.version DESC LIMIT 1
 		) c ON TRUE
-		WHERE ($1::uuid IS NULL OR a.org_id = $1)
-		ORDER BY a.slug`, uuidOrNil(orgID))
+		WHERE ($1::uuid IS NULL OR a.org_id = $1) AND ($2::uuid IS NULL OR a.id = $2)
+		ORDER BY a.slug`, uuidOrNil(orgID), uuidOrNil(agentID))
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +128,7 @@ func LintOrg(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, skills Sk
 	return findings, nil
 }
 
-// uuidOrNil turns the zero UUID into a SQL NULL — "all organizations".
+// uuidOrNil turns the zero UUID into a SQL NULL — "all of them".
 func uuidOrNil(id uuid.UUID) *uuid.UUID {
 	if id == uuid.Nil {
 		return nil
