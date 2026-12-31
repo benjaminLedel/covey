@@ -229,6 +229,9 @@ type HeartbeatStatus struct {
 	// FailingSince: the check of the condition has got no answer since then, and
 	// the entry fires less often. Nil = the last check was answered.
 	FailingSince *time.Time `json:"failing_since,omitempty"`
+	// FailedInARow counts the runs that failed since the last one that did not
+	// (#1050).
+	FailedInARow int `json:"failed_in_a_row,omitempty"`
 }
 
 // Heartbeats returns an agent's materialised heartbeats including the next run.
@@ -251,7 +254,11 @@ func (r *Registry) Heartbeats(ctx context.Context, agentID uuid.UUID) ([]Heartbe
 				WHERE t.agent_id=h.agent_id AND t.origin='heartbeat' AND t.title=h.name
 				  AND t.state NOT IN ('done','failed','cancelled')),
 			CASE WHEN h.only_if='' THEN '' ELSE h.no_access END,
-			CASE WHEN h.only_if='' THEN NULL ELSE h.check_failing_since END
+			CASE WHEN h.only_if='' THEN NULL ELSE h.check_failing_since END,
+			(SELECT count(*) FROM backlog_tasks t
+				WHERE t.agent_id=h.agent_id AND t.origin='heartbeat' AND t.title=h.name AND t.state='failed'
+				  AND t.created_at > COALESCE((SELECT max(g.created_at) FROM backlog_tasks g
+					WHERE g.agent_id=h.agent_id AND g.origin='heartbeat' AND g.title=h.name AND g.state='done'), '-infinity'))
 		FROM agent_heartbeats h WHERE h.agent_id=$1 ORDER BY h.name`, agentID)
 	if err != nil {
 		return nil, err
@@ -262,7 +269,7 @@ func (r *Registry) Heartbeats(ctx context.Context, agentID uuid.UUID) ([]Heartbe
 		var hb HeartbeatStatus
 		if err := rows.Scan(&hb.Name, &hb.Task, &hb.EverySeconds, &hb.DailyAt,
 			&hb.OnlyIf, &hb.Window, &hb.WindowZone, &hb.InWindow,
-			&hb.Source, &hb.LastFiredAt, &hb.NextRun, &hb.Pending, &hb.NoAccess, &hb.FailingSince); err != nil {
+			&hb.Source, &hb.LastFiredAt, &hb.NextRun, &hb.Pending, &hb.NoAccess, &hb.FailingSince, &hb.FailedInARow); err != nil {
 			return nil, err
 		}
 		out = append(out, hb)

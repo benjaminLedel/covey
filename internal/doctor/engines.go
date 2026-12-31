@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"covey/internal/agents"
@@ -163,6 +165,26 @@ func EngineOrigins(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, l
 			}
 		}
 		out[engine] = o
+	}
+	return out
+}
+
+// CatalogueEngines keeps, per organisation, the engines a runner has to install
+// from the catalogue: neither named by a path nor carried by the image.
+func CatalogueEngines(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, inUse map[uuid.UUID][]string) map[uuid.UUID][]string {
+	var all []string
+	for _, engines := range inUse {
+		all = append(all, engines...)
+	}
+	slices.Sort(all)
+	origins := EngineOrigins(ctx, cfg, pool, slices.Compact(all))
+	out := map[uuid.UUID][]string{}
+	for org, engines := range inUse {
+		for _, engine := range engines {
+			if origins[engine].Version != "" {
+				out[org] = append(out[org], engine)
+			}
+		}
 	}
 	return out
 }

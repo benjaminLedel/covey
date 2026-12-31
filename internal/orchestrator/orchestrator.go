@@ -556,6 +556,7 @@ func (o *Orchestrator) Run(ctx context.Context) error {
 	o.nebenlaeufig(func() { o.credentialLoop(ctx) })
 	o.nebenlaeufig(func() { o.mailLoop(ctx) })
 	o.nebenlaeufig(func() { o.noticeLoop(ctx) })
+	o.nebenlaeufig(func() { o.reminderLoop(ctx) })
 	ticker := time.NewTicker(o.TickInterval)
 	defer ticker.Stop()
 	o.tick(ctx)
@@ -3641,6 +3642,13 @@ const (
 	// five rounds, narrow enough to stay a brake.
 	maxAgentTaskChain = 20
 
+	// maxAgentOrders is how many pieces of work in a row a superior may
+	// commission from inside the one before (#1058). Each order starts the two
+	// counts above anew, so this is what ends a series. Ten is a morning's
+	// worth; after that the next piece starts from the lead's own heartbeat or
+	// from a person.
+	maxAgentOrders = 10
+
 	// maxAgentTasksPerRun limits the width: this many tasks a single run may
 	// spin off. An agent that needs more has not decomposed its work but copied
 	// it.
@@ -3656,7 +3664,8 @@ const (
 // keep itself busy until the budget is empty:
 //
 //   - Depth (maxAgentTaskDepth) — no infinite decomposition, counted per
-//     station: how often has THIS agent extended THIS chain.
+//     station: how often has THIS agent extended THIS piece of work. An order
+//     from a superior starts a new piece; those are limited by maxAgentOrders.
 //   - Length (maxAgentTaskChain) — the backstop under it, for a relay across
 //     many stations.
 //   - Width (maxAgentTasksPerRun) — a run spins off a limited amount.
@@ -3743,11 +3752,26 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 	}
 
 	delegation := targetAgent.ID != agent.ID
-	rounds, err := o.Backlog.AncestorsFromAgent(ctx, taskID, agent.Slug)
+	hand, err := o.Backlog.HandOversOf(ctx, taskID, agent.Slug)
 	if err != nil {
 		return fail("origin chain cannot be checked")
 	}
-	if rounds >= maxAgentTaskDepth {
+	// A new piece of work for a subordinate is not one more round of the piece
+	// it follows on. Sending something back to the subordinate it came from is.
+	order := delegation && targetAgent.SupervisorID != nil && *targetAgent.SupervisorID == agent.ID
+	if order {
+		running, err := o.Backlog.Get(ctx, taskID)
+		if err != nil {
+			return fail("origin chain cannot be checked")
+		}
+		order = running.Origin != originAgentTask+":"+targetAgent.Slug
+	}
+	if order && hand.Orders >= maxAgentOrders {
+		o.notifyDelegationRefused(ctx, agent, taskID, targetAgent, title)
+		return fail(fmt.Sprintf("task chain limit reached: you have given %d orders in a row out of this chain — "+
+			"start the next one from a task of its own or escalate to a human", hand.Orders))
+	}
+	if rounds := hand.Rounds; !order && rounds >= maxAgentTaskDepth {
 		// Two refusals, because they mean two different things. Whoever was
 		// decomposing keeps the work and finishes it; whoever was handing it
 		// back has to decide it or take it to a human, and "do not decompose
@@ -3759,11 +3783,7 @@ func (o *Orchestrator) CreateAgentTask(ctx context.Context, agent agents.Agent, 
 		}
 		return fail(fmt.Sprintf("task chain too deep (%d) — do not decompose further, finish or escalate instead", rounds))
 	}
-	chain, err := o.Backlog.AncestorsWithOrigin(ctx, taskID, originAgentTask+":")
-	if err != nil {
-		return fail("origin chain cannot be checked")
-	}
-	if chain >= maxAgentTaskChain {
+	if chain := hand.Length; !order && chain >= maxAgentTaskChain {
 		if delegation {
 			o.notifyDelegationRefused(ctx, agent, taskID, targetAgent, title)
 		}

@@ -645,8 +645,13 @@ block directory on the host — the one the deploy writes before it brings the n
 version up. That is a deliberate trade, and it puts weight on that backup: check
 that it exists and is not empty.
 
-The store's fill level is on the dashboard, so it is seen before the disk runs
-short rather than after.
+The store's fill level is on the dashboard. When the disk itself gets short,
+covey says so before it is full: the system administrators get a message about
+the installation's own disk, an organisation's administrators one about their
+remote runner. The first comes below 10 % and 50 GB free, a second below 4 % and
+15 GB. `covey doctor` reports the installation's disk as well. A Postgres on a
+volume of its own is not covered: covey sees only file systems it writes to
+itself.
 
 ## Egress on a runner host
 
@@ -697,7 +702,8 @@ runner serves one organisation, two tenants never share a network segment —
 `--internal` cuts the way out, not the way sideways. The proxy container is
 renewed once per runner process: the built-in runner's token is rolled at every
 start of the control plane, and a leftover container would carry the old one
-and — fail-closed, correctly — block everything.
+and — fail-closed, correctly — block everything. Both exist only while the
+runner has a sandbox: they go with the last one and come back with the next.
 
 `egress_enforce = false` leaves the sandboxes on this host open. The runner
 says so in its log at every start, and it tells the control plane when it

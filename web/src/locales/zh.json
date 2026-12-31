@@ -662,6 +662,8 @@
       "noAccessHint": "在解决此问题之前不会运行：{{reason}}。解决后会自动恢复。",
       "failing": "降低频率：无响应",
       "failingHint": "{{system}} 自 {{since}} 起没有响应。在恢复之前会降低运行频率，之后自动回到平常的间隔。",
+      "failedInARow": "连续失败 {{n}} 次",
+      "failedInARowHint": "自上次成功运行以来的失败次数。原因见最近一次任务。",
       "window": "仅 {{window}}",
       "windowHint": "仅在 {{window}}（{{zone}}）之间触发。时间窗口之外心跳不到期；进入窗口后的第一个节拍会触发它。",
       "serverZone": "服务器时间",

@@ -250,7 +250,7 @@ func (s *Sender) sendGroup(ctx context.Context, g group) (bool, error) {
 
 // stillOpen asks whether the thing the row is about still needs somebody.
 //
-// Only the two kinds that CAN resolve themselves are asked; an event that
+// Only the kinds that CAN resolve themselves are asked; an event that
 // happened (a task ended, a budget was hit) stays true no matter how long the
 // window is.
 func (s *Sender) stillOpen(ctx context.Context, tx pgx.Tx, it item) (bool, error) {
@@ -265,6 +265,23 @@ func (s *Sender) stillOpen(ctx context.Context, tx pgx.Tx, it item) (bool, error
 		table = "improvement_items"
 	case KindContentReport:
 		table = "content_reports"
+	case KindQuestionWaiting:
+		var waits bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM backlog_tasks
+			WHERE id=$1 AND state='blocked' AND archived_at IS NULL)`, *it.subjectID).Scan(&waits)
+		return waits, err
+	case KindDelegationRefused:
+		// The work moves again once the same agent has handed the same
+		// colleague something (#1058).
+		var moved bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM notifications n
+			JOIN backlog_tasks stopped ON stopped.id = n.subject_id
+			JOIN agents sender ON sender.id = stopped.agent_id
+			JOIN backlog_tasks t ON t.agent_id = n.about_id
+			 AND t.origin = 'agent:' || sender.slug AND t.created_at > n.created_at
+			WHERE n.id = $1)`, it.id).Scan(&moved)
+		return !moved, err
 	case KindRunnerGone:
 		// A host that came back needs no mail about having been away. The
 		// timestamp is written when a runner connects (runner store, Seen), so

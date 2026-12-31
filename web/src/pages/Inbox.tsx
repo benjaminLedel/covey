@@ -186,6 +186,15 @@ function TypeGroup({
   );
 }
 
+// waitingSince says how long an open entry has been waiting, in days: a
+// question from this morning and one from two months ago are not the same
+// thing (#1051). Empty on its first day.
+export function waitingSince(entry: Pick<InboxEntry, "pending" | "created_at">, language: string, now = Date.now()) {
+  const days = Math.floor((now - new Date(entry.created_at).getTime()) / 86_400_000);
+  if (!entry.pending || days < 1) return "";
+  return new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(-days, "day");
+}
+
 // EntryRow is the narrow row of the listing. It opens into the full card —
 // what you search for you find in the row; what you want to decide
 // needs the diff below it.
@@ -206,7 +215,9 @@ function EntryRow({ entry, me }: { entry: InboxEntry; me: Principal }) {
       <span className={`badge state st-${entry.status}`}>{t(`inbox.status.${entry.status}`, entry.status)}</span>
       <span className="flex-1 min-w-0 truncate text-sm"><EintragTitel entry={entry} /></span>
       <span className="muted text-xs mono">{entry.agent_slug}</span>
-      <span className="muted text-xs">{new Date(entry.created_at).toLocaleDateString(locale)}</span>
+      <span className="muted text-xs">
+        {waitingSince(entry, i18n.language) || new Date(entry.created_at).toLocaleDateString(locale)}
+      </span>
     </button>
   );
 }
@@ -354,7 +365,10 @@ function CardHead({
       <Link to={`/agents/${entry.agent_id}`} className="muted text-xs">
         {entry.agent_name}
       </Link>
-      <span className="muted text-xs ml-auto">{new Date(entry.created_at).toLocaleString(locale)}</span>
+      <span className="muted text-xs ml-auto">
+        {new Date(entry.created_at).toLocaleString(locale)}
+        {waitingSince(entry, i18n.language) && ` · ${waitingSince(entry, i18n.language)}`}
+      </span>
       {onCollapse && (
         <button className="btn sm" onClick={onCollapse}>
           {t("inbox.collapse")}

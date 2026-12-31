@@ -597,7 +597,16 @@ type Check struct {
 	// about a dev image nobody wants, but it may still show that it is not
 	// there.
 	Report []string `json:"report,omitempty"`
+	// Engines are the engines agents of this runner's organisation use and the
+	// control plane expects from the engine catalogue (#287). Sent only to a
+	// host that announced FeatureEngineCheck.
+	Engines []string `json:"engines,omitempty"`
 }
+
+// FeatureEngineCheck: this runner says in its check which of the engines asked
+// about it cannot provide. A build without it may be from before the engine
+// catalogue, and then looks ready while every task of such an agent fails.
+const FeatureEngineCheck = "engine_check"
 
 // CheckResult lists what stands in the way. Empty = nothing does.
 // PullImage is the request: one image, on this runner.

@@ -662,6 +662,8 @@
       "noAccessHint": "Non parte finché non è risolto: {{reason}}. Poi riprende da solo.",
       "failing": "meno spesso: nessuna risposta",
       "failingHint": "{{system}} non risponde da {{since}}. Fino ad allora parte meno spesso; poi torna da solo al ritmo abituale.",
+      "failedInARow": "{{n}} errori di fila",
+      "failedInARowHint": "Quante volte non è riuscito dall’ultima esecuzione andata a buon fine. Il motivo è nell’ultima attività.",
       "window": "solo {{window}}",
       "windowHint": "Si attiva solo tra {{window}} ({{zone}}). Al di fuori l'heartbeat non è dovuto; il primo tick nella fascia lo attiva.",
       "serverZone": "ora del server",

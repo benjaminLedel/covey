@@ -77,6 +77,8 @@ The path reaches the adapter the way it already did: the runner sets the adapter
 
 A layer is written to a temporary directory and renamed into place; the marker file (`.covey-engine.json`, storing engine, version, kind, digest and the executable **relative to the layer**) is written last. A directory without a marker is a crashed install, not an engine. A tarball is unpacked with a traversal guard — these bytes come off a network and into a directory that is mounted into someone else's sandbox — and an entry that links or writes outside the layer refuses the whole archive. A `file` release needs the same thought at the one place it can be wrong: `binary` names where the bytes are written, and unlike the other kinds nothing else reads that field literally (a tarball answers with its own executable), so an entry naming `../escape` is refused rather than written one directory up.
 
+**The host says what it cannot provide** (#287). Whether the catalogue reaches the machine that runs the sandbox is not something the control plane can read off its own environment. The data-plane check therefore names the catalogue engines the agents of an organisation use, and each runner answers which of them it cannot install: catalogue switched off, engine not listed, download token missing. A build from before this question is reported as one that cannot say, until it is updated.
+
 **Install on first use, not at boot.** An engine nobody uses must not appear on every host, and a boot-time install turns a catalogue host's outage into a host that will not start. The install happens at the one moment its result is needed — the sandbox start — which is also the moment a failure can be attached to the run that needs the reason.
 
 ## Digest

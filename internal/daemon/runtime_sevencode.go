@@ -256,7 +256,7 @@ func init() {
 				Text: "Get the CLI — one of the two:",
 				Items: []string{
 					"An engine catalogue: the CLI arrives on a read-only layer of its own, no image rebuild (spec/26).",
-					"Or point COVEY_SEVENCODE_BIN at a standing install.",
+					"Or a workplace image that carries it. COVEY_SEVENCODE_BIN names its path inside the sandbox; a path on the host reaches nothing.",
 				},
 			},
 			{

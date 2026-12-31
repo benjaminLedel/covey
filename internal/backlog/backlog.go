@@ -325,32 +325,73 @@ func (s *Store) AncestorsWithOrigin(ctx context.Context, id uuid.UUID, originPre
 	return n, err
 }
 
-// AncestorsFromAgent counts how many tasks in the chain of a task (the task
-// itself included) were created by one particular agent — origin exactly
-// "agent:<slug>".
+// OpenQuestionsSQL is the FROM and WHERE of the questions agents wait on: tasks
+// t blocked with a question q for a person, of agents that would go on. A task
+// blocked by a pending approval is that approval and not a question.
+const OpenQuestionsSQL = `FROM backlog_tasks t
+		JOIN agents a ON a.id = t.agent_id AND NOT a.killed
+		JOIN organizations o ON o.id = t.org_id AND NOT o.fleet_killed
+		JOIN LATERAL (SELECT note, created_at FROM task_transitions
+		               WHERE task_id = t.id AND to_state = 'blocked'
+		               ORDER BY id DESC LIMIT 1) q ON true
+		WHERE t.state='blocked' AND t.archived_at IS NULL
+		  AND trim(regexp_replace(coalesce(q.note, ''), '^blocked:', '')) <> ''
+		  AND coalesce(t.correlation_key, '') NOT LIKE 'approval:%'
+		  AND NOT EXISTS (SELECT 1 FROM approvals ap WHERE ap.task_id = t.id AND ap.status = 'pending')`
+
+// HandOvers is what the chain of a task says about passing work on.
+type HandOvers struct {
+	// Rounds is how often the agent itself extended the current piece of work,
+	// orders not included.
+	Rounds int
+	// Length is how many tasks agents created for the current piece of work.
+	Length int
+	// Orders is how often the agent gave one of its subordinates a new piece of
+	// work, along the whole chain.
+	Orders int
+}
+
+// HandOversOf reads the counters of the loop brake off the chain of a task (the
+// task itself included), for the agent that wants to extend it.
 //
-// This is the counter for the relay. AncestorsWithOrigin measures how LONG a
-// chain is; this one measures how often ONE station extended it, and the two
-// answer different questions. A handover back and forth between two agents
-// makes the chain longer at every step without anybody decomposing anything:
-// counted by length it hits the brake in the middle of the second round,
-// counted per station it gets the rounds it needs and still stops on an
-// endless ping-pong (#227).
+// Rounds and Length answer different questions. A handover back and forth
+// between two agents makes the chain longer at every step without anybody
+// decomposing anything: counted by length it hits the brake in the middle of
+// the second round, counted per station it gets the rounds it needs and still
+// stops on an endless ping-pong (#227).
 //
-// Matched exactly rather than by prefix: "agent:writer-1" is a prefix of
-// "agent:writer-10", and a slug that happens to extend another one would
-// otherwise inherit its rounds.
-func (s *Store) AncestorsFromAgent(ctx context.Context, id uuid.UUID, slug string) (int, error) {
-	var n int
+// Both look back to the last ORDER and no further (#1058): a task a superior in
+// the org chart gave one of its subordinates. A lead that commissions the next
+// piece from inside the finished one makes a new piece of work out of it, not a
+// longer round. Sending something straight back to the subordinate it came from
+// is no order. Orders are what ends a series: they count along the whole chain.
+//
+// The origin is matched exactly rather than by prefix: "agent:writer-1" is a
+// prefix of "agent:writer-10", and a slug that happens to extend another one
+// would otherwise inherit its rounds.
+func (s *Store) HandOversOf(ctx context.Context, id uuid.UUID, slug string) (HandOvers, error) {
+	var h HandOvers
 	err := s.pool.QueryRow(ctx, `
 		WITH RECURSIVE chain AS (
-			SELECT id, parent_task_id, origin FROM backlog_tasks WHERE id=$1
+			SELECT id, parent_task_id, origin, agent_id, 0 AS depth FROM backlog_tasks WHERE id=$1
 			UNION ALL
-			SELECT t.id, t.parent_task_id, t.origin
+			SELECT t.id, t.parent_task_id, t.origin, t.agent_id, c.depth + 1
 			FROM backlog_tasks t JOIN chain c ON t.id = c.parent_task_id
+		), marked AS (
+			SELECT c.origin, c.depth,
+			       c.origin = 'agent:' || boss.slug AND p.origin IS DISTINCT FROM 'agent:' || a.slug AS is_order
+			FROM chain c
+			JOIN agents a ON a.id = c.agent_id
+			LEFT JOIN agents boss ON boss.id = a.supervisor_id AND boss.org_id = a.org_id
+			LEFT JOIN backlog_tasks p ON p.id = c.parent_task_id
+		), piece AS (
+			SELECT COALESCE(MIN(depth) FILTER (WHERE is_order), 2147483647) AS since FROM marked
 		)
-		SELECT COUNT(*) FROM chain WHERE origin = $2`, id, "agent:"+slug).Scan(&n)
-	return n, err
+		SELECT COUNT(*) FILTER (WHERE origin = $2 AND depth < since),
+		       COUNT(*) FILTER (WHERE origin LIKE 'agent:%' AND depth <= since),
+		       COUNT(*) FILTER (WHERE origin = $2 AND is_order)
+		FROM marked, piece`, id, "agent:"+slug).Scan(&h.Rounds, &h.Length, &h.Orders)
+	return h, err
 }
 
 // ChainStart is the moment the chain a task belongs to began: the created_at of

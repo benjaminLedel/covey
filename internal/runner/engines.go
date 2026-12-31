@@ -31,6 +31,29 @@ func (p *Docker) catalogueRelease(ctx context.Context, engine string) (engines.R
 	return p.Engines.For(ctx, engine, "")
 }
 
+// engineProblems says which of these engines this host cannot provide (#287).
+// The control plane asks about engines its own catalogue names; whether the
+// host that runs the sandbox can install them is only known here.
+func (p *Docker) engineProblems(ctx context.Context, names []string) []string {
+	var problems []string
+	for _, engine := range names {
+		if p.Engines == nil || !p.Engines.Enabled() || p.EngineStore == nil {
+			problems = append(problems, fmt.Sprintf("the engine %s comes from the engine catalogue, which is switched off on this host — "+
+				"unset COVEY_ENGINE_CATALOG_URL or point it at a catalogue", engine))
+			continue
+		}
+		r, ok := p.catalogueRelease(ctx, engine)
+		switch {
+		case !ok:
+			problems = append(problems, fmt.Sprintf("the engine catalogue this host reads does not name the engine %s, or could not be fetched — "+
+				"its agents fail with `executable file not found in $PATH`", engine))
+		case r.AuthEnv != "" && len(r.SecretNames()) == 0 && strings.TrimSpace(os.Getenv(r.AuthEnv)) == "":
+			problems = append(problems, fmt.Sprintf("the engine %s sits behind a login, and %s is not set on this host", engine, r.AuthEnv))
+		}
+	}
+	return problems
+}
+
 // The engine layer: the runtime binary a sandbox is given, installed on this
 // host rather than baked into the image (spec/26).
 //
