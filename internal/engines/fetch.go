@@ -226,14 +226,37 @@ func (c *FileCache) Save(ctx context.Context, url string, body []byte, at time.T
 	if err := os.MkdirAll(c.Dir, 0o755); err != nil {
 		return err
 	}
-	tmp := c.path(url) + ".tmp"
-	if err := os.WriteFile(tmp, body, 0o644); err != nil {
+	return replaceFile(c.path(url), body, at)
+}
+
+// replaceFile puts body at path in one step. The temporary file is this
+// writer's own: with a shared name, two that save at once write into the same
+// file, and the first rename takes it away from the second (#1049).
+func replaceFile(path string, body []byte, at time.Time) (err error) {
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(f.Name())
+		}
+	}()
+	_, err = f.Write(body)
+	if closed := f.Close(); err == nil {
+		err = closed
+	}
+	if err != nil {
+		return err
+	}
+	// CreateTemp makes it readable for its owner alone.
+	if err = os.Chmod(f.Name(), 0o644); err != nil {
 		return err
 	}
 	if !at.IsZero() {
-		_ = os.Chtimes(tmp, at, at)
+		_ = os.Chtimes(f.Name(), at, at)
 	}
-	return os.Rename(tmp, c.path(url))
+	return os.Rename(f.Name(), path)
 }
 
 // FileCacheFor is the cache beside a runner's or a control plane's data
