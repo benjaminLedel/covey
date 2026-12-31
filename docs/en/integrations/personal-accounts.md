@@ -78,7 +78,7 @@ any more, whatever people shared.
 ## 4. For the operator: registering covey
 
 Until covey is registered with a provider, nobody is offered to connect an
-account there. **Platform → Settings → Sign-in with Google and Microsoft**
+account there. **Installation → Settings → Sign-in with Google and Microsoft**
 shows the redirect address, `https://<your covey>/api/connect/callback`, and
 takes client ID and secret. The secret is stored encrypted and never shown
 again. covey needs a public address with HTTPS for this,

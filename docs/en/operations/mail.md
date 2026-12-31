@@ -14,7 +14,7 @@ other:
   reset, a notification that something is waiting for a decision. From the
   instance itself, to one person, no mailbox of its own.
 
-> Short version: *Platform → E-mail*, enter the server, save, send a test mail.
+> Short version: *Installation → E-mail*, enter the server, save, send a test mail.
 > Until that test arrives, `signup.mode` cannot leave `off`.
 
 ## 1. What you need
@@ -28,7 +28,7 @@ password**, not the account password.
 
 ## 2. The settings
 
-*Platform → E-mail*, visible to a `system_admin`. The page writes into the
+*Installation → E-mail*, visible to a `system_admin`. The page writes into the
 instance's own settings table, not into the environment — a wrong SMTP host is
 corrected here and takes effect on the next send, with no redeploy and no
 restart.
@@ -45,7 +45,7 @@ restart.
 
 `none` sends in plain text and exists for a local double, not for a mailbox.
 
-Two more settings decide what the mails contain, under *Platform → Settings*:
+Two more settings decide what the mails contain, under *Installation → Settings*:
 
 | Setting | Meaning |
 |---|---|

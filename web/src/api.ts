@@ -2467,3 +2467,23 @@ export async function saveWorkflow(
   if (!res.ok) throw new ApiError(res.status, body.error ?? res.statusText);
   return { ok: true, version: body.version, warning: body.warning };
 }
+
+// How the installation is doing, across organisations (#1053).
+type StatsUse = { runs: number; tokens: number; usd: number };
+export type PlatformStats = {
+  days: number;
+  orgs: ({ name: string; personal?: boolean } & StatsUse)[];
+  agents: ({ id: string; name: string; org: string } & StatsUse)[];
+  heartbeats: { runs: number; looked: number };
+  failures: { cause: string; count: number; agents: number }[];
+  paused: { agent: string; org: string; reason: string }[];
+  waiting: { agent: string; org: string; since: string }[];
+  queues: { agent: string; org: string; open: number; oldest: string }[];
+  storage: {
+    total_bytes: number; // 0 = not on a disk of ours
+    free_bytes: number;
+    database_bytes: number;
+    store_bytes: number;
+    homes: { agent: string; org: string; bytes: number }[];
+  };
+};

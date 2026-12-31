@@ -88,8 +88,15 @@ function NavItem({
   /** Decided by the caller, where one address stands inside another. */
   active?: boolean;
 }) {
+  const link = useRef<HTMLAnchorElement>(null);
+  // The menu is longer than the window: a page opened by its address would
+  // otherwise have its entry out of sight.
+  useEffect(() => {
+    if (active) link.current?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
   return (
     <NavLink
+      ref={link}
       to={to}
       end={end}
       aria-current={active === undefined ? undefined : active ? "page" : false}

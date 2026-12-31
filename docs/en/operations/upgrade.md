@@ -50,7 +50,7 @@ connected role and any permission error stops startup.
 covey doctor
 ```
 
-Or, in the browser: **Platform → Diagnostics** — the same checks, plus which
+Or, in the browser: **Technology → Diagnostics** — the same checks, plus which
 agent configurations should catch up after the upgrade.
 
 It reads and changes nothing, and it answers the questions this page can only

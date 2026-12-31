@@ -4,7 +4,7 @@ title: Telemetrie und der Kanal zum Projekt
 description: 'Was eine covey-Installation einmal am Tag an das Projekt schickt, was sie nie schickt, wie man es abschaltet — und wie ein Plattformfehler in den Tracker kommt.'
 faq:
   - q: Ist Telemetrie standardmäßig an?
-    a: 'Ja. Eine Einstellung schaltet sie ab (Plattform → Einstellungen → telemetry.mode = off), eine leere telemetry.url tut dasselbe, und COVEY_TELEMETRY=off in der Umgebung steht über beidem — das wirkt schon vor dem ersten Start.'
+    a: 'Ja. Eine Einstellung schaltet sie ab (Installation → Einstellungen → telemetry.mode = off), eine leere telemetry.url tut dasselbe, und COVEY_TELEMETRY=off in der Umgebung steht über beidem — das wirkt schon vor dem ersten Start.'
   - q: Was genau wird geschickt?
     a: 'Zahlen und Versionen: wie viele Organisationen, Menschen und Agenten, wie viele Aufgaben am letzten Tag liefen und wie sie endeten, welche Runtimes und welche Zielsysteme eingeschaltet sind, ob ein Runner verbunden ist. Nie ein Aufgabentitel, ein Agenten-Slug, ein Prompt, ein Ergebnis, eine Adresse oder ein Organisationsname.'
   - q: Kann jemand erkennen, welche Installation meine ist?
@@ -53,7 +53,7 @@ dieselbe Installation sind. Sie trägt keinen Namen und keine Adresse.
 Drei Wege, und jeder heißt: *nichts verlässt die Maschine*.
 
 ```bash
-# 1. Die Einstellung, unter Plattform → Einstellungen
+# 1. Die Einstellung, unter Installation → Einstellungen
 telemetry.mode = off
 
 # 2. Kein Ziel

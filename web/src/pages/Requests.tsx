@@ -5,7 +5,7 @@ import { api, del, type Agent, type Principal, type RequestLogEntry, type Reques
 import { ConfirmDialog } from "../components/Modal";
 import { Refused } from "../components/Refused";
 
-// Platform → Requests: the request log (spec/06). It shows what went over
+// Technology → Traffic: the request log (spec/06). It shows what went over
 // the wire — the bot-connector call to Teams, the target system's response,
 // the incoming webhook that failed the signature check. The recording says
 // WHAT an agent did; here is HOW it went over the interface. Diagnostic

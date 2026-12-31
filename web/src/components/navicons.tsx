@@ -18,6 +18,12 @@ const icons: Record<string, JSX.Element> = {
       <path d="M7.5 6h9M6.5 8l4 8M17.5 8l-4 8" />
     </>
   ),
+  mail: (
+    <>
+      <rect x="3" y="5.5" width="18" height="13" rx="2" />
+      <path d="M3.5 7.5l8.5 6 8.5-6" />
+    </>
+  ),
   checklist: (
     <>
       <rect x="4" y="4" width="16" height="16" rx="2" />

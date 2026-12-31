@@ -44,10 +44,10 @@ func (d *doctor) checkPush(ctx context.Context, pool *pgxpool.Pool) {
 	switch p.Problem() {
 	case settings.PushProblemRelaySelf:
 		d.problem("push", "relay mode, and the relay "+p.RelayURL+" is this installation itself — no notification leaves it",
-			"upload a service account and choose \"Directly\" under Platform → Push, or name another instance as relay", false)
+			"upload a service account and choose \"Directly\" under Installation → Push, or name another instance as relay", false)
 	case settings.PushProblemNoCredentials:
 		d.problem("push", "direct mode without a service account — nothing is sent",
-			"upload the service account of the app's Firebase project under Platform → Push, or set COVEY_FCM_CREDENTIALS_FILE", false)
+			"upload the service account of the app's Firebase project under Installation → Push, or set COVEY_FCM_CREDENTIALS_FILE", false)
 	case settings.PushProblemAcceptWithoutCredentials:
 		d.problem("push", "relaying for other installations is on, without a service account to deliver with",
 			"upload the service account, or switch relaying for others off", false)

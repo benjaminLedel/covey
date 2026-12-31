@@ -72,7 +72,19 @@ export const AREAS: { title: string; areas: Area[] }[] = [
   },
   {
     title: "place.gInstallation",
-    areas: [{ to: "/platform", icon: "box", label: "nav.platform", from: "tech", open: istSystemAdmin }],
+    areas: (
+      [
+        ["/platform", "box", "platform.tabOrgs"],
+        ["/platform/accounts", "user", "platform.tabAccounts"],
+        ["/platform/workspaces", "laptop", "personal.tab"],
+        ["/platform/reports", "flag", "report.tab"],
+        ["/platform/statistics", "chart", "platform.tabStats"],
+        ["/platform/settings", "cog", "platform.tabSettings"],
+        ["/platform/mail", "mail", "platform.tabMail"],
+        ["/platform/push", "bell", "platform.tabPush"],
+        ["/platform/waitlist", "clipboard", "platform.tabWaitlist"],
+      ] as const
+    ).map(([to, icon, label]) => ({ to, icon, label, from: "tech" as const, open: istSystemAdmin })),
   },
 ];
 

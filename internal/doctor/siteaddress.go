@@ -26,5 +26,5 @@ func (d *doctor) checkSiteAddress(ctx context.Context, pool *pgxpool.Pool) {
 		return
 	}
 	d.problem("site address", "not configured — password-reset and confirmation mails are not sent",
-		"set COVEY_SITE_URL, or the setting site.url under Platform → Settings", false)
+		"set COVEY_SITE_URL, or the setting site.url under Installation → Settings", false)
 }

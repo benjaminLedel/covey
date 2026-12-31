@@ -293,7 +293,7 @@ type Config struct {
 	// RequestLog enables the request log (on by default): the HTTP requests at
 	// the platform's edges — incoming webhooks and outgoing target-system
 	// calls — end up in the request_log table and can be inspected under
-	// Platform → Requests. COVEY_REQUEST_LOG=false turns it off.
+	// Technology → Traffic. COVEY_REQUEST_LOG=false turns it off.
 	RequestLog bool
 	// RequestLogBodies stores the (truncated, redacted) request/response
 	// bodies in addition to the metadata. On by default — without them,

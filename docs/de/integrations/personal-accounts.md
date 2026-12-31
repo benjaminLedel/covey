@@ -81,7 +81,7 @@ Konten, gleich was jemand freigegeben hat.
 ## 4. Für den Betreiber: covey registrieren
 
 Solange covey bei einem Anbieter nicht registriert ist, wird niemandem
-angeboten, dort ein Konto zu verbinden. **Plattform → Einstellungen →
+angeboten, dort ein Konto zu verbinden. **Installation → Einstellungen →
 Anmeldung mit Google und Microsoft** zeigt die Weiterleitungsadresse,
 `https://<dein covey>/api/connect/callback`, und nimmt Client-ID und
 Client-Geheimnis entgegen. Das Geheimnis wird verschlüsselt gespeichert und nie
