@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Inbox from "./Inbox";
+import Inbox, { waitingSince } from "./Inbox";
 import { mockFetch, renderWithProviders, testPrincipal, useGerman } from "../test/render";
 import type { ImprovementItem, InboxEntry } from "../api";
 
@@ -231,4 +231,12 @@ describe("Posteingang", () => {
     // The kinds of the work record are not queried at all.
     expect(screen.queryByRole("heading", { name: /Vorschlag/ })).not.toBeInTheDocument();
   });
+});
+
+it("an open entry says how long it has waited, a decided one does not", () => {
+  const now = Date.parse("2026-03-20T12:00:00Z");
+  const at = (iso: string, pending = true) => waitingSince({ pending, created_at: iso }, "en", now);
+  expect(at("2026-03-20T08:00:00Z")).toBe("");
+  expect(at("2026-03-08T08:00:00Z")).toBe("12 days ago");
+  expect(at("2026-03-08T08:00:00Z", false)).toBe("");
 });

@@ -35,6 +35,7 @@ import (
 	"covey/internal/connect"
 	"covey/internal/db"
 	"covey/internal/details"
+	"covey/internal/doctor"
 	"covey/internal/dream"
 	"covey/internal/egress"
 	"covey/internal/engines"
@@ -1076,6 +1077,14 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return m
 	}
 	runnerPool.AgentImages = registry.SandboxImagesInUse
+	runnerPool.CatalogueEngines = func(ctx context.Context) map[uuid.UUID][]string {
+		inUse, err := registry.EnginesPerOrg(ctx)
+		if err != nil {
+			log.Warn("engines in use not readable", "err", err)
+			return nil
+		}
+		return doctor.CatalogueEngines(ctx, cfg, pool, inUse)
+	}
 	runnerPool.HomeExcludes = cfg.HomeExcludes
 	// "Last seen" only means something if it moves while a runner is there.
 	// Best effort: a missing timestamp is a display flaw, not a reason to do
@@ -1358,6 +1367,8 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 				// control plane and no longer from Postgres — it is an
 				// enforcement point, not a database client.
 				docker.UseHardEgress(cfg.PublicURL, runnerToken, cfg.EgressAllow, cfg.EgressProxyImage)
+				// What an earlier process left standing without a sandbox.
+				go docker.ReleaseSegment(ctx)
 			default:
 				docker.EgressProxyURL = proxyURL
 			}
@@ -1704,6 +1715,8 @@ func runServe(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		Pool: pool, Mail: mail.New(settingsStore), Settings: settingsStore,
 		SiteURL: cfg.SiteURL, Log: log,
 	}).Run(ctx)
+	// A disk that is getting full is said before it is (#1052).
+	go (&doctor.DiskWatch{Pool: pool, Notify: notifyStore, Config: cfg, Runners: runnerPool.RemoteDisks, Log: log}).Run(ctx)
 	// Push notifications (#379): through FCM with the app's account, or
 	// through the relay that holds one. The notifier asks each round.
 	go (&push.Notifier{Pool: pool, Source: pushes, Log: log}).Run(ctx)

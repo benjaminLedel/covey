@@ -42,6 +42,7 @@ import (
 
 	"covey/internal/access"
 	"covey/internal/agents"
+	"covey/internal/backlog"
 	"covey/internal/identity"
 	"covey/internal/observability"
 )
@@ -172,16 +173,7 @@ func (s *Server) handleInbox(w http.ResponseWriter, r *http.Request) {
 		UNION ALL
 		SELECT t.id, 'question'::text, t.agent_id, t.id, 'pending'::text,
 		       q.created_at, NULL::timestamptz, t.title
-		FROM backlog_tasks t
-		JOIN agents a ON a.id = t.agent_id AND NOT a.killed
-		JOIN organizations o ON o.id = t.org_id AND NOT o.fleet_killed
-		JOIN LATERAL (SELECT note, created_at FROM task_transitions
-		               WHERE task_id = t.id AND to_state = 'blocked'
-		               ORDER BY id DESC LIMIT 1) q ON true
-		WHERE t.org_id=$1 AND t.state='blocked' AND t.archived_at IS NULL
-		  AND trim(regexp_replace(coalesce(q.note, ''), '^blocked:', '')) <> ''
-		  AND coalesce(t.correlation_key, '') NOT LIKE 'approval:%'
-		  AND NOT EXISTS (SELECT 1 FROM approvals ap WHERE ap.task_id = t.id AND ap.status = 'pending')
+		` + backlog.OpenQuestionsSQL + ` AND t.org_id=$1
 		  AND ($6
 		       OR a.supervisor_id = $7
 		       OR EXISTS (SELECT 1 FROM conversation_members cm

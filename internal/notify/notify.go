@@ -67,9 +67,18 @@ const (
 	KindRunnerGone    = "runner_gone"
 	// KindSystemDown: a target system agents wait for has stopped answering.
 	KindSystemDown = "system_down"
+	// KindHeartbeatFailing: a heartbeat has failed several times in a row.
+	KindHeartbeatFailing = "heartbeat_failing"
+	// KindDiskLow and KindDiskCritical: a file system covey writes to is
+	// getting full. Two kinds, because the second is told although the first
+	// was.
+	KindDiskLow      = "disk_low"
+	KindDiskCritical = "disk_critical"
 	// KindCredential: a target system refused a stored credential, or will
 	// soon — the one kind of ops event an agent cannot get past on its own.
 	KindCredential = "credential"
+	// KindQuestionWaiting: an agent's question has waited for days.
+	KindQuestionWaiting = "question_waiting"
 	// KindDelegationRefused: the loop brake closed on a hand-over between two
 	// agents (#228). The work has nowhere to go — the sender may not pass it
 	// on, and it is not the station that finishes it — so a human decides
@@ -130,6 +139,12 @@ type Event struct {
 	Title string
 	// Link is where it can be dealt with, as a path (/inbox, /agents/…).
 	Link string
+	// About is a second agent the event concerns: the colleague a hand-over was
+	// refused to.
+	About uuid.UUID
+	// Hold is the least time the event waits before it goes out, where that is
+	// longer than the damping window: for what often resolves itself.
+	Hold time.Duration
 	// Person names the recipient where it is a person and not a role or an
 	// agent's owner: by e-mail, the part before the @, or display name, as a
 	// workflow names its people (spec/29 §10). Read for workflow notices.
@@ -224,7 +239,11 @@ func (s *Store) Emit(ctx context.Context, ev Event) error {
 	// process's: the sender asks the database whether a row is due, and two
 	// clocks — the host's and a container's — disagree by enough to hold a
 	// zero-window row back for a pass or two.
-	window := s.Window(ctx).Seconds()
+	window := max(s.Window(ctx), ev.Hold).Seconds()
+	var about *uuid.UUID
+	if ev.About != uuid.Nil {
+		about = &ev.About
+	}
 	batch := &pgx.Batch{}
 	for _, account := range recipients {
 		var org *uuid.UUID
@@ -233,9 +252,9 @@ func (s *Store) Emit(ctx context.Context, ev Event) error {
 			org = &o
 		}
 		batch.Queue(`INSERT INTO notifications
-			(id, account_id, org_id, class, kind, subject_id, title, link, due_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() + make_interval(secs => $9))`,
-			uuid.New(), account, org, ev.Class, ev.Kind, ev.SubjectID, ev.Title, ev.Link, window)
+			(id, account_id, org_id, class, kind, subject_id, title, link, due_at, about_id)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() + make_interval(secs => $9), $10)`,
+			uuid.New(), account, org, ev.Class, ev.Kind, ev.SubjectID, ev.Title, ev.Link, window, about)
 	}
 	return s.pool.SendBatch(ctx, batch).Close()
 }
@@ -277,6 +296,26 @@ func (s *Store) recipients(ctx context.Context, ev Event) ([]uuid.UUID, error) {
 			query = `SELECT DISTINCT h.account_id FROM humans h
 				WHERE h.org_id=$1 AND h.role='org_admin'`
 			args = []any{ev.OrgID}
+			break
+		}
+		if ev.Kind == KindQuestionWaiting {
+			// The people it was put to: those in its conversation, the
+			// agent's superior and its owner. Only where that is nobody, the
+			// roles that may answer every question.
+			query = `WITH put AS (
+					SELECT h.account_id FROM humans h
+					JOIN backlog_tasks t ON t.id = $3
+					JOIN agents a ON a.id = t.agent_id
+					WHERE h.org_id=$1 AND (h.id = a.supervisor_id OR h.id = a.owner_id
+						OR EXISTS (SELECT 1 FROM conversation_members cm
+							WHERE cm.conversation_id = t.conversation_id AND cm.member_kind = 'human'
+							  AND cm.member_id = h.id AND cm.left_at IS NULL)))
+				SELECT account_id FROM put WHERE account_id IS NOT NULL
+				UNION
+				SELECT h.account_id FROM humans h
+					WHERE h.org_id=$1 AND h.role = ANY($2)
+					  AND NOT EXISTS (SELECT 1 FROM put WHERE account_id IS NOT NULL)`
+			args = []any{ev.OrgID, []string{"org_admin", "platform_admin"}, ev.SubjectID}
 			break
 		}
 		// Whoever may decide (the roles behind POST /approvals/{id}/decide),

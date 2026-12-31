@@ -83,8 +83,11 @@ func (o *Orchestrator) notifyDelegationRefused(ctx context.Context, agent agents
 	id := taskID
 	o.emit(ctx, notify.Event{
 		OrgID: agent.OrgID, AgentID: agent.ID,
-		Class: notify.ClassDecision, Kind: notify.KindDelegationRefused, SubjectID: &id,
-		Title: fmt.Sprintf("%s cannot hand %q to %s: the task chain has reached its limit — the work is standing still",
+		Class: notify.ClassDecision, Kind: notify.KindDelegationRefused, SubjectID: &id, About: target.ID,
+		// Often the agent finds another way within minutes, and then nobody
+		// needs to read this (notify.Sender.stillOpen).
+		Hold: 30 * time.Minute,
+		Title: fmt.Sprintf("%s cannot hand %q to %s: the task chain has reached its limit — look whether the work goes on",
 			agent.DisplayName, title, target.DisplayName),
 		Link: "/agents/" + agent.ID.String(),
 	})
@@ -99,6 +102,9 @@ func (o *Orchestrator) NotifyTaskEnded(ctx context.Context, task backlog.Task) {
 	if task.State == backlog.StateFailed {
 		kind = notify.KindTaskFailed
 		verb = "failed at"
+		if task.Origin == "heartbeat" {
+			o.notifyFailingHeartbeat(ctx, task)
+		}
 	}
 	id := task.ID
 	/* The notice goes to the agent's owner, who is not necessarily in the

@@ -61,6 +61,10 @@ type Pool struct {
 	// (value → number of agents); the self-check asks the runners about
 	// exactly those. nil = unknown, then only the default is asked about.
 	AgentImages func(ctx context.Context) (map[string]int, error)
+	// CatalogueEngines names, per organisation, the engines its agents use that
+	// come from the engine catalogue — what a runner has to be able to install.
+	// nil = not asked about.
+	CatalogueEngines func(ctx context.Context) map[uuid.UUID][]string
 	// RunnerGone is called when a REGISTERED runner's connection ends. It
 	// carries the notification mails (#169) — a host that leaves takes an
 	// organisation's data plane with it, and the platform is the only one who
@@ -2295,6 +2299,10 @@ func (p *Pool) Check(ctx context.Context) []string {
 
 	images := p.wantedImages(ctx)
 	hints := p.imageHints(ctx)
+	var engines map[uuid.UUID][]string
+	if p.CatalogueEngines != nil {
+		engines = p.CatalogueEngines(ctx)
+	}
 	// All hosts at once. Serially, one host that does not answer held up the
 	// answer for all the others — and the caller behind this is a view that is
 	// polled, so its wait was everybody's wait. The order does not suffer: the
@@ -2305,7 +2313,16 @@ func (p *Pool) Check(ctx context.Context) []string {
 		wg.Add(1)
 		go func(i int, c *conn) {
 			defer wg.Done()
-			answer, err := c.ask(ctx, TypeCheck, Check{Images: images, Hints: hints}, 30*time.Second)
+			ask := Check{Images: images, Hints: hints, Engines: engines[c.orgID]}
+			var tooOld []string
+			if !c.has(FeatureEngineCheck) {
+				for _, engine := range ask.Engines {
+					tooOld = append(tooOld, fmt.Sprintf("this runner's build cannot say whether it can install the engine %s "+
+						"(it may be older than the engine catalogue) — update the runner", engine))
+				}
+				ask.Engines = nil
+			}
+			answer, err := c.ask(ctx, TypeCheck, ask, 30*time.Second)
 			if err != nil {
 				found[i] = []string{fmt.Sprintf("runner %s does not answer: %v", short(c.runnerID), err)}
 				return
@@ -2315,7 +2332,7 @@ func (p *Pool) Check(ctx context.Context) []string {
 				found[i] = []string{fmt.Sprintf("runner %s: %v", short(c.runnerID), err)}
 				return
 			}
-			for _, problem := range res.Problems {
+			for _, problem := range append(res.Problems, tooOld...) {
 				// Only name the runner once there is more than one — on the
 				// normal installation the prefix would be noise in every line.
 				if len(conns) > 1 {

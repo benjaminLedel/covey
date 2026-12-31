@@ -662,6 +662,8 @@
       "noAccessHint": "Läuft nicht, bis das behoben ist: {{reason}}. Danach startet er von allein wieder.",
       "failing": "seltener: keine Antwort",
       "failingHint": "{{system}} antwortet seit {{since}} nicht. Bis dahin läuft der Heartbeat seltener, danach von allein wieder im gewohnten Takt.",
+      "failedInARow": "{{n}}-mal in Folge gescheitert",
+      "failedInARowHint": "So oft ist er seit dem letzten gelungenen Lauf gescheitert. Der Grund steht bei der letzten Aufgabe.",
       "window": "nur {{window}}",
       "windowHint": "Feuert nur zwischen {{window}} ({{zone}}). Außerhalb ist der Heartbeat nicht fällig; der erste Takt im Fenster löst ihn aus.",
       "serverZone": "Serverzeit",

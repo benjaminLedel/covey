@@ -662,6 +662,8 @@
       "noAccessHint": "Draait niet tot dit is opgelost: {{reason}}. Daarna start het vanzelf weer.",
       "failing": "minder vaak: geen antwoord",
       "failingHint": "{{system}} antwoordt niet sinds {{since}}. Tot die tijd draait het minder vaak; daarna vanzelf weer in het gewone ritme.",
+      "failedInARow": "{{n}} keer achter elkaar mislukt",
+      "failedInARowHint": "Zo vaak is het mislukt sinds de laatste geslaagde keer. De reden staat bij de laatste taak.",
       "window": "alleen {{window}}",
       "windowHint": "Vuurt alleen tussen {{window}} ({{zone}}). Daarbuiten is de heartbeat niet aan de beurt; de eerste tik binnen het venster vuurt hem.",
       "serverZone": "servertijd",

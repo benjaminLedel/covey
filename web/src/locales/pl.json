@@ -662,6 +662,8 @@
       "noAccessHint": "Nie działa, dopóki to nie zostanie naprawione: {{reason}}. Potem rusza samo.",
       "failing": "rzadziej: brak odpowiedzi",
       "failingHint": "{{system}} nie odpowiada od {{since}}. Do tego czasu działa rzadziej, a potem samo wraca do zwykłego rytmu.",
+      "failedInARow": "nieudane próby z rzędu: {{n}}",
+      "failedInARowHint": "Tyle razy nie powiodło się od ostatniego udanego uruchomienia. Powód jest podany przy ostatnim zadaniu.",
       "window": "tylko {{window}}",
       "windowHint": "Uruchamia się tylko między {{window}} ({{zone}}). Poza tym oknem heartbeat nie jest należny; pierwszy takt w oknie go uruchamia.",
       "serverZone": "czas serwera",

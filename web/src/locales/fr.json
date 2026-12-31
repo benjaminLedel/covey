@@ -662,6 +662,8 @@
       "noAccessHint": "Ne s’exécute pas tant que ce n’est pas réglé : {{reason}}. Reprend ensuite tout seul.",
       "failing": "moins souvent : pas de réponse",
       "failingHint": "{{system}} ne répond plus depuis {{since}}. En attendant, l’exécution est plus espacée ; ensuite, le rythme habituel reprend tout seul.",
+      "failedInARow": "{{n}} échecs de suite",
+      "failedInARowHint": "Le nombre d’échecs depuis la dernière exécution réussie. La raison figure dans la dernière tâche.",
       "window": "seulement {{window}}",
       "windowHint": "Ne se déclenche qu'entre {{window}} ({{zone}}). En dehors, le heartbeat n'est pas dû ; le premier tick dans la plage le déclenche.",
       "serverZone": "heure du serveur",

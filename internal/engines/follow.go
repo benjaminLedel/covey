@@ -231,11 +231,7 @@ func (s *Store) saveFollowed(r Release, rec followed) {
 		if err != nil {
 			return err
 		}
-		tmp := path + ".tmp"
-		if err := os.WriteFile(tmp, body, 0o644); err != nil {
-			return err
-		}
-		return os.Rename(tmp, path)
+		return replaceFile(path, body, time.Time{})
 	}()
 	if err != nil {
 		s.warn("engine follow record could not be written", r, "err", err)

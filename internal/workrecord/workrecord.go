@@ -401,15 +401,9 @@ func (b *Builder) stuck(ctx context.Context, agentID uuid.UUID) ([]StuckTask, er
 // stand only on the agent's page; in the record they answer the first of the
 // three causes before someone looks for them by hand.
 func (b *Builder) findings(ctx context.Context, agent agents.Agent) []agents.Finding {
-	subjects, err := agents.LintSubjects(ctx, b.Pool, agent.OrgID, b.Skills)
+	out, err := agents.LintAgent(ctx, b.Pool, agent.OrgID, agent.ID, b.Skills)
 	if err != nil {
 		return []agents.Finding{}
-	}
-	out := []agents.Finding{}
-	for _, sub := range subjects {
-		if sub.AgentID == agent.ID {
-			out = append(out, agents.Lint(sub.Subject)...)
-		}
 	}
 	return out
 }

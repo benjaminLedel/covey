@@ -107,6 +107,9 @@ type Docker struct {
 	// container. See ensureEgressProxy for why that is necessary.
 	proxyMu    sync.Mutex
 	proxyFresh bool
+	// starting counts the sandboxes between "the segment stands" and "their
+	// container runs". While there is one, the segment stays (#1012).
+	starting int
 }
 
 // EgressMode says how this host's sandboxes are kept to their allowlists, as
@@ -384,6 +387,8 @@ func (p *Docker) Start(ctx context.Context, spec StartSandbox) (string, []sandbo
 		// it via CONNECT too — hence NO host.docker.internal add-host here, but
 		// the proxy as HTTP(S)_PROXY. Loopback (the daemon's action proxy) stays
 		// direct.
+		p.beginSegment()
+		defer p.leaveSegment(ctx)
 		if err := p.ensureNetworkIsolation(ctx); err != nil {
 			p.removeServices(context.WithoutCancel(ctx), spec.AgentID)
 			return "", nil, fmt.Errorf("prepare egress network: %w", err)
@@ -484,6 +489,7 @@ func (p *Docker) Stop(ctx context.Context, name string) error {
 	if agentID, ok := agentIDFromContainer(name); ok {
 		p.removeServices(stopCtx, agentID)
 	}
+	p.ReleaseSegment(ctx)
 	return nil
 }
 
@@ -515,6 +521,7 @@ func (p *Docker) Wait(ctx context.Context, name string) string {
 		if agentID, ok := agentIDFromContainer(name); ok {
 			p.removeServices(rmCtx, agentID)
 		}
+		p.ReleaseSegment(ctx)
 	}()
 	switch code {
 	case "0":
@@ -633,6 +640,8 @@ func (p *Docker) Check(ctx context.Context, req Check) ([]string, map[string]boo
 				p.EgressProxyImage, p.EgressProxyImage, firstLine(string(out), err)))
 		}
 	}
+
+	problems = append(problems, p.engineProblems(ctx, req.Engines)...)
 
 	// The interface's list of workplaces: asked for, not warned about. A fresh
 	// installation has no dev image and needs none — but the dropdown may say
@@ -952,6 +961,53 @@ func rewriteLoopbackForDocker(rawURL string) string {
 // Names of the egress objects as they were before they carried a runner: one
 // internal network and one proxy container for the whole instance. Nothing
 // uses them any more.
+// beginSegment announces a start, so that a sandbox ending at the same moment
+// does not take the network away from it.
+func (p *Docker) beginSegment() {
+	p.proxyMu.Lock()
+	p.starting++
+	p.proxyMu.Unlock()
+}
+
+// leaveSegment ends the announcement. The container runs by now, or the start
+// failed and may have left a segment nobody is in.
+func (p *Docker) leaveSegment(ctx context.Context) {
+	p.proxyMu.Lock()
+	p.starting--
+	p.proxyMu.Unlock()
+	p.ReleaseSegment(ctx)
+}
+
+// ReleaseSegment removes this runner's network and proxy when no sandbox is
+// left in them. Every organisation has a runner of its own, and docker's
+// default address pools hold about thirty networks: kept for good, they run out
+// at the thirtieth organisation that ever started an agent (#1012). The next
+// start builds both again, which takes about a second.
+//
+// Best effort. What cannot be asked is not removed.
+func (p *Docker) ReleaseSegment(ctx context.Context) {
+	if p.EgressIsolation != "network" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	p.proxyMu.Lock()
+	defer p.proxyMu.Unlock()
+	if p.starting > 0 {
+		return
+	}
+	// Every container of this runner, in whatever state: one that is just being
+	// created is a member of the network before it runs.
+	out, err := exec.CommandContext(ctx, p.docker(), "ps", "-aq",
+		"--filter", "label="+runnerLabel+"="+p.RunnerID.String(),
+		"--filter", "name=^covey-sandbox-").Output()
+	if err != nil || strings.TrimSpace(string(out)) != "" {
+		return
+	}
+	_ = exec.CommandContext(ctx, p.docker(), "rm", "-f", egressProxyNameFor(p.RunnerID)).Run()
+	_ = exec.CommandContext(ctx, p.docker(), "network", "rm", egressNetworkFor(p.RunnerID)).Run()
+}
+
 const (
 	legacyEgressNetwork = "covey-egress-internal"
 	legacyEgressProxy   = "covey-egress-proxy"

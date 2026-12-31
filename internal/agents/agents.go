@@ -621,6 +621,26 @@ func (r *Registry) EnginesInUse(ctx context.Context) (map[string]int, error) {
 	return out, rows.Err()
 }
 
+// EnginesPerOrg names the engines the agents of each organisation use.
+func (r *Registry) EnginesPerOrg(ctx context.Context) (map[uuid.UUID][]string, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT DISTINCT org_id, runtime FROM agents WHERE NOT killed AND runtime <> '' ORDER BY 1, 2`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID][]string{}
+	for rows.Next() {
+		var org uuid.UUID
+		var engine string
+		if err := rows.Scan(&org, &engine); err != nil {
+			return nil, err
+		}
+		out[org] = append(out[org], engine)
+	}
+	return out, rows.Err()
+}
+
 // AgentsPerWorkplace names the agents per workplace instead of counting them —
 // the difference between "3 agents" and "which three".
 //

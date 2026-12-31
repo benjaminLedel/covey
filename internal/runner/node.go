@@ -141,7 +141,7 @@ type sandboxProc struct {
 
 // features is what this node can do beyond the base protocol.
 func (n *Node) features() []string {
-	f := []string{FeatureLogShipping, FeatureStreamCredit}
+	f := []string{FeatureLogShipping, FeatureStreamCredit, FeatureEngineCheck}
 	if !n.Packaged {
 		f = append(f, FeatureSelfUpdate)
 	}

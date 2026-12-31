@@ -118,6 +118,7 @@ func (d *doctor) check(ctx context.Context, pool *pgxpool.Pool) {
 	d.checkImages(ctx, pool)
 	d.checkWorkplaceNames(ctx, pool)
 	d.checkHomeStore(ctx, pool)
+	d.checkDisk()
 	d.checkEgress(ctx)
 	d.checkRunners(ctx, pool)
 	d.checkRunnerEgress(ctx, pool)

@@ -197,6 +197,11 @@ function HeartbeatCard({
             {t("agent.heartbeat.failing")}
           </span>
         )}
+        {(hb.failed_in_a_row ?? 0) > 1 && (
+          <span className="badge st-failed" title={t("agent.heartbeat.failedInARowHint")}>
+            {t("agent.heartbeat.failedInARow", { n: hb.failed_in_a_row })}
+          </span>
+        )}
         {hb.pending && (
           <span className="badge st-blocked" title={t("agent.heartbeat.taskOpenHint")}>
             {t("agent.heartbeat.taskOpen")}

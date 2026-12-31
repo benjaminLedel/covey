@@ -662,6 +662,8 @@
       "noAccessHint": "Não é executado até isto ser resolvido: {{reason}}. Depois recomeça sozinho.",
       "failing": "menos vezes: sem resposta",
       "failingHint": "{{system}} não responde desde {{since}}. Até lá é executado com menos frequência; depois volta sozinho ao ritmo habitual.",
+      "failedInARow": "falhou {{n}} vezes seguidas",
+      "failedInARowHint": "O número de falhas desde a última execução bem-sucedida. O motivo está na última tarefa.",
       "window": "só {{window}}",
       "windowHint": "Só dispara entre {{window}} ({{zone}}). Fora disso o heartbeat não está devido; o primeiro ciclo dentro da janela dispara-o.",
       "serverZone": "hora do servidor",

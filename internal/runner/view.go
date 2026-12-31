@@ -116,6 +116,33 @@ func (p *Pool) Capacity(runnerID uuid.UUID) (CapacityView, bool) {
 	return CapacityView{CapacityReport: c.capacity, MeasuredAt: c.capacityAt}, true
 }
 
+// HostDisk is the disk of one connected host.
+type HostDisk struct {
+	RunnerID, OrgID       uuid.UUID
+	TotalBytes, FreeBytes int64
+}
+
+// RemoteDisks lists the disks of the connected remote runners. The built-in
+// ones share the control plane's, and a person's own computer is theirs to
+// keep tidy.
+func (p *Pool) RemoteDisks() []HostDisk {
+	p.mu.Lock()
+	conns := make([]*conn, 0, len(p.conns))
+	for _, c := range p.conns {
+		if !c.builtin && !c.personal {
+			conns = append(conns, c)
+		}
+	}
+	p.mu.Unlock()
+	var out []HostDisk
+	for _, c := range conns {
+		if v, ok := p.Capacity(c.runnerID); ok {
+			out = append(out, HostDisk{RunnerID: c.runnerID, OrgID: c.orgID, TotalBytes: v.TotalBytes, FreeBytes: v.FreeBytes})
+		}
+	}
+	return out
+}
+
 // Update tells a host to replace its own binary. Long, because it downloads
 // tens of megabytes over whatever line that host has — and asked for, so
 // somebody is watching.

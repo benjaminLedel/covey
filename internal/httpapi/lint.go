@@ -21,21 +21,15 @@ import (
 //
 // The CLI stays as it is: it looks across all organizations and is the way to
 // check an installation after an upgrade without a browser. Both call the same
-// rules over the same facts (agents.LintSubjects).
+// rules over the same facts (internal/agents/lintsubjects.go).
 
 // handleAgentLint: GET /agents/{id}/lint — the findings for this one agent.
 func (s *Server) handleAgentLint(w http.ResponseWriter, r *http.Request) {
 	agent := agentFrom(r)
-	subjects, err := agents.LintSubjects(r.Context(), s.Pool, agent.OrgID, s.lintSkills())
+	findings, err := agents.LintAgent(r.Context(), s.Pool, agent.OrgID, agent.ID, s.lintSkills())
 	if err != nil {
 		mapErr(w, err)
 		return
-	}
-	findings := []agents.Finding{}
-	for _, sub := range subjects {
-		if sub.AgentID == agent.ID {
-			findings = append(findings, agents.Lint(sub.Subject)...)
-		}
 	}
 	writeJSON(w, http.StatusOK, findings)
 }

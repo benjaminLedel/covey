@@ -132,6 +132,8 @@ func wireEgress(ctx context.Context, docker *runner.Docker, cfg config, inContai
 	}
 	if eg.mode() == "network" {
 		docker.UseHardEgress(cfg.URL, cfg.Token, eg.Allow, eg.ProxyImage)
+		// What an earlier process left standing without a sandbox.
+		go docker.ReleaseSegment(ctx)
 		log.Info("egress enforcement: hard network isolation", "proxy-image", docker.EgressProxyImage)
 		return nil, nil
 	}

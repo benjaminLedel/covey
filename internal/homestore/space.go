@@ -20,11 +20,13 @@ import (
 // Only the directory backend has this. With an object store the blocks are not
 // on a disk of ours at all, and the honest answer is "no figure" rather than
 // the free space of a machine that no longer holds them.
-func (d *Dir) Space() (total, free int64) {
+func (d *Dir) Space() (total, free int64) { return SpaceAt(d.root) }
+
+// SpaceAt is the same figure for any directory.
+func SpaceAt(path string) (total, free int64) {
 	// Up to the first directory that exists. The block directory comes into
 	// being with the first sync; before that the figure of the volume it will
 	// lie on is the honest answer, not zero — which reads like a full disk.
-	path := d.root
 	for path != "" && path != "/" && path != "." {
 		var fs syscall.Statfs_t
 		if err := syscall.Statfs(path, &fs); err == nil {
