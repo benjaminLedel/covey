@@ -36,10 +36,7 @@ repository has to have the same means as whoever runs the instance it came from.
 2. **Expires in (days)** — optional, empty means never. Give a key that belongs
    to one migration a fortnight; the alternative is that it lives forever
    because nobody remembers it exists.
-3. **Purpose** — everything your seat may do, or *only hand tasks to agents*.
-   The second is for a tool such as Claude Code, see
-   [Hand over tasks from Claude Code](../integrations/claude-code.md).
-4. **Create key.** The token appears **once**. Only its hash is stored, so
+3. **Create key.** The token appears **once**. Only its hash is stored, so
    there is no way to show it again — losing it means creating a new one, which
    is the correct amount of inconvenience for a credential.
 
@@ -74,7 +71,9 @@ A whole organisation is built from a directory with the same key: see
 reads; an org admin's key can do what an org admin can do. The role is the
 boundary, and it is one that is already enforced on every route.
 
-**A key for handing over tasks carries less.** It opens `POST /api/v1/mcp` and
+**A key for handing over tasks carries less.** *Connect Claude Code* on the
+account page creates it ([Hand over tasks from Claude Code](../integrations/claude-code.md));
+over the API it is `{"name": "…", "scope": "handover"}`. It opens `POST /api/v1/mcp` and
 answers `403` everywhere else, whatever the role of its seat. Rotating it keeps
 the purpose; to change it, create a new key.
 
@@ -141,7 +140,7 @@ must not survive it. Re-issue the keys that are still needed afterwards.
 | `401 not signed in` | The header is missing or misspelled. Only `Authorization: Bearer covey_…` counts — the prefix is part of the check. | Send the token unabridged, including `covey_`. |
 | `401 api key invalid or expired` | Revoked, expired, or the seat is gone (removed from the organisation). | Create a new key. The answer is deliberately the same for all three: whoever probes must not be able to tell them apart. |
 | `403 an API key cannot do this` | You are trying to mint, rotate or revoke a key or change a password with a key. | Do it in the browser — see section 4. |
-| `403 this API key is for handing over work to agents only` | The key was created with that purpose and is used on another route. | Create a key with the rights of your seat. |
+| `403 this API key is for handing over work to agents only` | The key belongs to Claude Code and is used on another route. | Create a key under *API keys*. |
 | `403 role … has no rights here` | The seat's role does not cover this route. | Not a key problem: the same call fails in the browser. |
 | `409 no_organization` | The account has no seat. | Join an organisation; a key without a seat cannot exist. |
 

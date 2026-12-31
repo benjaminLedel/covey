@@ -39,34 +39,23 @@ describe("API keys", () => {
     fireEvent.click(create);
 
     expect(await screen.findByText("cov_abcdef")).toBeInTheDocument();
-    expect(sent).toEqual([{ method: "POST", path: "/auth/api-keys", body: { name: "Pipeline", expires_in_days: 30, scope: "full" } }]);
+    expect(sent).toEqual([{ method: "POST", path: "/auth/api-keys", body: { name: "Pipeline", expires_in_days: 30 } }]);
     fireEvent.click(screen.getByRole("button", { name: "Verstanden" }));
     expect(screen.queryByText("cov_abcdef")).toBeNull();
     expect(await screen.findByText("Pipeline")).toBeInTheDocument();
   });
 
-  it("creates a key that only hands over tasks and says how to connect it", async () => {
-    let keys: unknown[] = [];
-    const { sent } = mockFetch({
+  it("gives a rotated Claude Code key back as the line to paste", async () => {
+    mockFetch({
       "/api/v1/auth/memberships": oneSeat,
-      "/api/v1/auth/api-keys": () => keys,
-      "POST /api/v1/auth/api-keys": () => {
-        keys = [key({ scope: "handover" })];
-        return { ...key({ scope: "handover" }), token: "covey_abcdef" };
-      },
+      "/api/v1/auth/api-keys": [key({ scope: "handover" })],
+      "POST /api/v1/auth/api-keys/k1/rotate": { ...key({ scope: "handover" }), token: "covey_new" },
     });
     renderWithProviders(<ApiKeys />);
-    fireEvent.change(control("Name"), { target: { value: "Editor" } });
-    fireEvent.change(control("Zweck"), { target: { value: "handover" } });
-    expect(screen.getByText(/Mehr lässt der Schlüssel nicht zu/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Schlüssel erzeugen" }));
-
-    // The command stands without the token: it ends up in a shell history.
-    const command = await screen.findByText(/claude mcp add/);
-    expect(command).toHaveTextContent("/api/v1/mcp");
-    expect(command).not.toHaveTextContent("covey_abcdef");
-    expect(sent[0].body).toEqual({ name: "Editor", expires_in_days: 0, scope: "handover" });
     expect(await screen.findByText("Nur Aufgaben übergeben")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Rotieren" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rotieren" }));
+    expect(await screen.findByText(/^claude mcp add .*Bearer covey_new"$/)).toBeInTheDocument();
   });
 
   it("revokes only after the second click", async () => {

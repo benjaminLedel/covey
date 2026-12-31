@@ -2,9 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, post } from "../api";
+import { connectLine } from "./ConnectClaude";
 import { useMemberships } from "./OrgSwitcher";
-
-type Scope = "full" | "handover";
 
 type ApiKey = {
   id: string;
@@ -14,7 +13,7 @@ type ApiKey = {
   last_used_at: string | null;
   expires_at: string | null;
   /* What the key opens: everything the seat may, or handing over tasks only. */
-  scope?: Scope;
+  scope?: "full" | "handover";
   /* The organisation the key works in. Absent from the answer that creates
      one: there it is the organisation on screen (#277). */
   org_id?: string;
@@ -37,7 +36,6 @@ export default function ApiKeys() {
   const locale = i18n.language === "de" ? "de-DE" : "en-US";
   const [name, setName] = useState("");
   const [days, setDays] = useState("");
-  const [scope, setScope] = useState<Scope>("full");
   const [fresh, setFresh] = useState<Fresh | null>(null);
   const [rotating, setRotating] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -58,14 +56,12 @@ export default function ApiKeys() {
       post<CreatedKey>("/auth/api-keys", {
         name: name.trim(),
         expires_in_days: days.trim() === "" ? 0 : Number(days),
-        scope,
       }),
     onSuccess: (key) => {
       setFresh({ key, rotated: false });
       setCopied(false);
       setName("");
       setDays("");
-      setScope("full");
       setError("");
       qc.invalidateQueries({ queryKey: ["api-keys"] });
     },
@@ -96,6 +92,10 @@ export default function ApiKeys() {
     onError: (e) => setError(String(e)),
   });
 
+  /* A key made by "Connect Claude Code" is of use as the line it was pasted
+     in, so a rotated one comes back as that line. */
+  const shown = !fresh ? "" : fresh.key.scope === "handover" ? connectLine(fresh.key.token) : fresh.key.token;
+
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale);
   const expired = (k: ApiKey) => k.expires_at !== null && new Date(k.expires_at) < new Date();
 
@@ -115,25 +115,14 @@ export default function ApiKeys() {
             className="mono text-[12px]"
             style={{ background: "var(--fill)", padding: "8px 12px", borderRadius: 10, overflowX: "auto", margin: "0 0 8px" }}
           >
-{fresh.key.token}
+{shown}
           </pre>
-          {fresh.key.scope === "handover" && (
-            <>
-              <p className="text-xs mt-0 mb-2">{t("account.apiKeys.connect")}</p>
-              <pre
-                className="mono text-[12px]"
-                style={{ background: "var(--fill)", padding: "8px 12px", borderRadius: 10, overflowX: "auto", margin: "0 0 8px" }}
-              >
-                {`claude mcp add --transport http --scope user covey ${window.location.origin}/api/v1/mcp --header "Authorization: Bearer covey_…"`}
-              </pre>
-            </>
-          )}
           <div className="flex gap-2">
             <button
               className="btn sm"
               type="button"
               onClick={() => {
-                navigator.clipboard?.writeText(fresh.key.token);
+                navigator.clipboard?.writeText(shown);
                 setCopied(true);
               }}
             >
@@ -161,18 +150,10 @@ export default function ApiKeys() {
           <label>{t("account.apiKeys.expiry")}</label>
           <input type="number" min={0} max={3650} value={days} onChange={(e) => setDays(e.target.value)} placeholder={t("account.apiKeys.expiryNever")} />
         </div>
-        <div className="min-w-44">
-          <label htmlFor="api-key-scope">{t("account.apiKeys.scope")}</label>
-          <select id="api-key-scope" value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-            <option value="full">{t("account.apiKeys.scopeFull")}</option>
-            <option value="handover">{t("account.apiKeys.scopeHandover")}</option>
-          </select>
-        </div>
         <button className="btn primary" disabled={create.isPending || name.trim() === ""}>
           {create.isPending ? "…" : t("account.apiKeys.create")}
         </button>
       </form>
-      {scope === "handover" && <p className="muted text-xs mt-0 mb-3">{t("account.apiKeys.scopeHandoverHint")}</p>}
 
       {keys.data?.length === 0 && <p className="muted text-xs m-0">{t("account.apiKeys.none")}</p>}
       {(keys.data ?? []).map((k, i) => (

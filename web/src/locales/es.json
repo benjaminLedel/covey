@@ -2274,6 +2274,13 @@
       "macDownload": "Descargar para Mac",
       "pairedHere": "Vinculada con {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Da tareas a tus agentes sin salir de Claude Code y pregunta allí cómo van.",
+      "connect": "Conectar Claude Code",
+      "paste": "Pega esta línea en el terminal y listo. Después di en Claude Code, por ejemplo: «Pasa esto a uno de mis agentes».",
+      "note": "La línea contiene tu acceso y solo se muestra ahora. Solo sirve para entregar tareas, ver cómo van y responder preguntas. Para desconectarlo, revócalo en el apartado para desarrolladores, en las claves de API."
+    },
     "apiKeys": {
       "title": "Claves de API",
       "intro": "Una clave identifica a un script, una tubería o una herramienta ante la misma API que usa la interfaz, con los derechos de tu puesto en esta organización, ni más ni menos. Viaja como cabecera: Authorization: Bearer covey_…",
@@ -2281,12 +2288,7 @@
       "namePlaceholder": "¿Para qué es?",
       "expiry": "Caduca en (días)",
       "expiryNever": "nunca",
-      "scope": "Finalidad",
-      "scopeFull": "Todo lo que puedo hacer",
-      "scopeHandover": "Solo entregar tareas a agentes",
       "scopeHandoverChip": "Solo entrega tareas",
-      "scopeHandoverHint": "Para Claude Code y otras herramientas: entregar tareas, ver cómo van y responder preguntas. La clave no permite nada más.",
-      "connect": "Para añadir covey a Claude Code (inserta la clave):",
       "create": "Crear clave",
       "created": "Apúntala ahora: no se vuelve a mostrar.",
       "copy": "Copiar",

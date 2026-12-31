@@ -2274,6 +2274,13 @@
       "macDownload": "Für den Mac herunterladen",
       "pairedHere": "Gekoppelt mit {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Gib deinen Agenten Aufgaben, ohne Claude Code zu verlassen, und frag dort nach, wie weit sie sind.",
+      "connect": "Mit Claude Code verbinden",
+      "paste": "Füge diese Zeile im Terminal ein, fertig. Danach sagst du in Claude Code zum Beispiel: „Gib das an einen meiner Agenten weiter.“",
+      "note": "Die Zeile enthält deinen Zugang und wird nur jetzt angezeigt. Er kann nur Aufgaben übergeben, ihren Stand zeigen und Rückfragen beantworten. Trennen kannst du ihn unter „Für Entwickler“ bei den API-Schlüsseln."
+    },
     "apiKeys": {
       "title": "API-Schlüssel",
       "intro": "Ein Schlüssel meldet ein Skript, eine Pipeline oder ein Werkzeug an derselben API an, die auch die Oberfläche benutzt — mit den Rechten deines Sitzes in dieser Organisation, nicht mehr und nicht weniger. Er wird als Header mitgeschickt: Authorization: Bearer covey_…",
@@ -2281,12 +2288,7 @@
       "namePlaceholder": "Wofür ist er?",
       "expiry": "Läuft ab in (Tagen)",
       "expiryNever": "nie",
-      "scope": "Zweck",
-      "scopeFull": "Alles, was ich darf",
-      "scopeHandover": "Nur Aufgaben an Agenten übergeben",
       "scopeHandoverChip": "Nur Aufgaben übergeben",
-      "scopeHandoverHint": "Für Claude Code und andere Werkzeuge: Aufgaben übergeben, ihren Stand sehen, Rückfragen beantworten. Mehr lässt der Schlüssel nicht zu.",
-      "connect": "So kommt covey in Claude Code (Schlüssel einsetzen):",
       "create": "Schlüssel erzeugen",
       "created": "Notiere ihn jetzt — er wird nie wieder angezeigt.",
       "copy": "Kopieren",

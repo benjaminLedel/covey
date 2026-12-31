@@ -10,15 +10,14 @@ Other MCP clients that speak streamable HTTP and send a header work the same.
 
 ## Connecting
 
-1. In covey: *Account → For developers → API keys*. Give the key a name, choose *Only hand tasks to agents* as its purpose, and create it.
-2. In a terminal, with your covey's address and the key:
+1. In covey, open your account and press **Connect Claude Code**.
+2. Copy the line and paste it into a terminal.
 
-```bash
-claude mcp add --transport http --scope user covey https://covey.example/api/v1/mcp \
-  --header "Authorization: Bearer covey_…"
-```
+That is all. In a Claude Code session that was already open, covey is there after a restart. The line holds your access, so treat it like a password; it can hand over tasks and nothing else. To disconnect, revoke the key *Claude Code* under *For developers → API keys*, and remove the server with `claude mcp remove --scope user covey`.
 
-`claude mcp list` then shows covey as connected. The key belongs to one organisation; for a second one add a second server under another name.
+The connection belongs to the organisation you were in when you pressed the button.
+
+Another MCP client takes the same two things from that line: the address `https://<your covey>/api/v1/mcp` and the header `Authorization: Bearer covey_…`.
 
 ## What Claude can do with it
 

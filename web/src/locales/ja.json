@@ -2274,6 +2274,13 @@
       "macDownload": "Mac 版をダウンロード",
       "pairedHere": "{{device}} と連携しました。"
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Claude Code を離れずにエージェントへタスクを渡し、進み具合もそこで確認できます。",
+      "connect": "Claude Code と接続",
+      "paste": "この行をターミナルに貼り付ければ完了です。あとは Claude Code で「これを私のエージェントに渡して」のように伝えてください。",
+      "note": "この行にはアクセス情報が含まれ、表示されるのは今だけです。できるのはタスクの引き渡し、状況の確認、質問への回答だけです。接続を解除するには、開発者向けの API キーで取り消してください。"
+    },
     "apiKeys": {
       "title": "API キー",
       "intro": "キーは、スクリプトやパイプライン、ツールを、この画面が使うのと同じ API にログインさせます。権限はこの組織でのあなたの席と同じで、それ以上でもそれ以下でもありません。ヘッダーで運ばれます: Authorization: Bearer covey_…",
@@ -2281,12 +2288,7 @@
       "namePlaceholder": "何のためのキーですか？",
       "expiry": "有効期限（日数）",
       "expiryNever": "なし",
-      "scope": "用途",
-      "scopeFull": "自分に許可されているすべて",
-      "scopeHandover": "エージェントへのタスクの引き渡しのみ",
       "scopeHandoverChip": "タスクの引き渡し専用",
-      "scopeHandoverHint": "Claude Code などのツール向け:タスクを渡し、進み具合を確認し、質問に答えます。このキーでできるのはそれだけです。",
-      "connect": "covey を Claude Code に追加するには(キーを入れてください):",
       "create": "キーを作成",
       "created": "今すぐ書き留めてください。二度と表示されません。",
       "copy": "コピー",

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, patch, put, type Principal } from "../api";
 import ApiKeys from "./ApiKeys";
+import ConnectClaude from "./ConnectClaude";
 import DeleteAccount from "./DeleteAccount";
 import { NavIcon } from "./navicons";
 import Section from "./Section";
@@ -276,6 +277,8 @@ export default function AccountSettings({ me, part }: { me: Principal; part: "ac
         )}
         {sessions.data?.length === 0 && <p className="ps-hint m-0">{t("account.noSessions")}</p>}
       </Section>
+
+      <ConnectClaude />
 
       {/* API keys and the Claude Code skill are for people who script
           against covey — folded away so the page reads as an account page,
