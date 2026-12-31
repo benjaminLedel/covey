@@ -35,3 +35,17 @@ func TestCredentialRejectedReadsTheTypeFirstAndTheTextSecond(t *testing.T) {
 		t.Fatal("no error, no rejection")
 	}
 }
+
+type saysItself struct{ rejected bool }
+
+func (e saysItself) Error() string            { return "gitlab POST /merge_requests/2/approve: HTTP 401" }
+func (e saysItself) CredentialRejected() bool { return e.rejected }
+
+// An error that knows is believed over its text, in both directions.
+func TestCredentialRejectedBelievesTheErrorOverItsText(t *testing.T) {
+	for _, rejected := range []bool{true, false} {
+		if CredentialRejected(fmt.Errorf("approve: %w", saysItself{rejected})) != rejected {
+			t.Errorf("the plugin says %v and is not believed", rejected)
+		}
+	}
+}
