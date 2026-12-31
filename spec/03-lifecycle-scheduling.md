@@ -239,6 +239,19 @@ Duplicate protection is the most important of the four: without it, a recurring 
 
 Delegation stays inside the organisation: the target agent is resolved by its slug **within the sender's org**, and a paused agent accepts nothing. Inter-agent tasks are therefore subject to the same recording and policy rules as everything else (cf. the "agent-to-agent abuse" risk in [`04-identity-secrets.md`](04-identity-secrets.md)).
 
+### Handing over from outside: covey as an MCP server
+
+A person gives work from where they are working, not only in covey (#1038). The control plane is an MCP server at `POST /api/v1/mcp` (streamable HTTP, one JSON answer per request, no session) with four tools: `list_agents`, `hand_over`, `check_task`, `answer_agent`. Claude Code is the first client; nothing in it is specific to that.
+
+- **The task is an ordinary one.** Each tool that changes something is a request to the API's own route, in the name of the person whose key it is. Role, access to the agent, `requested_by` and the audit trail are those of a task written by hand. There is no second way into the backlog.
+- **Only what this person gave.** What the tools return lands in the context of a foreign program. They show the caller's own tasks and what came out of them, never the rest of what the seat may read.
+- **The person confirms.** The server tells the client to show agent and text and to wait for a yes. That is a request to a model and not a guard rail: what the agent may do with the task is decided by its own rails, as for any other.
+- **An answer needs a question.** `answer_agent` works while a task is `blocked` on one. A task waiting for an approval says so, and the approval is given in covey.
+- **A folder is named, not shared.** `hand_over` may name a folder already shared with the agent (`~/shared/<name>`, [`16-runner.md`](16-runner.md)). Sharing one stays with the person at the desktop app.
+- **Only with an API key**, never with the browser's cookie. The key can be limited to this one route ([`04-identity-secrets.md`](04-identity-secrets.md)).
+
+Nothing is reported back on its own: the client asks.
+
 ### Coming back to something (`covey/follow_up`)
 
 Some work has to wait for nothing but time: an answer that is due by Friday, a parcel, a page that changes. `blocked` is the wrong state for it, because no event arrives that would end the wait, and a heartbeat is for what repeats. So an agent puts it off itself (#956), with a title, an assignment and when: a distance (`30m`, `3h`, `2d`, `1w`) or a point in time, read on the clock of the person who asked where it names no offset (the zone their client names, [`28-team-surface.md`](28-team-surface.md)), and on the server's where nobody's is known.

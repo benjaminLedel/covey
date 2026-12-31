@@ -58,6 +58,9 @@ type Principal struct {
 	// KeyID is that API key, uuid.Nil for a session. Not part of what the
 	// interface reads about itself.
 	KeyID uuid.UUID `json:"-"`
+	// KeyScope narrows what that key may reach (#1038); empty for a session
+	// and for a key with all rights of its seat.
+	KeyScope string `json:"-"`
 	// FromRepository: the request is a step of applying the organisation's
 	// connected repository (#982), in the name of who approved it. It never
 	// arrives over the network.

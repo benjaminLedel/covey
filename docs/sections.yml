@@ -46,6 +46,7 @@ sections:
     pages:
       - target-systems
       - browser
+      - claude-code
       - confluence
       - email
       - github

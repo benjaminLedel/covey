@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,10 +29,10 @@ import (
 //
 // Two decisions shape everything below:
 //
-//   - A key carries the rights of its SEAT, not more and not less. There is no
-//     scope of its own. A scope that only exists on paper is worse than none —
-//     it reads like a restriction and enforces nothing. The seat's role is the
-//     boundary, and it is one that already exists everywhere in the API.
+//   - A key carries the rights of its SEAT, never more. A scope can only take
+//     away from that, and there is one: a key for handing over work (#1038)
+//     reaches the MCP endpoint and nothing else. It is enforced in auth, by a
+//     list of routes, so a route nobody thought of is closed to it.
 //   - A key may not manage keys and may not change the password. A leaked
 //     credential must not be able to entrench itself: minting a second key or
 //     locking the owner out are both moves that need the browser session, i.e.
@@ -54,6 +55,23 @@ var errAPIKeyAuth = errors.New("api key invalid or expired")
 // whether it never existed or belongs to somebody else.
 var errAPIKeyNotFound = errors.New("api key not found")
 
+// The scopes of a key. The empty string of a Principal is scopeFull.
+const (
+	scopeFull     = "full"
+	scopeHandover = "handover"
+)
+
+// scopeRoutes are the routes a narrowed key reaches. A scope that is not in
+// here reaches none.
+var scopeRoutes = map[string][]string{
+	scopeHandover: {mcpRoute},
+}
+
+// scopeAllows answers whether a key with this scope may call this route.
+func scopeAllows(scope, pattern string) bool {
+	return scope == "" || slices.Contains(scopeRoutes[scope], pattern)
+}
+
 type apiKeyStore struct{ pool *pgxpool.Pool }
 
 func (s *Server) apiKeys() apiKeyStore { return apiKeyStore{pool: s.Pool} }
@@ -67,6 +85,8 @@ type APIKey struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	LastUsedAt *time.Time `json:"last_used_at"`
 	ExpiresAt  *time.Time `json:"expires_at"`
+	// Scope is what the key is for: full or handover.
+	Scope string `json:"scope"`
 
 	// The seat the key was minted for. A key is bound to ONE organisation
 	// (Principal joins humans on human_id), and since an account can hold
@@ -92,16 +112,17 @@ func newAPIKeyToken() (string, error) {
 }
 
 // Create records a key and returns its stored form. The caller keeps the token.
-func (st apiKeyStore) Create(ctx context.Context, accountID, humanID uuid.UUID, name, token string, expires *time.Time) (APIKey, error) {
+func (st apiKeyStore) Create(ctx context.Context, accountID, humanID uuid.UUID, name, scope, token string, expires *time.Time) (APIKey, error) {
 	k := APIKey{
+		Scope:     scope,
 		ID:        uuid.New(),
 		Name:      name,
 		Prefix:    token[:apiKeyShownPrefix],
 		ExpiresAt: expires,
 	}
-	err := st.pool.QueryRow(ctx, `INSERT INTO api_keys (id, account_id, human_id, name, prefix, token_hash, expires_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at`,
-		k.ID, accountID, humanID, k.Name, k.Prefix, hashToken(token), expires).Scan(&k.CreatedAt)
+	err := st.pool.QueryRow(ctx, `INSERT INTO api_keys (id, account_id, human_id, name, prefix, token_hash, expires_at, scope)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at`,
+		k.ID, accountID, humanID, k.Name, k.Prefix, hashToken(token), expires, k.Scope).Scan(&k.CreatedAt)
 	return k, err
 }
 
@@ -113,14 +134,14 @@ func (st apiKeyStore) Principal(ctx context.Context, tokenHash string) (identity
 	var keyID uuid.UUID
 	var role string
 	var lastUsed *time.Time
-	err := st.pool.QueryRow(ctx, `SELECT k.id, k.last_used_at, a.id, a.email, a.display_name, a.platform_role,
+	err := st.pool.QueryRow(ctx, `SELECT k.id, k.scope, k.last_used_at, a.id, a.email, a.display_name, a.platform_role,
 			h.id, h.org_id, h.role, COALESCE(o.personal_account_id = a.id, false)
 		FROM api_keys k
 		JOIN accounts a ON a.id = k.account_id
 		JOIN humans h ON h.id = k.human_id AND h.expires_at IS NULL
 		JOIN organizations o ON o.id = h.org_id
 		WHERE k.token_hash = $1 AND (k.expires_at IS NULL OR k.expires_at > now())`, tokenHash).
-		Scan(&keyID, &lastUsed, &p.AccountID, &p.Email, &p.DisplayName, &p.PlatformRole,
+		Scan(&keyID, &p.KeyScope, &lastUsed, &p.AccountID, &p.Email, &p.DisplayName, &p.PlatformRole,
 			&p.ID, &p.OrgID, &role, &p.Personal)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -130,6 +151,9 @@ func (st apiKeyStore) Principal(ctx context.Context, tokenHash string) (identity
 	}
 	p.Role = identity.NormalizeRole(role)
 	p.ViaAPIKey, p.KeyID = true, keyID
+	if p.KeyScope == scopeFull {
+		p.KeyScope = ""
+	}
 
 	// "Last used" is worth having and not worth a write per request. An
 	// interface that polls would otherwise turn every key into a write load of
@@ -151,7 +175,7 @@ func (st apiKeyStore) Principal(ctx context.Context, tokenHash string) (identity
 // with it and every remaining row has both a seat and an organisation.
 func (st apiKeyStore) List(ctx context.Context, accountID uuid.UUID) ([]APIKey, error) {
 	rows, err := st.pool.Query(ctx, `SELECT k.id, k.name, k.prefix, k.created_at,
-			k.last_used_at, k.expires_at, h.org_id, o.name
+			k.last_used_at, k.expires_at, k.scope, h.org_id, o.name
 		FROM api_keys k
 		JOIN humans h ON h.id = k.human_id
 		JOIN organizations o ON o.id = h.org_id
@@ -164,7 +188,7 @@ func (st apiKeyStore) List(ctx context.Context, accountID uuid.UUID) ([]APIKey, 
 	for rows.Next() {
 		var k APIKey
 		if err := rows.Scan(&k.ID, &k.Name, &k.Prefix, &k.CreatedAt, &k.LastUsedAt,
-			&k.ExpiresAt, &k.OrgID, &k.OrgName); err != nil {
+			&k.ExpiresAt, &k.Scope, &k.OrgID, &k.OrgName); err != nil {
 			return nil, err
 		}
 		out = append(out, k)
@@ -205,12 +229,12 @@ func (st apiKeyStore) Rotate(ctx context.Context, accountID, id uuid.UUID, token
 	defer tx.Rollback(ctx)
 
 	var humanID uuid.UUID
-	var name string
+	var name, scope string
 	var createdAt time.Time
 	var oldExpires *time.Time
-	err = tx.QueryRow(ctx, `SELECT human_id, name, created_at, expires_at FROM api_keys
+	err = tx.QueryRow(ctx, `SELECT human_id, name, scope, created_at, expires_at FROM api_keys
 		WHERE id=$1 AND account_id=$2 FOR UPDATE`, id, accountID).
-		Scan(&humanID, &name, &createdAt, &oldExpires)
+		Scan(&humanID, &name, &scope, &createdAt, &oldExpires)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return APIKey{}, errAPIKeyNotFound
@@ -229,12 +253,13 @@ func (st apiKeyStore) Rotate(ctx context.Context, accountID, id uuid.UUID, token
 	k := APIKey{
 		ID:        uuid.New(),
 		Name:      name,
+		Scope:     scope,
 		Prefix:    token[:apiKeyShownPrefix],
 		ExpiresAt: expires,
 	}
-	if err := tx.QueryRow(ctx, `INSERT INTO api_keys (id, account_id, human_id, name, prefix, token_hash, expires_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at`,
-		k.ID, accountID, humanID, k.Name, k.Prefix, hashToken(token), expires).Scan(&k.CreatedAt); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO api_keys (id, account_id, human_id, name, prefix, token_hash, expires_at, scope)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at`,
+		k.ID, accountID, humanID, k.Name, k.Prefix, hashToken(token), expires, k.Scope).Scan(&k.CreatedAt); err != nil {
 		return APIKey{}, err
 	}
 	// A key that applies a repository (#915) is still that key after a rotation.
@@ -270,9 +295,17 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name          string `json:"name"`
 		ExpiresInDays int    `json:"expires_in_days"`
+		Scope         string `json:"scope"`
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeErr(w, http.StatusBadRequest, "body not readable: "+err.Error())
+		return
+	}
+	if body.Scope == "" {
+		body.Scope = scopeFull
+	}
+	if body.Scope != scopeFull && body.Scope != scopeHandover {
+		writeErr(w, http.StatusBadRequest, "scope is unknown — full or handover")
 		return
 	}
 	name := strings.TrimSpace(body.Name)
@@ -298,7 +331,7 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 		mapErr(w, err)
 		return
 	}
-	key, err := s.apiKeys().Create(r.Context(), p.AccountID, p.ID, name, token, expires)
+	key, err := s.apiKeys().Create(r.Context(), p.AccountID, p.ID, name, body.Scope, token, expires)
 	if err != nil {
 		mapErr(w, err)
 		return

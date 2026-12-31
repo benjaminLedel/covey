@@ -569,6 +569,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/agents/{id}/routines/{routine}", s.agentAccess(anyRole, level(access.Work), s.handleEndRoutine))
 	mux.Handle("GET /api/v1/agents/{id}/backlog", s.agentAccess(anyRole, level(access.View), s.handleBacklog))
 	mux.Handle("POST /api/v1/agents/{id}/tasks", s.agentAccess(anyRole, level(access.Work), s.handleCreateTask))
+	// A developer tool gives work to agents (#1038).
+	mux.Handle(mcpRoute, s.rbac(anyRole, s.handleMCP))
 
 	// Conversations (#440): only members read and write. Every seat may talk
 	// to people; addressing an agent needs the right to create a task by
@@ -1356,6 +1358,10 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			p = s.workspaceSeat(r.Context(), p)
 			if h, ok := r.Context().Value(akteurKey).(*akteurHalter); ok {
 				h.p = p
+			}
+			if !scopeAllows(p.KeyScope, r.Pattern) {
+				writeErr(w, http.StatusForbidden, "this API key is for handing over work to agents only")
+				return
 			}
 			next(w, r.WithContext(context.WithValue(r.Context(), principalKey, p)))
 			return

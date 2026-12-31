@@ -31,8 +31,12 @@ one is deliberately unreachable.
 A key is bound to a **seat**, not merely to an account. Role and organisation
 are properties of the membership, an account may hold several, and a credential
 that did not name the seat it works from would have an authority nobody can
-state. It carries that seat's role and no scope of its own: a scope that exists
-only on paper reads like a restriction and enforces nothing.
+state. It carries that seat's role, and a scope can only take away from it.
+There is one, **handing over** (#1038): such a key opens the MCP endpoint
+([`03-lifecycle-scheduling.md`](03-lifecycle-scheduling.md)) and no other route.
+It is meant for the configuration of a developer tool, where a key with all
+rights of a seat has no business. The scope is a list of routes checked where the
+key is resolved, so a new route is closed to it, and it survives a rotation.
 
 Two moves stay with the session, and therefore with the password: **minting,
 rotating or revoking a key, and changing the password**. A credential that goes
