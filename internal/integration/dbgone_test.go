@@ -106,6 +106,7 @@ func TestTheAPIWhenTheDatabaseIsGone(t *testing.T) {
 		{http.MethodDelete, a, nil},
 		{http.MethodPatch, a + "/name", map[string]any{"display_name": "Anders"}},
 		{http.MethodPatch, a + "/effort", map[string]any{"effort": ""}},
+		{http.MethodPatch, a + "/independence", map[string]any{"independence": "decide"}},
 		{http.MethodPatch, a + "/max-turns", map[string]any{"max_turns": 10}},
 		{http.MethodPatch, a + "/recording-level", map[string]any{"level": "full"}},
 		{http.MethodPatch, a + "/warm-sandbox", map[string]any{"warm": true}},

@@ -40,6 +40,14 @@ func TestAgentSettingsOverTheAPI(t *testing.T) {
 	admin.expect(http.MethodPatch, base+"/max-turns", map[string]any{"max_turns": 0}, http.StatusOK)
 	admin.expect(http.MethodPatch, base+"/max-turns", map[string]any{"max_turns": -1}, http.StatusBadRequest)
 
+	// How independently it works (#1060): four words, the empty one included,
+	// which has to be said.
+	for _, level := range []string{"ask", "carry", ""} {
+		admin.expect(http.MethodPatch, base+"/independence", map[string]any{"independence": level}, http.StatusOK)
+	}
+	admin.expect(http.MethodPatch, base+"/independence", map[string]any{"independence": "always"}, http.StatusBadRequest)
+	admin.expect(http.MethodPatch, base+"/independence", map[string]any{}, http.StatusBadRequest)
+
 	admin.expect(http.MethodPatch, base+"/warm-sandbox", map[string]any{"warm": true}, http.StatusOK)
 	admin.expect(http.MethodPatch, base+"/warm-sandbox", map[string]any{"warm": false}, http.StatusOK)
 
@@ -63,7 +71,7 @@ func TestAgentSettingsOverTheAPI(t *testing.T) {
 
 	// Every one of them refuses an id that is not one, rather than answering
 	// for an agent nobody named.
-	for _, path := range []string{"/effort", "/recording-level", "/max-turns", "/warm-sandbox", "/runner-tags", "/services", "/slug"} {
+	for _, path := range []string{"/effort", "/independence", "/recording-level", "/max-turns", "/warm-sandbox", "/runner-tags", "/services", "/slug"} {
 		admin.expect(http.MethodPatch, "/api/v1/agents/keine-uuid"+path, map[string]any{}, http.StatusBadRequest)
 	}
 }

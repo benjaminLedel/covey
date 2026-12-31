@@ -1250,6 +1250,9 @@ abstract final class AgentAccess {
 }
 
 /// GET /agents/{id}: one agent with what its profile sheet shows.
+/// From asking the most to asking the least; the empty one is the default.
+const independenceLevels = ['ask', '', 'decide', 'carry'];
+
 class AgentDetail {
   AgentDetail({
     required this.id,
@@ -1269,6 +1272,8 @@ class AgentDetail {
     this.budgetSpentUsd,
     this.visibility = '',
     this.wakeTrouble = false,
+    this.independence,
+    this.asked,
   });
 
   factory AgentDetail.fromJson(Map<String, dynamic> j) {
@@ -1291,8 +1296,16 @@ class AgentDetail {
       budgetSpentUsd: (j['budget_spent_usd'] as num?)?.toDouble(),
       visibility: j['visibility'] as String? ?? '',
       wakeTrouble: j['wake_trouble'] is Map,
+      independence: j['independence'] as String?,
+      asked: (j['asked_30d'] as num?)?.toInt(),
     );
   }
+
+  /// How much it decides by itself (#1060), one of [independenceLevels]; null
+  /// on an instance without the setting. And how many questions of the last
+  /// 30 days stopped its work.
+  final String? independence;
+  final int? asked;
 
   final String id;
   final String slug;

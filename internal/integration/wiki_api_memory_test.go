@@ -86,6 +86,7 @@ func TestWriteEndpointsRefuseAnUnreadableBody(t *testing.T) {
 	for _, tc := range []struct{ method, path string }{
 		{http.MethodPatch, a + "/name"},
 		{http.MethodPatch, a + "/effort"},
+		{http.MethodPatch, a + "/independence"},
 		{http.MethodPatch, a + "/model"},
 		{http.MethodPatch, a + "/runtime"},
 		{http.MethodPatch, a + "/max-turns"},

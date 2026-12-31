@@ -43,6 +43,19 @@ A whole organisation can live in a repository this way: see [Agents as code](../
 
 **From the chat (trial).** With the organisation setting *draft configuration changes from the chat* on (off by default, beside the triage switch), a wish like "check the inbox only every two hours" written to an agent does not become a task. The agent drafts the change with the same config assistant the agent page offers and posts it into the conversation as a card: the diff per file, why, and a note when it widens access. Nothing is in effect yet. Only somebody who may change the agent — its owner, an org admin, and for `ACCESS.md` or `EGRESS.md` only org admin or security — can accept it, and accepting it is the same as on the agent page: a new version in the history, with the same checks. Everybody else sees whom it waits for.
 
+### How independently it works
+
+A slider in the agent's profile says how much it decides by itself before it asks:
+
+| Position | What the agent does |
+|---|---|
+| Asks early | asks before every decision that is not in the task |
+| Asks when in doubt | the default |
+| Decides by itself | takes the obvious choice and says in the result what was decided and why; asks only where a mistake would be hard to undo |
+| Very independent | carries the work through and asks only when it cannot go on at all |
+
+A change applies from the next run. The position is about questions and nothing else: approvals, budget and access are enforced outside the model and stay as they are on every level. A rule in the agent's own instructions that is more specific wins. Beside the slider stands how many questions stopped the agent's work in the last 30 days.
+
 ## Skills: procedures loaded on demand
 
 The six files sit in every run in full. A **skill** does not: it is a folder with a `SKILL.md` and whatever else belongs to it — reference tables, templates, scripts, images. Only its description is always in view; the rest is read when a task calls for it. A skill belongs to one agent, or sits in the organisation's library and reaches an agent once it is linked to it.

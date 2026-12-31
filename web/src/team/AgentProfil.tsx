@@ -28,6 +28,7 @@ import type { Look } from "../look";
 import { AufRechner, useHost } from "./Rechner";
 import { AnmeldungenListe } from "./Anmeldungen";
 import { PostfachInhalt, usePostfach } from "./Postfach";
+import Selbst from "./Selbst";
 import { WalletInhalt, useWallet } from "./Wallet";
 import { HinweiseInhalt, useHinweise } from "./Hinweise";
 import { atLeast, canLogins, canManage, canSecrets } from "../pages/agent/roles";
@@ -890,6 +891,8 @@ function Blatt({
         </>
       )}
       {speichern.isError && <p className="tm-fehler">{(speichern.error as Error).message}</p>}
+
+      <Selbst agent={a} darf={darf} />
 
       <Sektion
         titel={t("team.profil.darf", { name })}

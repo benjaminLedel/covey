@@ -140,6 +140,12 @@ The rules are mechanical, and that is their strength and their ceiling: they see
 
 The findings sit in two places, deliberately: on the agent's own page, because that is where somebody looks who is looking after an agent because something is wrong with it — and in `covey config lint` across all organisations, which is how an instance is checked after an upgrade without a browser (exit code `1` on findings). A check that exists only as a subcommand effectively does not exist: the rule about frequent turn-limit aborts would have described one QA agent's state from day one — 22 of 23 failures at the limit, several hundred dollars spent without a single merge request tested through — and nobody ran it, because nobody runs a subcommand on a hunch.
 
+### How independently an agent works
+
+How much an agent decides by itself before it asks a person is a setting of the agent (`independence`), not a file: `ask`, empty, `decide` or `carry`. At dispatch it becomes a short section behind the config files (`agents.IndependenceSection`); the empty value, asking when in doubt, adds nothing. With `decide` and `carry` the agent names in its result what it decided without asking, so that a person can correct it.
+
+The setting is about questions and **widens nothing**. Guard rails, approval gates, budgets and access are enforced by the control plane at every value ([`06-observability-control.md`](06-observability-control.md)), and the section tells the agent not to look for a way around them. A more specific rule in the agent's own files wins. The profile shows beside the slider how many questions stopped the agent's work in the last 30 days; waits that an approval or an outside event ended do not count.
+
 ### Export & import
 
 An agent's complete configuration is portable as a **JSON bundle** (`GET /api/v1/agents/{id}/export`, `POST /api/v1/agents/import`; in the UI an *Export* button on the agent and *Import* on the agent overview). The bundle (`kind: covey.agent-config`, versioned) covers master data (runtime, model, turn limit, budget, manager by email), all config files including the live-rendered `ACCESS.md`/`EGRESS.md`, board columns, agent-scoped guard rails, the assigned egress templates **including their definitions** (the import creates missing ones), the agent's **skills** with full content and a provenance marker (`origin: agent|library`), and the **names** of assigned secrets.

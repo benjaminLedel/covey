@@ -63,6 +63,7 @@ void main() {
     String status = 'sleeping',
     bool hired = true,
     bool killed = false,
+    String? independence,
     Future<void> Function()? onChanged,
   }) => show(
     tester,
@@ -78,6 +79,8 @@ void main() {
           'access': access,
           'owner_id': 'h1',
           'killed': killed,
+          'independence': ?independence,
+          'asked_30d': 7,
           if (hired) 'hired_at': '2026-01-01T00:00:00Z',
         }),
         faceState: FaceState.sleeping,
@@ -146,6 +149,39 @@ void main() {
     expect(find.text('zammad.reply'), findsOneWidget);
     expect(find.text('zammad.delete'), findsOneWidget);
     expect(find.text('jira.close'), findsNothing);
+  });
+
+  testWidgets('how independently it works is set with a slider, and a refusal puts it back (#1060)', (tester) async {
+    final on = _instance();
+    on.answers['PATCH /agents/a1/independence'] = {'ok': true};
+    var read = 0;
+    await open(tester, on, independence: '', onChanged: () async => read++);
+    expect(find.text('Fragt im Zweifel'), findsOneWidget);
+    expect(find.textContaining('Fragen in den letzten 30 Tagen: 7'), findsOneWidget);
+
+    Slider slider() => tester.widget<Slider>(key('independence'));
+    slider().onChanged!(2);
+    await tester.pump();
+    expect(find.textContaining('Bea nimmt die naheliegende Lösung'), findsOneWidget);
+    expect(read, 0);
+    slider().onChangeEnd!(2);
+    await tester.pumpAndSettle();
+    expect(read, 1);
+
+    on.fail['PATCH /agents/a1/independence'] = (403, 'may not');
+    slider().onChanged!(3);
+    await tester.pump();
+    slider().onChangeEnd!(3);
+    await tester.pumpAndSettle();
+    expect(find.text('may not'), findsOneWidget);
+    expect(slider().value, 1);
+  });
+
+  testWidgets('a server without the setting shows no slider; who may not change it cannot', (tester) async {
+    await open(tester, _instance());
+    expect(there('independence'), isFalse);
+    await open(tester, _instance(), role: 'member', access: 'view', independence: 'carry');
+    expect(tester.widget<Slider>(key('independence')).onChanged, isNull);
   });
 
   testWidgets('guard rails that cannot be read are not said to be none', (tester) async {

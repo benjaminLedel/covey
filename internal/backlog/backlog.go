@@ -339,6 +339,23 @@ const OpenQuestionsSQL = `FROM backlog_tasks t
 		  AND coalesce(t.correlation_key, '') NOT LIKE 'approval:%'
 		  AND NOT EXISTS (SELECT 1 FROM approvals ap WHERE ap.task_id = t.id AND ap.status = 'pending')`
 
+// QuestionsSince counts the questions that stopped the agent's work until a
+// person answered. A wait an event ended (an approval, a customer's reply) and
+// one for a pending approval are not questions.
+func (s *Store) QuestionsSince(ctx context.Context, agentID uuid.UUID, since time.Time) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, `SELECT count(*)
+		FROM backlog_tasks t JOIN task_transitions q ON q.task_id = t.id AND q.to_state = 'blocked'
+		LEFT JOIN LATERAL (SELECT note FROM task_transitions z
+		                    WHERE z.task_id = t.id AND z.id > q.id ORDER BY z.id LIMIT 1) nx ON true
+		WHERE t.agent_id = $1 AND q.created_at >= $2
+		  AND trim(regexp_replace(coalesce(q.note, ''), '^blocked:', '')) <> ''
+		  AND coalesce(nx.note, '') NOT LIKE 'correlated event:%'
+		  AND NOT (t.state = 'blocked' AND nx.note IS NULL AND coalesce(t.correlation_key, '') LIKE 'approval:%')`,
+		agentID, since).Scan(&n)
+	return n, err
+}
+
 // HandOvers is what the chain of a task says about passing work on.
 type HandOvers struct {
 	// Rounds is how often the agent itself extended the current piece of work,

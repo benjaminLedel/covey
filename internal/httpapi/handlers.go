@@ -103,6 +103,9 @@ type agentWithPhase struct {
 	// history otherwise. Only on the single-agent view and only with a cap —
 	// the figure a cap is read against (#781).
 	BudgetSpentUSD *float64 `json:"budget_spent_usd,omitempty"`
+	// Asked is how many questions of the last 30 days stopped the agent's work
+	// until a person answered (#1060). Only on the single-agent view.
+	Asked *int `json:"asked_30d,omitempty"`
 }
 
 // phases: what the hosts are doing right now, or nothing when this installation
@@ -217,6 +220,11 @@ func (s *Server) handleGetAgent(w http.ResponseWriter, r *http.Request) {
 	if a.BudgetUSD > 0 && s.Obs != nil {
 		if spent, err := s.Obs.CostSince(r.Context(), a.ID, guardrails.PeriodStart(a.BudgetPeriod, time.Now())); err == nil {
 			out.BudgetSpentUSD = &spent
+		}
+	}
+	if acc.Level >= access.View && s.Backlog != nil {
+		if n, err := s.Backlog.QuestionsSince(r.Context(), a.ID, time.Now().AddDate(0, 0, -30)); err == nil {
+			out.Asked = &n
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -1175,6 +1183,30 @@ func (s *Server) handleSetEffort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.Registry.SetEffort(r.Context(), id, effort); err != nil {
+		mapErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+const independenceMsg = "independence must be one of ask, decide, carry (or empty: ask when in doubt)"
+
+// handleSetIndependence sets how much the agent decides by itself (#1060). It
+// changes a section of the prompt and nothing the control plane enforces.
+func (s *Server) handleSetIndependence(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var in struct {
+		Independence *string `json:"independence"`
+	}
+	if err := readJSON(r, &in); err != nil || in.Independence == nil || !agents.ValidIndependence(*in.Independence) {
+		writeErr(w, http.StatusBadRequest, independenceMsg)
+		return
+	}
+	if err := s.Registry.SetIndependence(r.Context(), id, *in.Independence); err != nil {
 		mapErr(w, err)
 		return
 	}
