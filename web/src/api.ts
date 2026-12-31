@@ -605,6 +605,7 @@ export type HeartbeatStatus = {
   last_fired_at: string;
   next_run: string;
   pending: boolean;
+  no_access?: string; // why the entry is paused; absent = it runs
 };
 
 // Optional generic webhook trigger of the agent (wake source event):

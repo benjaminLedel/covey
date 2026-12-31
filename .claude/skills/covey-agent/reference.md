@@ -84,6 +84,10 @@ special cases, checklists, templates, reference tables.
   Optional `nur-zwischen: HH:MM-HH:MM [Zone]` limits an entry to a time of day
   (e.g. `08:00-18:00 Europe/Berlin`; may wrap midnight). A day and a night
   cadence are two entries with complementary windows and their own titles.
+  An agent that keeps a waiting list as a wiki page gates on it with
+  `nur-wenn: wiki:<page>`: it wakes only while the page has an open entry
+  (`- …`, `1. …`, `- [ ] …` or a table row) — so entries are list items, and
+  a settled one is removed or ticked off.
   The keys are German because a parser reads them — they are the data format, not text.
 
 ## Target-system catalogue
