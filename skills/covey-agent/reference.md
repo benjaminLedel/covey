@@ -81,6 +81,9 @@ special cases, checklists, templates, reference tables.
 - **ACCESS.md** — access, one line per system: `- system: <name> scope: <a>,<b>`.
 - **HEARTBEAT.md** — triggers, one line per trigger:
   `- alle: <interval> nur-wenn: <system>:<kind> titel: <short> aufgabe: <concrete>`.
+  Optional `nur-zwischen: HH:MM-HH:MM [Zone]` limits an entry to a time of day
+  (e.g. `08:00-18:00 Europe/Berlin`; may wrap midnight). A day and a night
+  cadence are two entries with complementary windows and their own titles.
   An agent that keeps a waiting list as a wiki page gates on it with
   `nur-wenn: wiki:<page>`: it wakes only while the page has an open entry
   (`- …`, `1. …`, `- [ ] …` or a table row) — so entries are list items, and
@@ -98,14 +101,14 @@ Frequently used:
 
 | System | Scopes (ACCESS) | What for / core actions |
 |---|---|---|
-| `gitlab` | `read,write,comment` | Issues/MRs: list_issues (including `milestone`), get_issue, checkout, read_file, create_issue, comment, list_notes, assign, set_labels, set_state, commit, create_merge_request, comment_mr, approve_mr, upload, download_upload |
+| `gitlab` | `read,write,comment` | Issues/MRs: list_issues (including `milestone`, `assignee`), get_issue, checkout, read_file, create_issue, comment, list_notes, assign, set_labels, set_state, commit, create_merge_request, comment_mr, approve_mr, upload, download_upload, list_todos, mark_todo_done. Heartbeat: `nur-wenn: gitlab:issues` (any open issue in scope), `gitlab:issues:assigned` (the bot's own), `gitlab:issues:assignee:<username>[:<group/project>]` (a person's queue, optionally one project), `gitlab:issues:project:<group/project>` (one project), `gitlab:mr` (own MRs with feedback or in conflict), `gitlab:review`, `gitlab:mrs:assigned` (MRs handed to the bot), `gitlab:todos` (pending GitLab to-dos: @-mentions, review requests — needs a token per agent), `gitlab:inbox` (assigned issues, assigned MRs and to-dos together, for a Posteingang heartbeat) |
 | `jira` | `read,write,comment` | The board beside the repository: search_issues (JQL), get_issue, list_comments, list_transitions, transition (by transition OR status name), assign, comment, update_issue (custom fields by their name), create_issue, link_issues, log_work, list_attachments, download_attachment, attach_file. Cloud and Data Center from one credential; give a developer agent `jira` AND `gitlab`/`github` — Jira holds the ticket, not the code, and the issue key in front of every commit message is what ties them together |
 | `confluence` | `read,write,comment` | The company's documentation: search (words or CQL), get_page (by id or title), list_children, list_comments, list_attachments, download_attachment, append_to_page, update_page, create_page, comment, add_labels, attach_file. Pages arrive and leave as Markdown. NOT a source of work — no heartbeat entry belongs to it; pair it with `jira` or `gitlab` |
 | `email` | `read,write` | IMAP/SMTP: list_unread, get_message, reply, mark_seen, get_attachment (the attachment into the sandbox, then the read tool/vision) |
 | `dev` | `exec,processes` | The sandbox shell: exec, start/stop/logs/list (bring a dev server up) |
-| `browser` | `navigate,content,screenshot,click,type,viewport,scroll,press,hover,select,emulate,console` | Headless Chrome; CSS + `:has-text("…")`; screenshot with `highlight`+`label`; `viewport` presets run phones/tablets as real mobile devices; `emulate` = dark mode, reduced motion, contrast, vision, locale, time zone; `console` = page errors and failed requests |
+| `browser` | `navigate,content,screenshot,click,type,viewport,scroll,press,hover,select,emulate,console` | Every agent has it without a line; name it only to narrow the scopes, or `scope: none` to go without. Headless Chrome; CSS + `:has-text("…")`; screenshot with `highlight`+`label`; `viewport` presets run phones/tablets as real mobile devices; `emulate` = dark mode, reduced motion, contrast, vision, locale, time zone; `console` = page errors and failed requests |
 | `teams` | see SetupDoc | Microsoft Teams |
-| `zammad` | see SetupDoc | Zammad tickets (the first built-in, spec/13) |
+| `zammad` | `read,write,comment` | Zammad tickets (spec/13): list_tickets (the tickets assigned to an owner — `me`, `nobody`, a login — in new/open states), search_tickets, get_ticket, list_articles, reply (internal:true = a note, false = the customer reads it), set_state, assign, escalate. Heartbeat: `nur-wenn: zammad:assigned` (own user), `zammad:unassigned`, `zammad:owner:<login>` (that person's queue plus the agent's own). Webhook optional |
 | `sharepoint` | see SetupDoc | SharePoint / Teams files |
 | `mcp` | see SetupDoc | The generic MCP adapter |
 
@@ -166,8 +169,9 @@ It is still worth anchoring them in `PLAYBOOKS.md` at the right places:
 | `wiki_search/read/write/delete` | see the prompt | The linked long-term memory (spec/05) |
 | `org_chart` | `{}` | Look responsibilities/escalation paths up at runtime |
 | `create_task` | `{"title":…,"body":…,"agent":"<slug>","priority":1..9}` | A subtask (without `agent`) or a delegation to a colleague |
+| `message` | `{"to":"<e-mail or display name; empty = supervisor>","text":…}` | A word to a person of the organisation, into their direct conversation (#537). They are notified; the answer comes back as a message or a task. The run goes on — a question that has to STOP the work is the parked task (`blocked` + `question`) |
 
-Two of them need care when designing:
+Three of them need care when designing:
 
 - **`create_task`** is the way out of assignments that are too big: close the partial result off,
   file the rest as a task — instead of carrying on to the turn limit. As the only `covey` action
@@ -175,6 +179,13 @@ Two of them need care when designing:
   `covey:create_task:foreign`), so it can return `denied`/`pending`. The platform refuses
   duplicates of the same title, chains that are too deep and too many tasks per run — the
   playbook should not run into that in the first place.
+- **`message`** is how an agent reaches a person without stopping: "the target branch
+  is missing on the project page, I am touching nothing until you say which". Write it into
+  the playbook wherever the agent would otherwise guess or bury a question in its result.
+  It is a guard-rail subject (`covey:message`), so an organisation can put an approval in
+  front of it or deny it per agent. On an instance that does not have it yet the action
+  answers with an error — the playbook should name the fallback (the parked question, or
+  the result).
 - **`set_stage`** creates missing columns automatically. Prescribe a **fixed, small** set of
   names in the playbook that name working *states* (`Triage`, `Analysis`, `Waiting for
   review`) — never the item (`#83 CSV import`), never synonyms for the same state. Otherwise the
