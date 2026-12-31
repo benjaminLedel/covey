@@ -183,7 +183,7 @@ The choice is **sticky**. An agent keeps its value as long as that value is heal
 An agent moves only for a reason, and the reason is recorded:
 
 - **soft** — the value has used up its **limit** in the current rolling window. Two units, because "consumption" differs by credential: for an API key it is money (real billing), for a subscription token money is notional and tokens are the closer proxy for the provider's own window.
-- **hard** — the target system **rejected** the credential (rate limit, expired, revoked). That beats every estimate the limit makes.
+- **hard** — the target system **rejected** the credential (rate limit, used-up seat, a spend limit an organisation's admin set, expired, revoked). That beats every estimate the limit makes.
 - **deliberate** — a person **paused** the value by hand: the quota is needed elsewhere this week, the contract is being cancelled, the token is about to be rotated. Unlike the other two it is not a measurement, has no end the platform knows of, and nothing but a person lifts it — which is why it is kept apart from the cooldown rather than expressed as one far in the future.
 
 All three take the value out of play; the agent then takes the least loaded healthy one (at equal load: the one fewest agents sit on) and keeps its previous seat as its **home**, so it returns there once that value is healthy again instead of the pool redistributing at every choice. Is **no** value usable, the broker refuses with the moment the pool frees up again (none, when every value is paused — nobody knows when a person resumes one), and the control plane **postpones** the wake rather than starting a run that cannot work — a rate limit thereby becomes a delay and not a failed task.

@@ -2359,7 +2359,10 @@ func rejectionCooldown(errText string) (time.Duration, string) {
 	// Deliberately without the apostrophe: "you've" appears with a typographic
 	// and an ASCII one depending on where the text travelled through.
 	case has("hit your session limit", "hit your weekly limit", "hit your opus limit",
-		"usage limit reached"):
+		"usage limit reached",
+		// "You've hit your org's monthly spend limit": set by the
+		// organisation's admin. Whose limit it is varies, "spend limit" does not.
+		"spend limit"):
 		return cooldownSeatWindow, runtimes.ReasonLimit
 
 	// A rate limit on the API side.
