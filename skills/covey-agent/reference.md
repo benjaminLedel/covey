@@ -81,6 +81,10 @@ special cases, checklists, templates, reference tables.
 - **ACCESS.md** — access, one line per system: `- system: <name> scope: <a>,<b>`.
 - **HEARTBEAT.md** — triggers, one line per trigger:
   `- alle: <interval> nur-wenn: <system>:<kind> titel: <short> aufgabe: <concrete>`.
+  An agent that keeps a waiting list as a wiki page gates on it with
+  `nur-wenn: wiki:<page>`: it wakes only while the page has an open entry
+  (`- …`, `1. …`, `- [ ] …` or a table row) — so entries are list items, and
+  a settled one is removed or ticked off.
   The keys are German because a parser reads them — they are the data format, not text.
 
 ## Target-system catalogue
