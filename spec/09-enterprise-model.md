@@ -65,7 +65,11 @@ Hence the two administration surfaces, and the question that tells them apart is
 | Surface | Reach | Opened by | Holds |
 |---|---|---|---|
 | *Administration* | the organisation of the current seat | `org_admin` | org master data and profile fields, members & roles, usage, the org's audit trail |
-| *Platform* | the installation, all tenants | `system_admin` | organisations, accounts and their instance level, system settings, waitlist codes |
+| *Installation* | the installation, all tenants | `system_admin` | organisations, accounts and their instance level, statistics, system settings, waitlist codes |
+
+Every page of the installation has its own entry in the menu (#1054).
+
+**Statistics** (#1053, `GET /platform/statistics?days=7|30`) answers how the installation is doing across organisations: usage per organisation and for the agents that use the most, heartbeat runs that only looked, the causes tasks failed on, what is paused, waiting or piling up, and the storage. It carries figures and names and nothing from tasks or conversations: a failure is one of a handful of causes and not its error text, a waiting question is an agent and an age. Personal workspaces are one sum and appear in no list. Whether a run "only looked" is read off the names of its actions, because no plugin declares which of its actions change something; an unknown name counts as a change, so the figure is a lower bound.
 
 Day-to-day work on the workforce — secrets, target systems, skills, templates, runtimes, guard rails, egress — sits in neither. It is not administration of an organisation but the work itself, and it stays where the work is.
 

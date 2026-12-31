@@ -25,6 +25,18 @@ describe("the areas of the administration (#926)", () => {
     expect(paths(member, "tech")).not.toContain("/requests");
   });
 
+  it("name every page of the installation, for its admins only (#1054)", () => {
+    const operator = { ...admin, PlatformRole: "system_admin" };
+    const shown = areaGroups(operator, "tech").find((g) => g.title === "place.gInstallation")?.areas.map((a) => a.to);
+    expect(shown).toEqual([
+      "/platform", "/platform/accounts", "/platform/workspaces", "/platform/reports", "/platform/statistics",
+      "/platform/settings", "/platform/mail", "/platform/push", "/platform/waitlist",
+    ]);
+    expect(paths(admin, "tech").filter((p) => p.startsWith("/platform"))).toEqual([]);
+    expect(areaOf("/platform/mail", operator)?.label).toBe("platform.tabMail");
+    expect(areaOf("/platform", operator)?.label).toBe("platform.tabOrgs");
+  });
+
   it("tell a page inside another's address apart", () => {
     expect(areaOf("/administration/members")?.label).toBe("nav.members");
     expect(areaOf("/administration/usage")?.label).toBe("place.settings");

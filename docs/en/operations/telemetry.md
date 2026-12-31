@@ -4,7 +4,7 @@ title: Telemetry, and the channel to the project
 description: 'What a covey installation sends to the project once a day, what it never sends, and how to switch it off — plus the channel that carries a platform fault to the tracker.'
 faq:
   - q: Is telemetry on by default?
-    a: 'Yes. One setting turns it off (Platform → Settings → telemetry.mode = off), an empty telemetry.url does the same, and COVEY_TELEMETRY=off in the environment wins over both — that one works before the first start.'
+    a: 'Yes. One setting turns it off (Installation → Settings → telemetry.mode = off), an empty telemetry.url does the same, and COVEY_TELEMETRY=off in the environment wins over both — that one works before the first start.'
   - q: What exactly is sent?
     a: 'Counts and version strings: how many organisations, humans, agents, how many tasks ran in the last day and how they ended, which runtimes and which target systems are switched on, whether a runner is connected. Never a task title, an agent slug, a prompt, a result, an address or an organisation name.'
   - q: Can somebody tell who my installation is?
@@ -50,7 +50,7 @@ installation. It carries no name and no address.
 Three ways, and each of them means *nothing leaves the machine*:
 
 ```bash
-# 1. The setting, under Platform → Settings
+# 1. The setting, under Installation → Settings
 telemetry.mode = off
 
 # 2. No destination

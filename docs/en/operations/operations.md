@@ -31,7 +31,7 @@ Migrations run automatically at startup, guarded by an advisory lock; two instan
 Two variables look alike and mean opposite things:
 
 - `COVEY_PUBLIC_URL` points **inwards** — the address at which the **sandboxes** reach the control plane. Put the website's domain here and the containers dial back over the open network and fail at the egress allowlist.
-- `COVEY_SITE_URL` points **outwards** — the copyable webhook and trigger URLs, the address in the downloadable skill, the links in the mails the installation sends. Leaving it empty is the normal case; the server derives it from the request. The `site.url` setting (*Platform → Settings*) says the same thing from inside the product and takes precedence. Mails need one of the two: the notification loop has no request to fall back on, and password-reset and confirmation mails are built on a configured address only, never on the request's `Host` header, so without one they are not sent ([mail](mail.md)).
+- `COVEY_SITE_URL` points **outwards** — the copyable webhook and trigger URLs, the address in the downloadable skill, the links in the mails the installation sends. Leaving it empty is the normal case; the server derives it from the request. The `site.url` setting (*Installation → Settings*) says the same thing from inside the product and takes precedence. Mails need one of the two: the notification loop has no request to fall back on, and password-reset and confirmation mails are built on a configured address only, never on the request's `Host` header, so without one they are not sent ([mail](mail.md)).
 
 At startup covey warns when these two roles look swapped.
 
@@ -72,7 +72,7 @@ By default a notification says only who did what ("Bea has a question"), in the 
 
 ## Personal workspaces
 
-Every account has a workspace of its own beside its organisations, with an assistant and room for three agents. You pay for the models, so it starts with a limit of $0 and nothing runs until you decide otherwise. Under **Platform → Workspaces**:
+Every account has a workspace of its own beside its organisations, with an assistant and room for three agents. You pay for the models, so it starts with a limit of $0 and nothing runs until you decide otherwise. Under **Installation → Workspaces**:
 
 - Under **Model access → Service**, choose an Anthropic API key, a compatible service or a Claude subscription. **Personal Claude subscription** opens only the workspace of the person who saved the token.
 - If Anthropic has explicitly authorised shared use, choose **Shared Claude subscription**, enter the token for that purpose and click **Save**. All personal workspaces then reach the model through covey. The token stays on the server. An existing personal token is never copied over automatically. Click **Remove** to end shared access.
@@ -88,7 +88,7 @@ The agents of a workspace reach the public internet and no private addresses. At
 
 ### Letting anybody register
 
-An installation takes no registrations until you say so. With `signup.mode` on `open`, under **Platform → Settings**, anybody can create an account, in the browser and in the app; with `waitlist` they need a code. Whoever registers confirms their address and gets a personal workspace, no organisation. The mode can only be changed after a test mail has gone through (see [Mail](mail.md)).
+An installation takes no registrations until you say so. With `signup.mode` on `open`, under **Installation → Settings**, anybody can create an account, in the browser and in the app; with `waitlist` they need a code. Whoever registers confirms their address and gets a personal workspace, no organisation. The mode can only be changed after a test mail has gone through (see [Mail](mail.md)).
 
 Before you open it: set the limit per person and the limit for everybody together, since every new account may spend the first and only the second bounds the sum, and choose the hard egress level.
 
@@ -100,7 +100,7 @@ This needs [mail](mail.md) and `site.url`. Where `signup.mode` is `off`, only so
 
 ### Signing in with Apple and Google
 
-Off until you register covey with the provider and enter what it gives you under **Platform → Settings**. The page shows the redirect address to enter there. `site.url` has to be set, and Apple takes only https and no `localhost`.
+Off until you register covey with the provider and enter what it gives you under **Installation → Settings**. The page shows the redirect address to enter there. `site.url` has to be set, and Apple takes only https and no `localhost`.
 
 - **Apple** (needs the Apple Developer Program): an App ID with *Sign in with Apple*, a Services ID that belongs to it, with your domain and the redirect address, and a key with *Sign in with Apple*. You enter the Services ID, the team ID, the key ID and the content of the `.p8` file, which Apple lets you download once. For mail to people who hide their address, register covey's sender address there under *Sign in with Apple for Email Communication*.
 - **Google:** an OAuth client of the type *web application* in the Google Cloud console. It may be the one people connect their accounts with; then add this redirect address to it.

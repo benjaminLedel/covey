@@ -1081,6 +1081,7 @@ func (s *Server) Handler() http.Handler {
 	// The tenants belong to the instance, not to an organisation: system_admin
 	// instead of org_admin (FR-003, finding F). The old addresses under /orgs
 	// are gone — they were reachable for every organisation.
+	mux.Handle("GET /api/v1/platform/statistics", s.platformAdmin(s.handlePlatformStats))
 	mux.Handle("GET /api/v1/platform/orgs", s.platformAdmin(s.handleListOrgs))
 	mux.Handle("POST /api/v1/platform/orgs", s.platformAdmin(s.handleCreateOrg))
 	mux.Handle("PATCH /api/v1/platform/orgs/{id}", s.platformAdmin(s.handleUpdateOrg))

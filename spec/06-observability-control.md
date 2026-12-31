@@ -150,7 +150,7 @@ A deleted transcript is visible as such. The timeline says the run happened, wha
 
 ## Request log (diagnosing the target-system connection)
 
-The recording says **what** an agent did — which action with which parameters and whether it worked. When connecting a target system the more pressing question, however, is **what went over the wire**: the bot connector call to Teams including its answer, the incoming webhook that failed the signature check. That is exactly what the **request log** captures (table `request_log`, view *Platform → Requests*):
+The recording says **what** an agent did — which action with which parameters and whether it worked. When connecting a target system the more pressing question, however, is **what went over the wire**: the bot connector call to Teams including its answer, the incoming webhook that failed the signature check. That is exactly what the **request log** captures (table `request_log`, view *Technology → Traffic*):
 
 - **outbound** — every request from a target-system plugin. The plugins build their HTTP client through `reqlog.Client(...)`; whether and where anything is logged is decided by a sink, not by the plugin. From the sandbox the entry travels as `event(kind=http)` over the daemon protocol and gets its org, agent and task reference in the control plane; requests the control plane makes itself (work checks for the heartbeat condition `nur-wenn:`, JWKS fetches) run through the default sink.
 - **inbound** — every webhook and every generic trigger, **including the rejected ones**. A webhook that fails on the signature, the slug or a target system that is not enabled otherwise leaves no trace — and it is the most common failure during setup.
@@ -264,7 +264,7 @@ The platform views are **role-scoped** (see RBAC in [`09-enterprise-model.md`](0
 - **live status** of all agents (who is asleep, who is working, who is blocked),
 - **backlog insight** (what sits in whose list),
 - a **recording timeline** per agent/task,
-- the **request log** of the target-system connection (Platform → Requests),
+- the **request log** of the target-system connection (Technology → Traffic),
 - **alerts** from the supervisor and from triggered guard rails,
 - a **cost dashboard** per agent and aggregated,
 - **guard-rail administration** (global / role / agent, versioned),

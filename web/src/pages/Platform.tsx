@@ -16,11 +16,12 @@ import Messenger from "./platform/Messenger";
 import PlatformHeader from "./platform/Header";
 import Mail from "./platform/Mail";
 import Push from "./platform/Push";
+import Statistics from "./platform/Statistics";
 import Workspaces from "./platform/Workspaces";
 
 // The platform panel: the installation, not an organisation inside it.
 //
-// Four pages, and the dividing line to the administration panel is always the
+// Each page has its own entry in the menu (places.ts), and the dividing line to the administration panel is always the
 // same question: does this apply to ALL tenants or only to the one I am
 // working in right now? Tenants, accounts, flags and waitlist codes apply to
 // all — that is why they stand here and behind s.platformAdmin, not behind an
@@ -32,6 +33,7 @@ export default function Platform({ me }: { me: Principal }) {
       <Route path="accounts" element={<Accounts me={me} />} />
       <Route path="workspaces" element={<Workspaces me={me} />} />
       <Route path="reports" element={<><PlatformHeader /><Reports path="/platform/reports" /></>} />
+      <Route path="statistics" element={<Statistics />} />
       <Route path="settings" element={<Settings />} />
       <Route path="mail" element={<Mail />} />
       <Route path="push" element={<Push />} />

@@ -31,7 +31,7 @@ Migrationen laufen beim Start automatisch, abgesichert über ein Advisory Lock; 
 Zwei Variablen sehen ähnlich aus und meinen Gegenteiliges:
 
 - `COVEY_PUBLIC_URL` zeigt **nach innen** — unter dieser Adresse erreichen die **Sandboxen** die Control Plane. Steht hier die Domain der Website, wählen die Container über das offene Netz zurück und scheitern an der Egress-Allowlist.
-- `COVEY_SITE_URL` zeigt **nach außen** — die kopierbaren Webhook- und Trigger-URLs, die Adresse im herunterladbaren Skill, die Links in den Mails der Installation. Leer lassen ist der Normalfall; der Server leitet sie aus dem Request ab. Die Einstellung `site.url` (*Plattform → Einstellungen*) sagt dasselbe aus dem Produkt heraus und hat Vorrang. Mails brauchen eine der beiden: Die Benachrichtigungsmails werden aus einer Schleife ohne Request verschickt, und Mails zum Zurücksetzen des Passworts und zur Bestätigung werden nur auf einer konfigurierten Adresse gebaut, nie auf dem `Host`-Header des Requests — ohne sie werden sie nicht verschickt.
+- `COVEY_SITE_URL` zeigt **nach außen** — die kopierbaren Webhook- und Trigger-URLs, die Adresse im herunterladbaren Skill, die Links in den Mails der Installation. Leer lassen ist der Normalfall; der Server leitet sie aus dem Request ab. Die Einstellung `site.url` (*Installation → Einstellungen*) sagt dasselbe aus dem Produkt heraus und hat Vorrang. Mails brauchen eine der beiden: Die Benachrichtigungsmails werden aus einer Schleife ohne Request verschickt, und Mails zum Zurücksetzen des Passworts und zur Bestätigung werden nur auf einer konfigurierten Adresse gebaut, nie auf dem `Host`-Header des Requests — ohne sie werden sie nicht verschickt.
 
 Beim Start warnt covey, wenn diese beiden Rollen vertauscht aussehen.
 
@@ -72,7 +72,7 @@ Von Haus aus sagt eine Mitteilung nur, wer was getan hat („Bea hat eine Rückf
 
 ## Persönliche Workspaces
 
-Jedes Konto hat neben seinen Organisationen einen eigenen Workspace, mit einem Assistenten und Platz für drei Agenten. Die Modelle bezahlst du, deshalb beginnt er mit einem Limit von 0 $, und bis du etwas anderes festlegst, läuft nichts. Unter **Plattform → Workspaces**:
+Jedes Konto hat neben seinen Organisationen einen eigenen Workspace, mit einem Assistenten und Platz für drei Agenten. Die Modelle bezahlst du, deshalb beginnt er mit einem Limit von 0 $, und bis du etwas anderes festlegst, läuft nichts. Unter **Installation → Workspaces**:
 
 - Unter **Modellzugang → Dienst** wählst du einen Anthropic-API-Schlüssel, einen kompatiblen Dienst oder ein Claude-Abo. Bei **Persönliches Claude-Abo** arbeitet nur der Workspace der Person, die den Token hinterlegt hat.
 - Hat Anthropic das Abo ausdrücklich für die gemeinsame Nutzung freigegeben, wähle **Gemeinsames Claude-Abo**, gib den dafür vorgesehenen Token ein und klicke auf **Speichern**. Alle persönlichen Workspaces greifen dann über covey auf das Modell zu. Der Token bleibt auf dem Server. Ein zuvor hinterlegter persönlicher Token wird nie automatisch übernommen. Über **Entfernen** beendest du den gemeinsamen Zugriff.
@@ -88,7 +88,7 @@ Die Agenten eines Workspace erreichen das öffentliche Internet und keine privat
 
 ### Registrierung für alle öffnen
 
-Eine Installation nimmt keine Registrierungen an, bis du es festlegst. Steht `signup.mode` unter **Plattform → Einstellungen** auf `open`, kann jeder ein Konto anlegen, im Browser und in der App; mit `waitlist` braucht es einen Code. Wer sich registriert, bestätigt die eigene Adresse und bekommt einen persönlichen Workspace, keine Organisation. Ändern lässt sich der Modus erst, nachdem eine Testmail angekommen ist (siehe [Mail](mail.md)).
+Eine Installation nimmt keine Registrierungen an, bis du es festlegst. Steht `signup.mode` unter **Installation → Einstellungen** auf `open`, kann jeder ein Konto anlegen, im Browser und in der App; mit `waitlist` braucht es einen Code. Wer sich registriert, bestätigt die eigene Adresse und bekommt einen persönlichen Workspace, keine Organisation. Ändern lässt sich der Modus erst, nachdem eine Testmail angekommen ist (siehe [Mail](mail.md)).
 
 Setze vorher das Limit pro Person und das Limit für alle zusammen: Das erste darf jedes neue Konto ausgeben, erst das zweite begrenzt die Summe. Wähle außerdem die harte Egress-Stufe.
 
@@ -100,7 +100,7 @@ Dafür braucht es [E-Mail](mail.md) und `site.url`. Steht `signup.mode` auf `off
 
 ### Anmelden mit Apple und Google
 
-Aus, bis du covey beim Anbieter registrierst und unter **Plattform → Einstellungen** einträgst, was du dort bekommst. Die Seite zeigt die Weiterleitungsadresse, die der Anbieter braucht. `site.url` muss gesetzt sein, und Apple nimmt nur https und kein `localhost`.
+Aus, bis du covey beim Anbieter registrierst und unter **Installation → Einstellungen** einträgst, was du dort bekommst. Die Seite zeigt die Weiterleitungsadresse, die der Anbieter braucht. `site.url` muss gesetzt sein, und Apple nimmt nur https und kein `localhost`.
 
 - **Apple** (setzt das Apple Developer Program voraus): eine App-ID mit *Sign in with Apple*, eine zugehörige Services-ID mit deiner Domain und der Weiterleitungsadresse und ein Schlüssel mit *Sign in with Apple*. Du trägst die Services-ID, die Team-ID, die Schlüssel-ID und den Inhalt der `.p8`-Datei ein, die Apple nur einmal herunterladen lässt. Für Mails an Menschen, die ihre Adresse verbergen, trägst du dort unter *Sign in with Apple for Email Communication* auch die Absenderadresse von covey ein.
 - **Google:** ein OAuth-Client vom Typ *Webanwendung* in der Google Cloud Console. Es darf derselbe sein, über den Menschen ihre Konten verbinden; dann ergänzt du dort diese Weiterleitungsadresse.

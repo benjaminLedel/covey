@@ -221,7 +221,7 @@ COVEY_TEAMS_ATTACHMENT_MAX_MB=25                  # size limit per attachment (1
    message → does the agent wake up again through the `conversation.id`?
    (section 4)
 
-> **Where to look first when troubleshooting:** *Platform → Requests*. Every
+> **Where to look first when troubleshooting:** *Technology → Traffic*. Every
 > incoming webhook from the Bot Service is there — **including the rejected
 > ones**, with status and response body ("signatur ungültig", "kein agent mit
 > slug …", "zielsystem teams unbekannt oder deaktiviert") — as is every outgoing
@@ -349,7 +349,7 @@ Details: [`../spec/15-teams-integration.md`](../../../spec/15-teams-integration.
 | `COVEY_DAEMON_TOKEN_TTL` | `15m` | The TTL of the credential passed into the sandbox |
 | `COVEY_EGRESS_ENFORCE` | `true` | The egress allowlist proxy (only the `docker` provider); `false` switches it off |
 | `COVEY_EGRESS_ALLOW` | *(empty)* | Additional permitted egress hosts |
-| `COVEY_REQUEST_LOG` | `true` | The request log (Platform → Requests): webhooks in, connector calls out |
+| `COVEY_REQUEST_LOG` | `true` | The request log (Technology → Traffic): webhooks in, connector calls out |
 | `COVEY_REQUEST_LOG_BODIES` | `true` | Record bodies too (truncated, redacted); `false` = metadata only |
 | `COVEY_REQUEST_LOG_RETENTION` | `72h` | Retention of the log entries |
 
