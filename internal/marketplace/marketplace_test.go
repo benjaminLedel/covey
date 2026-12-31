@@ -186,7 +186,7 @@ func TestStaleCatalogueSurvivesAFailedRefresh(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for {
 		f.mu.Lock()
-		lastErr, refreshing := f.lastErr, f.refreshing
+		lastErr, refreshing := f.lastErr, f.refreshed != nil
 		f.mu.Unlock()
 		if lastErr != nil {
 			break
