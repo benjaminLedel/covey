@@ -2282,6 +2282,13 @@
       "macDownload": "Downloaden voor Mac",
       "pairedHere": "Gekoppeld met {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Geef je agents taken zonder Claude Code te verlaten en vraag daar hoe ver ze zijn.",
+      "connect": "Claude Code verbinden",
+      "paste": "Plak deze regel in je terminal, meer is het niet. Zeg daarna in Claude Code bijvoorbeeld: “Geef dit aan een van mijn agents.”",
+      "note": "De regel bevat je toegang en wordt alleen nu getoond. Je kunt er alleen taken mee doorgeven, zien hoe het ermee staat en vragen beantwoorden. Verbreken doe je bij het gedeelte voor ontwikkelaars, onder de API-sleutels."
+    },
     "apiKeys": {
       "title": "API-sleutels",
       "intro": "Een sleutel meldt een script, een pijplijn of een tool aan bij dezelfde API die de interface gebruikt — met de rechten van uw plek in deze organisatie, niet meer en niet minder. Hij reist als header: Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "Waar is hij voor?",
       "expiry": "Verloopt over (dagen)",
       "expiryNever": "nooit",
+      "scopeHandoverChip": "Geeft alleen taken door",
       "create": "Sleutel aanmaken",
       "created": "Schrijf hem nu op — hij wordt nooit meer getoond.",
       "copy": "Kopiëren",

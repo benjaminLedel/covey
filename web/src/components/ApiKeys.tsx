@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, del, post } from "../api";
+import { connectLine } from "./ConnectClaude";
 import { useMemberships } from "./OrgSwitcher";
 
 type ApiKey = {
@@ -11,6 +12,8 @@ type ApiKey = {
   created_at: string;
   last_used_at: string | null;
   expires_at: string | null;
+  /* What the key opens: everything the seat may, or handing over tasks only. */
+  scope?: "full" | "handover";
   /* The organisation the key works in. Absent from the answer that creates
      one: there it is the organisation on screen (#277). */
   org_id?: string;
@@ -89,6 +92,10 @@ export default function ApiKeys() {
     onError: (e) => setError(String(e)),
   });
 
+  /* A key made by "Connect Claude Code" is of use as the line it was pasted
+     in, so a rotated one comes back as that line. */
+  const shown = !fresh ? "" : fresh.key.scope === "handover" ? connectLine(fresh.key.token) : fresh.key.token;
+
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale);
   const expired = (k: ApiKey) => k.expires_at !== null && new Date(k.expires_at) < new Date();
 
@@ -108,14 +115,14 @@ export default function ApiKeys() {
             className="mono text-[12px]"
             style={{ background: "var(--fill)", padding: "8px 12px", borderRadius: 10, overflowX: "auto", margin: "0 0 8px" }}
           >
-{fresh.key.token}
+{shown}
           </pre>
           <div className="flex gap-2">
             <button
               className="btn sm"
               type="button"
               onClick={() => {
-                navigator.clipboard?.writeText(fresh.key.token);
+                navigator.clipboard?.writeText(shown);
                 setCopied(true);
               }}
             >
@@ -153,6 +160,7 @@ export default function ApiKeys() {
         <div key={k.id} className="flex flex-wrap items-center gap-3 text-xs py-2" style={{ borderTop: i > 0 ? "0.5px solid var(--border)" : "none" }}>
           <span className="font-medium">{k.name}</span>
           <span className="mono muted">{k.prefix}…</span>
+          {k.scope === "handover" && <span className="chip">{t("account.apiKeys.scopeHandoverChip")}</span>}
           {showOrg && k.org_name && (
             <span className="chip" title={t("account.apiKeys.orgOnly", { org: k.org_name })}>
               {k.org_name}

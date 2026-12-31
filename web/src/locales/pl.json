@@ -2282,6 +2282,13 @@
       "macDownload": "Pobierz na Maca",
       "pairedHere": "Połączono z {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Zlecaj zadania swoim agentom bez wychodzenia z Claude Code i tam pytaj, jak im idzie.",
+      "connect": "Połącz z Claude Code",
+      "paste": "Wklej ten wiersz w terminalu i gotowe. Potem powiedz w Claude Code na przykład: „Przekaż to jednemu z moich agentów”.",
+      "note": "Wiersz zawiera Twój dostęp i jest pokazywany tylko teraz. Pozwala jedynie przekazywać zadania, sprawdzać ich stan i odpowiadać na pytania. Aby go odłączyć, unieważnij go w części dla programistów, wśród kluczy API."
+    },
     "apiKeys": {
       "title": "Klucze API",
       "intro": "Klucz loguje skrypt, potok albo narzędzie do tego samego API, z którego korzysta interfejs — z uprawnieniami Twojego stanowiska w tej organizacji, ani mniej, ani więcej. Podróżuje w nagłówku: Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "Do czego służy?",
       "expiry": "Wygasa za (dni)",
       "expiryNever": "nigdy",
+      "scopeHandoverChip": "Tylko przekazuje zadania",
       "create": "Utwórz klucz",
       "created": "Zapisz go teraz — nie pokażemy go ponownie.",
       "copy": "Kopiuj",

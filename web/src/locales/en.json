@@ -2282,6 +2282,13 @@
       "macDownload": "Download for Mac",
       "pairedHere": "Paired with {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Give your agents tasks without leaving Claude Code, and ask there how far they are.",
+      "connect": "Connect Claude Code",
+      "paste": "Paste this line into your terminal, and that is it. Then say in Claude Code, for example: “Hand this to one of my agents.”",
+      "note": "The line holds your access and is shown only now. All it can do is hand over tasks, show how they are going and answer questions. To disconnect, revoke it under “For developers”, API keys."
+    },
     "apiKeys": {
       "title": "API keys",
       "intro": "A key signs a script, a pipeline or a tool in to the same API the interface uses — with the rights of your seat in this organisation, no more and no less. It travels as a header: Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "What is it for?",
       "expiry": "Expires in (days)",
       "expiryNever": "never",
+      "scopeHandoverChip": "Hands over tasks only",
       "create": "Create key",
       "created": "Write it down now — it is never shown again.",
       "copy": "Copy",

@@ -2282,6 +2282,13 @@
       "macDownload": "下载 Mac 版",
       "pairedHere": "已与 {{device}} 配对。"
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "无需离开 Claude Code 即可向智能体移交任务,并在那里询问进展。",
+      "connect": "连接 Claude Code",
+      "paste": "将这一行粘贴到终端即可。之后在 Claude Code 中说,例如:“把这个交给我的一个智能体。”",
+      "note": "这一行包含你的访问凭据,仅此时显示。它只能移交任务、查看进展和回答问题。如需断开,请在面向开发者部分的 API 密钥中撤销。"
+    },
     "apiKeys": {
       "title": "API 密钥",
       "intro": "密钥让脚本、流水线或工具登录到界面所用的同一套 API——权限与你在本组织中的席位相同，不多也不少。它以请求头的形式传递：Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "它是做什么用的？",
       "expiry": "多少天后过期",
       "expiryNever": "永不",
+      "scopeHandoverChip": "仅移交任务",
       "create": "创建密钥",
       "created": "现在就记下来——它不会再显示第二次。",
       "copy": "复制",

@@ -527,6 +527,27 @@ func (s *Store) ListByAgents(ctx context.Context, agentIDs []uuid.UUID, finished
 	return out, rows.Err()
 }
 
+// ListRequestedBy returns the tasks a person gave to these agents, the one
+// that moved last first (#1038).
+func (s *Store) ListRequestedBy(ctx context.Context, by uuid.UUID, agentIDs []uuid.UUID, limit int) ([]Task, error) {
+	rows, err := s.pool.Query(ctx, "SELECT "+taskCols+` FROM backlog_tasks
+		WHERE requested_by = $1 AND agent_id = ANY($2) AND archived_at IS NULL
+		ORDER BY updated_at DESC LIMIT $3`, by, agentIDs, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
 // SearchMaxResults caps what a search hands out. A search is a look, not an
 // export: whoever needs everything takes the archive view.
 const SearchMaxResults = 50

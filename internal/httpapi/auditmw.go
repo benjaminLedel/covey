@@ -92,6 +92,10 @@ func istAuditWuerdig(path string) bool {
 	// and is watched by the login limiter anyway.
 	case strings.HasPrefix(path, "/api/v1/auth/"):
 		return false
+	// A call says here only that a tool was used, reading included. What it
+	// does is a request of its own (insideTransport) and recorded as that.
+	case path == "/api/v1/mcp":
+		return false
 	}
 	return true
 }

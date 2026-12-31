@@ -2282,6 +2282,13 @@
       "macDownload": "Transferir para Mac",
       "pairedHere": "Ligada a {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Dê tarefas aos seus agentes sem sair do Claude Code e pergunte lá como estão.",
+      "connect": "Ligar ao Claude Code",
+      "paste": "Cole esta linha no terminal e está pronto. Depois diga no Claude Code, por exemplo: «Passa isto a um dos meus agentes.»",
+      "note": "A linha contém o seu acesso e só é mostrada agora. Serve apenas para entregar tarefas, ver como estão e responder a perguntas. Para desligar, revogue-o na parte para programadores, nas chaves de API."
+    },
     "apiKeys": {
       "title": "Chaves de API",
       "intro": "Uma chave identifica um script, um pipeline ou uma ferramenta perante a mesma API que a interface usa — com os direitos do seu lugar nesta organização, nem mais nem menos. Viaja num cabeçalho: Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "Para que serve?",
       "expiry": "Expira em (dias)",
       "expiryNever": "nunca",
+      "scopeHandoverChip": "Só entrega tarefas",
       "create": "Criar chave",
       "created": "Anote-a agora — nunca mais é mostrada.",
       "copy": "Copiar",

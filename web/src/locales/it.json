@@ -2282,6 +2282,13 @@
       "macDownload": "Scarica per Mac",
       "pairedHere": "Abbinata a {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Affida compiti ai tuoi agenti senza uscire da Claude Code e chiedi lì a che punto sono.",
+      "connect": "Collega Claude Code",
+      "paste": "Incolla questa riga nel terminale, tutto qui. Poi in Claude Code di’, per esempio: «Passa questo a uno dei miei agenti».",
+      "note": "La riga contiene il tuo accesso e viene mostrata solo ora. Permette soltanto di affidare compiti, vedere a che punto sono e rispondere alle domande. Per scollegarlo, revocalo nella sezione per sviluppatori, tra le chiavi API."
+    },
     "apiKeys": {
       "title": "Chiavi API",
       "intro": "Una chiave fa accedere uno script, una pipeline o uno strumento alla stessa API che usa l'interfaccia — con i diritti della tua postazione in questa organizzazione, né più né meno. Viaggia come intestazione: Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "A che cosa serve?",
       "expiry": "Scade tra (giorni)",
       "expiryNever": "mai",
+      "scopeHandoverChip": "Affida solo compiti",
       "create": "Crea la chiave",
       "created": "Annotala adesso — non verrà mostrata mai più.",
       "copy": "Copia",

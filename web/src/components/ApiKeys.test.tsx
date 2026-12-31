@@ -45,6 +45,19 @@ describe("API keys", () => {
     expect(await screen.findByText("Pipeline")).toBeInTheDocument();
   });
 
+  it("gives a rotated Claude Code key back as the line to paste", async () => {
+    mockFetch({
+      "/api/v1/auth/memberships": oneSeat,
+      "/api/v1/auth/api-keys": [key({ scope: "handover" })],
+      "POST /api/v1/auth/api-keys/k1/rotate": { ...key({ scope: "handover" }), token: "covey_new" },
+    });
+    renderWithProviders(<ApiKeys />);
+    expect(await screen.findByText("Nur Aufgaben übergeben")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Rotieren" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rotieren" }));
+    expect(await screen.findByText(/^claude mcp add .*Bearer covey_new"$/)).toBeInTheDocument();
+  });
+
   it("revokes only after the second click", async () => {
     let keys = [key()];
     const { sent } = mockFetch({

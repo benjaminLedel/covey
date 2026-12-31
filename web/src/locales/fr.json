@@ -2282,6 +2282,13 @@
       "macDownload": "Télécharger pour Mac",
       "pairedHere": "Associée à {{device}}."
     },
+    "claude": {
+      "title": "Claude Code",
+      "desc": "Confiez des tâches à vos agents sans quitter Claude Code et demandez-y où elles en sont.",
+      "connect": "Connecter Claude Code",
+      "paste": "Collez cette ligne dans le terminal, c’est tout. Dites ensuite dans Claude Code, par exemple : « Confie ça à l’un de mes agents. »",
+      "note": "La ligne contient votre accès et ne s’affiche que maintenant. Il permet seulement de confier des tâches, de voir où elles en sont et de répondre aux questions. Pour le déconnecter, révoquez-le dans la partie pour développeurs, sous les clés API."
+    },
     "apiKeys": {
       "title": "Clés d'API",
       "intro": "Une clé identifie un script, un pipeline ou un outil auprès de la même API que celle utilisée par l'interface — avec les droits de votre poste dans cette organisation, ni plus ni moins. Elle voyage dans un en-tête : Authorization: Bearer covey_…",
@@ -2289,6 +2296,7 @@
       "namePlaceholder": "À quoi sert-elle ?",
       "expiry": "Expire dans (jours)",
       "expiryNever": "jamais",
+      "scopeHandoverChip": "Confie des tâches uniquement",
       "create": "Créer la clé",
       "created": "Notez-la maintenant — elle ne sera plus jamais affichée.",
       "copy": "Copier",
